@@ -194,5 +194,5 @@ function giantMarks() { // auf der Karte
 }
 function giantRumour(tx, ty) { // Gerücht über einen Riesen, den du noch nicht gefällt hast
   const list = giantsAround(tx * TILE, ty * TILE, 150 * TILE).filter(giant => !giantDown(giant)).map(giant => ({ giant, dx: giant.x - tx, dy: giant.y - ty })).filter(({ dx, dy }) => Math.hypot(dx, dy) > 14).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy)), one = list[Math.floor(Math.random() * Math.min(3, list.length))];
-  return one ? `Etwa ${Math.round(Math.hypot(one.dx, one.dy) / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)} steht ein Baum, so breit wie ein Haus. Er hat ein Gesicht.` : null;
+  return one ? `Gut ${Math.round(Math.hypot(one.dx, one.dy) / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)} steht ein Baum, so dick wie ein Haus. Mit Gesicht, sagen sie.` : null;
 }

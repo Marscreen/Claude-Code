@@ -11,10 +11,10 @@ const DIRECTIONS = ["Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nor
 const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), 8)];
 function rumour() { // erzählt von einer Ruine in der Nähe
   const [tx, ty] = inside ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE], list = ruinsAround(tx, ty, 2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
-  if (trader.here && Math.random() < 0.6) return `Im ${wayFrom(trader.here.x + 2, trader.here.y)} steht einer mit Maske am Weg. Er verkauft Sachen, die ihm nicht gehören.`;
+  if (trader.here && Math.random() < 0.6) return `Im ${wayFrom(trader.here.x + 2, trader.here.y)} steht wieder der mit der Maske und verkauft Zeug.`;
   const giant = Math.random() < 0.25 && giantRumour(tx, ty); if (giant) return giant;
   const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
-  return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
+  return one ? `Gut ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)} steht noch was Altes. ${one.ruin.plan.name} heißt das.` : null;
 }
 // picture = was man durchs Fenster sieht. evil: 1 = will dir etwas tun. open/wait = was dann geschieht
 const GUESTS = {
