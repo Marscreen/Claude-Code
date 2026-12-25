@@ -205,9 +205,11 @@ function beginMove(foe, move) {
 }
 function thinkFoe(foe) {
   const { kind } = foe, [hx, hy] = feet(), far = Math.hypot(hx - foe.x, hy - foe.y);
+  if (chilled(foe)) return;
   foe.t++; if (foe.cool > 0) foe.cool--; if (foe.flash > 0) foe.flash--;
   if (foe.vx || foe.vy) { pushFoe(foe, foe.vx, foe.vy); foe.vx *= 0.8; foe.vy *= 0.8; if (Math.hypot(foe.vx, foe.vy) < 0.1) foe.vx = foe.vy = 0; }
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
+  if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
@@ -288,6 +290,7 @@ function hurtFoe(foe, damage, dx, dy, info = {}) {
   floatText(Math.max(1, Math.round(damage)) + (info.lucky ? "!" : ""), foe.x, foe.y - foe.z - kind.tall - 5, info.lucky ? "#ffd866" : "#f0ece0");
   burst(foe.x, foe.y, foe.z + kind.tall / 2, kind.colors, 5, 0.9);
   if (level === 3 && Math.random() < 0.6) { foe.poison = 161; foe.poisonPower = TOOLS[info.id].power * 0.22; } // Moosklaue vergiftet
+  runeHit(foe, info);
   if (foe.hp <= 0) { killFoe(foe, info); return; }
   const weight = foe.boss ? 9 : kind.weight; foe.vx += dx / weight * 1.5; foe.vy += dy / weight * 1.5;
   if (foe.boss || foe.state === "trapped" || foe.state === "rise") return;
@@ -303,7 +306,7 @@ function killFoe(foe, info) {
   foe.gone = true; foe.hp = 0;
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
-  burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill");
+  burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { bossFalls(foe); return; }

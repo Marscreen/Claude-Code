@@ -60,11 +60,11 @@ function drawFoe(foe) {
   if (foe.own) drawOwnBlade(foe, left, top, true);
   ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; if (foe.burn > 0 || foe.chill > 0 || foe.frozen > clock) drawRuneMarks(foe, image, left, top, show);
   if (foe.own) drawOwnBlade(foe, left, top, false);
   if (foe.hook) { const hx = foe.hook.x - camera.x, hy = foe.hook.y - camera.y, sx = cx - 28 * foe.dir * -1, sy = bottom - 22, n = Math.ceil(Math.hypot(hx - sx, hy - sy) / 4); for (let i = 0; i <= n; i++) { ctx.fillStyle = i % 2 ? "#64647a" : "#b4b4c6"; ctx.fillRect(Math.round(sx + (hx - sx) * i / n), Math.round(sy + (hy - sy) * i / n), 2, 2); } ctx.drawImage(images.fleischhaken, Math.round(hx) - 8, Math.round(hy) - 8); }
   if (state === "stun" && foe.stun > 30) for (let i = 0; i < 3; i++) { const a = clock / 9 + i * 2.1; ctx.fillStyle = "#ffd866"; ctx.fillRect(Math.round(cx + Math.cos(a) * 8), Math.round(top - 2 + Math.sin(a) * 3), 2, 2); }
-  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top + high - show - 5, 16, foe.hp / foe.max, foe.poison > 0 ? "#7fb458" : "#c8323f");
+  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top + high - show - 5, 16, foe.hp / foe.max, barColor(foe));
   if (foe.alert && clock - foe.alert < 34) writeText("!", cx, top - 11, "#c8323f");
 }
 function drawOwnBlade(foe, left, top, behind) { // Schwert des alten Ichs

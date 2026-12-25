@@ -51,7 +51,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
     - [x] Rätsel in Ruinen (Hebel, Platten, Klopfstein, Gewichte) und Hinweise auf die geheimen Morse-Kombos (Tafeln, Laternen,
           Steine, klopfende Treppen)
     - [x] Maskierter Händler am Wegrand (Kaufen und Verkaufen mit Zähnen, dein alter Rucksack, vergrabene Kisten, Stillkerze, Maske)
-    - [ ] Runen und Opfer am Ritualaltar
+    - [x] Runen und Opfer am Ritualaltar (Glut, Frost und Blut in je drei Stufen, kleine Gaben)
     - [ ] Baumriesen
 
 ## Aufbau des Projekts

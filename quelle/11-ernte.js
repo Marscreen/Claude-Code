@@ -137,7 +137,7 @@ function updateAction(input) {
   if (swing) {
     const { hit, time } = SWINGS[swing.type];
     swing.t++;
-    if (swing.sword) { strikeStep(swing); if ([].concat(hit).includes(swing.t)) strike(swing); }
+    if (swing.sword) { strikeStep(swing); runeSwing(); if ([].concat(hit).includes(swing.t)) strike(swing); }
     else if (swing.t === hit) hitTarget(swing);
     if (swing.t >= time) swing = null;
   }

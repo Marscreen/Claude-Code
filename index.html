@@ -109,6 +109,8 @@
   .paper { padding: 12px 14px 14px; margin: 2px 0 8px; background: #d8c8a0; color: #2c2018; border: 2px solid #8c7c64; border-width: 2px 3px 4px 2px; border-radius: 3px 8px 4px 9px; font-style: italic; font-size: 14px; line-height: 1.5; } #bookText .paper p { margin: 0 0 7px; } .paper .by { text-align: right; } #bookText .paper p:last-child { margin: 0; }
   .job { padding: 9px 10px; margin: 6px 0; background: #2a2534; border: 2px solid #453e54; border-radius: 4px; font-size: 14px; } .job p { color: #b8a888; font-size: 13px; margin: 3px 0 0; } .job .state { color: #9cc878; } #askText .job p + p { margin-top: 3px; }
   .wares { clear: both; } .ware { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; margin: 6px 0; background: #2a2534; border: 2px solid #453e54; border-radius: 4px; font-size: 14px; } .ware > img { width: 34px; height: 34px; image-rendering: pixelated; } .ware p { color: #b8a888; font-size: 12px; margin: 2px 0 0; } #askText .ware button { display: flex; align-items: center; gap: 5px; min-width: 66px; min-height: 44px; padding: 0 10px; justify-content: center; background: #8c5836; color: #ffe9b0; } .ware button:disabled { opacity: 0.4; } .ware button img { width: 20px; height: 20px; image-rendering: pixelated; pointer-events: none; } #askText .purse { color: #ffd866; }
+  .ware button { touch-action: manipulation; } .rune.on { border-color: #ffd866; } .rune.none > img { filter: grayscale(1); opacity: .45; } .rune .next { grid-column: 1 / 3; } #askText .rune .next p { margin: 0; } #askText .needs { display: flex; flex-wrap: wrap; gap: 1px 10px; margin-top: 3px; } .needs span { white-space: nowrap; } .needs .enough { color: #9cc878; } .needs .lacking { color: #e88880; } #askText .rune > button { font-size: 13px; padding: 0 8px; min-width: 74px; } #askText .rune > img + div + button { background: #453e54; }
+  #craftButtons .ready { box-shadow: inset 0 0 0 2px #ffd866; } #sword .mark { position: absolute; left: 2px; top: 2px; width: 20px; height: 20px; margin: 0; } #runeSlot[hidden] { display: none; }
   .jobButtons { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; } .jobButtons span { color: #ffd866; } .jobButtons button, .track { min-height: 42px; padding: 0 14px; background: #453e54; } .track { width: 100%; margin: 4px 0 6px; padding: 0 6px; font-size: 14px; white-space: normal; } .track.selected { color: #ffd866; background: #2a2534; border: 2px solid #ffd866; }
   /* Karte */
   #map { width: min(calc(100vw - 16px), 760px); height: calc(100% - var(--top) - var(--bottom)); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; } #mapView { position: static; width: 100%; height: 100%; min-width: 0; min-height: 0; border: 2px solid #453e54; background: #1b1620; }
@@ -143,7 +145,7 @@
   #oven { font-size: 13px; }
   #oven div { height: 6px; background: #0b0a12; margin-top: 4px; } #ovenBar { display: block; height: 100%; background: #e89838; }
   #craftButtons { display: flex; gap: 8px; justify-content: flex-end; }
-  #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; }
+  #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; } @media (max-width: 350px) { #craftButtons { gap: 6px; } #craftButtons button { padding: 0 9px; font-size: 14px; } }
   @media (orientation: portrait) and (max-height: 700px) { #ask .picture { width: 136px; height: 112px; } }
   @media (orientation: portrait) and (max-height: 620px) { #craft { padding: 8px 10px; gap: 7px; } #recipe { font-size: 13px; line-height: 1.25; min-height: 9.6em; } #recipes { --slot: 42px; } }
   @media (max-width: 360px) { #bookTabs button { font-size: 12px; padding: 0 1px; } .look button { width: 40px; } .look small { font-size: 9.5px; } .look b { font-size: 11px; } #looks { gap: 6px; } }
@@ -2354,6 +2356,9 @@ function paintPortrait(kind) {
   if (kind === "lene") { glow(12, 30, 24, "Z", "f"); shoulders(["w", "0", "1"], 13, 41); p.rect(cx - 9, 46, 18, 3, "r"); for (const s of [-1, 1]) p.rect(cx + s * 9 - 2, 20, 5, 26, (x, y) => (x + (y >> 2)) % 3 ? "y" : "Y"); face(["s", "s", "S"], 9, 10, 28); eyes(28, 4, "d"); for (const s of [-1, 1]) p.rect(cx + s * 6 - 1, 32, 3, 1, "7"); p.rect(cx - 1, 35, 4, 1, "8"); ball(p, cx, 19, 11, 6, ["y", "y", "Y"], 0.5); p.poly([[cx + 5, 13], [cx - 1, 9], [cx, 16]], "r"); p.poly([[cx + 5, 13], [cx + 12, 9], [cx + 11, 17]], "R"); ball(p, cx + 5, 13, 1.6, 1.6, ["7", "r", "R"], 0); }
   if (kind === "haendler") { glow(56, 28, 22, "Z", "f"); for (const [x, w] of [[4, 4], [15, 3], [27, 4], [60, 5]]) p.rect(x, 0, w, 56, i => i ? "k" : "v"); ball(p, cx + 4, 34, 24, 21, ["T", "U", "k"], 0.6); for (const [x, y] of [[cx - 14, 22], [cx + 22, 26], [cx + 20, 40]]) { p.rect(x, y, 4, 6, "E"); p.put(x + 1, y + 2, "k"); p.put(x + 3, y + 2, "k"); } shoulders(["9", "x", "k"], 18, 40); ball(p, cx, 22, 14, 14, ["9", "x", "k"], 0.2); ball(p, cx, 25, 9.4, 12, ["w", "0", "1"], 0); for (const s of [-1, 1]) { p.poly([[cx + s * 2, 23], [cx + s * 7, 21], [cx + s * 7, 25], [cx + s * 3, 26]], "k"); p.put(cx + s * 5, 23, "g"); p.line(cx + s * 5, 27, cx + s * 5, 33, "8"); } p.rect(cx - 6, 32, 12, 2, (x, y) => x % 2 ? "k" : "w"); p.put(cx - 7, 31, "k"); p.put(cx + 6, 31, "k"); p.line(56, 6, 56, 20, "Q"); p.rect(51, 20, 11, 14, (x, y) => x === 0 || x === 10 || y === 0 || y === 13 ? "Q" : y > 8 ? "Z" : "z"); }
   if (kind === "lenePflanze") { for (let i = 0; i < 9; i++) bone(p, 4 + i * 7.5, 0, 6 + i * 7.5 + (mix(i, 1, 1) - 0.5) * 9, 10 + mix(i, 2, 1) * 14, 3, 1, ["t", "T", "U"]); glow(cx, 34, 26, "u", "v"); face(["0", "0", "1"], 9, 10, 28); for (const s of [-1, 1]) { p.rect(cx + s * 4 - 2, 28, 4, 1, "3"); p.rect(cx + s * 9 - 2, 20, 5, 28, (x, y) => (x + (y >> 2)) % 3 ? "Y" : "f"); } p.rect(cx - 1, 34, 3, 1, "2"); ball(p, cx, 19, 11, 6, ["y", "Y", "f"], 0.5); p.poly([[cx + 5, 13], [cx - 1, 9], [cx, 16]], "8"); p.poly([[cx + 5, 13], [cx + 12, 9], [cx + 11, 17]], "9"); for (const [x0, y0, x1, y1] of [[cx - 6, 18, cx - 14, 6], [cx - 2, 16, cx - 5, 3], [cx + 8, 18, cx + 17, 8]]) { bone(p, x0, y0, x1, y1, 2.4, 1.6, ["t", "T", "U"]); ball(p, x1, y1, 4, 3, ["j", "l", "D"], 0.6); } ball(p, cx, 52, 28, 11, ["H", "n", "i"], 0.8); }
+  return pictureFrame(p);
+}
+function pictureFrame(p) { // Holzrahmen um ein großes Bild
   p.rect(0, 0, 68, 2, (x, y) => y ? "U" : "T"); p.rect(0, 54, 68, 2, (x, y) => y ? "U" : "T"); p.rect(0, 0, 2, 56, x => x ? "U" : "T"); p.rect(66, 0, 2, 56, x => x ? "U" : "T"); p.frame(2, 2, 64, 52, "k");
   return p.rows;
 }
@@ -2586,6 +2591,44 @@ Object.assign(ITEMS, { // steht vor 08-bilder.js, bekommt dort sein Bild
   stillkerze: { name: "Stillkerze", text: "Solange sie brennt, hört dich niemand. Auch du nicht.", art: icon16(p => { p.rect(6, 7, 5, 7, (x, y) => x === 0 ? "u" : x > 3 ? "k" : (x + y) % 5 === 0 ? "u" : "v"); p.put(5, 9, "v"); p.put(11, 11, "v"); p.rect(4, 13, 9, 1, "Q"); p.rect(8, 5, 1, 2, "k"); p.rect(7, 2, 3, 3, (x, y) => x === 1 ? y ? "#ffffff" : "#c8a8ff" : y === 1 ? "#a878ff" : y ? "#7850c8" : "."); }) },
   maske: { name: "Fremdes Gesicht", text: "Von innen ist sie warm. Damit halten dich viele für einen von ihnen.", wear: "head", ore: "maske", armor: 2, stack: 1, art: icon16(p => paintMask(p, 7, 2, 0)) },
 });
+
+// ===== 05L-RUNENBILDER =====
+// BILDER FÜR DIE RUNEN: die Siegel des Altars und die Hand, in die er sie brennt
+const RUNE_TONES = { glut: ["#fff0b0", "#ffa040", "#b8401c", "#4c1a18"], frost: ["#f4fbff", "#98dcf4", "#4a80b4", "#1c2e50"], blut: ["#ffd0d4", "#f05060", "#98203c", "#3e1026"] }; // hell, Farbe, Schatten, Grund
+const RUNE_SIGNS = { // 9 breit, 9 hoch
+  glut: ["....#....", "...##....", "...###.#.", ".#.####..", ".##.####.", "###..###.", "##.#..##.", "##.##.##.", ".##..##.."],
+  frost: ["#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "#########", "...###...", "..#.#.#..", ".#..#..#.", "#...#...#"],
+  blut: ["....#....", "...###...", "...#.#...", "..##.##..", "..#...#..", ".##.#.##.", ".#.###.#.", ".##.#.##.", "..#####.."],
+};
+function runeArt(kind, level) { // Täfelchen mit Zeichen, darunter so viele Punkte wie Stufen
+  const p = new Painter(16, 16, 5), [light, tone, shade, ground] = RUNE_TONES[kind];
+  p.rect(1, 0, 14, 16, (x, y) => { const edge = Math.min(x, 13 - x) + Math.min(y, 15 - y); return edge < 1 ? "." : x === 0 || y === 0 || x === 13 || y === 15 || edge < 3 ? "k" : x === 1 || y === 1 ? shade : ground; });
+  RUNE_SIGNS[kind].forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "#") p.put(x + 4, y + 2, y < 4 ? light : tone); }));
+  for (let i = 0; i < 3; i++) p.rect(5 + i * 3, 12, 1, 2, i < level ? light : "k");
+  return p.rows;
+}
+for (const kind of Object.keys(RUNE_SIGNS)) for (let level = 1; level < 4; level++) ICONS["rune" + kind + level] = runeArt(kind, level);
+ICONS.blut = icon16(p => { p.poly([[8, 1], [12.4, 8], [12, 12], [8, 14.4], [4, 12], [3.6, 8]], (x, y) => x < 6 && y > 7 && y < 11 ? "7" : x > 10 || y > 12 ? "x" : x > 8 ? "9" : "8"); });
+ICONS.gabe = icon16(p => { p.poly([[2, 9], [14, 9], [12, 13], [4, 13]], (x, y) => y < 10 ? "J" : x > 10 ? "W" : "Q"); p.rect(6, 13, 4, 1, "W"); p.poly([[8, 1], [10.6, 5], [10, 8], [6, 8], [5.4, 5]], (x, y) => y < 4 ? "z" : x < 8 ? "Z" : "F"); p.put(8, 6, "w"); }); // Schale mit Flamme
+
+function paintPalm(kind, level, skin) { // offene Hand über dem roten Tuch, das Zeichen glüht darin
+  const p = new Painter(68, 56, 67), cx = 34, [light, tone, shade, ground] = RUNE_TONES[kind] ?? ["#8c7c64", "#5a4840", "#3a2c30", "#241c24"];
+  p.rect(0, 0, 68, 56, (x, y) => (x * 3 + y * 5) % 17 === 0 ? "X" : "k");
+  const glow = (x0, y0, r, a, b) => { for (let y = 0; y < 56; y++) for (let x = 0; x < 68; x++) { const far = Math.hypot(x - x0, y - y0) / r; if (far < 1 && mix(x, y, 8) > far * 1.15) p.put(x, y, far < 0.45 ? a : b); } };
+  glow(9, 16, 13, "f", "F"); glow(59, 16, 13, "f", "F"); if (level) glow(cx, 34, 30, shade, ground);
+  for (const x of [8, 57]) { p.rect(x, 19, 4, 26, (i, j) => (i + j * 3) % 11 === 0 ? "w" : i > 2 ? "E" : i ? "e" : "w"); p.put(x + 4, 24, "e"); p.put(x - 1, 30, "e"); p.rect(x + 1, 17, 2, 2, "k"); p.poly([[x + 2, 9], [x + 4, 14], [x + 2, 17], [x, 14]], (i, j) => j < 12 ? "z" : i < x + 2 ? "w" : "Z"); } // Kerzen
+  p.rect(0, 44, 68, 12, (x, y) => y < 2 ? "G" : (x + y) % 9 === 0 ? "x" : x % 13 < 2 ? "R" : "r"); p.rect(0, 46, 68, 1, (x) => x % 6 < 3 ? "g" : "G"); // Tuch
+  for (const [x, top, lean] of [[-11, 15, -3], [-4.5, 9, -1], [2.5, 8, 0.6], [9.5, 13, 2.6]]) { bone(p, cx + x, 30, cx + x + lean, top, 6.4, 5, skin); p.rect(Math.round(cx + x + lean) - 1, top - 2, 3, 2, skin[0]); for (const s of [0.36, 0.66]) p.rect(Math.round(cx + x + lean * s) - 2, Math.round(30 + (top - 30) * s), 4, 1, skin[2]); }
+  bone(p, cx - 11, 41, cx - 21, 29, 7, 5, skin); ball(p, cx, 36, 14, 13, skin, 0.06); p.poly([[cx - 9, 45], [cx + 9, 45], [cx + 8, 56], [cx - 8, 56]], (x) => x > cx + 4 ? skin[2] : x < cx - 5 ? skin[0] : skin[1]);
+  p.line(cx - 10, 32, cx - 3, 44, skin[2]); p.line(cx - 10, 29, cx + 9, 28, skin[2]); p.line(cx - 8, 27, cx + 4, 25, skin[2]); p.rect(cx - 9, 51, 18, 5, (x, y) => (x * 3 + y) % 7 === 0 ? "E" : y % 2 ? "0" : "w"); // Handlinien, Verband am Gelenk
+  if (level) { for (let y = 0; y < 56; y++) for (let x = 0; x < 68; x++) { const far = Math.hypot(x - cx, (y - 36) * 1.05); if (far < 12 && far > 10.4) p.put(x, y, mix(x, y, 3) > 0.3 ? shade : tone); }
+    for (const [grow, key] of [[1, () => ground], [0, y => y > 4 ? tone : light]]) RUNE_SIGNS[kind].forEach((row, y) => [...row].forEach((dot, x) => { if (dot === "#") p.rect(cx - 9 + x * 2 - grow, 27 + y * 2 - grow, 2 + grow * 2, 2 + grow * 2, key(y)); })); // verbrannter Rand, darin die Glut
+    for (let i = 0; i < 9; i++) p.put(cx - 15 + Math.floor(mix(i, 4, 6) * 32), 8 + Math.floor(mix(i, 5, 6) * 18), i % 2 ? tone : light); }
+  return pictureFrame(p);
+}
+function palmPicture(kind, level) { // frisch gemalt, denn die Haut ist deine
+  const copy = toImage(paintPalm(kind, level, [heroTone("s"), heroTone("s"), heroTone("S")])); copy.className = "picture"; return copy;
+}
 
 // ===== BODEN =====
 // BODENSTRUKTUR
@@ -3728,15 +3771,18 @@ const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätz
   $("worn").append(button);
   return button;
 });
+const runeSlot = document.createElement("button"); // die Rune in deiner Hand, antippen wechselt
+runeSlot.type = "button"; runeSlot.className = "slot full"; runeSlot.id = "runeSlot"; runeSlot.addEventListener("click", () => { nextRune(); showInventory(); }); $("worn").append(runeSlot);
 let wornShown = "";
 function showWorn() {
-  const state = Object.values(vitals.worn).join();
+  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune);
   if (state === wornShown) return;
   wornShown = state;
   for (const button of wornButtons) {
     const place = button.dataset.worn, id = vitals.worn[place];
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
+  runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
   $("armor").textContent = armorShare() ? `Deine Rüstung hält ${Math.round(armorShare() * 100)} % ab.` : "Keine Rüstung.";
 }
 let bagDirty = false;
@@ -3843,7 +3889,7 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
   werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte, Spitzhacken und Schwerter.", needs: { lindrelholz: 6, stick: 2 }, station: true },
   schmelzofen: { name: "Schmelzofen", text: "Macht aus Erz Barren und aus Holz Kohle.", needs: { pebble: 12 }, station: true, oven: 1 },
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
-  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
+  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Und er brennt dir Runen in die Hand, wenn du ihm etwas opferst.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
 };
 // item = lässt sich aus der Hand hinstellen und wieder mitnehmen, walk = man kann darüberlaufen, light = Lichtart, frames = Bilder der Animation
 Object.assign(THINGS, {
@@ -3955,6 +4001,7 @@ function showCraft() {
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
   };
   if (here && !here.thing.fixed) add("Abbauen", () => { dismantle(here); closePanel(); });
+  if (here && craftTab === "ritualaltar") { add("Runen", openAltar); buttons.at(-1).classList.toggle("ready", Object.keys(RUNES).some(canBurn)); }
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
   add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
@@ -4173,6 +4220,7 @@ const BOOK_PAGES = {
     page("Angeln", "Die Angel baust du unter Zuhause. Wähle sie und tippe auf das Wasser. Warte, bis der Schwimmer untergeht, und tippe sofort. Große Fische musst du mehrmals ziehen. Nicht alles, was anbeißt, ist ein Fisch."),
     page("Deine Figur", "Haare, Gesicht und Kleidung änderst du im Inventar mit dem Knopf Figur."),
     page("Rüstung", "Helm, Panzer und Stiefel baust du aus Barren an denselben Stationen wie die Waffen. Im Inventar siehst du, was du trägst. Antippen legt es wieder ab."),
+    page("Runen", "Stell einen Ritualaltar auf und tippe auf Runen. Für Kristalle, Trophäen der Hüter und dein eigenes Blut brennt er dir Zeichen in die Hand. Glut setzt in Brand, Frost macht langsam, Blut gibt dir Leben. Jede hat drei Stufen und wirkt in jeder Waffe, auch nach deinem Tod.", "Hast du mehrere, tippe im Inventar auf das Zeichen neben deiner Rüstung, um sie zu wechseln. Ab der zweiten Stufe entlädt sich die Rune, wenn du den Rundumschlag machst. Der Altar nimmt auch kleine Opfer: Holz besänftigt den Wald, Zähne rufen den Maskierten."),
     page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
     page("Ruinen", "Überall im Wald stehen verlassene Bauten. Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle zerschlägst du, manchmal steckt etwas darin. In den größten Hallen ist ein Zeichen in den Boden geritzt."),
@@ -5920,7 +5968,7 @@ function updateAction(input) {
   if (swing) {
     const { hit, time } = SWINGS[swing.type];
     swing.t++;
-    if (swing.sword) { strikeStep(swing); if ([].concat(hit).includes(swing.t)) strike(swing); }
+    if (swing.sword) { strikeStep(swing); runeSwing(); if ([].concat(hit).includes(swing.t)) strike(swing); }
     else if (swing.t === hit) hitTarget(swing);
     if (swing.t >= time) swing = null;
   }
@@ -6212,12 +6260,13 @@ function showBeats(name, fast) { // Rhythmus über den Tasten anzeigen
 }
 let shownSword = null;
 function showSword() { // Taste erscheint mit dem ersten Schwert
-  const id = armed() ? weaponFor() : null;
+  const id = armed() ? weaponFor() : null, rune = activeRune(), state = id && id + rune + runeLevel(rune);
   $("guard").hidden = !id;
-  if (id === shownSword) return;
+  if (state === shownSword) return;
   if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder halten.", 4200);
-  shownSword = id; $("sword").hidden = !id;
+  shownSword = state; $("sword").hidden = !id;
   if (id) fillSlot($("sword"), id); else sword.since = 0;
+  if (id && rune) { const mark = new Image(); mark.src = icons["rune" + rune + runeLevel(rune)]; mark.alt = ""; mark.className = "mark"; $("sword").append(mark); }
 }
 
 function updateSword(input) {
@@ -6272,7 +6321,7 @@ function inReach({ line, arc }, { x, y, r }) {
   const distance = Math.hypot(dx, dy), angle = Math.acos(Math.max(-1, Math.min(1, (dx * ax + dy * ay) / (distance || 1)))) * 180 / Math.PI;
   return distance - r < arc[0] && (arc[1] > 180 || angle < arc[1] + 8 || distance < 10);
 }
-const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus;
+const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus * runeMight();
 function strike(now) {
   const spec = SWINGS[now.type], [fx, fy] = feet();
   let hits = 0;
@@ -6282,6 +6331,7 @@ function strike(now) {
     if (hurtVictim(victim, strikePower(now), fx, fy, spec.knock, now)) hits++;
   }
   if (spec.shot) shoot(spec.shot, now);
+  runeWave(fx, fy, now);
   if (spec.ring) rings.push({ x: fx, y: fy, t: 0, size: spec.arc[0], life: spec.last ? 26 : 12 });
   if (spec.shake) shakeScreen(spec.shake);
   if (spec.last) sound("scream");
@@ -6291,7 +6341,7 @@ function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
   victim.hurt(damage, (victim.x - fx) / distance * knock, (victim.y - fy) / distance * knock, { ...info, lucky });
   if (victim.plant) return false;
-  const colors = ["#fffbe8", "#ffd866", "#f0ece0"];
+  const colors = info.sword && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
   for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3, s = 0.8 + Math.random() * 1.6; particles.push({ x: victim.x, y: victim.y, z: 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: Math.random(), fall: 0.08, life: 7 + Math.random() * 7, color: colors[i % 3], size: 1, glow: true }); }
   return true;
 }
@@ -6362,7 +6412,7 @@ function drawTrail(now, x, y) { // Schweif hinter der Klinge
     if (t < trail[0] || t > trail[1]) continue;
     const { along, hand } = swingPose(now.type, t / time, hero.dir, now.flip), hx = x + hand[0], hy = y + hand[1];
     ctx.globalAlpha = 0.34 * (1 - i / 49);
-    ctx.fillStyle = tint ?? TOOLS[now.id].tones.M;
+    ctx.fillStyle = tint ?? (activeRune() ? RUNE_TONES[activeRune()][1] : TOOLS[now.id].tones.M);
     for (let r = 8 + i * 0.12; r <= tip; r += 1) ctx.fillRect(Math.round(hx + along[0] * r), Math.round(hy + along[1] * r), 1, 1);
   }
   ctx.globalAlpha = 1;
@@ -6390,7 +6440,7 @@ function drawDummyText() {
 // ===== 11D-LEBEN =====
 // LEBEN: Herzen, Hunger, Ausdauer, Rüstung, Ausweichen, Blocken, Tod. Ein Herz sind 2 Punkte Leben.
 const ROLL_TIME = 20, ROLL_COST = 24, PARRY_TIME = 12, FULL_STOMACH = 60 * 60 * 20; // satt bis hungrig: 20 Minuten
-const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, mind: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0,
+const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, mind: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0, runes: { glut: 0, frost: 0, blut: 0 }, rune: null,
   hurtAt: -999, safe: 0, tired: -999, stun: 0, px: 0, py: 0, dead: 0, cause: "" });
 let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
@@ -6782,9 +6832,11 @@ function beginMove(foe, move) {
 }
 function thinkFoe(foe) {
   const { kind } = foe, [hx, hy] = feet(), far = Math.hypot(hx - foe.x, hy - foe.y);
+  if (chilled(foe)) return;
   foe.t++; if (foe.cool > 0) foe.cool--; if (foe.flash > 0) foe.flash--;
   if (foe.vx || foe.vy) { pushFoe(foe, foe.vx, foe.vy); foe.vx *= 0.8; foe.vy *= 0.8; if (Math.hypot(foe.vx, foe.vy) < 0.1) foe.vx = foe.vy = 0; }
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
+  if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
@@ -6865,6 +6917,7 @@ function hurtFoe(foe, damage, dx, dy, info = {}) {
   floatText(Math.max(1, Math.round(damage)) + (info.lucky ? "!" : ""), foe.x, foe.y - foe.z - kind.tall - 5, info.lucky ? "#ffd866" : "#f0ece0");
   burst(foe.x, foe.y, foe.z + kind.tall / 2, kind.colors, 5, 0.9);
   if (level === 3 && Math.random() < 0.6) { foe.poison = 161; foe.poisonPower = TOOLS[info.id].power * 0.22; } // Moosklaue vergiftet
+  runeHit(foe, info);
   if (foe.hp <= 0) { killFoe(foe, info); return; }
   const weight = foe.boss ? 9 : kind.weight; foe.vx += dx / weight * 1.5; foe.vy += dy / weight * 1.5;
   if (foe.boss || foe.state === "trapped" || foe.state === "rise") return;
@@ -6880,7 +6933,7 @@ function killFoe(foe, info) {
   foe.gone = true; foe.hp = 0;
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
-  burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill");
+  burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { bossFalls(foe); return; }
@@ -7267,11 +7320,11 @@ function drawFoe(foe) {
   if (foe.own) drawOwnBlade(foe, left, top, true);
   ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; if (foe.burn > 0 || foe.chill > 0 || foe.frozen > clock) drawRuneMarks(foe, image, left, top, show);
   if (foe.own) drawOwnBlade(foe, left, top, false);
   if (foe.hook) { const hx = foe.hook.x - camera.x, hy = foe.hook.y - camera.y, sx = cx - 28 * foe.dir * -1, sy = bottom - 22, n = Math.ceil(Math.hypot(hx - sx, hy - sy) / 4); for (let i = 0; i <= n; i++) { ctx.fillStyle = i % 2 ? "#64647a" : "#b4b4c6"; ctx.fillRect(Math.round(sx + (hx - sx) * i / n), Math.round(sy + (hy - sy) * i / n), 2, 2); } ctx.drawImage(images.fleischhaken, Math.round(hx) - 8, Math.round(hy) - 8); }
   if (state === "stun" && foe.stun > 30) for (let i = 0; i < 3; i++) { const a = clock / 9 + i * 2.1; ctx.fillStyle = "#ffd866"; ctx.fillRect(Math.round(cx + Math.cos(a) * 8), Math.round(top - 2 + Math.sin(a) * 3), 2, 2); }
-  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top + high - show - 5, 16, foe.hp / foe.max, foe.poison > 0 ? "#7fb458" : "#c8323f");
+  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top + high - show - 5, 16, foe.hp / foe.max, barColor(foe));
   if (foe.alert && clock - foe.alert < 34) writeText("!", cx, top - 11, "#c8323f");
 }
 function drawOwnBlade(foe, left, top, behind) { // Schwert des alten Ichs
@@ -7754,6 +7807,10 @@ const SOUNDS = {
   drip: [0.4, 0.95, () => [sing("sine", chance(1100, 1500), chance(620, 760), 0.05, 0.7), sing("sine", chance(1700, 2100), 1200, 0.04, 0.3, { at: 0.05 })]],
   klick: [0.45, 0.5, ...series(5, i => [rush(3400 - i * 160, 2300, 0.016, 1.3, { at: i * 0.075, q: 5 })])],
   crack: [0.6, 0.4, rush(1900, 700, 0.05, 1.3), rush(900, 300, 0.12, 0.9, { at: 0.05 }), ...series(6, i => [rush(2400 - i * 180, 900, 0.03, 0.4, { at: 0.16 + i * 0.06 })])],
+  rite: [0.8, 0.8, thump(58, 30, 0.9, 1), sing("sine", 110, 104, 2.2, 0.4, { attack: 0.5, vib: [5, 4] }), sing("sine", 165, 155, 2.2, 0.28, { attack: 0.7, vib: [4, 5] }), rush(420, 5200, 0.8, 0.6, { attack: 0.6 }), rush(5600, 2400, 1.1, 0.5, { at: 0.75, attack: 0.03, q: 0.6 }), thump(64, 40, 0.18, 0.9, 1.1), thump(56, 36, 0.2, 0.7, 1.34)],
+  runeturn: [0.4, 0.6, ...metal(740, 0.5, 0.26), ...metal(988, 0.6, 0.2, 0.09), rush(3200, 5200, 0.2, 0.3, { attack: 0.08 })],
+  ignite: [0.55, 0.15, rush(380, 1900, 0.16, 1, { attack: 0.03, q: 0.6 }), rush(1700, 620, 0.42, 0.8, { at: 0.12, attack: 0.04, q: 0.6, trem: [21, 0.6] }), thump(96, 60, 0.14, 0.5)],
+  freeze: [0.5, 0.5, ...series(7, i => [sing("triangle", 2300 + i * 310, 2200 + i * 300, 0.09, 0.2, { at: i * 0.028 })]), rush(4200, 7600, 0.24, 0.5, { attack: 0.05, ...high }), ...metal(3136, 0.7, 0.14, 0.2)],
   chime: [0.5, 0.8, ...metal(1568, 1.2, 0.3), ...metal(2093, 1.4, 0.24, 0.06), ...metal(2637, 1.1, 0.16, 0.13), rush(5200, 2600, 0.12, 0.6, { q: 1.5 })],
   schelle: [0.36, 0.85, () => series(6, i => metal([3136, 2637, 3520, 2794, 3136, 2349][i], 0.5, 0.2 - i * 0.02, i * 0.12 + chance(0, 0.05)))],
   glocke: [0.55, 0.85, ...[0, 0.13, 0.27, 0.42].flatMap((at, i) => metal(i % 2 ? 2093 : 2349, 0.7, 0.3 - i * 0.04, at))],
@@ -8856,6 +8913,163 @@ function drawTrader() {
   const low = here.until - clock < 60 * 12 && mix(clock >> 2, here.x, 9) < 0.4; if (!low) addLight("stand", x + 29, y - 46); addLight(flares("candle", x, y), x - 15, y - 26);
 }
 
+// ===== 11P-RUNEN =====
+// RUNEN UND OPFER: Der Ritualaltar brennt dir Zeichen in die Hand. Jede Waffe trägt sie dann, auch nach deinem Tod.
+const RUNES = { // effect = was die Stufe bewirkt, words = was du beim Einbrennen spürst
+  glut: { name: "Glutrune", crystal: "glutkristall", tint: "255, 160, 64", effect: ["Treffer setzen in Brand. Was aus Holz ist, brennt doppelt.", "Brennt heißer. Ein Rundumschlag zündet alles um dich an.", "Brennt am heißesten. Was brennend stirbt, steckt andere an."],
+    words: ["Es riecht verbrannt. Es riecht nach dir.", "Das Zeichen frisst sich tiefer. Unter der Haut leuchtet es weiter.", "Du spürst keinen Schmerz mehr. Nur noch Wärme. Und Hunger."] },
+  frost: { name: "Frostrune", crystal: "frostkristall", tint: "152, 220, 244", effect: ["Treffer machen langsam. Beim vierten friert es fest.", "Noch langsamer. Ein Rundumschlag lässt alles um dich erstarren.", "Fast reglos. Was gefroren stirbt, zerspringt und trifft andere."],
+    words: ["Dein Herz setzt einen Schlag aus. Dann noch einen.", "Deine Fingernägel werden blau. Sie bleiben es.", "Du atmest aus. Es kommt kein Atem. Nur Schnee."] },
+  blut: { name: "Blutrune", crystal: "blutkristall", tint: "240, 80, 96", effect: ["Treffer geben dir Leben. Mit zwei Herzen oder weniger triffst du härter.", "Gibt mehr Leben. Ein Rundumschlag zieht es aus allen um dich.", "Gibt noch mehr. Was stirbt, schenkt dir ein ganzes Herz."],
+    words: ["Der Altar trinkt langsam. Er genießt es.", "Das Zeichen pocht. Einen Schlag nach deinem Herzen.", "Jetzt schlagen zwei Herzen in dir. Eins davon kennt deinen Namen nicht."] },
+};
+const RUNE_PRICE = [{ crystals: 3, trophies: 0, hearts: 1 }, { crystals: 6, trophies: 1, hearts: 2 }, { crystals: 10, trophies: 2, hearts: 3 }], ROMAN = ["", "I", "II", "III"];
+Object.defineProperty(GROUPS, "trophaee", { enumerable: true, get: () => TROPHIES.filter(id => id !== "goldsame" || story.step > 8) }); // der goldene Same wird noch gebraucht
+GROUP_NAMES.trophaee = "Trophäe eines Hüters";
+Object.assign(BUFFS, { rage: { name: "triffst härter", color: "#f05060", words: "Du schmeckst Eisen. Alles wird langsam und rot." } });
+const runeLevel = kind => vitals.runes[kind] ?? 0, activeRune = () => runeLevel(vitals.rune) ? vitals.rune : null, ownRunes = () => Object.keys(RUNES).filter(runeLevel);
+const runeColors = kind => RUNE_TONES[kind].slice(0, 3);
+const runeNeeds = kind => { const { crystals, trophies } = RUNE_PRICE[runeLevel(kind)]; return { [RUNES[kind].crystal]: crystals, ...(trophies ? { trophaee: trophies } : {}) }; };
+const canBleed = hearts => vitals.life > hearts * 2; // ein Rest muss bleiben
+const canBurn = kind => runeLevel(kind) < 3 && hasAll(runeNeeds(kind)) && canBleed(RUNE_PRICE[runeLevel(kind)].hearts);
+
+// Das Fenster am Altar
+const GIFTS = [ // kleine Opfer, die sofort wirken
+  { icon: "gabe", name: "Dem Wald zurückgeben", note: () => horror.grudge > 0 ? "Er vergisst, was du gefällt hast" : "Er ist dir gerade nicht böse", needs: { holz: 12 }, open: () => horror.grudge > 0,
+    run() { calmForest(99); calmMind(20); sound("root"); toast("Das Holz sinkt in den Stein. Draußen richten sich die Bäume wieder auf.", 4200); } },
+  { icon: "maske", name: "Den Maskierten rufen", note: () => trader.here ? "Er ist schon in der Nähe" : inside ? "Hier findet er dich nicht" : "Er kommt sofort", needs: { zahn: 4 }, open: () => !trader.here && !inside,
+    run() { traderComes(); } },
+  { icon: "blut", name: "Blutrausch", note: () => buffed("rage") ? "Er wirkt noch" : "Drei Minuten lang triffst du härter", needs: {}, hearts: 2, open: () => !buffed("rage"),
+    run() { (vitals.buffs ??= {}).rage = clock + BUFF_TIME; sound("heartbeat"); toast(BUFFS.rage.words, 3600); } },
+];
+function priceTags(needs, hearts) { // was es kostet, grün oder rot
+  const line = element("p", undefined, "needs"), add = (text, enough) => line.append(element("span", text, enough ? "enough" : "lacking"));
+  for (const [id, count] of Object.entries(needs)) { const have = Math.min(countItem(id), 99); add(`${have}/${count} ${{ trophaee: count > 1 ? "Trophäen" : "Trophäe", holz: "Holz", zahn: "Zähne" }[id] ?? ITEMS[id].name}`, have >= count); }
+  if (hearts) add(hearts > 1 ? `${hearts} Herzen Blut` : "1 Herz Blut", canBleed(hearts));
+  return line;
+}
+function altarRow(icon, name, note, className = "") {
+  const row = element("div", undefined, "ware " + className), image = new Image(), words = element("div");
+  image.src = icons[icon] ?? ITEMS[icon].icon; image.alt = ""; words.append(element("b", name), element("p", note)); row.append(image, words); return row;
+}
+function runeCard(kind) {
+  const { name, effect } = RUNES[kind], level = runeLevel(kind), on = activeRune() === kind, row = altarRow("rune" + kind + Math.max(1, level), `${name} ${ROMAN[level]}`.trim(), level ? effect[level - 1] : "Noch nicht eingebrannt.", "rune" + (on ? " on" : level ? "" : " none"));
+  if (level) { const wear = element("button", on ? "Aktiv" : "Wählen"); wear.disabled = on; wear.addEventListener("click", () => { chooseRune(kind); openAltar(); }); row.append(wear); } else row.append(element("span"));
+  if (level < 3) {
+    const next = element("div", undefined, "next"), offer = element("button", "Opfern"); next.append(element("p", `Stufe ${ROMAN[level + 1]}: ${effect[level]}`), priceTags(runeNeeds(kind), RUNE_PRICE[level].hearts));
+    offer.disabled = !canBurn(kind); offer.setAttribute("aria-label", `${name} Stufe ${ROMAN[level + 1]}: Opfern`); offer.addEventListener("click", () => burnRune(kind)); row.append(next, offer);
+  }
+  return row;
+}
+function openAltar() {
+  const scroll = panel === "ask" && document.querySelector("#askText .rune") ? $("askText").scrollTop : 0, list = element("div", undefined, "wares"), kind = activeRune();
+  for (const one of Object.keys(RUNES)) list.append(runeCard(one));
+  for (const { icon, name, note, needs, hearts, open, run } of GIFTS) {
+    const row = altarRow(icon, name, note()), offer = element("button", "Opfern"); offer.disabled = !open() || !hasAll(needs) || (hearts && !canBleed(hearts)); offer.setAttribute("aria-label", `${name}: Opfern`); row.children[1].append(priceTags(needs, hearts));
+    offer.addEventListener("click", () => { closePanel(); takeAll(needs); if (hearts) bleed(hearts); altarFlash("240, 80, 96"); run(); inventoryChanged(); writeSave(); }); row.append(offer); list.append(row);
+  }
+  ask("Der Altar will etwas", [palmPicture(kind, kind ? runeLevel(kind) : 0), kind ? "Das Zeichen in deiner Hand wird warm, als du näher kommst." : "In der Mitte des Steins ist ein Abdruck. Er hat genau die Form deiner Hand.", element("p", `In dir sind noch ${String(Math.floor(vitals.life) / 2).replace(".", ",")} Herzen Blut.`, "purse"), list], ["Waffen schmieden", () => openCraft("ritualaltar")], ["Gehen"]);
+  $("askText").scrollTop = scroll;
+}
+const riteSpot = () => { const altar = nearThing(thing => thing.id === "ritualaltar", 90); return altar ? { x: altar.x * TILE + 8, y: altar.y * TILE + 4 } : { x: hero.x + 8, y: hero.y + 8 }; };
+function altarFlash(tint) { const { x, y } = riteSpot(); for (let i = 0; i < 3; i++) cue(i * 16 + 1, () => rings.push({ x, y, t: 0, size: 46 + i * 22, life: 34, slow: true, tint })); }
+function bleed(hearts) { // du gibst dein eigenes Blut
+  vitals.life = Math.max(0.5, vitals.life - hearts * 2); const [x, y] = feet(); burst(x, y, 8, ["#c8323f", "#8c1f34", "#f07078"], 8 + hearts * 4, 1); sound("drip"); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
+}
+let omen = null; // das Zeichen, das nach dem Opfer über dir steht: { kind, level, at }
+function burnRune(kind) {
+  if (!canBurn(kind)) return;
+  const level = runeLevel(kind), { hearts } = RUNE_PRICE[level], { x, y } = riteSpot();
+  closePanel(); takeAll(runeNeeds(kind)); bleed(hearts); vitals.runes[kind] = level + 1; vitals.rune = kind; shockMind(10);
+  omen = { kind, level: level + 1, at: clock }; altarFlash(RUNES[kind].tint); shakeScreen(5); sound("rite"); burst(x, y - 14, 10, runeColors(kind), 26, 1.6); toast(RUNES[kind].words[level], 4600); inventoryChanged(); writeSave();
+  cue(300, () => hint("runes", "Die Rune sitzt jetzt in deiner Hand und in jeder Waffe, die du hältst. Hast du mehrere, wechselst du sie im Inventar.", 6500));
+}
+function chooseRune(kind) { if (!runeLevel(kind)) return; vitals.rune = kind; sound("runeturn"); omen = { kind, level: runeLevel(kind), at: clock }; bagDirty = true; save(); }
+function nextRune() { const list = ownRunes(); if (list.length) chooseRune(list[(list.indexOf(activeRune()) + 1) % list.length]); }
+
+// Im Kampf
+const BURN_TIME_RUNE = [0, 120, 160, 210], BURN_SHARE = [0, 0.3, 0.45, 0.65], CHILL_TIME = [0, 130, 170, 220], FREEZE_TIME = [0, 55, 80, 110], DRINK = [0, 0.16, 0.26, 0.38], WAVE = [0, 0, 56, 74];
+const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer"]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
+const natureOf = foe => foe.boss?.id ?? foe.type;
+const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
+const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
+function runeHit(foe, info) { // jeder Treffer aus deiner Hand
+  const kind = activeRune(); if (!kind || !info.sword || !touchable(foe)) return;
+  const level = runeLevel(kind); if (kind === "glut") ignite(foe, level, TOOLS[info.id].power); else if (kind === "frost") chill(foe, level); else drink(foe, level);
+}
+function ignite(foe, level, power) {
+  if (!(foe.burn > 0)) sound("ignite", foe);
+  foe.burn = BURN_TIME_RUNE[level]; foe.burnPower = Math.max(foe.burnPower ?? 0, power * BURN_SHARE[level] * (WOODEN.has(natureOf(foe)) ? 2 : 1)); foe.burnLevel = level;
+}
+function chill(foe, level, much = COLD_BLOOD.has(natureOf(foe)) ? 2 : 1) {
+  foe.chill = CHILL_TIME[level]; foe.chillLevel = level; if (foe.boss || foe.frozen > clock || foe.state === "trapped") return;
+  foe.cold = (foe.cold ?? 0) + much; if (foe.cold < 4) return;
+  foe.cold = 0; stunFoe(foe, FREEZE_TIME[level]); foe.frozen = clock + FREEZE_TIME[level]; sound("freeze", foe); burst(foe.x, foe.y, 8, ["#f4fbff", "#98dcf4"], 9, 0.8);
+}
+function drink(foe, level) {
+  if (vitals.life >= maxLife()) return;
+  healHero(DRINK[level] * (BLOODLESS.has(natureOf(foe)) ? 0.4 : 1)); bloodThread(foe);
+}
+function bloodThread(foe) { // Tropfen ziehen vom Gegner zu dir
+  const [hx, hy] = feet(); for (let i = 0; i < 5; i++) { const life = 14 + i * 3; particles.push({ x: foe.x, y: foe.y, z: foe.kind.tall / 2 + i, vx: (hx - foe.x) / life, vy: (hy - foe.y) / life, vz: 0.1, fall: 0.012, life, color: i % 2 ? "#f05060" : "#ffb0b8", size: i % 2 ? 2 : 1, glow: true }); }
+}
+function burning(foe) { // true = ist daran gestorben
+  if (clock % 3 === 0) particles.push({ x: foe.x + (Math.random() - 0.5) * foe.r * 1.8, y: foe.y + 1, z: foe.z + Math.random() * foe.kind.tall * 0.8, vx: (Math.random() - 0.5) * 0.2, vy: 0, vz: 0.4 + Math.random() * 0.5, fall: 0, life: 14 + Math.random() * 14, color: ["#ffd866", "#ffa040", "#e8541c"][clock % 9 / 3], size: 2, glow: true });
+  if (--foe.burn % 24) return false;
+  foe.hp -= foe.burnPower; floatText(Math.max(1, Math.round(foe.burnPower)), foe.x, foe.y - foe.z - foe.kind.tall - 4, "#ffa040"); if (foe.burn <= 0) foe.burnPower = 0;
+  if (foe.hp > 0) return false;
+  killFoe(foe, {}); return true;
+}
+const CHILL_SKIP = [0, tick => tick % 3 === 0, tick => tick % 2 === 0, tick => tick % 5 < 3], BOSS_SKIP = [0, tick => tick % 6 === 0, tick => tick % 5 === 0, tick => tick % 4 === 0];
+function chilled(foe) { // true = er rührt sich in diesem Schritt nicht
+  if (foe.frozen > clock) { if (foe.flash > 0) foe.flash--; return true; }
+  if (!(foe.chill > 0)) return false;
+  foe.chill--; if (foe.chill % 14 === 0) particles.push({ x: foe.x + (Math.random() - 0.5) * foe.r * 2, y: foe.y, z: foe.z + Math.random() * foe.kind.tall, vx: 0, vy: 0, vz: -0.15, fall: 0, life: 22, color: "#d8f4ff", size: 1, glow: true });
+  return (foe.boss ? BOSS_SKIP : CHILL_SKIP)[foe.chillLevel](clock);
+}
+function runeDeath(foe, info) { // die dritte Stufe wirkt über den Tod hinaus
+  const near = range => foes.filter(other => other !== foe && touchable(other) && Math.hypot(other.x - foe.x, other.y - foe.y) < range + other.r);
+  if (foe.burn > 0 && foe.burnLevel > 2) { rings.push({ x: foe.x, y: foe.y, t: 0, size: 48, life: 20, slow: true, tint: RUNES.glut.tint }); for (const other of near(48)) ignite(other, 3, foe.burnPower / BURN_SHARE[3] / (WOODEN.has(natureOf(foe)) ? 2 : 1)); }
+  if ((foe.frozen > clock || foe.chill > 0) && foe.chillLevel > 2) {
+    sound("shatter", foe); burst(foe.x, foe.y, foe.kind.tall / 2, ["#f4fbff", "#98dcf4", "#4a80b4"], 22, 1.9);
+    for (const other of near(46)) { const far = Math.hypot(other.x - foe.x, other.y - foe.y) || 1; hurtFoe(other, TOOLS[weaponFor()].power * 1.2, (other.x - foe.x) / far, (other.y - foe.y) / far, { id: weaponFor(), type: "shards" }); if (!other.gone) chill(other, 3); }
+  }
+  if (activeRune() === "blut" && runeLevel("blut") > 2 && (info.sword || info.type) && !foe.own) { healHero(2); bloodThread(foe); }
+}
+function runeWave(x, y, now) { // der Rundumschlag entlädt die Rune
+  const kind = activeRune(), level = kind ? runeLevel(kind) : 0, size = WAVE[level]; if (!size || !["spin", "doom", "reap"].includes(now.type)) return;
+  rings.push({ x, y, t: 0, size, life: 26, slow: true, tint: RUNES[kind].tint }); omen = { ...omen, flash: clock + 22, light: kind }; const reached = foes.filter(foe => touchable(foe) && Math.hypot(foe.x - x, foe.y - y) < size + foe.r);
+  const [light, tone] = RUNE_TONES[kind]; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, s = size / 22; particles.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 5, z: 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: kind === "glut" ? 0.3 : 0, fall: 0, life: 16 + i % 7, color: i % 3 ? tone : light, size: i % 2 ? 2 : 1, glow: true }); }
+  if (kind === "glut") { sound("ignite", null, 1.6); for (const foe of reached) ignite(foe, level, TOOLS[now.id].power); }
+  else if (kind === "frost") { sound("freeze", null, 1.4); for (const foe of reached) chill(foe, level, 4); }
+  else if (reached.length) { sound("gulp"); healHero(Math.min(3, reached.length * 0.5)); for (const foe of reached) { bloodThread(foe); hurtFoe(foe, TOOLS[now.id].power * 0.5, 0, 0, { id: now.id, type: "blood" }); } }
+}
+function runeSwing() { // die Klinge zieht Funken, Reif oder Blut hinter sich her
+  const kind = activeRune(); if (!kind || !swing?.sword || swing.t % 2) return;
+  const { along, hand } = swingPose(swing.type, swing.t / SWINGS[swing.type].time, hero.dir, swing.flip), reach = swing.id === "faust" ? 2 : 6 + Math.random() * 9, [light, tone, shade] = RUNE_TONES[kind];
+  particles.push({ x: hero.x + hand[0] + along[0] * reach, y: hero.y + hand[1] + along[1] * reach, z: 0, vx: 0, vy: 0, vz: kind === "glut" ? 0.4 : -0.2, fall: 0, life: 10 + Math.random() * 10, color: [light, tone, tone, shade][Math.floor(Math.random() * 4)], size: Math.random() < 0.3 ? 2 : 1, glow: true });
+}
+
+// Zeichnen
+Object.assign(LIGHTS, { ember: makeLight(26, [0, 0, 0], 0.55), emberGlow: makeLight(26, [255, 130, 40], 0.13), rime: makeLight(24, [0, 0, 0], 0.4), rimeGlow: makeLight(24, [110, 190, 255], 0.07) }); // klein, denn oft leuchten viele zugleich
+const ices = new WeakMap(), embers = new WeakMap(), runeImages = Object.fromEntries(Object.keys(RUNES).flatMap(kind => [1, 2, 3].map(level => [kind + level, toImage(runeArt(kind, level))])));
+function drawRuneMarks(foe, image, left, top, show) { // Eis und Glut auf dem Gegner
+  const frozen = foe.frozen > clock, high = image.height, wide = image.width, cover = (cache, color, alpha) => { ctx.globalAlpha = alpha; ctx.drawImage(tinted(cache, image, color, "source-in"), 0, 0, wide, show, left, top + high - show, wide, show); ctx.globalAlpha = 1; };
+  if (foe.burn > 0) { cover(embers, "#ff7828", 0.2 + Math.sin(clock / 4) * 0.08); addLight("ember", foe.x, foe.y - 8); }
+  if (!frozen && !(foe.chill > 0)) return;
+  cover(ices, "#78b8e8", frozen ? 0.58 : 0.3); if (!frozen) return;
+  const cx = Math.round(foe.x) - camera.x, bottom = Math.round(foe.y) - camera.y + 3, r = Math.round(foe.r); addLight("rime", foe.x, foe.y - 8);
+  for (const [dx, h] of [[-r, 7], [-r + 4, 11], [r - 3, 9], [r + 1, 6], [0, 6]]) for (let i = 0; i < h; i++) { const w = Math.max(1, Math.round((1 - i / h) * 4)); ctx.fillStyle = i < 1 ? "#4a80b4" : i > h - 3 ? "#f4fbff" : "#98dcf4"; ctx.fillRect(cx + dx - (w >> 1), bottom - i, w, 1); }
+  ctx.fillStyle = "#f4fbff"; for (const [x, y] of [[0.35, 0.3], [0.6, 0.55], [0.42, 0.75]]) ctx.fillRect(Math.round(left + wide * x), Math.round(top + high * y), 2, 1);
+}
+const barColor = foe => foe.burn > 0 ? "#ffa040" : foe.chill > 0 || foe.frozen > clock ? "#98dcf4" : foe.poison > 0 ? "#7fb458" : "#c8323f";
+function runeLights() { if (omen?.flash > clock) { const [x, y] = feet(); addLight("torch", x, y - 6); addLight(omen.light, x, y - 6); } }
+function drawOmen() { // steigt über dir auf und verblasst
+  if (!omen?.kind || clock - omen.at > 110) return;
+  const t = clock - omen.at, image = runeImages[omen.kind + omen.level], [hx, hy] = feet(), size = t < 6 ? 16 + (6 - t) * 5 : 16; ctx.globalAlpha = Math.min(1, (110 - t) / 40);
+  ctx.drawImage(image, Math.round(hx - camera.x - size / 2), Math.round(hy - camera.y - 34 - t * 0.12 - size / 2), size, size); ctx.globalAlpha = 1;
+}
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -9269,6 +9483,7 @@ function draw() {
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
+  runeLights();
 
   // Boden
   const size = CHUNK * TILE;
@@ -9425,7 +9640,7 @@ function draw() {
     ctx.fillStyle = TONES[kind].M; ctx.fillRect(gx - r, gy, 1 + 2 * r, 1); ctx.fillRect(gx, gy - r, 1, 1 + 2 * r);
   }
 
-  drawDummyText(); drawFloaters(); drawGuides();
+  drawDummyText(); drawFloaters(); drawOmen(); drawGuides();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (building) drawBuildGrid(camX, camY);

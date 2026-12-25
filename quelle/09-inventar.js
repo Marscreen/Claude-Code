@@ -92,15 +92,18 @@ const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätz
   $("worn").append(button);
   return button;
 });
+const runeSlot = document.createElement("button"); // die Rune in deiner Hand, antippen wechselt
+runeSlot.type = "button"; runeSlot.className = "slot full"; runeSlot.id = "runeSlot"; runeSlot.addEventListener("click", () => { nextRune(); showInventory(); }); $("worn").append(runeSlot);
 let wornShown = "";
 function showWorn() {
-  const state = Object.values(vitals.worn).join();
+  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune);
   if (state === wornShown) return;
   wornShown = state;
   for (const button of wornButtons) {
     const place = button.dataset.worn, id = vitals.worn[place];
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
+  runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
   $("armor").textContent = armorShare() ? `Deine Rüstung hält ${Math.round(armorShare() * 100)} % ab.` : "Keine Rüstung.";
 }
 let bagDirty = false;

@@ -3,7 +3,7 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
   werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte, Spitzhacken und Schwerter.", needs: { lindrelholz: 6, stick: 2 }, station: true },
   schmelzofen: { name: "Schmelzofen", text: "Macht aus Erz Barren und aus Holz Kohle.", needs: { pebble: 12 }, station: true, oven: 1 },
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
-  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
+  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Und er brennt dir Runen in die Hand, wenn du ihm etwas opferst.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
 };
 // item = lässt sich aus der Hand hinstellen und wieder mitnehmen, walk = man kann darüberlaufen, light = Lichtart, frames = Bilder der Animation
 Object.assign(THINGS, {
@@ -115,6 +115,7 @@ function showCraft() {
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
   };
   if (here && !here.thing.fixed) add("Abbauen", () => { dismantle(here); closePanel(); });
+  if (here && craftTab === "ritualaltar") { add("Runen", openAltar); buttons.at(-1).classList.toggle("ready", Object.keys(RUNES).some(canBurn)); }
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
   add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);

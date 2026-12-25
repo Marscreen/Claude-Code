@@ -81,12 +81,13 @@ function showBeats(name, fast) { // Rhythmus über den Tasten anzeigen
 }
 let shownSword = null;
 function showSword() { // Taste erscheint mit dem ersten Schwert
-  const id = armed() ? weaponFor() : null;
+  const id = armed() ? weaponFor() : null, rune = activeRune(), state = id && id + rune + runeLevel(rune);
   $("guard").hidden = !id;
-  if (id === shownSword) return;
+  if (state === shownSword) return;
   if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder halten.", 4200);
-  shownSword = id; $("sword").hidden = !id;
+  shownSword = state; $("sword").hidden = !id;
   if (id) fillSlot($("sword"), id); else sword.since = 0;
+  if (id && rune) { const mark = new Image(); mark.src = icons["rune" + rune + runeLevel(rune)]; mark.alt = ""; mark.className = "mark"; $("sword").append(mark); }
 }
 
 function updateSword(input) {
@@ -141,7 +142,7 @@ function inReach({ line, arc }, { x, y, r }) {
   const distance = Math.hypot(dx, dy), angle = Math.acos(Math.max(-1, Math.min(1, (dx * ax + dy * ay) / (distance || 1)))) * 180 / Math.PI;
   return distance - r < arc[0] && (arc[1] > 180 || angle < arc[1] + 8 || distance < 10);
 }
-const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus;
+const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus * runeMight();
 function strike(now) {
   const spec = SWINGS[now.type], [fx, fy] = feet();
   let hits = 0;
@@ -151,6 +152,7 @@ function strike(now) {
     if (hurtVictim(victim, strikePower(now), fx, fy, spec.knock, now)) hits++;
   }
   if (spec.shot) shoot(spec.shot, now);
+  runeWave(fx, fy, now);
   if (spec.ring) rings.push({ x: fx, y: fy, t: 0, size: spec.arc[0], life: spec.last ? 26 : 12 });
   if (spec.shake) shakeScreen(spec.shake);
   if (spec.last) sound("scream");
@@ -160,7 +162,7 @@ function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
   victim.hurt(damage, (victim.x - fx) / distance * knock, (victim.y - fy) / distance * knock, { ...info, lucky });
   if (victim.plant) return false;
-  const colors = ["#fffbe8", "#ffd866", "#f0ece0"];
+  const colors = info.sword && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
   for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3, s = 0.8 + Math.random() * 1.6; particles.push({ x: victim.x, y: victim.y, z: 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: Math.random(), fall: 0.08, life: 7 + Math.random() * 7, color: colors[i % 3], size: 1, glow: true }); }
   return true;
 }
@@ -231,7 +233,7 @@ function drawTrail(now, x, y) { // Schweif hinter der Klinge
     if (t < trail[0] || t > trail[1]) continue;
     const { along, hand } = swingPose(now.type, t / time, hero.dir, now.flip), hx = x + hand[0], hy = y + hand[1];
     ctx.globalAlpha = 0.34 * (1 - i / 49);
-    ctx.fillStyle = tint ?? TOOLS[now.id].tones.M;
+    ctx.fillStyle = tint ?? (activeRune() ? RUNE_TONES[activeRune()][1] : TOOLS[now.id].tones.M);
     for (let r = 8 + i * 0.12; r <= tip; r += 1) ctx.fillRect(Math.round(hx + along[0] * r), Math.round(hy + along[1] * r), 1, 1);
   }
   ctx.globalAlpha = 1;

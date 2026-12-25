@@ -107,6 +107,7 @@ function draw() {
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
+  runeLights();
 
   // Boden
   const size = CHUNK * TILE;
@@ -263,7 +264,7 @@ function draw() {
     ctx.fillStyle = TONES[kind].M; ctx.fillRect(gx - r, gy, 1 + 2 * r, 1); ctx.fillRect(gx, gy - r, 1, 1 + 2 * r);
   }
 
-  drawDummyText(); drawFloaters(); drawGuides();
+  drawDummyText(); drawFloaters(); drawOmen(); drawGuides();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (building) drawBuildGrid(camX, camY);
