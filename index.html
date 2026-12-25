@@ -2630,6 +2630,210 @@ function palmPicture(kind, level) { // frisch gemalt, denn die Haut ist deine
   const copy = toImage(paintPalm(kind, level, [heroTone("s"), heroTone("s"), heroTone("S")])); copy.className = "picture"; return copy;
 }
 
+// ===== 05M-RIESENBILDER =====
+// BAUMRIESEN: von jeder Baumart gibt es uralte Riesen, so breit wie ein Haus. In jedem ist jemand eingewachsen.
+const GIANT = { wide: 184, high: 198, foot: 190 }; // Bildgröße, foot = Zeile, in der er auf dem Boden steht
+const GIANT_BARK = { lindrel: ["#a0704a", "t", "T", "U", "#2c1a17"], eldgrey: ["#b8b4be", "4", "5", "6", "#302c3a"], greyred: ["#a89ca4", "#84767e", "#5e525e", "#40343f", "#281e2a"], aurgrey: ["#5e546c", "u", "v", "X", "k"] };
+const GIANT_LEAVES = { lindrel: ["#9cc868", "j", "l", "d", "D", "#12291f"], eldgrey: ["w", "0", "1", "2", "3", "#434c5c"], greyred: ["#ffa098", "7", "8", "9", "x", "#380c1a"], aurgrey: ["#fff6c0", "g", "G", "f", "F", "#40280f"] };
+// Stamm Zeile für Zeile: half(up) = halbe Breite in dieser Höhe, sway(up) = Mitte. Furchen laufen senkrecht, das Licht kommt von links oben.
+function giantTrunk(p, half, sway, top, tones, salt, shade = 60) {
+  for (let up = -2; up <= top; up++) {
+    const cx = p.width / 2 + sway(up), w = half(up), y = p.foot - up;
+    for (let x = Math.round(cx - w); x <= cx + w; x++) {
+      const u = (x - cx) / w, r = Math.floor(x + Math.sin(up * 0.085 + salt) * 2.6 + Math.sin(up * 0.23) * 0.8), rib = loop(r, 5), n = mix(r >> 1, up >> 3, salt);
+      let tone = u < -0.82 ? 2 : u < -0.2 ? 1 : u < 0.42 ? 2 : 3;
+      if (rib === 0) tone++; else if (rib === 1 && n > 0.45) tone--;
+      if (n < 0.12) tone++;
+      if (up > shade) tone += up > shade + 12 ? 2 : (x + y) % 2 ? 2 : 1; // Schatten unter der Krone
+      p.put(x, y, tones[Math.max(0, Math.min(4, tone))]);
+    }
+  }
+}
+function giantRoots(p, list, tones) { for (const [x0, up0, x1, up1, x2, up2, w] of list) { const cx = p.width / 2, y = p.foot; bone(p, cx + x0, y - up0, cx + x1, y - up1, w, w * 0.7, tones.slice(1, 4)); bone(p, cx + x1, y - up1, cx + x2, y - up2, w * 0.7, 2, tones.slice(1, 4)); } }
+function giantCrown(p, layers, c) { for (const [i, blobs] of layers.entries()) for (const [x, up, rx, ry] of blobs) p.foliage(p.width / 2 + x, p.foot - up, rx, ry, c.slice(2 - i, 6 - i)); } // hinten dunkel, vorne hell
+function giantHollow(p, x, up, rx, ry, rim) { // Loch im Stamm mit wulstigem Rand
+  const cx = p.width / 2 + x, cy = p.foot - up;
+  for (let j = -ry - 2; j <= ry + 2; j++) for (let i = -rx - 2; i <= rx + 2; i++) { const d = Math.hypot(i / (rx + 2), j / (ry + 2)), e = Math.hypot(i / rx, j / ry); if (e <= 1) p.put(cx + i, cy + j, "k"); else if (d <= 1) p.put(cx + i, cy + j, i + j < 0 ? rim[2] : rim[3]); }
+  return [cx, cy];
+}
+const GIANT_ART = {
+  lindrel(p, awake) { // Großmutter: rund, bemoost, in der Höhle schläft eine Frau
+    const B = GIANT_BARK.lindrel, C = GIANT_LEAVES.lindrel, cx = p.width / 2, y = p.foot;
+    for (const [x0, up0, x1, up1, w] of [[-10, 70, -46, 112, 13], [10, 72, 48, 110, 13], [-4, 76, -20, 126, 12], [6, 76, 22, 128, 12]]) bone(p, cx + x0, y - up0, cx + x1, y - up1, w, 5, B.slice(2, 5));
+    giantTrunk(p, up => 21 + Math.max(0, 13 - up) * 0.8 + Math.max(0, up - 62) * 0.35, up => Math.sin(up * 0.05) * 1.5, 88, B, 5);
+    giantRoots(p, [[-20, 9, -36, 3, -52, 0, 11], [20, 9, 37, 4, 55, 1, 11], [-10, 5, -18, 0, -30, -4, 9], [11, 5, 20, 0, 27, -4, 9]], B);
+    const [hx, hy] = giantHollow(p, 0, 34, 12, 20, B), S = ["#d0bca4", "#a89480", "#6c5c58"];
+    p.poly([[hx - 8, hy + 1], [hx + 8, hy + 1], [hx + 9, hy + 16], [hx - 9, hy + 16]], (x, j) => (x + (j >> 2)) % 4 === 0 ? "U" : mix(x, j >> 1, 4) < 0.3 ? "m" : "#4c3a34"); // Wurzeln statt Kleid
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) p.line(hx + s * (3 + i * 2), hy - 14 + i * 2, hx + s * (6 + i * 2), hy + 14 - i * 3, i % 2 ? "i" : "U");
+    ball(p, hx, hy - 7, 5.8, 7.2, S, 0.2); p.rect(hx - 5, hy - 15, 11, 3, "i"); p.line(hx - 5, hy - 12, hx - 1, hy - 14, "U"); bone(p, hx + 4, hy - 13, hx + 5, hy - 2, 2.4, 1.6, B.slice(2, 5)); // ihr Gesicht, die eine Seite ist schon Rinde
+    for (const s of [-1, 1]) if (awake) { p.rect(hx + s * 3 - 1, hy - 9, 3, 3, "k"); p.put(hx + s * 3, hy - 8, "*"); } else { p.rect(hx + s * 3 - 1, hy - 7, 3, 1, "k"); p.put(hx + s * 3, hy - 6, "#6c5c58"); }
+    p.rect(hx - 1, hy - 3, 3, awake ? 4 : 1, "k"); for (const s of [-1, 1]) { const at = hy + (awake ? 5 : 11), out = awake ? 11 : 4; p.rect(hx + s * out - 1, at, 4, 3, S[1]); for (let i = 0; i < 4; i += 2) p.rect(hx + s * out - 1 + i, at + 3, 1, 2, S[0]); } // Hände: gefaltet, wach greifen sie um den Rand
+    for (const [x, up, n] of [[-17, 60, 9], [15, 66, 12], [-14, 24, 5], [18, 30, 7]]) for (let i = 0; i < n * 3; i++) p.put(cx + x + (mix(i, n, 1) - 0.5) * 9, y - up + mix(i, n, 2) * n * 1.6, i % 3 ? "m" : "l");
+    for (const s of [-1, 1]) { const ex = cx + s * 11, ey = y - 62; p.rect(ex - 4, ey - 2, 9, 5, B[4]); p.line(ex - 5, ey - 3, ex + 4, ey - 4, B[1]); if (awake) p.rect(ex - 2, ey - 1, 5, 3, "*"); else p.line(ex - 3, ey + 1, ex + 3, ey + 1, B[1]); } // Astlöcher wie Augen
+    giantCrown(p, [[[-52, 104, 34, 20], [52, 104, 35, 20], [0, 100, 46, 17]], [[-62, 122, 28, 20], [62, 122, 28, 20], [-24, 114, 32, 18], [27, 114, 32, 18], [0, 138, 46, 28]], [[-46, 140, 28, 19], [44, 142, 28, 18], [0, 164, 34, 21], [-26, 158, 22, 15], [28, 160, 22, 14], [2, 130, 24, 12]]], C);
+    for (const [x, up, n] of [[-66, 100, 17], [-49, 90, 22], [-30, 90, 13], [35, 91, 24], [57, 90, 15], [70, 102, 14]]) for (let i = 0; i < n; i++) { p.put(cx + x + Math.round(Math.sin(i * 0.4 + x)), y - up + i, i % 4 ? "d" : "m"); if (i % 3 === 0) p.put(cx + x + 1 + Math.round(Math.sin(i * 0.4 + x)), y - up + i, "D"); } // Moosbärte
+  },
+  eldgrey(p, awake) { // der Zähler: ein alter Mann mit Haar und Bart aus silbernen Strähnen
+    const B = GIANT_BARK.eldgrey, C = GIANT_LEAVES.eldgrey, cx = p.width / 2, y = p.foot;
+    for (const [x0, up0, x1, up1, w] of [[-9, 84, -44, 134, 11], [9, 84, 46, 130, 11], [0, 86, -12, 150, 11], [2, 90, 20, 152, 10]]) bone(p, cx + x0, y - up0, cx + x1, y - up1, w, 4, B.slice(2, 5));
+    giantTrunk(p, up => 19 + Math.max(0, 14 - up) * 0.9 + Math.max(0, up - 84) * 0.5, up => Math.sin(up * 0.04 + 1) * 2 - 1, 118, B, 11, 94);
+    giantRoots(p, [[-19, 10, -34, 4, -49, 1, 9], [19, 10, 33, 4, 50, 1, 9], [-8, 5, -17, 0, -24, -4, 8], [10, 4, 17, 0, 29, -3, 8]], B);
+    const fy = y - 62; // Gesicht
+    for (const s of [-1, 1]) { const ex = cx - 1 + s * 8; ball(p, ex, fy, 5.6, 4.6, [B[4], B[4], B[4]], 0); if (awake) { p.rect(ex - 2, fy - 1, 4, 3, "*"); p.put(ex, fy, "k"); } else { ball(p, ex, fy - 1, 5, 3.6, [B[1], B[2], B[3]], 0.3); p.line(ex - 4, fy + 2, ex + 4, fy + 2, "k"); } bone(p, ex - s * 6, fy - 4, ex + s * 6, fy - 7 - (awake ? 2 : 0), 3.4, 3, B.slice(0, 3)); }
+    p.poly([[cx - 3, fy - 3], [cx + 1, fy - 3], [cx + 4, fy + 13], [cx - 6, fy + 13]], (x) => x < cx - 2 ? B[0] : x < cx + 1 ? B[2] : B[3]); p.rect(cx - 5, fy + 12, 3, 2, "k"); p.rect(cx + 1, fy + 12, 3, 2, "k");
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) p.line(cx - 1 + s * (10 + i * 2), fy + 7 + i * 3, cx - 1 + s * (14 + i), fy + 14 + i * 4, B[3]); // Falten
+    p.rect(cx - 7, fy + 19, 13, awake ? 8 : 2, "k"); if (awake) for (let x = -6; x < 6; x += 3) p.rect(cx + x, fy + 19, 2, 2, "1");
+    for (let x = -14; x <= 12; x++) { const long = 26 + mix(x + 20, 3, 8) * 26 - Math.abs(x) * 0.6, from = fy + (Math.abs(x) < 8 ? awake ? 28 : 22 : 15); for (let n = 0; n < long && from + n < y + 1; n++) p.put(cx + x + Math.round(Math.sin(n * 0.12 + x) * 1.2), from + n, n > long - 5 ? "3" : loop(x, 3) === 0 ? "3" : loop(x, 3) === 1 ? "1" : "2"); } // Bart
+    for (let i = 0; i < 3; i++) for (let n = 0; n < 5; n++) { const x = cx + [-12, 0, 11][i], top = y - [86, 88, 85][i]; if (n < 4) p.line(x + n * 2 - 4, top, x + n * 2 - 4, top + 5, B[4]); else p.line(x - 5, top + 4, x + 3, top + 1, B[4]); } // Striche auf der Stirn: er zählt
+    giantCrown(p, [[[-50, 128, 32, 15], [50, 126, 32, 15], [0, 124, 40, 13]], [[-58, 142, 26, 14], [58, 140, 26, 14], [-22, 142, 32, 17], [26, 140, 30, 16], [0, 156, 42, 20]], [[-40, 156, 26, 13], [42, 155, 26, 13], [0, 174, 30, 14], [-22, 168, 20, 11], [24, 169, 20, 11]]], C);
+    for (let x = -82; x <= 82; x += 2) { // Strähnen fallen aus der Krone bis fast auf den Boden
+      const edge = Math.abs(x); if (edge < 24 && mix(x + 90, 1, 6) < 0.75) continue;
+      const from = 134 - (edge / 82) ** 2 * 10 + mix(x + 90, 2, 6) * 6, long = (edge < 24 ? 14 : 34 + mix(x + 90, 3, 6) * 66) * (edge > 74 ? 0.6 : 1), back = mix(x + 90, 4, 6) < 0.4;
+      for (let n = 0; n < long; n++) p.put(cx + x + Math.round(Math.sin(n * 0.07 + x * 0.3) * 1.5), y - from + n, n > long - 5 ? "3" : back ? n % 6 ? "3" : "2" : n % 7 === 0 ? "0" : loop(x >> 1, 3) ? "2" : "1");
+    }
+  },
+  greyred(p, awake) { // der Blutende: kahle Finger, offene Rippen, darin ein Herz aus Harz
+    const B = GIANT_BARK.greyred, C = GIANT_LEAVES.greyred, cx = p.width / 2, y = p.foot;
+    const hand = (x0, up0, x1, up1, w, tips) => { bone(p, cx + x0, y - up0, cx + x1, y - up1, w, w * 0.65, B.slice(1, 4)); for (const [x2, up2, x3, up3] of tips) { bone(p, cx + x1, y - up1, cx + x2, y - up2, w * 0.6, w * 0.4, B.slice(1, 4)); bone(p, cx + x2, y - up2, cx + x3, y - up3, w * 0.4, 1.6, B.slice(1, 4)); } };
+    giantTrunk(p, up => 20 + Math.max(0, 14 - up) * 0.9 + Math.max(0, up - 66) * 0.3 - Math.max(0, up - 86) * 1.5, up => Math.sin(up * 0.06) * 2.5, 96, B, 17, 200);
+    hand(-14, 84, -40, 106, 19, [[-62, 101, -80, 89], [-66, 121, -84, 125], [-58, 137, -68, 154], [-42, 139, -46, 166]]);
+    hand(16, 84, 42, 108, 19, [[64, 105, 82, 95], [68, 125, 85, 131], [58, 141, 68, 160], [42, 143, 44, 170]]);
+    hand(1, 88, 1, 122, 21, [[-16, 144, -24, 172], [-3, 152, -4, 184], [13, 146, 20, 176]]);
+    giantRoots(p, [[-20, 10, -36, 5, -53, 1, 10], [20, 10, 35, 5, 52, 0, 10], [-9, 5, -16, 0, -29, -4, 8], [10, 5, 21, 1, 30, -4, 8]], B);
+    const [hx, hy] = giantHollow(p, 0, 42, 13, 21, B); // Brustkorb
+    for (let j = -18; j < 20; j++) for (let i = -11; i < 12; i++) if ((i / 12) ** 2 + (j / 20) ** 2 < 0.94 && mix(i + 20, j + 30, 5) < 0.5) p.put(hx + i, hy + j, "#380c1a");
+    ball(p, hx + 1, hy + 1, 6.5, 7.5, awake ? ["#ffb0a0", "7", "8"] : ["8", "9", "x"], 0.35); p.line(hx - 1, hy - 7, hx - 4, hy - 17, "9"); p.line(hx + 3, hy - 6, hx + 5, hy - 18, "9"); p.line(hx + 1, hy + 8, hx - 1, hy + 19, "9"); if (awake) { p.put(hx - 1, hy - 2, "*"); p.rect(hx - 2, hy - 1, 2, 2, "*"); }
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const t = -13 + i * 8; bone(p, hx + s * 14, hy + t - 3, hx + s * 8, hy + t, 3.4, 3, B.slice(0, 3)); bone(p, hx + s * 8, hy + t, hx + s * 3, hy + t + 4, 3, 1.6, B.slice(0, 3)); } // Rippen
+    for (const s of [-1, 1]) { const ex = cx + 1 + s * 8, ey = y - 76; p.poly([[ex - 5, ey - 3 + (s > 0 ? 2 : 0)], [ex + 5, ey - 3 + (s < 0 ? 2 : 0)], [ex + 3, ey + 4], [ex - 3, ey + 4]], "k"); if (awake) p.rect(ex - 1, ey - 1, 3, 3, "*"); for (let n = 4; n < 16 + s * 4; n++) p.put(ex + Math.round(Math.sin(n * 0.5)), ey + n, n % 4 ? "8" : "7"); } // Augen weinen Harz
+    for (const [x, up, n] of [[-19, 70, 44], [17, 60, 52], [-15, 36, 30], [20, 30, 27]]) for (let i = 0; i < n; i++) { const at = cx + x + Math.round(Math.sin(i * 0.3 + x) * 1.5); p.put(at, y - up + i, i % 5 ? "8" : "7"); p.put(at + 1, y - up + i, "9"); } // Harz
+    for (const [x, up] of [[-80, 90], [-84, 126], [-68, 156], [-46, 166], [82, 96], [85, 132], [68, 162], [44, 170], [-24, 172], [-4, 183], [20, 176], [-60, 118], [60, 122]]) { p.foliage(Math.round(cx + x), y - up, 9, 6, C.slice(1, 5)); for (const s of [-5, -1, 4]) for (let n = 5; n < 9 + mix(x + 90, up, s + 9) * 14; n++) p.put(cx + x + s, y - up + n, n % 4 ? "8" : "7"); }
+  },
+  aurgrey(p, awake) { // der Erste: schwarz, mit goldenen Adern und zu vielen Gesichtern
+    const B = GIANT_BARK.aurgrey, C = GIANT_LEAVES.aurgrey, cx = p.width / 2, y = p.foot;
+    for (const [x0, up0, x1, up1, w] of [[-12, 70, -54, 116, 15], [12, 70, 54, 118, 15], [-6, 76, -26, 138, 14], [8, 76, 28, 138, 14], [0, 80, 0, 150, 14]]) bone(p, cx + x0, y - up0, cx + x1, y - up1, w, 5, B.slice(1, 4));
+    giantTrunk(p, up => 24 + Math.max(0, 15 - up) + Math.max(0, up - 56) * 0.4, up => Math.sin(up * 0.05 + 2) * 1.5, 92, B, 23, 74);
+    giantRoots(p, [[-24, 11, -40, 5, -57, 1, 13], [24, 11, 41, 5, 58, 1, 13], [-12, 6, -21, 0, -32, -4, 10], [12, 6, 22, 0, 33, -4, 10]], B);
+    for (const [x, up, long, wave] of [[-20, 4, 74, 0.13], [-9, 2, 30, 0.2], [13, 2, 40, 0.16], [22, 6, 70, 0.11], [3, 60, 26, 0.18]]) for (let n = 0; n < long; n++) { const at = cx + x + Math.sin(n * wave + x) * 3; p.put(at, y - up - n, n % 5 ? "G" : "g"); if (n % 3 === 0) p.put(at + 1, y - up - n, "f"); if (n % 11 === 5) p.line(at, y - up - n, at + (n % 2 ? 5 : -5), y - up - n - 4, "f"); } // Adern
+    const face = (x, up, s, open) => { // ein Gesicht drückt sich durch die Rinde
+      const fx = cx + x, fy = y - up; ball(p, fx, fy, 6 * s, 7.5 * s, [B[0], B[1], B[2]], 0.25);
+      for (const e of [-1, 1]) { const ex = Math.round(fx + e * 2.6 * s), w = Math.max(1, Math.round(1.6 * s)); p.rect(ex - w, fy - 2 * s, w * 2, Math.max(2, 2.4 * s), "k"); if (open) p.rect(ex - (w > 1 ? 1 : 0), fy - 1.4 * s, w > 1 ? 2 : 1, Math.max(1, s * 1.3), "*"); else p.rect(ex - w, fy - 1 * s, w * 2, 1, B[2]); }
+      p.rect(fx - 1.6 * s, fy + 2.6 * s, 3.4 * s, open ? 4 * s : Math.max(1, 1.2 * s), "k"); p.line(fx - 5 * s, fy - 4 * s, fx - 1 * s, fy - 3.4 * s, B[0]); p.line(fx + 1 * s, fy - 3.4 * s, fx + 5 * s, fy - 4 * s, B[1]);
+    };
+    face(0, 48, 1.9, awake); face(-19, 60, 0.9, awake); face(19, 64, 1, awake); face(-17, 30, 1.1, awake); face(18, 34, 0.9, awake); face(-6, 21, 0.8, awake); face(9, 17, 0.9, awake);
+    giantCrown(p, [[[-56, 112, 33, 18], [56, 114, 33, 18], [0, 108, 46, 15]], [[-64, 128, 25, 17], [64, 130, 25, 17], [-26, 122, 32, 17], [28, 122, 32, 17], [0, 144, 46, 24]], [[-48, 144, 27, 16], [48, 146, 27, 16], [0, 168, 32, 18], [-26, 162, 21, 13], [27, 163, 21, 13], [0, 136, 24, 11]]], C);
+    for (const [x, up, n] of [[-60, 96, 13], [-42, 97, 20], [44, 98, 22], [63, 98, 12]]) { for (let i = 0; i < n; i++) p.put(cx + x, y - up + i, i % 2 ? "f" : "G"); ball(p, cx + x, y - up + n + 4, 3.4, 4.6, ["#5e546c", "v", "X"], 0.3); p.rect(cx + x - 2, y - up + n + 3, 2, 1, awake ? "*" : "k"); p.rect(cx + x + 1, y - up + n + 3, 2, 1, awake ? "*" : "k"); } // Früchte mit Gesicht
+  },
+};
+function paintGiant(kind, awake) { const p = new Painter(GIANT.wide, GIANT.high, kind.length * 13); p.foot = GIANT.foot; GIANT_ART[kind](p, awake); return p.outline().shadow(GIANT.wide >> 1, GIANT.foot, 52, 5).rows; }
+function paintGiantStump(kind) { // was übrig bleibt. Innen hohl, so groß wie ein Mensch
+  const p = new Painter(128, 50, kind.length * 7), B = GIANT_BARK[kind], { cut } = TREES[kind], cx = 64, wide = kind === "aurgrey" ? 25 : 21; p.foot = 43;
+  for (const [x, high, w] of [[-17, 13, 5], [-9, 9, 6], [-1, 15, 6], [8, 7, 5], [16, 11, 5]]) p.poly([[cx + x - w, 21], [cx + x + w, 21], [cx + x + (x > 0 ? 3 : -1), 17 - high]], i => i < cx + x - 1 ? cut[0] : i < cx + x + 2 ? cut[1] : B[3]); // Splitter, hinten
+  giantTrunk(p, up => wide + Math.max(0, 13 - up) * 0.9, () => 0, 21, B, 5, 99);
+  giantRoots(p, [[-wide + 1, 9, -wide - 16, 3, -wide - 32, 0, 11], [wide - 1, 9, wide + 17, 4, wide + 33, 1, 11], [-10, 5, -18, 0, -30, -4, 9], [11, 5, 20, 0, 27, -4, 9]], B);
+  for (let j = -8; j <= 8; j++) for (let i = -wide; i <= wide; i++) { // Schnittfläche mit Jahresringen und dem Loch in der Mitte
+    const d = Math.hypot(i / wide, j / 8), h = Math.hypot((i + 1) / 10, j / 4.6); if (d > 1) continue;
+    p.put(cx + i, 21 + j, h <= 1 ? "k" : h < 1.25 ? B[4] : d > 0.9 ? B[1] : Math.floor(d * 11 + mix(i >> 2, j >> 1, 3) * 0.7) % 2 ? cut[1] : cut[0]);
+  }
+  for (const [x, long] of [[-13, 9], [4, 13], [12, 7]]) for (let n = 0; n < long; n++) p.put(cx + x + Math.round(Math.sin(n * 0.6)), 27 + n, kind === "greyred" ? n % 3 ? "8" : "7" : kind === "aurgrey" ? n % 3 ? "G" : "g" : kind === "eldgrey" ? n % 3 ? "2" : "1" : n % 3 ? "m" : "l"); // was herausläuft
+  p.poly([[cx - 8, 22], [cx + 7, 22], [cx + 5, 34], [cx + 1, 41], [cx - 4, 35]], "k"); for (const s of [-1, 1]) p.line(cx + s * 8 - 1, 22, cx + s * 4, 36, B[1]); // vorne aufgerissen
+  return p.outline().shadow(cx, 43, 50, 4).rows;
+}
+
+// WER DARIN WAR. Maße wie bei den Hütern: walk, wind (holt aus), hit (schlägt zu), stun
+function grownLegs(p, cx, hip, foot, step, tones, spread = 1) { // Wurzeln statt Beine
+  for (const [x, s] of [[-17, 1], [18, -1], [-9, -1], [10, 1], [-2, 1], [5, -1]]) { const lift = s * step > 0 ? 3 : 0, kx = cx + x * 0.72 * spread + s * step, ky = hip + (foot - hip) * 0.55 - lift; bone(p, cx + x * 0.3, hip, kx, ky, 6, 4, tones); bone(p, kx, ky, cx + x * 1.15 * spread + s * step * 2, foot - lift, 4, 1.6, tones); }
+}
+function grownArm(p, s, [sx, sy], pose, step, tones, count = 4, wide = 7) { // lange Arme mit Wurzelfingern
+  const up = pose === "wind", down = pose === "hit", ex = sx + s * (up ? 12 : down ? 7 : 9), ey = sy + (up ? -10 : down ? 13 : 16), hx = sx + s * (up ? 14 : down ? -2 : 13 - step * s), hy = sy + (up ? -30 : down ? 32 : 34 + step * s);
+  bone(p, sx, sy, ex, ey, wide, wide * 0.7, tones); bone(p, ex, ey, hx, hy, wide * 0.7, wide * 0.55, tones); fingers(p, hx, hy, 0, up ? -9 : 10, tones[2], count, 2.6); fingers(p, hx - 1, hy, 0, up ? -7 : 8, tones[1], count, 2.6);
+  return [ex, ey, hx, hy];
+}
+const GROWN_ART = {
+  lindrel(p, pose, frame) { // die Eingewachsene
+    const B = GIANT_BARK.lindrel.slice(1, 4), S = ["#d8c4ac", "#b09a84", "#75635c"], cx = 42, step = gait(frame), y = frame % 2 + (pose === "wind" ? 2 : pose === "hit" ? 4 : 0);
+    for (const [x, x1, y1] of [[-9, -20, 5], [10, 22, 7], [-3, -9, -2]]) { bone(p, cx + x, 40 + y, cx + x1, y1 + y, 5, 2, B); for (const [i, j] of [[0, 0], [-4, 3], [4, 2]]) p.foliage(cx + x1 + i, y1 + y + 1 + j, 4, 3, ["j", "l", "d", "D"]); } // Äste aus dem Rücken
+    grownLegs(p, cx, 56, 86, step, B);
+    p.poly([[cx - 9, 31 + y], [cx + 9, 31 + y], [cx + 8, 44 + y], [cx + 17, 70], [cx + 9, 76], [cx, 71], [cx - 10, 77], [cx - 17, 70], [cx - 8, 44 + y]], (x, j) => { const r = Math.floor(x + Math.sin(j * 0.2) * 1.6); return j > 66 && mix(x, j, 4) < 0.3 ? "." : r % 4 === 0 ? "U" : mix(r, j >> 3, 6) < 0.24 ? "m" : x < cx - 3 ? "t" : x > cx + 6 ? "U" : "T"; });
+    for (const s of [-1, 1]) grownArm(p, s, [cx + s * 10, 33 + y], pose, step, s < 0 ? B : ["T", "U", GIANT_BARK.lindrel[4]]);
+    ball(p, cx, 34 + y, 7, 4, S, 0.2); bone(p, cx, 32 + y, cx, 27 + y, 4, 4, S); // Schlüsselbein
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const w = Math.sin(i + frame * 0.9) * 1.6; p.line(cx + s * (3 + i * 0.7), 9 + i + y, cx + s * (6 + i * 1.5) + w, 46 + i * 3 + y, i % 3 === 1 ? "h" : i % 2 ? "i" : "U"); } // Haar
+    ball(p, cx, 19 + y, 6.4, 8, S, 0.2); ball(p, cx, 11.5 + y, 7, 4, ["h", "i", "U"], 0.6); bone(p, cx + 5, 13 + y, cx + 5.5, 25 + y, 3, 2, B);
+    for (const s of [-1, 1]) { p.rect(cx + s * 3 - 1, 17 + y, 3, 3, "k"); if (pose === "stun") p.put(cx + s * 3, 18 + y, "#75635c"); else p.rect(cx + s * 3 - (s > 0 ? 1 : 0), 17 + y, 2, 2, "*"); p.line(cx + s * 3, 20 + y, cx + s * 3, 23 + y, "U"); }
+    p.rect(cx - 1, 23 + y, 3, pose === "wind" ? 6 : pose === "hit" ? 4 : 2, "k"); for (const [i, j] of [[-6, 8], [0, 6], [6, 9]]) { p.rect(cx + i, j + y, 3, 2, "l"); p.put(cx + i, j + y, "j"); }
+  },
+  eldgrey(p, pose, frame) { // der Zähler
+    const B = GIANT_BARK.eldgrey.slice(1, 4), cx = 42, step = gait(frame), y = 5 + frame % 2 + (pose === "wind" ? 1 : pose === "hit" ? 4 : 0);
+    grownLegs(p, cx, 58, 86, step, B, 0.8);
+    p.poly([[cx - 13, 30 + y], [cx + 13, 28 + y], [cx + 11, 50 + y], [cx + 14, 74], [cx + 5, 79], [cx - 4, 74], [cx - 13, 78], [cx - 12, 52 + y]], (x, j) => { const r = Math.floor(x + Math.sin(j * 0.16) * 2); return j > 70 && mix(x, j, 7) < 0.35 ? "." : r % 5 === 0 ? "6" : x < cx - 5 ? "4" : x > cx + 7 ? "6" : mix(r, j >> 3, 2) < 0.2 ? "6" : "5"; });
+    for (const [x0, y0] of [[-10, 36], [3, 35], [-9, 45], [4, 44], [-3, 54]]) for (let n = 0; n < 5; n++) if (n < 4) p.line(cx + x0 + n * 2, y0 + y, cx + x0 + n * 2, y0 + 5 + y, "k"); else p.line(cx + x0 - 1, y0 + 4 + y, cx + x0 + 7, y0 + 1 + y, "k"); // Striche in der Haut
+    for (const s of [-1, 1]) grownArm(p, s, [cx + s * 13, 32 + y], pose, step, s < 0 ? B : ["5", "6", "#302c3a"], s < 0 ? 4 : 7, 6);
+    const hx = cx + 1, hy = 20 + y;
+    for (let x = -11; x <= 11; x++) { const long = 30 + mix(x + 20, 5, 3) * 22, sway = Math.sin(frame * 1.57 + x * 0.4) * 1.2; if (Math.abs(x) < 5) continue; for (let n = 0; n < long; n++) p.put(hx + x * (0.72 + n * 0.012) + sway * n / long, hy - 7 + n, n > long - 4 ? "3" : loop(x, 3) === 0 ? "3" : loop(x, 3) === 1 ? "1" : "2"); } // Haar
+    ball(p, hx, hy, 7, 8, B, 0.25); ball(p, hx, hy - 6, 6.5, 3.4, ["0", "1", "2"], 0.6);
+    for (const s of [-1, 1]) { p.rect(hx + s * 3 - 1, hy - 1, 4, 3, "k"); if (pose === "stun") p.rect(hx + s * 3 - 1, hy, 3, 1, "6"); else p.rect(hx + s * 3, hy - 1, 2, 2, "*"); bone(p, hx + s * 1.5, hy - 2.5, hx + s * 6, hy - 4.5, 2, 2, ["0", "1", "2"]); }
+    p.rect(hx, hy, 2, 5, "4"); p.rect(hx - 2, hy + 6, 5, pose === "walk" || pose === "stun" ? 2 : 5, "k"); if (pose !== "walk") p.rect(hx - 1, hy + 6, 3, 1, "1");
+    for (let x = -5; x <= 5; x++) { const long = 26 + mix(x + 9, 8, 3) * 16 - Math.abs(x) * 2, from = hy + (Math.abs(x) < 3 ? pose === "walk" || pose === "stun" ? 9 : 12 : 5); for (let n = 0; n < long; n++) p.put(hx + x * (1 - n * 0.006) + Math.sin(n * 0.15 + frame) * 0.8, from + n, n > long - 4 ? "3" : loop(x, 3) === 0 ? "2" : loop(x, 3) === 1 ? "0" : "1"); } // Bart
+  },
+  greyred(p, pose, frame) { // der Blutende
+    const B = GIANT_BARK.greyred.slice(1, 4), D = GIANT_BARK.greyred.slice(2, 5), cx = 42, step = gait(frame), y = 2 + frame % 2 + (pose === "wind" ? 1 : pose === "hit" ? 4 : 0);
+    const horn = (x0, y0, x1, y1, x2, y2, w) => { bone(p, x0, y0 + y, x1, y1 + y, w, w * 0.6, B); bone(p, x1, y1 + y, x2, y2 + y, w * 0.6, 1.4, B); };
+    for (const s of [-1, 1]) { horn(cx + s * 4, 14, cx + s * 14, 8, cx + s * 17, -1, 4); horn(cx + s * 11, 10, cx + s * 22, 9, cx + s * 27, 3, 3); horn(cx + s * 13, 8, cx + s * 11, 3, cx + s * 9, -1, 2.4); for (const [x, j] of [[17, 1], [27, 4], [9, 1]]) { p.foliage(cx + s * x, j + y, 4, 3, ["7", "8", "9", "x"]); p.line(cx + s * x, j + 3 + y, cx + s * x, j + 6 + (x % 4) + y, "8"); } } // Geweih mit rotem Laub
+    for (const [x, s] of [[-7, 1], [7, -1]]) { const l = step * s; bone(p, cx + x * 0.8, 56 + y * 0.5, cx + x * 1.5 + l, 70 - (l > 0 ? 2 : 0), 9, 7, x < 0 ? B : D); bone(p, cx + x * 1.5 + l, 70 - (l > 0 ? 2 : 0), cx + x * 1.4 + l * 2, 83 - (l > 0 ? 3 : 0), 7, 5, x < 0 ? B : D); fingers(p, cx + x * 1.4 + l * 2, 83 - (l > 0 ? 3 : 0), 0, 4, "#40343f", 5, 2.6); }
+    p.poly([[cx - 15, 28 + y], [cx + 15, 28 + y], [cx + 13, 46 + y], [cx + 8, 60 + y * 0.5], [cx - 8, 60 + y * 0.5], [cx - 13, 46 + y]], (x, j) => { const r = Math.floor(x + Math.sin(j * 0.2) * 1.5); return r % 5 === 0 ? "#40343f" : x < cx - 6 ? "#84767e" : x > cx + 8 ? "#40343f" : "#5e525e"; });
+    for (let j = -11; j <= 12; j++) for (let i = -9; i <= 9; i++) if ((i / 9) ** 2 + (j / 12) ** 2 < 1) p.put(cx + i, 42 + j + y, mix(i + 10, j + 20, 3) < 0.45 ? "#380c1a" : "k"); // offener Brustkorb
+    ball(p, cx + 1, 42 + y + (frame % 2 ? 0 : 0), pose === "wind" ? 6 : 5, pose === "wind" ? 6.6 : 5.6, ["#ffa098", "8", "9"], 0.3); p.put(cx - 1, 39 + y, "*"); p.rect(cx - 2, 40 + y, 2, 2, "*"); p.line(cx, 36 + y, cx - 2, 31 + y, "9"); p.line(cx + 2, 48 + y, cx + 1, 53 + y, "9");
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { bone(p, cx + s * 11, 33 + i * 5 + y, cx + s * 6, 34 + i * 5 + y, 2.6, 2.2, GIANT_BARK.greyred.slice(0, 3)); bone(p, cx + s * 6, 34 + i * 5 + y, cx + s * 2, 37 + i * 5 + y, 2.2, 1.2, GIANT_BARK.greyred.slice(0, 3)); }
+    for (const s of [-1, 1]) { const [ex, ey] = grownArm(p, s, [cx + s * 15, 31 + y], pose, step, s < 0 ? B : D, 4, 8); for (let n = 0; n < 11; n++) p.put(ex + Math.round(Math.sin(n) * 0.6), ey + n, n % 4 ? "8" : "7"); }
+    ball(p, cx, 19 + y, 6.6, 7.6, B, 0.25); // Kopf ohne Haut
+    for (const s of [-1, 1]) { p.poly([[cx + s * 1, 17 + y], [cx + s * 6, 14 + y], [cx + s * 6, 20 + y], [cx + s * 2, 21 + y]], "k"); if (pose === "stun") p.rect(cx + s * 4 - 1, 18 + y, 3, 1, "9"); else p.rect(cx + s * 4 - (s > 0 ? 1 : 0), 17 + y, 2, 2, "*"); for (let n = 0; n < 8; n++) p.put(cx + s * 4, 21 + n + y, n % 3 ? "8" : "7"); }
+    const open = pose === "walk" || pose === "stun" ? 3 : 7; p.rect(cx - 3, 23 + y, 7, open, "k"); for (let x = -3; x < 4; x += 2) { p.put(cx + x, 23 + y, "e"); p.put(cx + x, 22 + open + y, "e"); }
+  },
+  aurgrey(p, pose, frame) { // der Erste
+    const B = GIANT_BARK.aurgrey.slice(0, 3), D = GIANT_BARK.aurgrey.slice(1, 4), cx = 42, step = gait(frame), y = 3 + frame % 2 + (pose === "wind" ? 1 : pose === "hit" ? 4 : 0);
+    for (let i = 0; i < 13; i++) { const a = Math.PI * (1 + i / 12), long = i % 2 ? 15 : 20; bone(p, cx + Math.cos(a) * 7, 17 + y + Math.sin(a) * 7, cx + Math.cos(a) * long, 18 + y + Math.sin(a) * long, 2.6, 1.2, ["g", "G", "f"]); if (i % 2 === 0) p.foliage(Math.round(cx + Math.cos(a) * long), Math.round(18 + y + Math.sin(a) * long), 4, 3, ["g", "G", "f", "F"]); } // Krone aus Gold und Ästen
+    grownLegs(p, cx, 58, 86, step, D, 1.1);
+    for (const s of [-1, 1]) grownArm(p, s, [cx + s * 13, 44 + y], pose === "wind" ? "walk" : pose === "hit" ? "wind" : pose, -step, D, 3, 6); // das zweite Paar Arme
+    p.poly([[cx - 16, 29 + y], [cx + 16, 29 + y], [cx + 13, 50 + y], [cx + 18, 72], [cx + 8, 79], [cx - 1, 73], [cx - 9, 80], [cx - 18, 72], [cx - 13, 50 + y]], (x, j) => { const r = Math.floor(x + Math.sin(j * 0.17) * 2); return j > 70 && mix(x, j, 9) < 0.3 ? "." : r % 5 === 0 ? "X" : x < cx - 6 ? "u" : x > cx + 9 ? "X" : "v"; });
+    for (const [x, from, long, wave] of [[-13, 32, 40, 0.2], [12, 34, 38, 0.17], [1, 58, 18, 0.3]]) for (let n = 0; n < long; n++) { const at = cx + x + Math.sin(n * wave + x) * 2; p.put(at, from + n + y * 0.5, n % 4 ? "G" : "g"); if (n % 7 === 3) p.line(at, from + n + y * 0.5, at + (n % 2 ? 3 : -3), from + n - 3 + y * 0.5, "f"); }
+    const face = (x, j, r) => { ball(p, cx + x, j + y, 4.6 * r, 5.6 * r, B, 0.25); for (const s of [-1, 1]) { p.rect(cx + x + s * 2 * r - 1, j - 1 + y, 2, 2, "k"); if (pose !== "stun") p.put(cx + x + s * 2 * r - (s > 0 ? 1 : 0), j - 1 + y, "*"); } p.rect(cx + x - 1, j + 2 * r + y, 2, pose === "walk" || pose === "stun" ? 1 : 3, "k"); };
+    face(-7, 40, 1); face(7, 43, 1.1); face(-2, 53, 0.95); // sie reden alle gleichzeitig
+    for (const s of [-1, 1]) grownArm(p, s, [cx + s * 16, 32 + y], pose, step, s < 0 ? B : D, 5, 8);
+    ball(p, cx, 19 + y, 7.4, 8.6, B, 0.2); for (const s of [-1, 1]) { p.rect(cx + s * 4 - 2, 16 + y, 4, 4, "k"); if (pose === "stun") p.rect(cx + s * 4 - 2, 18 + y, 4, 1, "f"); else p.rect(cx + s * 4 - 1, 17 + y, 2, 2, "*"); bone(p, cx + s * 1.5, 15 + y, cx + s * 7, 13 + y, 2, 2, B); }
+    p.line(cx, 9 + y, cx + 1, 16 + y, "G"); p.line(cx + 1, 11 + y, cx + 4, 8 + y, "f"); const open = pose === "wind" ? 6 : pose === "hit" ? 5 : 2; p.rect(cx - 3, 23 + y, 6, open, "k"); if (open > 2) p.rect(cx - 2, 23 + y, 4, 1, "g");
+  },
+};
+const GROWN = { lindrel: "eingewachsene", eldgrey: "zaehler", greyred: "blutender", aurgrey: "erster" }; // wer in welchem Baum steckt
+for (const [kind, id] of Object.entries(GROWN)) BOSS_ART[id] = (pose, frame) => { const p = new Painter(88, 100, kind.length * 3), { put } = p; p.put = (x, y, key) => put.call(p, x + 2, y + 10, key); GROWN_ART[kind](p, pose, frame); return p.outline().rows; }; // oben Platz für Geweih und Hände
+
+// HERZEN: Was in den Riesen schlug. Eingepflanzt wächst daraus ein Wächterbaum.
+const HEART_TONES = { lindrel: ["#d8f0a0", "j", "l", "d"], eldgrey: ["#f4f9ff", "#a8c0e4", "#5c80c8", "#38466c"], greyred: ["#ffc0b0", "7", "8", "9"], aurgrey: ["#fffbe0", "g", "G", "f"] };
+function paintHeart(p, cx, cy, r, kind) { // schlagendes Herz mit Wurzeln statt Adern
+  const [shine, light, mid, dark] = HEART_TONES[kind], bark = GIANT_BARK[kind];
+  for (const s of [-1, 1]) ball(p, cx + s * r * 0.42, cy - r * 0.25, r * 0.62, r * 0.62, [light, mid, dark], 0.3);
+  p.poly([[cx - r, cy - r * 0.1], [cx + r, cy - r * 0.1], [cx + r * 0.1, cy + r * 1.15], [cx - r * 0.1, cy + r * 1.15]], (x, y) => x - cx + (y - cy) * 0.6 < -r * 0.35 ? light : x - cx + (y - cy) * 0.6 < r * 0.4 ? mid : dark);
+  p.put(cx - r * 0.55, cy - r * 0.45, shine); p.put(cx - r * 0.55 + 1, cy - r * 0.45, shine); p.line(cx - r * 0.1, cy - r * 0.5, cx + r * 0.25, cy + r * 0.5, dark);
+  bone(p, cx + r * 0.1, cy - r * 0.6, cx + r * 0.5, cy - r * 1.25, 1.8, 1.2, bark.slice(1, 4)); bone(p, cx - r * 0.2, cy - r * 0.6, cx - r * 0.5, cy - r * 1.1, 1.5, 1, bark.slice(1, 4));
+}
+function heartIcon(kind) {
+  const bark = GIANT_BARK[kind], c = GIANT_LEAVES[kind];
+  return icon16(p => { for (const [x, y] of [[3, 13], [6, 14], [11, 14], [13, 12]]) p.line(8, 9, x, y, bark[2]); paintHeart(p, 7.5, 7, 4.6, kind); p.put(11, 1, c[1]); p.put(12, 1, c[2]); p.put(12, 2, c[3]); p.put(3, 2, c[2]); });
+}
+function paintKeeper(kind, stage) { // Wächterbaum: Keim, junger Baum, ausgewachsen
+  if (stage === 0) { const p = new Painter(20, 20, 3), c = GIANT_LEAVES[kind], bark = GIANT_BARK[kind]; ball(p, 10, 16, 7, 2.6, ["#6c5a40", "#4a3a2c", "#33281f"], 0.6); paintHeart(p, 10, 12, 3.6, kind); p.limb(10, 9, 9, 3, 1, 1, bark.slice(1, 4)); for (const [x, y, n] of [[8, 3, 1], [7, 3, 2], [10, 2, 1], [11, 2, 2], [11, 3, 3], [7, 4, 3]]) p.put(x, y, c[n]); return p.outline().shadow(10, 17, 8, 1).rows; }
+  const big = stage === 2, W = big ? 60 : 36, H = big ? 74 : 42, p = new Painter(W, H, kind.length * 5 + stage), B = GIANT_BARK[kind], C = GIANT_LEAVES[kind].slice(1, 5), cx = W >> 1, y = H - 4, k = big ? 1 : 0.56, at = (x, up) => [cx + x * k, y - up * k];
+  for (const [x, up] of [[-15, 44], [14, 46], [1, 52]]) bone(p, ...at(0, 24), ...at(x, up), 7 * k, 2.4 * k, B.slice(1, 4));
+  for (const s of [-1, 1]) bone(p, ...at(s * 6, 6), ...at(s * 16, -1), 7 * k, 2, B.slice(1, 4));
+  p.limb(cx, y, cx, y - 34 * k, 17 * k, 11 * k, B.slice(1, 4));
+  const blobs = kind === "greyred" ? [[-17, 48, 9, 6], [15, 50, 9, 6], [0, 58, 10, 7], [-9, 42, 6, 4], [9, 42, 6, 4]] : [[-16, 42, 12, 8], [16, 43, 12, 8], [0, 44, 14, 8], [-8, 52, 13, 9], [9, 53, 13, 8], [0, 60, 12, 7]];
+  for (const [x, up, rx, ry] of blobs) p.foliage(Math.round(cx + x * k), Math.round(y - up * k), Math.max(3, Math.round(rx * k)), Math.max(3, Math.round(ry * k)), C);
+  if (kind === "eldgrey") for (let x = -26; x <= 26; x += 2) { if (Math.abs(x) < 9) continue; const n0 = (12 + mix(x + 30, 2, 5) * 22) * k; for (let n = 0; n < n0; n++) p.put(cx + x * k, y - 40 * k + n, n > n0 - 3 ? "3" : n % 5 ? "2" : "1"); }
+  if (kind === "greyred") for (const [x, up, rx] of blobs) for (const s of [-1, 0, 1]) for (let n = 0; n < (5 + mix(x + 30, s + 2, 4) * 9) * k; n++) p.put(cx + (x + s * rx * 0.6) * k, y - (up - 5) * k + n, n % 3 ? "8" : "7");
+  if (kind === "aurgrey") for (const [x, long] of [[-5, 22], [6, 26]]) for (let n = 0; n < long * k; n++) p.put(cx + x * k + Math.sin(n * 0.4) * 1.2, y - 2 - n, n % 4 ? "G" : "g");
+  if (kind === "lindrel") for (let i = 0; i < 22 * k; i++) p.put(cx + (mix(i, 2, 9) - 0.5) * 16 * k, y - mix(i, 3, 9) * 26 * k, i % 3 ? "m" : "l");
+  const hy = y - 18 * k; ball(p, cx, hy, 6.4 * k, 8 * k, ["k", "k", "k"], 0); paintHeart(p, cx, hy, Math.max(2.4, 4.4 * k), kind); // das Herz schlägt im Stamm
+  return p.outline().shadow(cx, y, Math.round(20 * k), 2).rows;
+}
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -2996,7 +3200,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 
 function newWorld(newSeed) {
   seed = newSeed;
-  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map();
+  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map(); giantFree = new Set(); felledGiants = new Map();
   taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
@@ -3039,7 +3243,7 @@ function newWorld(newSeed) {
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
   halls = HALLS.map(makeHall); inside = travel = pound = null; leftBehind.clear(); furnish();
-  placeGuardians();
+  placeGuardians(); placeGiants();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun
   let best = Infinity;
@@ -3097,7 +3301,7 @@ function bigRock(x, y) {
     const left = cx * 5 + Math.floor(random(cx, cy, 62) * (5 - wide)), top = cy * 4 + Math.floor(random(cx, cy, 63) * (4 - high));
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
-      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && groundHeight(left + i, top + j) >= 0.33;
+      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
     bigRocks.set(id, fits ? { left, top, wide, high, content: rockAt(size, left, top + high - 1) } : null);
   }
   const rock = bigRocks.get(id);
@@ -3147,6 +3351,8 @@ function generateTile(x, y) {
 
   const ruin = ruinAt(x, y);
   if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
+  const giant = giantAt(x, y);
+  if (giant) { giantTile(tile, x, y, giant); return tile; }
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";
@@ -3199,6 +3405,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
+  if (tile.giant) { tile.floor = null; return tile; }
   tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
@@ -3286,7 +3493,7 @@ function prepareAhead() {
   for (const [margin, ready, prepare] of [[1, (x, y) => chunks.has(x + "," + y), chunkAt], [0, (x, y) => chunkAt(x, y).image, (x, y) => paintGround(chunkAt(x, y))]])
     for (let y = cy - ry - margin; y <= cy + ry + margin; y++) for (let x = cx - rx - margin; x <= cx + rx + margin; x++)
       if (!ready(x, y)) { prepare(x, y); return; }
-  prepareRuin() || prepareFoes();
+  prepareRuin() || prepareGiants() || prepareFoes();
 }
 
 // ===== 07B-RUINEN =====
@@ -3542,6 +3749,72 @@ function drawPartUp(tile, x, y, left, bottom) {
 }
 function glowPart({ glow }, x, y) { const kind = typeof glow === "function" ? glow(x, y) : glow; if (kind) addLight(kind, x * TILE + 8, y * TILE + 6); }
 const lanternLit = (x, y) => lanternSign(x, y) ? rhythmLit(lanternSign(x, y), loop(clock, rhythmTime(lanternSign(x, y)) + 130)) : mix(clock >> 2, x, y) > 0.12 && mix(clock >> 6, x, y + 7) > 0.25; // flackert und fällt manchmal aus
+
+// ===== 07C-RIESEN =====
+// BAUMRIESEN IN DER WELT: Die Welt ist auch in Felder aus 64 x 64 Kacheln geteilt (so groß wie ein Block der Karte). In manchen steht ein uralter Baum auf seiner Lichtung.
+const GIANT_FIELD = 64, GIANT_NAMES = { lindrel: "Uralter Lindrel", eldgrey: "Uralter Eldgrey", greyred: "Uralter Greyred", aurgrey: "Uralter Aurgrey" };
+let giantFields = new Map(), sureGiants = new Map(); // berechnete Riesen je Feld, sichere Plätze: Feld → [x, y]
+let giantFree = new Set(); // Felder, in denen der Spieler schon gebaut hatte, bevor es Riesen gab
+let felledGiants = new Map(); // Feld → 1 = gefällt und jemand ist herausgeklettert, 2 = auch der ist besiegt
+
+function giantFits(x, y) { // x, y = linke untere Kachel des Stamms (3 breit, 2 tief). Ringsum Platz für Lichtung und Krone
+  const cx = x + 1;
+  if (groundHeight(cx, y) < 0.36 || Math.hypot(cx, y) < 30 || laneDistance(cx, y) < 11) return false;
+  for (let j = -12; j <= 6; j += 3) for (let i = -6; i <= 6; i += 3) if (ruinAt(cx + i, y + j) || nearPlace(cx + i, y + j)) return false; // die Krone darf nichts verdecken
+  if (roadDistance(cx, y) < 7.5) return false;
+  for (let j = -4; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i / 6.6, (j + 0.5) / (j < 0 ? 4.4 : 6.4)) < 1.05 && (groundHeight(cx + i, y + j) < 0.335 || ruinAt(cx + i, y + j, 1) || laneDistance(cx + i, y + j) < 8)) return false;
+  return true;
+}
+function placeGiants() { // je Gegend steht einer sicher irgendwo
+  giantFields.clear(); sureGiants = new Map();
+  [[34, 34], [88, 56], [186, 60], [300, 60]].forEach(([near, wide], zone) => {
+    const from = random(zone, 5, 860) * Math.PI * 2;
+    for (let n = 0; n < 900; n++) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
+      const angle = from + n * 2.39996, reach = near + (n * 0.618 % 1) * wide, x = Math.round(Math.cos(angle) * reach), y = Math.round(Math.sin(angle) * reach), id = Math.floor(x / GIANT_FIELD) + "," + Math.floor(y / GIANT_FIELD), i = loop(x, GIANT_FIELD), j = loop(y, GIANT_FIELD);
+      if (sureGiants.has(id) || i < 7 || i > GIANT_FIELD - 10 || j < 6 || j > GIANT_FIELD - 8 || !giantFits(x, y) || zoneAt(depth(x + 1, y)) !== zone) continue;
+      sureGiants.set(id, [x, y]); return;
+    }
+  });
+}
+function giantField(fx, fy) { // Riese in diesem Feld oder null
+  if (fx * GIANT_FIELD > FAR) return null;
+  const id = fx + "," + fy;
+  if (giantFields.has(id)) return giantFields.get(id);
+  let spot = sureGiants.get(id) ?? null;
+  if (!spot && random(fx, fy, 861) < [0.55, 0.42, 0.28, 0.2][zoneAt(depth((fx + 0.5) * GIANT_FIELD, (fy + 0.5) * GIANT_FIELD))]) for (let n = 0; n < 14 && !spot; n++) {
+    const x = fx * GIANT_FIELD + 7 + Math.floor(random(fx * 15 + n, fy, 862) * (GIANT_FIELD - 17)), y = fy * GIANT_FIELD + 6 + Math.floor(random(fx * 15 + n, fy, 863) * (GIANT_FIELD - 14));
+    if (giantFits(x, y)) spot = [x, y];
+  }
+  if (giantFree.has(id)) spot = null;
+  let giant = null;
+  if (spot) { const [x, y] = spot, zone = zoneAt(depth(x + 1, y)), { tree: kind } = ZONES[zone]; giant = { id, kind, zone, x, y, key: "riese" + id, name: GIANT_NAMES[kind], guard: [x + 1, y + 2], nests: [], cx: x * TILE + 24, base: (y + 1) * TILE }; } // guard = dort steht, wer herauskommt
+  if (giantFields.size > 1500) for (const [key, one] of giantFields) if (!one) giantFields.delete(key); // die Riesen selbst bleiben, damit jeder nur einmal da ist
+  giantFields.set(id, giant); return giant;
+}
+const giantDown = giant => felledGiants.has(giant.id);
+function giantAt(x, y) { // Riese, zu dessen Lichtung diese Kachel gehört
+  const giant = giantField(Math.floor(x / GIANT_FIELD), Math.floor(y / GIANT_FIELD)); if (!giant) return null;
+  const i = x - giant.x - 1, j = y - giant.y; if (Math.abs(i) > 7 || j < -5 || j > 7) return null;
+  return Math.hypot(i / 6, (j + 0.5) / (j < 0 ? 3.6 : 5.6)) < 1 + (noise(x / 2.4, y / 2.4, 864) - 0.5) * 0.34 ? giant : null;
+}
+function underGiant(x, y) { // hier würde eine Krone verdecken, was am Boden steht
+  const giant = giantField(Math.floor(x / GIANT_FIELD), Math.floor(y / GIANT_FIELD));
+  return !!giant && !giantDown(giant) && Math.abs(x - giant.x - 1) < 8 && y <= giant.y + 1 && y > giant.y - 14;
+}
+function giantsAround(px, py, range) { // Riesen im Umkreis, Angaben in Pixeln
+  const list = [], x = px / TILE / GIANT_FIELD, y = py / TILE / GIANT_FIELD, r = range / TILE / GIANT_FIELD;
+  for (let fy = Math.floor(y - r); fy <= Math.floor(y + r); fy++) for (let fx = Math.floor(x - r); fx <= Math.floor(x + r); fx++) { const giant = giantField(fx, fy); if (giant && Math.hypot(giant.cx - px, giant.base - py) < range) list.push(giant); }
+  return list;
+}
+function giantTile(tile, x, y, giant) { // Lichtung aus Wurzeln und Laub, in der Mitte der Stamm
+  const i = x - giant.x, j = y - giant.y, roll = random(x, y, 865), r = random(x, y, 866), add = (image, dy = 4) => tile.decor.push({ image: image + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: dy });
+  tile.zone = giant.zone; tile.ground = "soil";
+  if (i >= 0 && i < 3 && (j === 0 || j === -1)) { tile.giant = giant; tile.object = giantDown(giant) ? "giantstump" : "giant"; return; }
+  if (roll < 0.09) tile.item = r < 0.5 ? "stick" : r < 0.8 ? "mushroom" : "pebble";
+  else if (roll < 0.15) add(r < 0.3 ? "skull" : r < 0.5 ? "skullB" : "bone");
+  else if (roll < 0.62) addDecor(tile, x, y, 1 + Math.floor(r * 2.4), 0.05);
+  if (roll > 0.8) add(r < 0.5 ? "leaves" : "leavesB");
+}
 
 // ===== BILDER =====
 // Alle Grafiken einmal vorbereiten
@@ -4224,6 +4497,8 @@ const BOOK_PAGES = {
     page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
     page("Ruinen", "Überall im Wald stehen verlassene Bauten. Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle zerschlägst du, manchmal steckt etwas darin. In den größten Hallen ist ein Zeichen in den Boden geritzt."),
+    page("Baumriesen", "In jeder Gegend stehen ein paar uralte Riesen mit einem Gesicht im Holz. Du fällst sie wie andere Bäume, nur dauert es viel länger. Sie wehren sich mit Wurzeln: Zieht sich ein Kreis um dich, roll weg. Liegt der Riese, klettert jemand aus dem Stumpf. Fliehst du, wartet er dort auf dich."),
+    page("Wächterbäume", "Wer aus einem Riesen kam, hinterlässt ein Herz. Pflanz es draußen in Erde oder Gras, dann wächst in sechs Minuten ein Wächterbaum. Das Moosherz heilt dich, das Stillherz beruhigt dich und hält den Verfolger fern, das Blutherz schlägt nach Monstern, und in das Licht des Goldherzens wagt sich keins."),
     page("Höhlen", "Unter manchen Ruinen führt eine Treppe nach unten. Dort liegen reines Erz, leuchtende Kristalle und die besten Truhen. Nimm Fackeln mit, unten ist es stockdunkel. Es gibt immer zwei Leitern nach oben."),
     page("Fallen", "Löcher im Boden heißen Stacheln: Warte, bis sie einmal hochgekommen sind, und geh dann schnell. Tippe gespannte Fäden an, um sie zu lösen, sonst weckt das Glöckchen alles auf. Wo der Boden Risse hat, bröckelt die Decke. Alle Fallen treffen auch Monster."),
     page("Der Horcher", "Er lebt tief unter der Erde und hat keine Augen. Er hört dich laufen und zuschlagen. Halte beim Gehen die Taste mit dem Schild, dann schleichst du lautlos."),
@@ -4560,7 +4835,7 @@ const plantStage = thing => Math.min(4, Math.floor((thing.grown ?? 0) / PLANT_TI
 Object.assign(THINGS.pflanze, { fresh: () => ({ kind: pickWeighted(PLANT_MIX), grown: 0 }), fits: (x, y) => { const { ground, floor } = tileAt(x, y); return !floor && ["grass", "soil", "path"].includes(ground) ? true : "Hier wächst nichts. Such dir Gras oder Erde."; } });
 function growPlants(ticks) {
   const guards = [...placed].filter(([, thing]) => thing.id === "vogelscheuche").map(([key]) => key.split(",").map(Number));
-  for (const [key, thing] of placed) if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
+  for (const [key, thing] of placed) if (KEEPERS[thing.id]) growKeeper(key, thing, ticks); else if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
     const [x, y] = key.split(",").map(Number), watched = guards.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= 5);
     thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1));
   }
@@ -4588,13 +4863,15 @@ function updateHome() {
 }
 const SCARE_WORDS = ["Sie stand vorhin anders. Oder?", "Im Sack ist etwas Schweres.", "Das Stroh ist an den Händen feucht.", "Du hast ihr diese Knöpfe nicht angenäht."];
 function usableHome(x, y, here, { id, kind }) { // was man mit den Sachen zu Hause tun kann
+  if (KEEPERS[id]) return { ...here, use: () => askKeeper(x, y), icon: "hand", minor: true };
   if (id === "kiste") return { ...here, use: () => openChest(x, y), icon: "hand" };
   if (id === "bett") return { ...here, use: () => askBed(x, y), icon: "hand" };
   if (id === "pflanze") { const ripe = plantStage(placed.get(x + "," + y)) === 4; return { ...here, use: () => tendPlant(x, y), icon: ripe ? PLANTS[kind].crop : slots[selected]?.id === "knochen" ? "knochen" : "hand", minor: !ripe }; }
   if (id === "vogelscheuche") return { ...here, use: () => ask("Vogelscheuche", SCARE_WORDS[Math.floor(Math.random() * SCARE_WORDS.length)], ["Stehen lassen"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]), icon: "hand", minor: true };
   return null;
 }
-function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche
+function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche, Wächterbaum
+  if (KEEPERS[thing.id]) return keeperImage(thing);
   if (thing.id === "kiste") return PROPS[chest?.thing === thing ? "kisteOpen" : "kiste"];
   if (thing.id === "bett") return PROPS[sleeping?.x === x && sleeping.y === y ? "bettUsed" : "bett"];
   if (thing.id === "vogelscheuche") { scareSeen.set(thing, clock); return PROPS["vogelscheuche" + (thing.look ?? 0)]; }
@@ -4602,6 +4879,7 @@ function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuc
   return null;
 }
 function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kürbis leuchtet
+  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; }
   if (thing.id !== "pflanze" || plantStage(thing) < 4) return;
   const cx = x * TILE + 8, bottom = (y + 1) * TILE;
   if (thing.kind === "kuerbis") addLight("candle", cx, bottom - 6);
@@ -5331,7 +5609,8 @@ const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
-  if (thing) return THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
+  if (tile.giant) return giantDown(tile.giant) ? "#6c4a30" : GIANT_NAP[tile.giant.kind];
+  if (thing) return KEEPERS[thing.id] ? "#a8e070" : THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
   if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
@@ -5368,6 +5647,7 @@ const MAP_ICONS = {
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
   cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
+  stump: mapIcon(p => { p.rect(3, 5, 7, 6, "T"); p.rect(3, 4, 7, 2, "y"); p.rect(5, 4, 3, 2, "Y"); p.put(2, 11, "T"); p.put(10, 11, "T"); }), heart: mapIcon(p => paintHeart(p, 6.5, 6, 4.4, "greyred")),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -5385,6 +5665,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     if (story.step || seenTile(tavern.doorX, tavern.doorY)) add("mug", tavern.doorX + 0.5, tavern.doorY, tavern.name); if (story.step > 1 || seenTile(barn.doorX, barn.doorY)) add("barn", barn.doorX + 0.5, barn.doorY, barn.name); if (seenTile(quarry.doorX, quarry.doorY)) add("pick", quarry.doorX, quarry.doorY, quarry.name);
     for (const room of rooms) if (room.tiles.size > 5) add("home", (room.left + room.right + 1) / 2, (room.top + room.bottom + 1) / 2, "Dein Haus");
     for (const [place, { id }] of placed) if (id === "ritualaltar") { const [x, y] = place.split(",").map(Number); if (x < FAR) add("altar", x + 0.5, y + 0.5, "Ritualaltar"); }
+    for (const [place, { id }] of placed) if (KEEPERS[id]) { const [x, y] = place.split(",").map(Number); add("heart", x + 0.5, y + 0.5, `Wächterbaum: ${KEEPERS[id].name}`); }
     const at = bedSpot(); if (at && at[0] / TILE < FAR) add("bed", at[0] / TILE + 0.5, at[1] / TILE + 0.5, "Dein Bett");
     for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
@@ -5446,7 +5727,7 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-const worldMarks = () => traderMarks();
+const worldMarks = () => [...giantMarks(), ...traderMarks()];
 
 // ===== 10J-ENDE =====
 // DAS ENDE: Was mit dem goldenen Samen geschieht, entscheidest du. Beide Wege werden in Bildern erzählt.
@@ -5859,6 +6140,7 @@ function updateGrowth() {
 // Was steht auf dieser Kachel zum Abbauen?
 function harvestAt(x, y) {
   const tile = tileAt(x, y);
+  if (tile.giant) return giantHarvest(tile.giant);
   if (tile.thing) return null;
   if (tile.kind) {
     const [left, bottom] = tile.root ?? [x, y], [wide, high] = tile.root ? ROCK_SIZE[+tile.kind[4]] : [1, 1];
@@ -5905,6 +6187,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
+  if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
@@ -6010,7 +6293,8 @@ function hitTarget({ target: aim, id }) {
   const crumbs = now.stones ?? (isTree ? 0 : 3 - now.tile.stage); // Steine bröckeln nach und nach ab
   const count = Math.floor(crumbs * hurt / now.hits) - Math.floor(crumbs * before / now.hits);
   if (count) dropItem("pebble", count, edgeX, edgeY + 2, { vx: -fx * 0.5, vy: -fy * 0.4 });
-  if (hurt >= now.hits) tree ? fellTree(now, cx, cy) : isTree ? breakLog(now, cx, cy) : breakRock(now, cx, cy);
+  if (now.giant) giantHit(now.giant, before / now.hits, hurt / now.hits);
+  if (hurt >= now.hits) now.giant ? fellGiant(now.giant) : tree ? fellTree(now, cx, cy) : isTree ? breakLog(now, cx, cy) : breakRock(now, cx, cy);
   save();
 }
 let fallers = []; // Bäume, die gerade umfallen
@@ -6841,7 +7125,7 @@ function thinkFoe(foe) {
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
-      if (foe.t >= 44) setFoe(foe, "chase");
+      if (foe.t >= 44) foe.boss ? wakeBoss(foe) : setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
       if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
@@ -6936,7 +7220,7 @@ function killFoe(foe, info) {
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
-  if (foe.boss) { bossFalls(foe); return; }
+  if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
   rollFoeLoot(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
@@ -7048,7 +7332,8 @@ function addMark(foe, x, y, { r = 13, delay = 46, kind = "root", power = foe.pow
 function updateMarks() {
   for (const mark of marks) {
     if (++mark.t !== mark.delay || mark.kind === "warn") continue;
-    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"], zapfen: ["#b4b4c6", "#8c8c9c", "#64647a"] }[mark.kind], 10, 1.2); mark.after?.();
+    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"], zapfen: ["#b4b4c6", "#8c8c9c", "#64647a"], ally: ["#c8323f", "#706c7a", "#4a4656"] }[mark.kind], 10, 1.2); mark.after?.();
+    if (mark.kind === "ally") { for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - mark.x, foe.y - mark.y) < mark.r + foe.r) foe.hurt(mark.power, 0, 0, {}); continue; } // die Wurzeln deines Wächterbaums
     if (Math.hypot(hero.x + 8 - mark.x, (hero.y + 11 - mark.y) * 1.2) < mark.r + 3) hurtHero(mark.power, mark.x, mark.y, { pierce: true, push: 2, cause: mark.foe.kind.name });
   }
   marks = marks.filter(mark => mark.t < mark.delay + (mark.kind === "warn" ? 0 : 22) && !(mark.kind === "warn" && (mark.foe.gone || mark.foe.state === "stun")));
@@ -7302,6 +7587,7 @@ function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es bei
   const wanted = new Set();
   for (const ruin of visibleRuins(170)) { if (ruin.guard && !slain.has(ruin.id)) wanted.add(BOSSES[ruin.kind].id); for (const [type] of RUIN_FOES[ruin.kind] ?? []) wanted.add(type); }
   if (!wanted.size || siege) for (const [type] of WILD_FOES[zoneAt(depth(hero.x / TILE, hero.y / TILE))]) wanted.add(type);
+  for (const giant of giantsAround(hero.x, hero.y, 300)) if (giantState(giant) !== 2) wanted.add(GROWN[giant.kind]);
   for (const type of wanted) for (const [pose, frame] of [["walk", 0], ["walk", 1], ["walk", 2], ["walk", 3], ["wind", 0], ["hit", 0], ["stun", 0], ...(FOES[type]?.still ? [["still", 0]] : [])]) for (const back of FOE_ART[type] && pose === "walk" ? [false, true] : [false]) for (const mirror of [false, true])
     if (!foeImages.has(type + pose + frame + back + mirror)) { foeImage(type, pose, frame, back, mirror); return true; }
   return false;
@@ -7348,7 +7634,7 @@ function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schl
     if (foe.glare && clock - foe.glare < 26) { ctx.fillStyle = `rgba(255, 248, 214, ${0.85 * (1 - (clock - foe.glare) / 26)})`; ctx.fillRect(0, 0, viewW, viewH); }
   }
 }
-const MARK_TONES = { warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102", zapfen: "150, 150, 170" };
+const MARK_TONES = { ally: "130, 200, 90", warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102", zapfen: "150, 150, 170" };
 function drawMarks() { // Kreise am Boden: Hier trifft gleich etwas
   for (const { x, y, r, t, delay, kind } of marks) {
     const px = Math.round(x - camera.x), py = Math.round(y - camera.y), share = Math.min(1, t / delay), tone = MARK_TONES[kind];
@@ -7366,7 +7652,7 @@ function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdor
   const high = Math.sin(Math.min(1, (age + 3) / 22) * Math.PI);
   if (kind === "stone") { if (age < 12) { ctx.globalAlpha = 1 - age / 12; ctx.drawImage(PROPS.rock00, px - (PROPS.rock00.width >> 1), py - PROPS.rock00.height + 4); ctx.globalAlpha = 1; } return; }
   if (kind === "sun") { ctx.fillStyle = `rgba(255, 232, 140, ${0.75 * high})`; ctx.fillRect(px - r * 0.7, 0, r * 1.4, py + 3); ctx.fillStyle = `rgba(255, 251, 232, ${0.9 * high})`; ctx.fillRect(px - r * 0.3, 0, r * 0.6, py + 3); addLight("torch", x, y); return; }
-  const [dark, mid, light] = kind === "blood" ? ["#581426", "#c8323f", "#f07078"] : ["#452a20", "#8a5c38", "#b88858"];
+  const [dark, mid, light] = kind === "blood" || kind === "ally" ? ["#581426", "#c8323f", "#f07078"] : ["#452a20", "#8a5c38", "#b88858"];
   for (let i = 0; i < 5; i++) { const sx = px + [-8, 7, 0, -4, 4][i], sy = py + [-1, 0, 4, 3, -4][i], h = Math.round(high * [15, 13, 20, 11, 16][i]); ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, sy - h - 1, 5, h + 2); ctx.fillStyle = dark; ctx.fillRect(sx - 1, sy - h, 3, h); ctx.fillStyle = mid; ctx.fillRect(sx - 1, sy - h, 2, h); ctx.fillStyle = light; ctx.fillRect(sx, sy - h - 3, 1, 4); }
 }
 function drawBolt({ kind, x, y, t, size }) {
@@ -7710,6 +7996,9 @@ const SOUNDS = {
   chop: [0.8, 0.22, rush(950, 320, 0.1, 1.6, { q: 0.8 }), thump(175, 78, 0.11, 0.75), rush(2700, 1500, 0.04, 0.5)],
   mine: [0.7, 0.28, ...metal(1850, 0.16, 0.26), rush(3400, 1100, 0.06, 0.8), thump(150, 70, 0.08, 0.6)],
   fall: [0.8, 0.35, sing("sawtooth", 120, 52, 0.55, 0.32, { cut: 700, trem: [17, 0.9], attack: 0.05 }), rush(260, 1100, 0.62, 0.7, { attack: 0.42, q: 0.6 })],
+  timber: [1, 0.55, ...series(9, i => [rush(chance(1700, 2600), 700, 0.05, 0.8 + i * 0.08, { at: i * i * 0.022 + chance(0, 0.05) }), thump(chance(130, 190), 70, 0.08, 0.5, i * i * 0.022)]), sing("sawtooth", 74, 31, 2.7, 0.5, { cut: 520, trem: [11, 0.9], attack: 0.5 }), rush(180, 1300, 2.4, 0.9, { at: 0.5, attack: 1.9, q: 0.5 })], // ein Riese stürzt
+  groan: [0.9, 0.55, sing("sawtooth", 58, 41, 1.9, 0.5, { cut: 480, trem: [7, 0.8], attack: 0.35 }), sing("sawtooth", 87, 62, 1.7, 0.3, { cut: 640, trem: [9, 0.9], attack: 0.4 }), rush(420, 170, 1.8, 0.7, { attack: 0.4, q: 0.8 }), rush(1500, 700, 0.06, 0.5, { at: 0.9 })],
+  bloom: [0.35, 0.4, sing("sine", 392, 523, 0.7, 0.4, { attack: 0.12 }), sing("sine", 587, 784, 0.9, 0.26, { at: 0.16, attack: 0.14 })],
   thud: [0.95, 0.35, thump(92, 32, 0.42, 1), rush(420, 90, 0.32, 1.1, low)],
   break: [0.8, 0.22, rush(1500, 520, 0.08, 1.4), rush(900, 300, 0.12, 1.1, { at: 0.05 }), rush(2300, 900, 0.05, 0.7, { at: 0.12 }), thump(150, 66, 0.13, 0.6)],
   shatter: [0.55, 0.3, rush(4800, 3600, 0.22, 0.6, high), ...metal(2500, 0.14, 0.2), ...metal(3300, 0.18, 0.14, 0.05), ...metal(2050, 0.2, 0.12, 0.1)],
@@ -7889,7 +8178,7 @@ function buildMixer(context) {
 }
 
 // Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
-const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6], eingewachsene: ["sob", 1.5], zaehler: ["mumble", 1.6], blutender: ["heartbeat", 1.8], erster: ["whisper", 1.8] };
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
@@ -8276,6 +8565,7 @@ const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / 
 function rumour() { // erzählt von einer Ruine in der Nähe
   const [tx, ty] = inside ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE], list = ruinsAround(tx, ty, 2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
   if (trader.here && Math.random() < 0.6) return `Im ${wayFrom(trader.here.x + 2, trader.here.y)} steht einer mit Maske am Weg. Er verkauft Sachen, die ihm nicht gehören.`;
+  const giant = Math.random() < 0.25 && giantRumour(tx, ty); if (giant) return giant;
   const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
   return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
 }
@@ -8746,7 +9036,7 @@ const stallSpot = ({ x, y }) => ({ x: x * TILE + 32, y: (y + 1) * TILE }); // Mi
 function stallFits(x, y, road) { // vier Kacheln breit, zwei tief, davor ist Platz zum Stehen
   for (let j = -2; j < 4; j++) for (let i = -1; i < 5; i++) {
     const tx = x + i, ty = y + j, tile = tileAt(tx, ty), across = i >= 0 && i < 4, body = across && (j === 0 || j === -1);
-    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty)) return false;
+    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
     if (body && (isSolid(tx, ty) || tile.item || tile.lamp || (road && roadDistance(tx, ty) < PATH_WIDTH + 0.2) || laneDistance(tx, ty) < 5)) return false;
     if (across && j > 0 && (j < 3 && isSolid(tx, ty) || tile.kind in TREES)) return false; // kein Baum verdeckt ihn
   }
@@ -8790,7 +9080,7 @@ function freshStock() { // was heute auf dem Brett liegt: { id, count, price, le
 }
 
 // Kaufen und verkaufen
-const BUYS = [["porzellan", 1, 5], ["goldauge", 1, 4], ["blutaal", 1, 2], ["greyhecht", 1, 1], ["blindling", 2, 1], ["ei", 2, 1], ["zahnmais", 2, 1], ["fingerwurz", 2, 1], ["knochen", 4, 1], ["fetzen", 5, 1], ["mooskupferbarren", 2, 1], ["greyeisenbarren", 1, 1], ["blutsteinbarren", 1, 2], ["auritbarren", 1, 3], ["maske", 1, 7]]; // so viele Stück für so viele Zähne
+const BUYS = [["porzellan", 1, 5], ["goldauge", 1, 4], ["blutaal", 1, 2], ["greyhecht", 1, 1], ["blindling", 2, 1], ["ei", 2, 1], ["zahnmais", 2, 1], ["fingerwurz", 2, 1], ["knochen", 4, 1], ["fetzen", 5, 1], ["mooskupferbarren", 2, 1], ["greyeisenbarren", 1, 1], ["blutsteinbarren", 1, 2], ["auritbarren", 1, 3], ["maske", 1, 7], ["moosherz", 1, 9], ["stillherz", 1, 12], ["blutherz", 1, 16], ["goldherz", 1, 24]]; // so viele Stück für so viele Zähne
 const TRADER_LINES = [
   "„Fass die Puppen nicht an“, sagt er. „Die sind schon verkauft. An dich, später.“", "„Ich war gestern bei dir. Du hast geschlafen. Ich habe gezählt, wie oft du atmest.“",
   "„Gesichter nehme ich auch.“ Er sieht deins lange an. „Noch nicht. Es ist noch nicht fertig.“", "Hinter ihm bewegt eine der Masken den Mund. Er hängt ein Tuch davor.",
@@ -8894,10 +9184,7 @@ function updateTrader() {
   if (!here) { if (clock > trader.next && clock % 60 === 0 && !inside && !vitals.dead && !fighting() && !sleeping) traderComes(); return; }
   const { x, y } = stallSpot(here), far = heroFrom({ x, y });
   if (!inside && clock % 380 === 0 && far < 460 && far > 60) sound("schelle", { x, y }, 1.3);
-  for (const foe of foes) { // niemand im Wald kommt seiner Laterne zu nahe
-    if (foe.gone || foe.boss || foe.phantom) continue; const dx = foe.x - x, dy = foe.y - y + 8, d = Math.hypot(dx, dy) || 1; if (d > TRADER_RING + 50) continue;
-    foe.cool = Math.max(foe.cool ?? 0, 30); if (d < TRADER_RING) { if (["wind", "hit"].includes(foe.state)) { foe.move = null; foe.z = foe.kind.flies ?? 0; foe.alpha = 1; foe.cool = 60; setFoe(foe, "chase"); } foe.vx = dx / d * 1.6; foe.vy = dy / d * 1.6; }
-  }
+  repelFoes(x, y, TRADER_RING);
   if (clock % 20 === 0 && (offScreen(x, y - 30, 30) || !facing({ x, y }, 0))) { here.unseen = (here.unseen ?? 0) + 1; if (here.unseen > 8) { here.unseen = 0; here.face = here.warned ? 3 : Math.floor(Math.random() * (vitals.mind < 40 ? 4 : 3)); } } // jedes Mal, wenn du wegsiehst, trägt er ein anderes Gesicht
   if (far < 120) { hint("traderNear", "Kein Tier, kein Monster wagt sich in das Licht seiner Laterne.", 4200); if (clock % 30 === 0) calmMind(0.4); }
   if (clock > here.until && !trading()) traderLeaves();
@@ -8989,7 +9276,7 @@ function nextRune() { const list = ownRunes(); if (list.length) chooseRune(list[
 
 // Im Kampf
 const BURN_TIME_RUNE = [0, 120, 160, 210], BURN_SHARE = [0, 0.3, 0.45, 0.65], CHILL_TIME = [0, 130, 170, 220], FREEZE_TIME = [0, 55, 80, 110], DRINK = [0, 0.16, 0.26, 0.38], WAVE = [0, 0, 56, 74];
-const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer"]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
+const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer", ...Object.values(GROWN)]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
 const natureOf = foe => foe.boss?.id ?? foe.type;
 const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
@@ -9070,6 +9357,273 @@ function drawOmen() { // steigt über dir auf und verblasst
   ctx.drawImage(image, Math.round(hx - camera.x - size / 2), Math.round(hy - camera.y - 34 - t * 0.12 - size / 2), size, size); ctx.globalAlpha = 1;
 }
 
+// ===== 11Q-RIESEN =====
+// BAUMRIESEN: Einen zu fällen dauert lange. Er merkt es. Und wenn er liegt, klettert jemand heraus.
+const GIANT_TOUGH = 16, TREMBLE = 80, TOPPLE = 74; // so viel zäher als ein normaler Baum, so lange bebt er, so lange fällt er
+const GIANT_EYES = { lindrel: "#fffbe8", eldgrey: "#d8f0ff", greyred: "#ff5050", aurgrey: "#ffd34c" }, GIANT_TINT = { lindrel: [150, 220, 110], eldgrey: [168, 200, 240], greyred: [240, 80, 90], aurgrey: [255, 200, 80] };
+for (const [kind, tint] of Object.entries(GIANT_TINT)) { LIGHTS["riese" + kind] = makeLight(94, [0, 0, 0], 0.5); LIGHTS["riese" + kind + "Glow"] = makeLight(94, tint, 0.09); CALM_LIGHT["riese" + kind] = 0; } // man sieht ihn schon von Weitem, aber sein Licht beruhigt niemanden
+const GIANT_NAP = { lindrel: "#c8f088", eldgrey: "#d8e4f0", greyred: "#ff8088", aurgrey: "#ffe070" }; // Farbe auf der Karte
+const giantLabel = (tx, ty) => { const giant = giantAt(Math.floor(tx + 0.5), Math.floor(ty + 0.7)); return giant ? giantDown(giant) ? "Riesenstumpf" : giant.name : null; };
+const GIANT_TALK = { // wake = beim ersten Schlag, steps = bei einem Viertel, der Hälfte, drei Vierteln, fall = kurz vor dem Sturz, stump = am Stumpf
+  lindrel: { helpers: ["wurzling"], wake: "Der Baum öffnet die Augen.", steps: ["Von innen klopft es zurück.", "„Weiter“, sagt es im Holz. „Weiter.“", "Das Klopfen wird schneller."], fall: "Das Holz seufzt. Es klingt erleichtert.",
+    stump: ["Innen ist er hohl. So groß wie ein Mensch.", "Von innen sind Striche in die Rinde gekratzt. Es sind elf Jahre.", "Du zählst die Ringe. Bei deinem Geburtsjahr hörst du auf."] },
+  eldgrey: { helpers: ["aaskraehe", "wurzling"], wake: "Der alte Mann im Holz hört auf zu zählen. Er sieht dich an.", steps: ["„Dreitausendneunhundertneunzig“, sagt der Baum.", "Er zählt jetzt deine Schläge.", "„Einer fehlt noch“, sagt er. „Du.“"], fall: "Er zählt rückwärts.",
+    stump: ["Jeder Ring ist beschriftet. Winzig klein, mit Namen.", "Ein Strich ist noch feucht. Es ist der letzte.", "Der Stumpf ist warm wie ein Stuhl, von dem gerade jemand aufgestanden ist."] },
+  greyred: { helpers: ["egelbrut"], wake: "Das Herz im Stamm schlägt schneller. Deins auch.", steps: ["Es spritzt. Das ist kein Harz.", "Die Rippen öffnen sich ein Stück.", "Er schreit ohne Mund. Du hörst es in den Zähnen."], fall: "Das Herz setzt aus. Einmal. Zweimal.",
+    stump: ["Er blutet noch. Die Erde trinkt es weg.", "Die Ringe zucken, wenn du sie berührst.", "In der Mitte ist ein Abdruck, wo das Herz war."] },
+  aurgrey: { helpers: ["astlaeufer", "wurzling"], wake: "Alle Gesichter öffnen gleichzeitig die Augen.", steps: ["„Du warst auch hier drin“, sagen sie.", "Die Früchte lachen. Eine hat deine Stimme.", "„Wir haben dich gehen lassen“, sagen sie. „Einmal.“"], fall: "Alle Gesichter holen Luft.",
+    stump: ["Die Gesichter in den Ringen schlafen. Eins blinzelt.", "Goldenes Harz füllt langsam das Loch. Es will wieder zuwachsen.", "Ein Platz ist leer. Er hat deine Größe."] },
+};
+let topplers = []; // Riesen, die gerade stürzen: { giant, away, t }
+const giantState = giant => felledGiants.get(giant.id) ?? 0, giantHeart = ({ cx, base }) => ({ x: cx, y: base - 40 });
+
+// Bild: 5m malt es einmal, hier wird es in Streifen gezeichnet, damit er atmet und sich im Wind wiegt
+const giantImages = new Map();
+function giantImage(kind, awake) {
+  const key = kind + awake; let entry = giantImages.get(key);
+  if (!entry) {
+    const rows = paintGiant(kind, awake), eyes = [], cover = new Uint8Array(23 * 25); rows.forEach((row, y) => row.forEach((letter, x) => { if (letter === "*") eyes.push([x, y]); if (letter !== ".") cover[(y >> 3) * 23 + (x >> 3)]++; }));
+    giantImages.set(key, entry = { image: toImage(rows, { colors: { ...COLORS, "*": GIANT_EYES[kind] } }), eyes, cover }); // cover = wie dicht jedes Feld aus 8 x 8 Punkten ist
+  }
+  return entry;
+}
+const stumpImages = new Map(), stumpImage = kind => { if (!stumpImages.has(kind)) stumpImages.set(kind, toImage(paintGiantStump(kind))); return stumpImages.get(kind); };
+function prepareGiants() { // malt im Voraus, was gleich ins Bild kommt
+  for (const { kind } of giantsAround(hero.x, hero.y, 560)) { for (const awake of [false, true]) if (!giantImages.has(kind + awake)) { giantImage(kind, awake); return true; } if (!stumpImages.has(kind)) { stumpImage(kind); return true; } }
+  return false;
+}
+const visibleGiants = () => giantsAround(camera.x + viewW / 2, camera.y + viewH / 2 + 80, Math.hypot(viewW, viewH) / 2 + 190).filter(({ cx, base }) => cx + 96 > camera.x && cx - 96 < camera.x + viewW && base + 12 > camera.y && base - 200 < camera.y + viewH);
+const giantAwake = giant => damage.has(giant.key) || !!giant.open;
+let giantEyes = [];
+function drawGiantStump({ kind, cx, base }) { const image = stumpImage(kind); ctx.drawImage(image, cx - 64 - camera.x, base - 43 - camera.y); }
+function drawGiant(giant) { // true = er verdeckt die Figur
+  const { kind, cx, base } = giant, awake = giantAwake(giant), { image, eyes, cover } = giantImage(kind, awake), hurt = damage.get(giant.key), jolt = hurt && clock - hurt.at < 9 ? (clock >> 1) % 2 ? 1 : -1 : 0;
+  const left = cx - (GIANT.wide >> 1) - camera.x + jolt, top = base - GIANT.foot - 1 - camera.y, hx = hero.x - cx + (GIANT.wide >> 1), hy = hero.y - base + GIANT.foot + 1; let hidden = 0;
+  if (hero.y + 14 < base - 5) for (const [i, j] of [[4, 3], [12, 3], [4, 11], [12, 11]]) { const x = hx + i >> 3, y = hy + j >> 3; if (x >= 0 && x < 23 && y >= 0 && y < 25 && cover[y * 23 + x] > 26) hidden++; }
+  giant.alpha = Math.max(0.35, Math.min(1, (giant.alpha ?? 1) + (hidden > 1 ? -0.06 : 0.06)));
+  const breath = Math.sin(clock / (awake ? 24 : 58)) * (awake ? 1.2 : 0.8), wind = gustAt(cx), swing = Math.sin(clock / 97 + cx) * 1.3 * (1 - wind) + (gust ? wind * gust.dir * (2.2 + Math.sin(clock / 11) * 0.8) : 0);
+  const lift = up => up < 14 ? 0 : Math.round(breath * (up < 90 ? 0.6 : 1.3)), lean = up => Math.round(swing * (Math.max(0, up - 40) / 150) ** 1.4);
+  ctx.globalAlpha = giant.alpha;
+  for (let y = 0; y < image.height;) { // gleiche Verschiebung = ein Streifen
+    const up = GIANT.foot - y, dy = lift(up), dx = lean(up); let end = y + 1; while (end < image.height && lift(GIANT.foot - end) === dy && lean(GIANT.foot - end) === dx) end++;
+    const gap = end < image.height ? Math.max(0, dy - lift(GIANT.foot - end)) : 0; ctx.drawImage(image, 0, y, image.width, end - y + gap, left + dx, top + y - dy, image.width, end - y + gap); y = end;
+  }
+  ctx.globalAlpha = 1;
+  if (awake) for (const [x, y] of eyes) giantEyes.push([left + x + lean(GIANT.foot - y), top + y - lift(GIANT.foot - y), GIANT_EYES[kind]]);
+  addLight("riese" + kind, cx, base - 58);
+  if (kind === "lindrel") { addLight("mushroom", cx - 34, base - 4); addLight("mushroom", cx + 41, base - 3); if (awake) addLight("candle", cx, base - 40); }
+  if (kind === "greyred") addLight(Math.sin(clock / (awake ? 9 : 19)) > 0.2 ? "blutstand" : "blut", cx, base - 44); // sein Herz schlägt
+  if (kind === "aurgrey") for (const [x, up] of [[-60, 78], [-42, 72], [44, 71], [63, 81]]) addLight("mushroom", cx + x, base - up);
+  return hidden > 1;
+}
+LIGHTS.blutstand = makeLight(34, [0, 0, 0], 0.85); LIGHTS.blutstandGlow = makeLight(34, [240, 60, 70], 0.26); CALM_LIGHT.blutstand = 0;
+function drawGiantEyes() { for (const [x, y, color] of giantEyes) { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); } giantEyes = []; }
+function drawToppler({ giant, away, t }) { // erst bebt er, dann kippt er immer schneller, dann zerfällt er zu Laub
+  const { image } = giantImage(giant.kind, true), k = Math.max(0, Math.min(1, (t - TREMBLE) / TOPPLE)), over = t - TREMBLE - TOPPLE, angle = away * (k ** 2.6 * 1.52 + (over > 0 && over < 14 ? Math.sin(over / 14 * Math.PI) * -0.05 : 0)), cut = GIANT.foot - 21, shiver = t < TREMBLE ? (clock >> 1) % 2 ? 1 : -1 : 0;
+  ctx.save(); ctx.globalAlpha = Math.max(0, 1 - Math.max(0, over - 26) / 50); ctx.translate(giant.cx - camera.x + shiver, giant.base - 21 - camera.y); ctx.rotate(angle); ctx.drawImage(image, 0, 0, image.width, cut, -(image.width >> 1), -cut, image.width, cut); ctx.restore();
+}
+function drawGiants(lastRow) { // reiht alles in die Zeilen ein. Ist der Fuß weit unter dem Bild, zählt die letzte Zeile
+  let covered = false;
+  for (const giant of visibleGiants()) if (giantDown(giant)) inRow(giant.base - 14, () => drawGiantStump(giant)); else inRow(Math.min(giant.base - 5, lastRow * TILE + 15), () => { if (drawGiant(giant)) covered = true; });
+  for (const toppler of topplers) inRow(Math.min(toppler.giant.base + (toppler.t > TREMBLE + TOPPLE * 0.8 ? 70 : 1), lastRow * TILE + 15), () => drawToppler(toppler));
+  return () => covered;
+}
+
+// Fällen
+function giantHarvest(giant) { const { level, hits } = HARVEST[giant.kind]; return giantDown(giant) ? null : { tool: "axe", level, hits: hits * GIANT_TOUGH, kind: giant.kind, giant, tile: tileAt(giant.x, giant.y), left: giant.x, top: giant.y - 1, wide: 3, high: 2, key: giant.key }; }
+const giantBody = giant => giant.body ??= { kind: { name: giant.name }, x: giant.cx, y: giant.base, power: 1.4 + giant.zone * 0.8, gone: false, state: "" }; // Absender seiner Wurzeln
+function giantHit(giant, before, now) { // before und now = Anteil, der schon durch ist
+  const { kind } = giant, talk = GIANT_TALK[kind], at = giantHeart(giant), body = giantBody(giant), [hx, hy] = feet();
+  sound("thud", at, 0.35); if (kind === "greyred") burst(hero.x + 8 + FACING[hero.dir][0] * 13, hero.y + 8, 9, ["#f07078", "#c8323f", "#8c1f34"], 7, 1.2);
+  if (!before) { sound("groan", at, 1.5); shakeScreen(9); shockMind(10); toast(talk.wake, 4200); giant.nextRoot = clock + 60 * 5; startleHens(); return; }
+  const step = [0.25, 0.5, 0.75].findIndex(share => before < share && now >= share);
+  if (step < 0) { // zwischendurch schlägt eine Wurzel nach dir
+    if (now < 1 && now > 0.06 && clock > (giant.nextRoot ?? 0)) { giant.nextRoot = clock + 60 * (3 + Math.random() * 3.4 - giant.zone * 0.3); addMark(body, hx, hy, { delay: 48, power: body.power }); hint("giantRoots", "Roll weg, wenn sich ein Kreis um dich zieht! Dann geht es weiter.", 4200); }
+    return;
+  }
+  sound("groan", at, 1.2); shakeScreen(8); toast(talk.steps[step], 3800); giant.nextRoot = clock + 60 * 6;
+  for (let i = 0; i < 5 + step * 2; i++) cue(20 + i * 15, () => { const [x, y] = feet(); addMark(body, x + (i % 2 ? (Math.random() - 0.5) * 46 : 0), y + (i % 2 ? (Math.random() - 0.5) * 34 : 0), { delay: 46, power: body.power }); });
+  const count = 1 + Math.ceil((step + 1) / 2) - (kind === "aurgrey" ? 1 : 0);
+  for (let i = 0; i < count; i++) { const spot = giantSpot(giant); if (spot) spawnFoe(talk.helpers[i % talk.helpers.length], ...spot, { level: giant.zone, state: "rise", hunt: true, ruin: giant }); }
+}
+function giantSpot({ cx, base }) { // freie Stelle am Rand der Lichtung
+  for (let n = 0; n < 30; n++) { const a = Math.random() * 6.28, r = 46 + Math.random() * 34, x = Math.floor((cx + Math.cos(a) * r) / TILE), y = Math.floor((base + 6 + Math.sin(a) * r * 0.8) / TILE); if (!foeSolid(x, y) && heroFrom({ x: x * TILE + 8, y: y * TILE + 8 }) > 26) return [x * TILE + 8, y * TILE + 9]; }
+  return null;
+}
+function fellGiant(giant) { // der letzte Schlag
+  const { kind, cx, base } = giant, [hx] = feet(), away = hx < cx - 4 ? 1 : hx > cx + 4 ? -1 : Math.random() < 0.5 ? 1 : -1, body = giantBody(giant);
+  damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
+  for (let y = giant.y - 1; y <= giant.y; y++) for (let x = giant.x; x < giant.x + 3; x++) refreshTile(x, y);
+  topplers.push({ giant, away, t: 0 }); sound("timber", giantHeart(giant), 1.5); toast(GIANT_TALK[kind].fall, 3000); shakeScreen(6);
+  for (const [far, r] of [[34, 17], [64, 19], [98, 34], [136, 42], [166, 34]]) marks.push({ x: cx + away * far, y: base - 12, r, t: 0, delay: TREMBLE + TOPPLE, kind: "warn", foe: body });
+  horror.grudge += 2; angerForest(); save();
+}
+const underTrunk = ({ giant: { cx, base }, away }, x, y) => { const far = (x - cx) * away; return far > 14 && far < 190 && Math.abs(y - base + 12) < (far < 82 ? 20 : 46); };
+function giantLands(toppler) {
+  const { giant, away } = toppler, { kind, cx, base, zone } = giant, double = story.ending === "gaertner" ? 2 : 1, leaves = GIANT_LEAVES[kind].slice(1, 5).map(key => COLORS[key] ?? key);
+  shakeScreen(20); sound("thud", null, 1.3); sound("break", giantHeart(giant), 1.4); makeNoise(60); freeze = Math.max(freeze, 5);
+  for (let i = 0; i < 16; i++) burst(cx + away * (20 + i * 10.5), base - 12 + (Math.random() - 0.5) * (i > 6 ? 70 : 20), 4 + Math.random() * 20, i > 5 ? leaves : ["#8a5c38", "#66412a", "#b8a888"], 9, 1.9);
+  let crushed = 0; for (let y = Math.floor((base - 62) / TILE); y <= Math.floor((base + 40) / TILE); y++) for (let i = 1; i < 13; i++) { const x = Math.floor((cx + away * i * TILE) / TILE), tile = tileAt(x, y); if (tile.kind in TREES && !tile.giant && crushed < 9 && underTrunk(toppler, x * TILE + 8, y * TILE + 10)) { crushed++; fellTree({ ...harvestAt(x, y), struck: true }, x * TILE + 8, (y + 1) * TILE - 6); } }
+  for (const foe of foes) if (!foe.gone && !foe.boss && !foe.phantom && underTrunk(toppler, foe.x, foe.y)) foe.hurt(40 + zone * 70, away * 4, 0, {});
+  const [hx, hy] = feet(); if (underTrunk(toppler, hx, hy)) hurtHero(3.5 + zone * 1.5, cx, hy, { pierce: true, push: 6, stun: 24, cause: giant.name });
+  for (let i = 0; i < 9; i++) dropItem(kind + "holz", 3 * double, cx + away * (30 + i * 17), base - 8 + (Math.random() - 0.5) * 26, { vx: away * 0.2 });
+  for (let i = 0; i < 3; i++) { dropItem("stick", 3, cx + away * (90 + i * 30), base - 12 + (Math.random() - 0.5) * 50); dropItem("samen", 1, cx + away * (100 + i * 24), base - 12 + (Math.random() - 0.5) * 50); } dropItem("kohle", 4, cx + away * 50, base - 4);
+  save();
+}
+
+// WER HERAUSKLETTERT. Gebaut wie die Hüter, aber jeder gehört zu seinem Baum
+const GROWN_FOES = {
+  lindrel: { name: "Die Eingewachsene", words: "Elf Jahre hat sie geklopft. Jetzt hast du aufgemacht.", last: "Sie lächelt. Dann ist da nur noch Holz.", hp: 120, power: 1.9, speed: 0.46, r: 12, tall: 78, colors: ["#8a5c38", "#66412a", "#5c7c44"], moves: [
+    { type: "swipe", from: 0, to: 50, wind: 38, time: 18, rest: 42, range: 54, angle: 84, push: 4 },
+    { type: "marks", from: 30, to: 320, wind: 30, time: 72, rest: 44, kind: "root", count: 4, every: 17, delay: 48, pattern: "follow" },
+    { type: "shriek", from: 0, to: 96, wind: 50, time: 30, rest: 60, radius: 88, stun: 24 },
+    { type: "summon", from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "wurzling", count: 1, most: 2 },
+    { type: "marks", phase: 2, from: 0, to: 320, wind: 40, time: 52, rest: 60, kind: "root", count: 5, every: 10, delay: 40, pattern: "star", arms: 5 }] },
+  eldgrey: { name: "Der Zähler", words: "„Viertausend“, sagt er. „Und eins.“", last: "„Viertausend“, sagt er. Diesmal stimmt es.", hp: 290, power: 2.7, speed: 0.5, r: 12, tall: 74, colors: ["#c8d0d8", "#97a2b0", "#4a4656"], moves: [
+    { type: "swipe", from: 0, to: 50, wind: 34, time: 18, rest: 38, range: 56, angle: 84, push: 4.5 },
+    { type: "count", from: 0, to: 320, wind: 40, time: 176, rest: 56, every: 18, delay: 34 },
+    { type: "cast", from: 40, to: 320, wind: 34, time: 48, rest: 44, count: 5, spread: 0.24, speed: 1.7, kind: "mist" },
+    { type: "summon", phase: 2, from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "aaskraehe", count: 1, most: 2 },
+    { type: "rays", phase: 2, from: 0, to: 320, wind: 40, time: 100, rest: 60, arms: 2, every: 9, turn: 0.24, speed: 1.5, kind: "mist" }] },
+  greyred: { name: "Der Blutende", words: "Es ist kein Harz. Es war nie Harz.", last: "Sein Herz schlägt noch dreimal in deiner Hand. Dann im selben Takt wie deins.", hp: 620, power: 3.9, speed: 0.66, r: 14, tall: 82, colors: ["#c8323f", "#8c1f34", "#706c7a"], moves: [
+    { type: "swipe", from: 0, to: 54, wind: 32, time: 18, rest: 36, range: 60, angle: 84, push: 5 },
+    { type: "charge", from: 60, to: 240, wind: 36, time: 60, speed: 3.2, rest: 46, reach: 20 },
+    { type: "cast", from: 30, to: 320, wind: 32, time: 44, rest: 40, count: 5, spread: 0.26, speed: 2, kind: "blood" },
+    { type: "marks", from: 0, to: 320, wind: 34, time: 78, rest: 40, kind: "blood", count: 7, every: 11, delay: 42, pattern: "follow" },
+    { type: "rays", phase: 2, from: 0, to: 320, wind: 40, time: 110, rest: 60, arms: 3, every: 10, turn: 0.21, speed: 1.6, kind: "blood" }] },
+  aurgrey: { name: "Der Erste", words: "Der erste Baum war ein Mensch. Dieser hier.", last: "„Danke“, sagen alle Gesichter. Dann vergessen sie dich.", hp: 1250, power: 5.2, speed: 0.6, r: 15, tall: 82, colors: ["#332d3c", "#e0a834", "#4a4254"], moves: [
+    { type: "swipe", from: 0, to: 58, wind: 30, time: 18, rest: 34, range: 64, angle: 88, push: 5 },
+    { type: "marks", from: 30, to: 320, wind: 26, time: 70, rest: 36, kind: "root", count: 9, every: 6, delay: 32, pattern: "line" },
+    { type: "cast", from: 20, to: 320, wind: 28, time: 42, rest: 34, count: 5, spread: 0.28, speed: 2.2 },
+    { type: "summon", from: 0, to: 320, wind: 40, time: 24, rest: 24, foe: "astlaeufer", count: 1, most: 1 },
+    { type: "marks", phase: 2, from: 0, to: 320, wind: 34, time: 96, rest: 44, kind: "sun", count: 15, every: 6, delay: 44, pattern: "rain" },
+    { type: "rays", phase: 2, from: 0, to: 320, wind: 36, time: 120, rest: 50, arms: 4, every: 11, turn: 0.17, speed: 1.6 }] },
+};
+for (const [kind, foe] of Object.entries(GROWN_FOES)) { Object.assign(foe, { id: GROWN[kind], weight: 9, cause: foe.name, sight: 74 }); BOSS_TONES[GROWN[kind]] = { "*": GIANT_EYES[kind] }; }
+MOVES.count = (foe, move, t) => { // er zählt weiter, und mit jeder Zahl schlägt er einmal öfter zu
+  if (t === 1) { foe.counted = (foe.counted ?? 0) + 1; murmur(`4 ${String(foe.counted).padStart(3, "0")}`, foe.x, foe.y - 88); sound("mumble", foe, 1.3); }
+  const count = Math.min(9, 2 + foe.counted); if (t % move.every !== 1 || t > move.every * count) return;
+  const [hx, hy] = feet(); addMark(foe, hx, hy, { kind: "stone", delay: move.delay, power: foe.power * 0.8 }); if (t > move.every * (count - 1)) foe.t = Math.max(foe.t, move.time - 20);
+};
+function watchGiants() { // steht noch jemand am Stumpf?
+  for (const giant of giantsAround(hero.x + 8, hero.y + 11, 15 * TILE)) {
+    if (giantState(giant) !== 1 || foes.some(foe => foe.ruin === giant && foe.boss && !foe.gone)) continue;
+    const fresh = giant.fellAt !== undefined && clock - giant.fellAt < 1200; if (fresh && clock - giant.fellAt < TREMBLE + TOPPLE + 90) continue;
+    const kind = GROWN_FOES[giant.kind], [x, y] = giant.guard, foe = spawnFoe(kind.id, x * TILE + 8, y * TILE + 12, { boss: kind, level: giant.zone, state: fresh ? "rise" : "sleep", ruin: giant }); Object.assign(foe, { phase: 1, dir: 1, z: 0 }); giant.fellAt = undefined;
+    if (fresh) { sound("dig", foe, 1.6); shakeScreen(5); burst(foe.x, foe.y - 14, 6, ["#6c584a", "#45384a", ...kind.colors], 24, 1.5); if (loudScares()) sound("scare", null, 0.6); }
+  }
+}
+function grownFalls(foe) { // erlöst
+  const { kind, ruin: giant, level, x, y } = foe;
+  felledGiants.set(giant.id, 2);
+  for (const one of foes) if (one.ruin === giant && one !== foe && !one.gone) { one.gone = true; fades.push({ image: foePose(one).image, x: one.x, y: one.y, t: 0 }); }
+  marks = []; bolts = []; freeze = 12; shakeScreen(12); sound("bossfall"); for (let i = 0; i < 5; i++) burst(x + (Math.random() - 0.5) * 26, y - Math.random() * 70, 6, kind.colors, 12, 1.7);
+  const drop = (id, count) => dropItem(id, count, x, y, { vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.8 });
+  drop(HEART_OF[giant.kind], 1); drop("zahn", 3 + level * 2 + Math.floor(Math.random() * 3)); drop("funke", 3); drop(HERE.barren[level], 2 + Math.floor(Math.random() * 3));
+  calmMind(30); cue(80, () => toast(kind.last, 5200)); cue(420, () => hint("treeheart", "Aus dem Holz ist ein Herz gefallen. Es schlägt noch. Pflanz es dort ein, wo du wohnst.", 6500)); writeSave();
+}
+
+// In der Nähe eines Riesen
+const COUNT_WORDS = ["WIR", "SIND", "ALLE", "NOCH", "HIER", "DRIN"];
+function giantMood(giant) { // jeder macht sich auf seine Art bemerkbar
+  const { kind } = giant, at = giantHeart(giant), far = heroFrom(at), behind = !facing(at, 0.15);
+  if (giant.open === undefined) giant.open = false;
+  if (far > 170) { giant.open = false; return; }
+  if (behind && !giant.open && !giant.look) giant.look = clock + 70; if (!behind) { giant.look = 0; if (giant.open) { giant.open = false; if (far < 130) hint("giantLook", "Haben seine Augen sich gerade geschlossen?", 3200); } } else if (giant.look && clock > giant.look) { giant.open = true; giant.look = 0; } // die Augen gehen nur auf, wenn du wegsiehst
+  hint("giant" + kind, { lindrel: "Ein Baumriese. Er ist älter als der Wald. Und er atmet.", eldgrey: "Ein Baumriese. Im Holz ist ein altes Gesicht. Es bewegt die Lippen.", greyred: "Ein Baumriese. In seinem Stamm schlägt etwas.", aurgrey: "Ein Baumriese. Es sind zu viele Gesichter in der Rinde." }[kind], 5200);
+  if (clock < (giant.nextCall ?? 0) || fighting() || panel) return;
+  if (kind === "lindrel") { giant.nextCall = clock + 60 * (13 + Math.random() * 8); morse("···–––···", at, "tock", 1); cue(200, () => { if (!giantDown(giant)) hint("giantKnock", "Es klopft. Von innen.", 3600); }); }
+  else if (kind === "eldgrey") { giant.nextCall = clock + 60 * 4; giant.count = (giant.count ?? 3900 + Math.floor(mix(giant.x, giant.y, 7) * 60)) + 1; if (giant.count > 3999) giant.count = 3900; murmur(String(giant.count).replace(/^(\d)/, "$1 "), at.x, at.y - 30); sound("mumble", at, 0.5); }
+  else if (kind === "greyred") { giant.nextCall = clock + 64; sound("heartbeat", at, 1.2); }
+  else { giant.nextCall = clock + 60 * (3 + Math.random() * 2); giant.count = ((giant.count ?? -1) + 1) % COUNT_WORDS.length; murmur(COUNT_WORDS[giant.count], at.x + (Math.random() - 0.5) * 60, at.y - 40 + (Math.random() - 0.5) * 50); sound("whisper", at, 1.1); }
+}
+function lookStump(giant) { const { stump } = GIANT_TALK[giant.kind]; giant.read = ((giant.read ?? -1) + 1) % stump.length; toast(stump[giant.read], 3600); }
+function updateGiants() {
+  for (const toppler of topplers) {
+    const { giant } = toppler, t = ++toppler.t; if (t < TREMBLE && t % 16 === 1) { shakeScreen(4); sound("creak", giantHeart(giant), 1.6); burst(giant.cx + (Math.random() - 0.5) * 120, giant.base - 60, 70, GIANT_LEAVES[giant.kind].slice(1, 5).map(key => COLORS[key] ?? key), 9, 0.9); }
+    if (t === TREMBLE + TOPPLE) giantLands(toppler);
+  }
+  topplers = topplers.filter(({ t }) => t < TREMBLE + TOPPLE + 76);
+  if (clock % 6 || inside || vitals.dead) return;
+  for (const giant of giantsAround(hero.x + 8, hero.y + 11, 260)) if (!giantDown(giant)) giantMood(giant);
+  if (clock % 12 === 0) watchGiants();
+}
+function giantMarks() { // auf der Karte
+  const list = []; for (const id of explored.keys()) { const giant = giantField(...id.split(",").map(Number)); if (!giant || !seenTile(giant.x + 1, giant.y)) continue; const state = giantState(giant); list.push({ icon: state ? "stump" : "giant", x: giant.x + 1.5, y: giant.y + 0.5, name: state === 1 ? `Stumpf. Dort wartet ${GROWN_FOES[giant.kind].name}` : state ? "Riesenstumpf" : giant.name }); }
+  return list;
+}
+function giantRumour(tx, ty) { // Gerücht über einen Riesen, den du noch nicht gefällt hast
+  const list = giantsAround(tx * TILE, ty * TILE, 150 * TILE).filter(giant => !giantDown(giant)).map(giant => ({ giant, dx: giant.x - tx, dy: giant.y - ty })).filter(({ dx, dy }) => Math.hypot(dx, dy) > 14).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy)), one = list[Math.floor(Math.random() * Math.min(3, list.length))];
+  return one ? `Etwa ${Math.round(Math.hypot(one.dx, one.dy) / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)} steht ein Baum, so breit wie ein Haus. Er hat ein Gesicht.` : null;
+}
+
+// ===== 11R-WAECHTER =====
+// WÄCHTERBÄUME: Wer das Herz eines Riesen einpflanzt, bekommt einen Baum, der auf ihn aufpasst
+const HEART_OF = { lindrel: "moosherz", eldgrey: "stillherz", greyred: "blutherz", aurgrey: "goldherz" }, KEEPER_TIME = MINUTE * 6, KEEPER_RING = [0, 56, 88]; // so lange wächst er, so weit reicht er je Stufe
+const KEEPERS = {
+  moosherz: { kind: "lindrel", name: "Moosherz", glow: [150, 235, 110], does: "heilt dich", text: "Pflanz es in die Erde. Es wächst ein Baum daraus, der dich heilt, solange du bei ihm bist.",
+    lines: ["Die Rinde ist warm. Darunter klopft es, ganz ruhig.", "Du lehnst dich an. Jemand summt.", "Sie hat aufgehört zu klopfen. Sie weiß jetzt, wo sie ist."] },
+  stillherz: { kind: "eldgrey", name: "Stillherz", glow: [150, 190, 255], does: "beruhigt dich und hält fern, was dir nachgeht", text: "Pflanz es in die Erde. Bei dem Baum, der daraus wächst, wird es still in deinem Kopf. Der Verfolger traut sich nicht heran.",
+    lines: ["Er zählt leise. Rückwärts. Solange er zählt, geschieht nichts.", "Du verstehst eine Zahl. Es ist dein Alter.", "Hier drüben flüstert niemand."] },
+  blutherz: { kind: "greyred", name: "Blutherz", glow: [255, 70, 80], does: "schlägt mit den Wurzeln nach Monstern", text: "Pflanz es in die Erde. Der Baum daraus schlägt mit seinen Wurzeln nach allem, was dir etwas tun will.",
+    lines: ["Er trinkt, was vor deinem Haus liegen bleibt.", "Das Herz schlägt schneller, wenn draußen etwas läuft.", "Leg die Hand lieber nicht auf die Dornen."] },
+  goldherz: { kind: "aurgrey", name: "Goldherz", glow: [255, 200, 90], does: "hält alle Monster von seinem Licht fern", text: "Pflanz es in die Erde. In das Licht des Baums, der daraus wächst, wagt sich kein Monster.",
+    lines: ["Er schaut an dir vorbei, zum Waldrand. Jemand muss es tun.", "Ein Gesicht in der Rinde schläft. Es sieht zufrieden aus.", "Die anderen Bäume neigen sich ein Stück von ihm weg."] },
+};
+const keeperStage = thing => (thing.grown ?? 0) >= KEEPER_TIME ? 2 : (thing.grown ?? 0) >= KEEPER_TIME / 3 ? 1 : 0;
+for (const [id, { kind, name, text, glow }] of Object.entries(KEEPERS)) {
+  newItem(id, { name, text, art: heartIcon(kind), place: id });
+  THINGS[id] = { name: "Wächterbaum", item: true, fits: (x, y) => {
+    const { ground, floor } = tileAt(x, y); if (floor || ["water", "boards", "flags"].includes(ground)) return "Ein Herz braucht Erde. Pflanz es in den Boden."; if (x > FAR || roomAt(x, y)) return "Er will den Himmel sehen. Pflanz ihn draußen ein.";
+    for (const [key, thing] of placed) if (thing.id === id) { const [px, py] = key.split(",").map(Number); if (Math.hypot(px - x, py - y) < 11) return "Hier schlägt schon so ein Herz. Zwei gleiche brauchen mehr Abstand."; } return true;
+  } };
+  [30, 62, 96].forEach((radius, stage) => { LIGHTS[id + stage] = makeLight(radius, [0, 0, 0], 0.7 + stage * 0.1); LIGHTS[id + stage + "Glow"] = makeLight(radius, glow, 0.16 + stage * 0.02); });
+}
+const keeperImages = new Map();
+function keeperImage(thing) { const { kind } = KEEPERS[thing.id], key = kind + keeperStage(thing); if (!keeperImages.has(key)) keeperImages.set(key, toImage(paintKeeper(kind, keeperStage(thing)))); return keeperImages.get(key); }
+function keeperVeil(thing, x, y) { // steht die Figur dahinter, wird er durchsichtig
+  if (!KEEPERS[thing.id] || !keeperStage(thing)) return false; const image = keeperImage(thing), dx = hero.x + 8 - x * TILE - 8, up = (y + 1) * TILE - hero.y - 14; return up > 6 && up < image.height - 4 && Math.abs(dx) < image.width / 2 - 2;
+}
+function drawKeeperGlow(thing, x, y) { // das Herz schlägt im Licht mit
+  const stage = keeperStage(thing), beat = stage && (clock + x * 31) % 70 < 9 ? 1 : 0; addLight(thing.id + stage, x * TILE + 8, (y + 1) * TILE - [7, 16, 26][stage] - beat);
+}
+function growKeeper(key, thing, ticks) {
+  if ((thing.grown ?? 0) >= KEEPER_TIME) return; const before = keeperStage(thing); thing.grown = Math.min(KEEPER_TIME, (thing.grown ?? 0) + ticks); if (keeperStage(thing) === before) return;
+  const [x, y] = key.split(",").map(Number), at = { x: x * TILE + 8, y: y * TILE + 8 }; if (heroFrom(at) > 220) return;
+  burst(at.x, at.y, 24, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 18, 1.1); sound("bloom", at); if (keeperStage(thing) === 2) toast(`Dein Wächterbaum ist ausgewachsen. Er ${KEEPERS[thing.id].does}.`, 4200);
+}
+function askKeeper(x, y) {
+  const thing = placed.get(x + "," + y), { name, lines, does } = KEEPERS[thing.id], stage = keeperStage(thing), left = Math.ceil((KEEPER_TIME - (thing.grown ?? 0)) / MINUTE); thing.read = ((thing.read ?? -1) + 1) % lines.length; sound("heartbeat", { x: x * TILE + 8, y: y * TILE }, 1.2);
+  ask(`Wächterbaum: ${name}`, [lines[thing.read], stage === 2 ? `Er ist ausgewachsen und ${does}.` : `Er wächst noch etwa ${left === 1 ? "eine Minute" : left + " Minuten"}. ${stage ? "Er wirkt schon ein Stück weit" : "Danach gilt: Er " + does}.`],
+    ["Stehen lassen"], ["Herz ausgraben", () => { if (placed.get(x + "," + y) !== thing) return; delete thing.grown; delete thing.read; burst(x * TILE + 8, y * TILE + 10, 14, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 16, 1.1); pickThing(x, y); toast("Das Herz schläft wieder ein. Pflanzt du es neu, wächst es von vorn.", 3400); }]);
+}
+
+function repelFoes(x, y, ring) { // niemand im Wald kommt diesem Licht zu nahe
+  for (const foe of foes) {
+    if (foe.gone || foe.boss || foe.phantom) continue; const dx = foe.x - x, dy = foe.y - y + 8, d = Math.hypot(dx, dy) || 1; if (d > ring + 50) continue;
+    if (foe.siege && (foe.daunted = (foe.daunted ?? 0) + 1) > 900) { foe.gone = true; fades.push({ image: foePose(foe).image, x: foe.x, y: foe.y, t: 0 }); continue; } // Belagerer geben irgendwann auf
+    foe.cool = Math.max(foe.cool ?? 0, 30); if (d >= ring) continue;
+    if (["wind", "hit"].includes(foe.state)) { foe.move = null; foe.z = foe.kind.flies ?? 0; foe.alpha = 1; foe.cool = 60; setFoe(foe, "chase"); } foe.vx = dx / d * 1.6; foe.vy = dy / d * 1.6;
+  }
+}
+let keepers = []; // [x, y, thing], jede Sekunde neu gesucht
+function updateKeepers() {
+  if (clock % 60 === 0) keepers = [...placed].filter(([, thing]) => KEEPERS[thing.id]).map(([key, thing]) => [...key.split(",").map(Number), thing]);
+  if (vitals.dead || inside) return;
+  for (const [tx, ty, thing] of keepers) {
+    const stage = keeperStage(thing), ring = KEEPER_RING[stage], x = tx * TILE + 8, y = ty * TILE + 12; if (!stage || Math.abs(hero.x - x) > 420 || Math.abs(hero.y - y) > 420 || placed.get(tx + "," + ty) !== thing) continue;
+    const far = heroFrom({ x, y }), near = far < ring + 6; if (far < 40 && clock % 70 === 0) sound("heartbeat", { x, y }, 0.45);
+    if (thing.id === "goldherz") repelFoes(x, y, ring);
+    else if (thing.id === "blutherz") { if (clock % 84 === 0) keeperStrikes(x, y, ring); }
+    else if (near && thing.id === "moosherz" && clock % 300 === 0 && vitals.life < maxLife()) { healHero(1); sound("bloom", null, 0.7); }
+    else if (near && thing.id === "stillherz" && clock % 30 === 0) { calmMind(1); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE); horror.nextScare = Math.max(horror.nextScare, clock + MINUTE); if (stalker) stalkerLeaves(); }
+  }
+}
+function keeperStrikes(x, y, ring) { // eine Wurzel für das Monster, das dir am nächsten ist
+  const foe = foes.filter(foe => !foe.gone && !foe.hidden && !foe.phantom && !["still", "sleep", "rise"].includes(foe.state) && !woodKin(foe) && Math.hypot(foe.x - x, foe.y - y) < ring + 10).sort((a, b) => heroFrom(a) - heroFrom(b))[0]; if (!foe) return;
+  addMark(foe, foe.x + foe.vx * 8, foe.y, { r: 12, delay: 24, kind: "ally", power: foe.boss ? 12 : Math.max(6, foe.max * 0.26) });
+}
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -9081,7 +9635,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], giantFree: [...giantFree], felledGiants: [...felledGiants], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -9108,6 +9662,8 @@ function load() {
     horror = { ...freshHorror(), ...data.horror }; calmHorror(); trader = { ...freshTrader(), ...data.trader }; wakeForest(data.walkers);
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
+    giantFree = new Set(data.giantFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / GIANT_FIELD) + "," + Math.floor(y / GIANT_FIELD); })); // und kein Baumriese
+    felledGiants = new Map(data.felledGiants); giantFields.clear(); topplers = []; keepers = [];
     unpackMap(data.explored); pin = data.pin ?? null;
     ruinFields.clear(); caves.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
     if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
@@ -9370,7 +9926,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateStory(); updateHome(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
 }
 
 // ===== ZEICHNEN =====
@@ -9452,14 +10008,16 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   ctx.drawImage(image, 0, 0, image.width, cut, -(image.width >> 1), -cut, image.width, cut);
   ctx.restore();
 }
-function drawThing(thing, x, y) { // Aufgestelltes
+function drawThing(thing, x, y) { // Aufgestelltes. true = es verdeckt die Figur
   const { frames, light, up, wide = 1 } = THINGS[thing.id], cx = x * TILE + 8 * wide, bottom = (y + 1) * TILE;
   const image = homeImage(thing, x, y) ?? PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
   if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
-  ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
+  const veil = keeperVeil(thing, x, y); if (veil) ctx.globalAlpha = 0.35;
+  ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y); ctx.globalAlpha = 1;
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
   drawHomeExtra(thing, x, y);
+  return veil;
 }
 const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
@@ -9521,7 +10079,7 @@ function draw() {
   const y0 = Math.floor(camY / TILE) - 3, y1 = Math.floor((camY + viewH) / TILE) + 4;
   const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE), eyes = [], glints = [];
   let covered = false;
-  const ruins = visibleRuins();
+  const ruins = visibleRuins(), underCrown = drawGiants(y1);
   for (const ruin of ruins) if (ruin.guard) { const image = ruinImage("sigil", ruin.kind); ctx.drawImage(image, ruin.guard[0] * TILE + 8 - (image.width >> 1) - camX, ruin.guard[1] * TILE + 8 - (image.height >> 1) - camY); }
   if (ruins.length) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const tile = tileAt(x, y); if (tile.part && RUIN_PARTS[tile.part].flat) drawPartFlat(tile, x, y, x * TILE - camX, (y + 1) * TILE - camY); }
   if (floors.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // Dielen
@@ -9562,8 +10120,8 @@ function draw() {
         drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
       if (tile.part && !RUIN_PARTS[tile.part].flat) drawPartUp(tile, x, y, left, bottom);
-      if (!tile.object || tile.object === "building" || tile.object === "wall" || tile.object === "part") continue;
-      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else drawThing(tile.thing, x, y); continue; }
+      if (!tile.object || tile.object === "building" || tile.object === "wall" || tile.object === "part" || tile.giant) continue;
+      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else if (drawThing(tile.thing, x, y)) covered = true; continue; }
       if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
@@ -9594,7 +10152,7 @@ function draw() {
     const over = overRows.get(y);
     if (over) for (const paint of over) paint();
   }
-  if (covered && !sleeping) { // Figur schimmert durch die Baumkronen
+  if ((covered || underCrown()) && !sleeping) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
   drawRings(); drawLine();
@@ -9625,7 +10183,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawHorrorLights();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -9660,7 +10218,7 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name);
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();
@@ -9690,7 +10248,7 @@ function startWorld() {
   newWorld(Math.floor(Math.random() * 1e9));
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
-  drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); solved = new Set(); pulled = new Set(); clues = new Set(); forgetPuzzle(); wielded = {}; torchLeft = BURN_TIME.fackel;
+  topplers = []; keepers = []; drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); solved = new Set(); pulled = new Set(); clues = new Set(); forgetPuzzle(); wielded = {}; torchLeft = BURN_TIME.fackel;
   vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
   horror = freshHorror(); calmHorror(); trader = freshTrader(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;

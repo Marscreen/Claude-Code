@@ -52,7 +52,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
           Steine, klopfende Treppen)
     - [x] Maskierter Händler am Wegrand (Kaufen und Verkaufen mit Zähnen, dein alter Rucksack, vergrabene Kisten, Stillkerze, Maske)
     - [x] Runen und Opfer am Ritualaltar (Glut, Frost und Blut in je drei Stufen, kleine Gaben)
-    - [ ] Baumriesen
+    - [x] Baumriesen
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
