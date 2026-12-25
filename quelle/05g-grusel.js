@@ -39,7 +39,7 @@ function paintHand() { // greift aus einer Truhe
   const p = new Painter(18, 24, 57); bone(p, 9, 23, 9, 12, 5, 4.4, ["0", "1", "2"]); ball(p, 9, 10, 4.2, 3.6, ["0", "1", "2"], 0.2); for (const [x0, y0, x1, y1, x2, y2] of [[6, 9, 3, 6, 3, 2], [8, 8, 7, 4, 6, 0], [10, 8, 11, 4, 11, 0], [12, 9, 14, 6, 15, 2], [12, 12, 16, 11, 17, 8]]) { bone(p, x0, y0, x1, y1, 2.2, 2, ["0", "1", "2"]); bone(p, x1, y1, x2, y2, 1.8, 1.2, ["1", "2", "3"]); p.put(x2, y2, "9"); }
   p.line(7, 16, 11, 19, "8"); p.line(7, 19, 10, 21, "9"); return p.outline().rows;
 }
-const CROW_ART = [["k...k.k...k", ".kk.kkk.kk.", "..kkkkkkk..", "....kkk....", ".....k....."], ["...........", "....kkk....", ".kkkkkkkkk.", "kk..kkk..kk", "k....k....k"]];
+const CROW_ART = [["u...........u", "vu...k.k...uv", ".kvv.kkk.vvk.", "..kkkkkkkkk..", ".....kkk.....", "......k......"], [".............", ".....k.k.....", "..uuvkkkvuu..", "uvkkkkkkkkkvu", "vk...kkk...kv", "k.....k.....k"]];
 
 // Gesichter, die plötzlich den ganzen Bildschirm füllen
 function paintFace(kind) {
@@ -74,6 +74,7 @@ const faceImage = kind => { if (kind === "du") return toImage(paintFace(kind), {
 function paintGuest(kind) {
   const p = new Painter(68, 56, 59), cx = 34;
   p.rect(0, 0, 68, 56, (x, y) => y < 34 + mix(x >> 2, 1, 3) * 4 ? "X" : (x + y * 3) % 7 ? "k" : "X"); for (const [x, w] of [[6, 4], [15, 3], [25, 5], [45, 3], [54, 6], [63, 3]]) p.rect(x, 0, w, 44, (i, j) => i === 0 ? "v" : "k"); for (let i = 0; i < 40; i++) p.put(mix(i, 1, 1) * 68, mix(i, 2, 1) * 40, "v");
+  if (kind !== "niemand" && kind !== "pflanzer") for (let y = 6; y < 52; y++) for (let x = 6; x < 62; x++) { const far = Math.hypot((x - cx) / 26, (y - 34) / 27); if (far < 1 && mix(x, y, 8) > far * 1.1) p.put(x, y, far < 0.7 ? "u" : "v"); } // fahles Licht dahinter
   if (kind === "wanderer" || kind === "maske") {
     const fake = kind === "maske"; ball(p, cx + 13, 40, 10, 13, ["t", "T", "U"], 0.5); p.rect(cx + 6, 26, 14, 4, (x, y) => y === 1 ? "e" : "Y"); // Rucksack mit Decke
     p.poly([[cx - 17, 56], [cx - 13, 38], [cx - 6, 34], [cx + 7, 34], [cx + 13, 39], [cx + 17, 56]], (x, y) => (x + (y >> 2)) % 9 === 0 ? "n" : x < cx - 6 ? "m" : x > cx + 8 ? "D" : "d"); ball(p, cx, 22, 13, 14, ["l", "d", "D"], 0.2);
@@ -86,11 +87,11 @@ function paintGuest(kind) {
   else if (kind === "du") {
     p.poly([[cx - 15, 56], [cx - 11, 42], [cx + 11, 42], [cx + 15, 56]], x => x < cx + 4 ? "b" : "B"); p.rect(cx - 9, 38, 18, 5, (x, y) => y < 3 ? "r" : "R"); ball(p, cx, 26, 11, 13, ["s", "s", "S"], 0); p.poly([[cx - 12, 26], [cx - 12, 14], [cx - 6, 9], [cx + 7, 9], [cx + 12, 14], [cx + 12, 26], [cx + 9, 19], [cx - 4, 17], [cx - 9, 20]], (x, y) => (x + y) % 6 ? x < cx - 4 ? "H" : "h" : "i"); for (const s of [-1, 1]) ball(p, cx + s * 5, 27, 2.6, 3.4, ["k", "k", "k"], 0); p.line(cx - 4, 35, cx + 4, 35, "i");
   } else if (kind === "hund") {
-    for (const s of [-1, 1]) p.poly([[cx + s * 4, 32], [cx + s * 13, 18], [cx + s * 12, 36]], "k"); ball(p, cx, 38, 12, 10, ["v", "k", "k"], 0.4); ball(p, cx, 45, 6, 6, ["u", "X", "k"], 0.3); for (const s of [-1, 1]) p.rect(cx + s * 5 - 1, 36, 3, 2, "8"); for (let x = -5; x <= 5; x += 2) p.rect(cx + x, 48, 1, 3, "w"); p.poly([[cx - 14, 56], [cx - 9, 46], [cx + 9, 46], [cx + 14, 56]], "k");
-  } else if (kind === "pflanzer") { p.rect(0, 0, 68, 56, "k"); for (const s of [-1, 1]) { p.poly([[cx + s * 5, 27], [cx + s * 21, 21], [cx + s * 20, 28], [cx + s * 8, 31]], "f"); p.poly([[cx + s * 7, 27], [cx + s * 19, 22.5], [cx + s * 18, 27], [cx + s * 9, 29.5]], "g"); p.rect(cx + s * 13 - 1, 24, 2, 4, "w"); } }
-  else { for (const [x, y] of [[46, 38], [44, 32], [47, 30], [50, 31], [53, 34]]) ball(p, x, y, x === 46 ? 4 : 1.4, x === 46 ? 4 : 3, ["Q", "Q", "W"], 0.8); } // niemand, nur ein Handabdruck
-  const wood = (x, y) => (x + y * 2) % 11 === 0 ? "U" : "T"; // Rahmen mit Kreuz
-  p.rect(33, 0, 3, 56, (x, y) => x === 0 ? "t" : wood(x, y)); p.rect(0, 14, 68, 3, (x, y) => y === 0 ? "t" : wood(x, y)); p.rect(0, 0, 68, 4, wood); p.rect(0, 51, 68, 5, (x, y) => y === 0 ? "H" : wood(x, y)); p.rect(0, 0, 4, 56, wood); p.rect(64, 0, 4, 56, (x, y) => x ? wood(x, y) : "U"); p.frame(3, 3, 62, 49, "k"); for (const [x, y] of [[8, 9], [40, 22]]) for (let i = 0; i < 5; i++) { p.put(x + i, y + 4 - i, "Q"); }
+    for (const s of [-1, 1]) p.poly([[cx + s * 4, 32], [cx + s * 13, 18], [cx + s * 12, 36]], "k"); ball(p, cx, 38, 12, 10, ["X", "k", "k"], 0.4); ball(p, cx, 45, 6, 6, ["6", "X", "k"], 0.3); for (const s of [-1, 1]) p.rect(cx + s * 5 - 1, 36, 3, 2, "8"); for (let x = -5; x <= 5; x += 2) p.rect(cx + x, 48, 1, 3, "w"); p.poly([[cx - 14, 56], [cx - 9, 46], [cx + 9, 46], [cx + 14, 56]], "k");
+  } else if (kind === "pflanzer") { p.rect(0, 0, 68, 56, "k"); for (const s of [-1, 1]) { p.poly([[cx + s * 3, 28], [cx + s * 16, 21], [cx + s * 15, 29], [cx + s * 6, 32]], "f"); p.poly([[cx + s * 5, 28], [cx + s * 14, 22.5], [cx + s * 13, 28], [cx + s * 7, 30.5]], "g"); p.rect(cx + s * 9 - 1, 24, 2, 4, "w"); } }
+  else { ball(p, 33, 36, 6, 6, ["2", "2", "3"], 0.5); for (const [x0, y0, x1, y1] of [[29, 32, 26, 23], [32, 31, 31, 20], [35, 31, 36, 20], [38, 32, 41, 23], [38, 37, 45, 33]]) { bone(p, x0, y0, x1, y1, 2.4, 2, ["2", "2", "3"]); ball(p, x1, y1, 1.8, 2, ["1", "1", "2"], 0); } for (const [x, end] of [[31, 49], [36, 46], [26, 34]]) p.line(x, 38, x, end, "3"); } // niemand, nur ein Handabdruck
+  const wood = (x, y) => (x + y * 2) % 11 === 0 ? "U" : "T"; // Rahmen und Sprossen
+  for (const x of [14, 51]) p.rect(x, 0, 3, 56, (i, j) => i === 0 ? "t" : wood(i, j)); p.rect(0, 8, 68, 3, (x, y) => y === 0 ? "t" : wood(x, y)); p.rect(0, 0, 68, 4, wood); p.rect(0, 51, 68, 5, (x, y) => y === 0 ? "H" : wood(x, y)); p.rect(0, 0, 4, 56, wood); p.rect(64, 0, 4, 56, (x, y) => x ? wood(x, y) : "U"); p.frame(3, 3, 62, 49, "k"); for (const [x, y] of [[6, 16], [54, 26], [22, 13]]) for (let i = 0; i < 5; i++) p.put(x + i, y + 4 - i, "Q"); // Spiegelungen
   return p.rows;
 }
 const guestImage = kind => toImage(paintGuest(kind), { colors: { ...COLORS, ...(kind === "du" ? heroColors : null) } });

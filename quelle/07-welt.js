@@ -247,12 +247,12 @@ function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
   tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
-  const walker = walkers.get(key);
-  if (walker) { if (walker.from === key || (tile.object === null && tile.ground !== "water")) Object.assign(tile, { kind: walker.kind, object: walker.kind + walker.look, walker: true }); } // ein Baum, der nicht hierher gehört
-  else if (walkedOff.has(key)) tile.object = tile.kind = null;
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
+  const walker = walkers.get(key); // ein Baum, der nicht hierher gehört
+  if (walker) { if (walker.from === key || (tile.object === null && tile.ground !== "water")) Object.assign(tile, { kind: walker.kind, object: walker.kind + walker.look, walker: true, stage: undefined, root: undefined }); }
+  else if (walkedOff.has(key)) tile.object = tile.kind = null;
   return tile;
 }
 function chunkAt(cx, cy) {

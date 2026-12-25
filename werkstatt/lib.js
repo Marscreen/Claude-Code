@@ -9,7 +9,7 @@ exports.open = async ({ monsters = false, ...options } = {}, address = "file://"
   if (before) await c.addInitScript(before);
   await c.addInitScript(() => { // kleine Helfer im Spiel
     window.bot = {
-      peace() { updateNests = updateWild = updateSiege = () => {}; clearFoes(); }, // niemand taucht auf
+      peace() { updateNests = updateWild = updateSiege = updateGrusel = makeNoise = angerForest = () => {}; clearFoes(); calmHorror(); }, // niemand taucht auf, nichts spukt
       face(foe) { faceTo(foe.x, foe.y); },
       steps(n, until) { for (let i = 0; i < n; i++) { update(); if (until?.()) return i + 1; } return until ? -1 : n; },
       find(test, r = 60, cx = Math.round(hero.x / 16), cy = Math.round(hero.y / 16)) { // nächste Kachel, auf die test zutrifft

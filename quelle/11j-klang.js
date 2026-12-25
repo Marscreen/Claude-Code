@@ -64,6 +64,8 @@ const SOUNDS = {
   stepStone: [0.24, 0.3, rush(1300, 700, 0.05, 0.8), thump(215, 150, 0.04, 0.4)],
   // Kampf
   whoosh: [0.4, 0.05, rush(500, 1900, 0.18, 0.9, { attack: 0.08, q: 0.9 })],
+  stab: [0.42, 0.08, rush(2600, 900, 0.09, 1, { attack: 0.02, q: 1.1 }), sing("triangle", 2300, 1700, 0.08, 0.12)],
+  slash: [0.46, 0.08, rush(700, 2700, 0.17, 1, { attack: 0.09, q: 1 }), sing("triangle", 1900, 2500, 0.16, 0.1, { attack: 0.08 })],
   hit: [0.7, 0.1, rush(1700, 420, 0.09, 1.3), thump(165, 62, 0.13, 0.8)],
   charged: [0.35, 0.3, sing("triangle", 660, 1320, 0.2, 0.5, { attack: 0.1 }), ...metal(1980, 0.4, 0.2, 0.14)],
   combo: [0.5, 0.35, ...metal(880, 0.4, 0.34), ...metal(1320, 0.5, 0.26, 0.07), rush(900, 2600, 0.2, 0.5, { attack: 0.08 })],
@@ -85,7 +87,7 @@ const SOUNDS = {
   roar: [1, 0.55, sing("sawtooth", 118, 44, 1.5, 0.6, { cut: 760, trem: [21, 0.7], attack: 0.16 }), sing("sawtooth", 121, 47, 1.5, 0.4, { cut: 600, attack: 0.16 }), rush(700, 160, 1.4, 0.9, { attack: 0.18 }), thump(52, 30, 1.4, 0.7)],
   creak: [0.6, 0.35, sing("sawtooth", 88, 142, 0.62, 0.4, { cut: 900, trem: [13, 0.95], attack: 0.1 }), rush(1500, 700, 0.05, 0.7, { at: 0.5 })],
   scream: [0.55, 0.6, sing("sawtooth", 640, 330, 0.95, 0.34, { cut: 2600, vib: [13, 40], attack: 0.05 }), sing("sawtooth", 690, 350, 0.95, 0.26, { cut: 2400, vib: [11, 46], attack: 0.05 }), rush(2700, 1500, 0.8, 0.5, { attack: 0.06, q: 1.6 })],
-  howl: [0.5, 0.75, sing("sawtooth", 250, 430, 0.7, 0.3, { cut: 900, attack: 0.3, vib: [5, 6] }), sing("sawtooth", 430, 235, 1.3, 0.3, { cut: 800, at: 0.62, attack: 0.1, vib: [5.5, 9] })],
+  howl: [0.75, 0.75, sing("sawtooth", 250, 430, 0.7, 0.3, { cut: 900, attack: 0.3, vib: [5, 6] }), sing("sawtooth", 430, 235, 1.3, 0.3, { cut: 800, at: 0.62, attack: 0.1, vib: [5.5, 9] })],
   glare: [0.5, 0.6, sing("sine", 2090, 2110, 0.9, 0.24, { trem: [31, 0.6] }), sing("sine", 2217, 2200, 0.9, 0.2), rush(6000, 3000, 0.5, 0.4, high)],
   ghost: [0.5, 0.7, sing("sine", 415, 392, 1.5, 0.34, { vib: [4.5, 7], attack: 0.4 }), sing("sine", 494, 466, 1.5, 0.24, { vib: [4, 7], attack: 0.5 }), rush(1200, 700, 1.4, 0.4, { attack: 0.5, q: 2 })],
   release: [0.5, 0.8, sing("sine", 330, 660, 1.4, 0.3, { attack: 0.3 }), sing("sine", 495, 988, 1.5, 0.2, { attack: 0.5 }), rush(900, 3200, 1.3, 0.4, { attack: 0.5 })],
@@ -94,7 +96,7 @@ const SOUNDS = {
   quiet: [0.45, 0.8, ...bell(220, 2.2, 0.34), ...bell(329, 2.4, 0.24, 0.35), ...bell(262, 2.6, 0.2, 0.8)],
   death: [0.85, 0.8, ...bell(110, 3, 0.5), ...bell(104, 3.2, 0.4, 0.9), thump(58, 30, 1.6, 0.6), rush(600, 90, 1.5, 0.6, low)],
   heart: [0.7, 0.4, thump(64, 40, 0.18, 1), thump(56, 36, 0.2, 0.8, 0.24), ...bell(440, 1.4, 0.24, 0.5), ...bell(660, 1.6, 0.18, 0.7)],
-  heartbeat: [0.65, 0, thump(62, 38, 0.17, 1), thump(54, 34, 0.2, 0.75, 0.23)],
+  heartbeat: [0.8, 0, ...[[0, 1], [0.23, 0.7]].flatMap(([at, g]) => [thump(64, 38, 0.18, 0.8 * g, at), thump(142, 84, 0.12, 0.6 * g, at), rush(300, 150, 0.1, 1.2 * g, { at, ...low })])], // auch aus kleinen Lautsprechern hörbar
   stomach: [0.5, 0, sing("sine", 82, 126, 0.5, 0.7, { vib: [9, 22], attack: 0.1 }), sing("sine", 118, 70, 0.5, 0.6, { at: 0.42, vib: [12, 18], attack: 0.1 })],
   // Zuhause, Tiere, Angeln
   sleep: [0.4, 0.8, sing("sine", 330, 220, 1.8, 0.3, { attack: 0.5 }), sing("sine", 262, 174, 2, 0.26, { attack: 0.7 }), sing("sine", 220, 147, 2.4, 0.24, { attack: 0.9 })],
@@ -107,23 +109,23 @@ const SOUNDS = {
   splash: [0.55, 0.2, rush(1200, 420, 0.34, 1.2, { q: 0.6 }), rush(3000, 1700, 0.2, 0.5, { at: 0.04 }), sing("sine", 420, 160, 0.12, 0.4)],
   reel: [0.3, 0, ...series(6, i => [rush(2600, 2200, 0.018, 1, { at: i * 0.045, q: 3 })])],
   // Grusel
-  scare: [1, 0.5, ...[233, 247, 466, 494, 523, 740, 988].flatMap(f => [sing("sawtooth", f, f * 1.07, 0.95, 0.17, { cut: 5200, attack: 0.012, vib: [17, f * 0.02] })]), rush(3600, 900, 0.5, 1, { q: 0.5 }), thump(90, 34, 0.6, 1)],
-  whisper: [0.34, 0.45, () => whisperLayers()],
-  breath: [0.42, 0.15, rush(700, 1150, 0.75, 0.9, { attack: 0.5, q: 1.5 }), rush(1000, 520, 0.95, 0.9, { at: 0.95, attack: 0.18, q: 1.5 })],
+  scare: [0.9, 0.5, ...[233, 247, 466, 494, 523, 740, 988].flatMap(f => [sing("sawtooth", f, f * 1.07, 0.95, 0.17, { cut: 5200, attack: 0.012, vib: [17, f * 0.02] })]), rush(3600, 900, 0.5, 1, { q: 0.5 }), thump(90, 34, 0.6, 1)],
+  whisper: [0.62, 0.45, () => whisperLayers()],
+  breath: [0.7, 0.15, rush(700, 1150, 0.75, 0.9, { attack: 0.5, q: 1.5 }), rush(1000, 520, 0.95, 0.9, { at: 0.95, attack: 0.18, q: 1.5 })],
   knock: [0.95, 0.4, ...[0, 0.3, 0.6].flatMap(at => [rush(560, 240, 0.08, 1.5, { at, q: 1.2 }), thump(185, 105, 0.11, 0.9, at)])],
-  scratch: [0.5, 0.25, ...series(4, i => [rush(2100 + i * 120, 1300, 0.2, 0.8, { at: i * 0.26, attack: 0.06, q: 2.4, trem: [70, 0.6] })])],
-  thunder: [1, 0.5, () => [rush(3800, 260, 0.3, 0.7), rush(190, 60, chance(2.2, 3.4), 2.2, { attack: 0.05, trem: [chance(3, 7), 0.6], ...low }), rush(110, 45, 3.6, 1.8, { at: 0.45, attack: 0.5, ...low })]],
-  rumble: [0.6, 0.5, () => [rush(140, 55, chance(2.6, 3.8), 2, { attack: 0.8, trem: [chance(2, 5), 0.6], ...low })]],
+  scratch: [0.75, 0.25, ...series(4, i => [rush(2100 + i * 120, 1300, 0.2, 0.8, { at: i * 0.26, attack: 0.06, q: 2.4, trem: [70, 0.6] })])],
+  thunder: [1, 0.5, () => [rush(3800, 260, 0.3, 1), rush(1300, 340, chance(1.6, 2.4), 0.9, { attack: 0.04, q: 0.5, trem: [chance(5, 9), 0.7] }), rush(520, 190, 3, 0.8, { at: 0.25, attack: 0.3, q: 0.6, trem: [chance(2, 4), 0.7] }), rush(190, 60, chance(2.2, 3.4), 2.2, { attack: 0.05, trem: [chance(3, 7), 0.6], ...low }), rush(110, 45, 3.6, 1.8, { at: 0.45, attack: 0.5, ...low })]],
+  rumble: [0.7, 0.5, () => [rush(480, 220, chance(2.4, 3.4), 0.7, { attack: 0.9, q: 0.6, trem: [chance(2, 5), 0.7] }), rush(140, 55, chance(2.6, 3.8), 2, { attack: 0.8, trem: [chance(2, 5), 0.6], ...low })]],
   musicbox: [0.32, 0.55, boxLayers],
-  giggle: [0.3, 0.6, () => series(6, i => [sing("triangle", chance(900, 1050) * (1 - i * 0.05), 760 * (1 - i * 0.05), 0.09, 0.4, { at: i * 0.13, attack: 0.02 }), rush(2400, 1800, 0.07, 0.4, { at: i * 0.13, q: 3 })])],
-  sob: [0.32, 0.6, sing("triangle", 520, 420, 0.4, 0.34, { attack: 0.1, vib: [8, 14] }), sing("triangle", 470, 350, 0.55, 0.32, { at: 0.55, attack: 0.08, vib: [9, 16] }), rush(1800, 1200, 0.3, 0.3, { at: 1.1, attack: 0.1 })],
+  giggle: [0.45, 0.6, () => series(6, i => [sing("triangle", chance(900, 1050) * (1 - i * 0.05), 760 * (1 - i * 0.05), 0.09, 0.4, { at: i * 0.13, attack: 0.02 }), rush(2400, 1800, 0.07, 0.4, { at: i * 0.13, q: 3 })])],
+  sob: [0.48, 0.6, sing("triangle", 520, 420, 0.4, 0.34, { attack: 0.1, vib: [8, 14] }), sing("triangle", 470, 350, 0.55, 0.32, { at: 0.55, attack: 0.08, vib: [9, 16] }), rush(1800, 1200, 0.3, 0.3, { at: 1.1, attack: 0.1 })],
   crows: [0.6, 0.5, () => series(7, i => caw(i * chance(0.09, 0.2), chance(0.3, 0.6)))],
-  crow: [0.34, 0.7, () => [...caw(0, 0.5), ...caw(0.32, 0.45), ...(Math.random() < 0.5 ? caw(0.66, 0.4) : [])]],
+  crow: [0.5, 0.7, () => [...caw(0, 0.5), ...caw(0.32, 0.45), ...(Math.random() < 0.5 ? caw(0.66, 0.4) : [])]],
   owl: [0.32, 0.85, sing("sine", 380, 360, 0.24, 0.5, { attack: 0.06 }), sing("sine", 372, 350, 0.16, 0.36, { at: 0.42, attack: 0.05 }), sing("sine", 392, 345, 0.7, 0.55, { at: 0.64, attack: 0.09, vib: [6, 6] })],
   twig: [0.5, 0.4, rush(2500, 1300, 0.03, 1.4, { q: 2 }), rush(1500, 700, 0.05, 1, { at: 0.03 })],
-  root: [0.6, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 420, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
+  root: [0.7, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 760, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
   gulp: [0.5, 0.2, sing("sine", 140, 62, 0.3, 0.9, { vib: [14, 16] }), rush(500, 200, 0.25, 0.7, low)],
-  wind: [0.3, 0.2, rush(300, 620, 2.4, 0.8, { attack: 1.4, q: 1.2 }), rush(560, 260, 2.4, 0.6, { at: 1.6, attack: 0.6, q: 1.2 })],
+  wind: [0.55, 0.2, rush(300, 620, 2.4, 0.8, { attack: 1.4, q: 1.2 }), rush(560, 260, 2.4, 0.6, { at: 1.6, attack: 0.6, q: 1.2 })],
 };
 
 let audio = null, mixer = null, tape = null;
@@ -190,7 +192,7 @@ function buildMixer(context) {
   const osc = (type, frequency) => { const one = node("Oscillator", { type, frequency }); one.start(); return one; };
   const deep = [osc("sawtooth", 55), osc("sawtooth", 55.35)], sour = [osc("triangle", 116.5), osc("triangle", 123.5), osc("sine", 174.6)], breeze = node("BiquadFilter", { type: "bandpass", frequency: 360, Q: 0.8 });
   noiseLoop.start();
-  return { master, dry, hall, deep, sour, breeze, drone: bed(deep, node("BiquadFilter", { type: "lowpass", frequency: 170, Q: 0.6 })), fear: bed(sour, node("BiquadFilter", { type: "lowpass", frequency: 420, Q: 0.6 })), wind: bed([noiseLoop], breeze),
+  return { master, dry, hall, deep, sour, breeze, drone: bed(deep, node("BiquadFilter", { type: "lowpass", frequency: 260, Q: 0.6 })), fear: bed(sour, node("BiquadFilter", { type: "lowpass", frequency: 420, Q: 0.6 })), wind: bed([noiseLoop], breeze),
     rain: bed([noiseLoop], node("BiquadFilter", { type: "highpass", frequency: 1500 }), node("BiquadFilter", { type: "lowpass", frequency: 6800 })), roof: bed([noiseLoop], node("BiquadFilter", { type: "bandpass", frequency: 480, Q: 0.7 })) };
 }
 

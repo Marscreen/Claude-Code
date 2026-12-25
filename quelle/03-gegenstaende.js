@@ -273,11 +273,11 @@ const FLAMES = [
   ["..r....", "..Zr...", "..zZ...", ".ZzzZ..", ".ZwzZr.", ".ZzwzZ.", "..zwz.."],
   ["....r..", "...Zr..", "..Zz...", ".rZzZ..", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
   ["...r...", "..rZ...", "...zZ..", "..ZzzZ.", ".rZzwZ.", ".ZzwzZ.", "..zwz.."]];
-function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand
+function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand. frame null = aus
   const p = new Painter(planted ? 13 : 9, length + 9), x = p.width >> 1, top = 7;
   p.rect(x - 1, top, 2, length, (i, j) => i ? "T" : "t"); p.rect(x - 1, top, 3, 2, (i, j) => j ? "U" : "Y");
   p.outline();
-  FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
+  if (frame !== null) FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
   if (planted) { for (const [dx, dy, key] of [[-4, 0, "Q"], [-3, 0, "q"], [-2, -1, "q"], [2, -1, "Q"], [3, 0, "q"], [-1, 1, "W"], [0, 1, "Q"], [1, 1, "W"]]) p.put(x + dx, length + top - 1 + dy, key); p.shadow(x, length + top, 5, 1); }
   return p.rows;
 }

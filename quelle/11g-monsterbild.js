@@ -53,8 +53,9 @@ function drawFoe(foe) {
   const { image } = foePose(foe), wide = image.width, high = image.height, { state, t, kind } = foe;
   const shiver = state === "wind" && t > foe.move.wind - 16 ? (clock >> 1) % 2 : 0, left = cx - (wide >> 1) + shiver;
   const top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = shownPart(foe);
-  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped") { ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
-  const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.alpha, show = Math.max(1, Math.round(high * part));
+  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom) { // Trugbilder werfen keinen Schatten
+    ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
+  const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.phantom ? 0.8 - mix(clock >> 3, foe.x | 0, 3) * 0.3 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
   if (foe.own) drawOwnBlade(foe, left, top, true);
   ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);

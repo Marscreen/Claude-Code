@@ -2,7 +2,7 @@
 const MINUTE = 60 * 60;
 // Was davon gespeichert wird. Zeiten zählen in Spielschritten wie clock.
 const freshHorror = () => ({ nextStalk: clock + MINUTE * 6, stalks: 0, nextStorm: clock + MINUTE * 7, nextScare: clock + MINUTE * 7, nextVisitor: clock + MINUTE * 5, knockIn: MINUTE * 2, knocks: 0, dolls: [], nextDoll: clock + MINUTE * 18, grudge: 0, wrath: 14 });
-let horror = freshHorror();
+let horror = null; // entsteht in startWorld oder load
 let murmurs = [], shades = [], flock = [];           // geflüsterte Wörter, Schatten am Rand, Krähen
 let racket = 0, storm = null, bolt = null, stalker = null, blackout = 0, wet = false, face = null, screamer = null;
 let nextMurmur = 0, nextShade = 0, nextPhantom = 0, nextBeat = 0;
@@ -11,6 +11,7 @@ function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm
 // Wie hell ist es hier? 0 = stockdunkel, 1 = direkt an der Flamme. own = auch das Licht in deiner Hand zählt
 function lightAt(x, y, own = true) {
   let best = 0;
+  if (blackout > clock) return 0;
   for (const [kind, lx, ly] of lights) {
     if (kind === "hero" || (!own && kind.startsWith("held"))) continue;
     const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (kind === "mushroom" ? 0.4 : 1);
@@ -91,7 +92,7 @@ function makeNoise(amount) {
   if (vitals.dead) return;
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
-  if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 30, slow: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
+  if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
   if (share > 0.55) hint("noise", "Du bist laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand nachsehen.", 6000);
   if (share < 1 || clock < horror.nextVisitor || heroRoom || fighting()) return;
   const [x, y] = feet(), level = zoneHere(), spot = freeSpot(x, y, 190, 300), type = pickWeighted(WILD_FOES[level].filter(([one]) => !FOES[one].still));
@@ -146,7 +147,7 @@ function strikeTree(x, y) {
   bolt = { x: cx, y: cy - 30, at: clock, seed: Math.floor(Math.random() * 999) }; storm.thunder = [{ at: clock + 3, loud: 1.3 }];
   fellTree({ ...harvestAt(x, y), struck: true }, cx, cy - 6); dropItem("kohle", 2 + Math.round(Math.random() * 2), cx, cy + 2);
   for (let i = 0; i < 26; i++) spark(cx + (Math.random() - 0.5) * 16, cy, Math.random() * 34); burst(cx, cy, 20, ["#fffbe8", "#ffd866", "#e89838", ...TREES[kind].leaves.slice(0, 2).map(key => COLORS[key])], 22, 1.8);
-  for (const foe of foes) if (!foe.gone && Math.hypot(foe.x - cx, foe.y - cy) < 34) foe.hurt(20, (foe.x - cx) / 20, (foe.y - cy) / 20, { type: "heavy" });
+  for (const foe of foes) if (!foe.gone && Math.hypot(foe.x - cx, foe.y - cy) < 34) hurtFoe(foe, 24, (foe.x - cx) / 20, (foe.y - cy) / 20, { type: "slash" });
 }
 
 // DER VERFOLGER: Er kommt nur näher, solange du ihn nicht ansiehst. Licht hält ihn auf, Klingen nicht.
@@ -188,6 +189,7 @@ function updateStalker() {
   }
   if (stalker.mode === "window") { if (stalker.t === 120) { sound("scratch", stalker, 1.5); murmur("MACH AUF", stalker.x, stalker.y - 60); shockMind(8); } if (stalker.t > 640 || !heroRoom) stalkerLeaves(); return; }
   if (heroRoom) { stalkerLeaves(1.5); return; } // im eigenen Haus bist du sicher, aber er merkt sich das
+  if (heldLight() === "torch" && far < 170) torchLeft = Math.max(1, torchLeft - 2); // seine Nähe frisst die Flamme
   hint("hunted", "Etwas ist hinter dir. Es kommt nur näher, wenn du wegsiehst. Lauf ins Licht!", 6500);
   if (lightAt(hx, hy) > 0.2 && ++stalker.lit > 60 * 11) { stalkerLeaves(); sound("breath", stalker, 1.2); return; }
   if (stalker.t > MINUTE * 0.8 || far > 420) { stalkerLeaves(3); return; }
@@ -294,19 +296,22 @@ function drawRain() {
 }
 const nightNow = () => blackout > clock ? 0.975 / DARKNESS : (1 + rainNow() * 0.07) * (1 - flashNow() * 0.82); // Faktor auf die Dunkelheit
 function drawHorrorLights() { // Augen, Worte und Blitze über der Dunkelheit
+  drawRings(true);
   if (stalker) {
     const { image, eyes } = stalkerPose(), left = Math.round(stalker.x) - camera.x - (image.width >> 1), top = Math.round(stalker.y) - camera.y + 3 - image.height;
-    ctx.globalAlpha = stalker.alpha; ctx.fillStyle = "#ffd34c"; if (clock % 340 > 8) for (const [x, y] of eyes) ctx.fillRect(left + x, top + y, 1, 1); ctx.globalAlpha = 1;
+    ctx.globalAlpha = stalker.alpha; ctx.fillStyle = "#ffd34c"; if (clock % 340 > 8) for (const [x, y] of eyes) if (y < 40) ctx.fillRect(left + x, top + y, 1, 1); ctx.globalAlpha = 1; // weiter unten wäre es seine Lampe
   }
   for (const shade of shades) {
     const { image, eyes } = shadeImage(shade.kind, shade.x > hero.x + 8), show = Math.min(1, shade.t / 40) * (shade.gone ? 1 - shade.gone / 16 : 1), left = Math.round(shade.x) - camera.x - (image.width >> 1), top = Math.round(shade.y) - camera.y + 2 - image.height;
     ctx.globalAlpha = show * 0.62; ctx.drawImage(image, left, top); ctx.globalAlpha = show; ctx.fillStyle = "#e4dcf0"; for (const [x, y] of eyes) ctx.fillRect(left + x, top + y, 1, 1); ctx.globalAlpha = 1;
   }
   for (const { text, x, y, t } of murmurs) { ctx.globalAlpha = Math.sin(Math.min(1, t / 150) * Math.PI) * 0.5; writeText(text, Math.max(text.length * 2 + 3, Math.min(viewW - text.length * 2 - 3, x - camera.x)) + Math.round(Math.sin(t / 9) * 1.4), y - camera.y - t / 12, "#b8a8d0"); ctx.globalAlpha = 1; }
-  for (const { x, y, z, vx, t } of flock) { const art = crowImages[(t >> 2) % 2]; ctx.drawImage(art, Math.round(x - camera.x) - 5, Math.round(y - z - camera.y)); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x - camera.x) + (vx > 0 ? 1 : -1), Math.round(y - z - camera.y) + 2, 1, 1); }
+  for (const { x, y, z, vx, t } of flock) { const art = crowImages[(t >> 2) % 2]; ctx.drawImage(art, Math.round(x - camera.x) - 6, Math.round(y - z - camera.y)); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x - camera.x) + (vx > 0 ? 1 : -1), Math.round(y - z - camera.y) + 2, 1, 1); }
   if (screamer) { // Augen und Mund im Stamm
     const t = clock - screamer.at, cx = screamer.x * TILE + 8 + treeShift(screamer.x, screamer.y) - camera.x + ((clock >> 1) % 2), cy = (screamer.y + 1) * TILE - 15 - camera.y, wide = Math.min(6, 1 + t / 4);
-    ctx.fillStyle = "#0b0a12"; ctx.fillRect(cx - 5, cy - 8, 11, 6); ctx.fillRect(cx - 3, cy - 1, 7, Math.round(wide * 1.7)); ctx.fillStyle = "#fffbe8"; ctx.fillRect(cx - 4, cy - 7, 3, 3); ctx.fillRect(cx + 2, cy - 7, 3, 3); ctx.fillStyle = "#c8323f"; ctx.fillRect(cx - 3, cy - 6, 1, 1); ctx.fillRect(cx + 3, cy - 6, 1, 1);
+    ctx.fillStyle = "#0b0a12"; for (const s of [-4, 2]) { ctx.fillRect(cx + s, cy - 9, 3, 6); ctx.fillRect(cx + s - 1, cy - 8, 5, 4); }
+    const deep = Math.round(wide * 1.6); ctx.fillRect(cx - 2, cy - 1, 5, deep + 2); ctx.fillRect(cx - 3, cy, 7, deep); ctx.fillStyle = "#c8323f"; ctx.fillRect(cx - 1, cy + deep - 1, 3, 1);
+    ctx.fillStyle = "#fffbe8"; ctx.fillRect(cx - 3, cy - 7, 2, 2); ctx.fillRect(cx + 2, cy - 7, 2, 2); for (const s of [-2, 0, 2]) ctx.fillRect(cx + s, cy, 1, 1);
     if (t > 56) screamer = null;
   }
   if (horror.hand) { const { x, y, at } = horror.hand, t = clock - at; if (t > 34 || t < 0) horror.hand = null; else { const up = Math.round(Math.sin(Math.min(1, t / 34) * Math.PI) * 22); ctx.drawImage(handImage, 0, 0, 18, up, x * TILE - 1 - camera.x, y * TILE + 8 - up - camera.y, 18, up); } }
@@ -315,7 +320,7 @@ function drawHorrorLights() { // Augen, Worte und Blitze über der Dunkelheit
   if (bolt) { // der Blitz selbst
     const t = clock - bolt.at; if (t > 12 || t < 0) bolt = null; else { let x = bolt.x - camera.x + (mix(bolt.seed, 1, 1) - 0.5) * 70; const end = bolt.y - camera.y, step = 9; for (let y = -10; y < end; y += step) { const goal = bolt.x - camera.x, left = (end - y) / (end + 10), next = goal + (x - goal) * (1 - step / Math.max(step, end - y)) + (mix(bolt.seed, y, 2) - 0.5) * 22 * left; for (let n = 0; n <= step; n++) { const px = Math.round(x + (next - x) * n / step); ctx.fillStyle = "rgba(168, 192, 255, 0.5)"; ctx.fillRect(px - 2, Math.round(y + n), 5, 1); ctx.fillStyle = "#ffffff"; ctx.fillRect(px - (t < 5 ? 1 : 0), Math.round(y + n), t < 5 ? 3 : 1, 1); } x = next; } }
   }
-  if (flash > 0) { ctx.fillStyle = `rgba(214, 226, 255, ${flash * (loudScares() ? 0.3 : 0.12)})`; ctx.fillRect(0, 0, viewW, viewH); }
+  if (flash > 0) { ctx.fillStyle = `rgba(214, 226, 255, ${flash * (loudScares() ? 0.2 : 0.08)})`; ctx.fillRect(0, 0, viewW, viewH); }
 }
 const crowImages = CROW_ART.map(art => toImage(art)), handImage = toImage(paintHand());
 function drawFace() { // eigene Leinwand über allem

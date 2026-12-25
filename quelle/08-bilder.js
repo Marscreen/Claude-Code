@@ -23,7 +23,7 @@ for (let v = 0; v < LOG_VARIANTS; v++) PROPS["log" + v] = toImage(paintLog(v));
 for (let v = 0; v < DEAD_VARIANTS; v++) PROPS["deadtree" + v] = toImage(paintDeadTree(v));
 for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[id], ...arts.map(art => toImage(art))];
 for (let i = 0; i < FLAMES.length; i++) { PROPS["fackel" + i] = toImage(paintTorch(i, 9, true)); images["handTorch" + i] = toImage(paintTorch(i, 7)); }
-images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
+images.handTorchOut = toImage(paintTorch(null, 7)); images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
 Object.assign(PROPS, {
   laterne: images.handLamp, puppe: toImage(paintDummy()),
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),

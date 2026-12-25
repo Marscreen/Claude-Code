@@ -213,8 +213,9 @@ function drawShot({ kind, x, y, dx, dy, t }) {
   }
   addLight("mushroom", x, y - 7);
 }
-function drawRings() { // Druckwelle beim Todeskreis
-  for (const { x, y, t, size, life, slow, tint = "240, 236, 224" } of rings) {
+function drawRings(loud = false) { // Druckwelle beim Todeskreis. loud = Lärmkreise, die liegen über der Dunkelheit
+  for (const { x, y, t, size, life, slow, tint = "240, 236, 224", noise = false } of rings) {
+    if (noise !== loud) continue;
     const r = size * (slow ? t / life : 0.5 + 0.5 * t / life), steps = Math.round(r * 2.2);
     ctx.fillStyle = `rgba(${tint}, ${0.6 * (1 - t / life)})`;
     for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(a) * r - camera.x), Math.round(y + Math.sin(a) * r * 0.8 - camera.y), 2, 1); }

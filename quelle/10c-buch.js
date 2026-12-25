@@ -1,5 +1,5 @@
-// Buch: Kampflehre und Hilfe
-const BOOK = { kampf: "Kampf", hilfe: "Hilfe" };
+// Buch: Kampflehre, Hilfe und Einstellungen
+const BOOK = { kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" };
 let bookTab = "hilfe";
 function openBook(tab = bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
@@ -15,6 +15,11 @@ function showBook() {
   }));
   $("bookText").replaceChildren(...BOOK_PAGES[bookTab]().flat());
   $("bookText").scrollTop = 0;
+}
+function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
+  const row = element("div", undefined, "choice");
+  for (const [value, name] of names) { const button = element("button", name, settings[key] === value ? "selected" : ""); button.type = "button"; button.addEventListener("click", () => { changeSetting(key, value); const at = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = at; if (key === "ton") sound("knock", null, 0.6); }); row.append(button); }
+  return row;
 }
 const page = (title, ...lines) => [element("h3", title), ...lines.map(line => element("p", line))];
 const BOOK_PAGES = {
@@ -53,7 +58,18 @@ const BOOK_PAGES = {
     page("Monster", "Sie kriechen aus den dunklen Löchern in den Ruinen und streifen manchmal durch den Wald. Hast du ein Nest geleert, ist dort für eine Weile Ruhe."),
     page("Hüter", "In den acht größten Hallen steht jemand auf dem Zeichen im Boden. Er wacht auf, wenn du zu nahe kommst. Wer ihn besiegt, bekommt ein Herz mehr."),
     page("Belagerung", "Hast du ein Haus mit Dach, kommen sie ab und zu, um es einzureißen. Stachelwände stechen zurück, Barrikaden halten sie auf, in Fallgruben bleiben sie stecken. Dickeres Holz hält länger."),
+    page("Verstand", "Der violette Balken mit dem Auge. Im Dunkeln sinkt er langsam. An jedem Licht, das irgendwo steht, und in deinem beleuchteten Haus steigt er wieder. Eine Fackel in der Hand hält ihn nur auf. Ruhe geben auch Schlaf, Beruhigungstee und der Hund.", "Ist er niedrig, hörst und siehst du Dinge, die nicht da sind. Ganz unten verlierst du Leben."),
+    page("Lärm", "Fällen und Abbauen hört man weit. Orangefarbene Kreise um dich heißen: Du bist laut. Machst du weiter, kommt jemand nachsehen. Regen übertönt viel."),
+    page("Der Verfolger", "Manchmal geht etwas hinter dir. Es bewegt sich nur, solange du wegsiehst. Klingen gehen hindurch, aber ins Licht folgt es dir nicht."),
+    page("Gewitter", "Regen löscht Fackeln in der Hand, die Laterne nicht. Pflanzen wachsen schneller. Schau dich im Blitz lieber nicht zu genau um."),
+    page("Es klopft", "Bist du in deinem Haus, klopft manchmal jemand. Durch ein Fenster siehst du, wer es ist. Nicht jeder, der wie ein Mensch aussieht, ist einer."),
+    page("Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Am besten verbrennst du sie an einem Lagerfeuer."),
+    page("Der Wald", "Er zählt mit, wie viele Bäume du fällst. Lass dir Zeit oder pflanze Samen, sonst rücken andere Bäume nach. Sie gehen nur, wenn du nicht hinsiehst."),
     page("Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir."),
     page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),
+  optionen: () => [
+    element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."),
+    element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."),
+  ],
 };

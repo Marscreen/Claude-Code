@@ -170,7 +170,7 @@ function wakeTrees(count) {
 }
 function walkerFits(x, y, goal) { // dort darf ein Baum stehen: nie auf Türen, Wegen, im Haus oder direkt neben dir
   const tile = tileAt(x, y);
-  if (tile.object !== null || tile.thing || tile.floor || tile.item || tile.ruin || tile.ground === "water" || walkers.has(x + "," + y) || heroFrom({ x: x * TILE + 8, y: y * TILE + 11 }) < 40 || laneDistance(x, y) < 4 || nearPlace(x, y) || roomAt(x, y)) return false;
+  if (tile.object !== null || tile.growing || tile.thing || tile.floor || tile.item || tile.ruin || tile.ground === "water" || walkers.has(x + "," + y) || heroFrom({ x: x * TILE + 8, y: y * TILE + 11 }) < 40 || laneDistance(x, y) < 4 || nearPlace(x, y) || roomAt(x, y)) return false;
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const id = placed.get(`${x + i},${y + j}`)?.id; if (id === "tuer" || (Math.max(Math.abs(i), Math.abs(j)) < 2 && id && !THINGS[id].joins)) return false; }
   return true;
 }

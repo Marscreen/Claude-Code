@@ -107,9 +107,14 @@ canvas.addEventListener("pointerup", e => {
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
   canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); if (e.pointerId === brush?.id) brush = null; });
 
+// Sonst klickt der Browser nach dem Antippen noch einmal, und zwar auf das Fenster, das gerade aufgegangen ist
+const noGhostClick = node => node.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+noGhostClick(canvas);
+
 // Große Aktionstaste: gedrückt halten zum Fällen und Abbauen
 function holdButton(id, press, release) {
   const button = $(id);
+  noGhostClick(button);
   button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(); });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
     button.addEventListener(type, () => { if (button.classList.contains("down")) { button.classList.remove("down"); release(); } });

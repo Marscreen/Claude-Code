@@ -133,6 +133,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
+  drawHorrorRows();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -223,7 +224,7 @@ function draw() {
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
     else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawWind();
+  drawWind(); drawRain();
 
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
@@ -233,20 +234,21 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS * (buffed("sight") ? 0.74 : 1)})`;
+  shadeCtx.fillStyle = `rgba(9, 9, 24, ${Math.min(1, DARKNESS * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;
   const stamp = (surface, image, x, y) => surface.drawImage(image, x - camX - (image.width >> 1), y - camY - (image.width >> 1) + flicker);
-  for (const [kind, x, y] of lights) stamp(shadeCtx, LIGHTS[kind], x, y);
+  const dark = blackout > clock; // alle Lichter sind aus
+  if (!dark) for (const [kind, x, y] of lights) stamp(shadeCtx, LIGHTS[kind], x, y);
   ctx.drawImage(shade, 0, 0);
   ctx.globalCompositeOperation = "lighter";
-  for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
+  if (!dark) for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
   ctx.globalCompositeOperation = "source-over";
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawHorrorLights();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -281,11 +283,12 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();
   if (sleeping) { ctx.fillStyle = `rgba(5, 4, 11, ${sleepShade()})`; ctx.fillRect(0, 0, viewW, viewH); }
+  drawFace();
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.

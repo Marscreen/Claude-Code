@@ -31,6 +31,8 @@
   #boss i { display: block; height: 100%; background: linear-gradient(#e0505c 50%, #8c1f34 50%); }
   body.boss #place { color: #ffd866; }
   #pain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 14px #a01c30; }
+  #dread { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 34px #180a26; transition: opacity 1.2s; }
+  #face { z-index: 7; width: 100%; height: 100%; pointer-events: none; }
   #pain.low { animation: beat 1.1s infinite; }
   #pain.show { animation: pain .55s; }
   @keyframes pain { from { opacity: .85; } to { opacity: 0; } }
@@ -98,6 +100,7 @@
   #chestButtons { display: flex; flex: 1; gap: 8px; } #chestButtons button { flex: 1; padding: 0 6px; }
   #ask { width: min(calc(100vw - 32px), 380px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; } #askText p + p { margin-top: 6px; }
   #askButtons { display: grid; gap: 8px; } #askButtons button { min-height: 46px; padding: 0 14px; white-space: normal; } #askButtons button:first-child { background: #8c5836; }
+  #ask .picture { position: static; display: block; width: 204px; height: 168px; margin: 0 auto 8px; border: 2px solid #0b0a12; }
   /* eigene Figur */
   #figure { width: min(calc(100vw - 16px), 420px); display: grid; gap: 10px; }
   #figureView { position: static; width: 112px; height: 112px; image-rendering: pixelated; background: #2a2534; border: 2px solid #453e54; border-radius: 6px; } #figureTop { display: flex; align-items: center; gap: 12px; } #figureTop p { flex: 1; font-size: 13px; color: #b8a888; } #figureRandom { min-height: 46px; padding: 0 14px; }
@@ -112,6 +115,7 @@
   #book { width: min(calc(100vw - 16px), 440px); display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; height: min(calc(100% - var(--top) - var(--bottom)), 620px); }
   #bookTabs { display: flex; gap: 5px; } #bookTabs button { flex: 1; min-height: 40px; padding: 0 4px; background: #2a2534; } #bookTabs .selected { background: #453e54; color: #ffd866; }
   #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
+  .choice { display: flex; gap: 5px; margin: 6px 0 4px; } .choice button { flex: 1; min-height: 44px; padding: 0 4px; background: #2a2534; border: 2px solid #453e54; } .choice .selected { border-color: #ffd866; color: #ffd866; }
   #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(41px, 1fr)); gap: 5px; }
@@ -142,6 +146,7 @@
     body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
     body.chest #inventory header { display: contents; } body.chest #inventory .close { grid-area: close; } body.chest #inventory footer { grid-area: foot; } body.chest #chestGrid { grid-area: chest; padding-bottom: 6px; } body.chest #grid { grid-area: grid; } body.chest :is(#chestGrid, #grid) { margin: 2px 0; }
     #inventory { width: calc(10 * var(--slot) + 73px); display: grid; grid-template: "worn head" "grid grid" "foot foot" / 1fr auto; gap: 6px; } #inventory header { grid-area: head; } #inventory h2 { display: none; } #wornRow { grid-area: worn; margin: 0; } #grid { grid-area: grid; margin: 0; } #inventory footer { grid-area: foot; }
+    #ask { width: min(calc(100vw - 32px), 560px); } #askButtons { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #ask .picture { width: 136px; height: 112px; }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
     #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
@@ -154,6 +159,7 @@
 <body>
 <canvas id="game"></canvas>
 <canvas id="status"></canvas>
+<div id="dread"></div>
 <div id="pain"></div>
 <div id="place"></div>
 <div id="boss" hidden><i id="bossBar"></i></div>
@@ -193,6 +199,7 @@
 <div class="bar" id="itemBar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
 <div id="toast" role="status"></div>
 <img id="ghost" alt="" hidden>
+<canvas id="face" width="1" height="1" hidden></canvas>
 <section id="death" aria-label="Tod" hidden><h2>Du bist gestorben</h2><p id="deathCause"></p><p id="deathText"></p><button id="wake" type="button">Aufwachen</button></section>
 <script>
 <!--SPIEL-->
