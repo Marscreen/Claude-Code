@@ -108,6 +108,10 @@ function trimAll(zoom) { // zoom = echte Bildpunkte je Fensterpixel
     return `--${name}: url(${big.toDataURL()}) ${cut ? `${cut[0] * zoom} ${cut[1] * zoom} fill / ${cut[0] * unit}px ${cut[1] * unit}px repeat` : `${place} / ${w * unit}px ${h * unit}px no-repeat`};`;
   }).join("") + "}";
 }
+function updateMore() { // kleiner Pfeil am unteren Rand, solange im offenen Fenster noch etwas darunter steht
+  if (clock % 8) return; const box = panel && !speech?.lines[speech.line] ? $(panel).querySelector(".scroll") : null, left = box ? box.scrollHeight - box.clientHeight - box.scrollTop : 0;
+  if ($("more").hidden = left < 6 * unit) return; const at = box.getBoundingClientRect(); $("more").style.left = at.left + at.width / 2 + "px"; $("more").style.top = at.bottom + "px";
+}
 let screenU = { w: 160, h: 284, wide: false }, screenIs = [320, 568, 2, 1]; // freier Platz in Fensterpixeln, ohne Kerbe und Balken des Telefons
 function fitWindows(...size) { // size = Breite und Höhe in echten Bildpunkten, Bildpunkte je Spielpixel, Bildpunkte je CSS-Pixel
   if (size.length) screenIs = size; const [width, height, scale, dpr] = screenIs;

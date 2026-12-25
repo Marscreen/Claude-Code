@@ -96,6 +96,7 @@
   :is(#askButtons, #craftButtons, #death, #map footer, .choice, .ware, #chestButtons, .jobButtons, #tale) button:active, .track:active, #newWorld:active, #figureRandom:active { transform: translateY(1u); }
   #askButtons button:first-child, #craftButtons button:last-child, #mapGo, #wake, #taleNext, .choice .selected, .ware button, .track.selected { border-image: var(--slaton); color: #fff0c4; }
   button:disabled { color: #8c7858 !important; border-image: var(--slat) !important; filter: brightness(.7); }
+  #more { position: fixed; z-index: 3; width: 13u; height: 9u; margin: -5u 0 0 -6u; background: var(--more); pointer-events: none; animation: nod 1.2s steps(1) infinite; } @keyframes nod { 50% { transform: translateY(1u); } }
   .scroll { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; } .scroll::-webkit-scrollbar { display: none; }
   /* Rucksack */
   #inventory { bottom: calc(var(--bottom) + var(--belt) + 6u); width: calc(5 * var(--slot) + 24u); }
@@ -122,7 +123,7 @@
   /* Schilder, Gespräche, Briefe */
   #ask { top: calc(var(--top) + 14u); bottom: var(--bottom); height: fit-content; max-height: calc(100% - var(--top) - var(--bottom) - 14u); margin: auto; max-width: 176u; padding: 12u 10u 9u; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6u; }
   #askTitle { position: absolute; left: 0; right: 0; top: -13u; width: fit-content; max-width: calc(100% - 16u); margin: 0 auto; padding: 3u 11u 2u; text-align: center; }
-  #askText { min-height: 36u; margin: 0 -3u; padding: 0 3u; line-height: 13u; } #askText p + p { margin-top: 4u; } #askButtons { display: grid; gap: 3u; } #askButtons.pairs { grid-template-columns: 1fr 1fr; } #askButtons.pairs button { padding: 3u 4u; }
+  #askText { min-height: 36u; margin: 0 -3u; padding: 0 3u; line-height: 13u; } #askText p + p { margin-top: 4u; } #askButtons { display: grid; gap: 3u; } #askButtons button:last-child:nth-child(odd):not(:only-child) { grid-column: 1 / -1; } #askButtons.pairs { grid-template-columns: 1fr 1fr; } #askButtons.pairs button { padding: 3u 4u; }
   #ask .picture, #ask .slab { position: static; display: block; margin: 0 auto 6u; } #ask .picture { width: 68u; height: 56u; }
   #askFace { display: none; } #ask.talk { top: auto; bottom: var(--bottom); margin: 0 auto; max-height: calc(100% - var(--top) - var(--bottom) - 62u); padding: 11u 9u 7u; gap: 3u; }
   #ask.talk #askFace { display: block; position: absolute; left: 5u; top: -57u; width: 68u; height: 56u; } #askFace canvas { position: static; display: block; width: 68u; height: 56u; } #ask.talk #askTitle { left: 82u; right: auto; top: -24u; margin: 0; max-width: calc(100% - 86u); padding: 3u 12u; }
@@ -219,6 +220,7 @@
   <canvas id="mapView" width="1" height="1"></canvas>
   <footer><p id="mapText"></p><button id="mapDrop" type="button" hidden>Löschen</button><button id="mapGo" type="button" hidden></button></footer>
 </section>
+<div id="more" hidden></div>
 <div class="bar" id="partsBar"><div id="parts"></div></div>
 <div class="bar" id="itemBar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Rucksack öffnen"></button></div>
 <div id="toast" role="status"><p id="tell"></p><p id="note"></p><p id="gain"></p></div>

@@ -66,7 +66,7 @@ const L = require("./lib");
     vitals.hunger = 10; vitals.life = 4; out.stew = eat("eintopf") && vitals.hunger === 85 && vitals.heal === 6; bot.steps(200); out.healed = vitals.life > 9;
     vitals.hunger = 50; for (const [id, buff] of [["spiess", "glow"], ["augensuppe", "sight"], ["fingerfood", "breath"]]) out[id] = eat(id) && buffed(buff);
     vitals.stamina = 100; startRoll(1, 0); out.breath = vitals.stamina === 88; bot.steps(30); lights.length = 0; draw(); out.glow = lights.some(([kind]) => kind === "torch"); clock += BUFF_TIME + 1; out.over = !buffed("glow");
-    for (const id of Object.keys(MEALS)) { vitals.hunger = 5; vitals.life = 6; if (!eat(id) || (ITEMS[id].eat.hunger ? vitals.hunger < 14 : vitals.life <= 6)) out.bad = id; }
+    for (const id of Object.keys(MEALS)) { vitals.hunger = 5; vitals.life = 6; if (!eat(id) || (ITEMS[id].eat.hunger ? vitals.hunger < 14 : !vitals.heal)) out.bad = id; }
     vitals.hunger = 100; vitals.life = maxLife(); vitals.mind = 20; clock += 300; out.tea = eat("tee") && vitals.mind > 60; clock += 300; vitals.mind = 100; out.full = !eat("eintopf");
     out.words = Object.keys(MEALS).every(id => effectOf(ITEMS[id]).querySelectorAll("canvas, img, i").length > 0 && /\d|½/.test(effectOf(ITEMS[id]).textContent));
     return out;

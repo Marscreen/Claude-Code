@@ -49,6 +49,14 @@ const within = (time, job) => Promise.race([job, new Promise((_, no) => setTimeo
   await p.evaluate(() => { closePanel(); talkBram(); }); await p.waitForTimeout(120); const early = await p.evaluate(() => speech.line < speech.lines.length); await p.tap("#askText"); const done = await p.evaluate(() => [speech.line >= speech.lines.length, panel]); await p.evaluate(() => { closePanel(); talkBram(); }); await p.tap("#askButtons button"); const quick = await p.evaluate(() => $("askText").textContent.includes("Den suchst du ja immer"));
   L.ok("Antippen zeigt alles, antworten geht auch vorher", early && done[0] && done[1] === "ask" && quick, [early, done, quick]);
 
+  // Pfeil: zeigt, dass es weiter unten noch etwas gibt
+  const arrow = await p.evaluate(async () => {
+    const out = {}, seen = async () => { for (let i = 0; i < 9; i++) update(); await new Promise(done => setTimeout(done, 60)); for (let i = 0; i < 9; i++) update(); return !$("more").hidden; }, box = $("bookText"); closePanel(); out.shut = !await seen();
+    openBook("hilfe"); out.there = await seen(); const a = $("more").getBoundingClientRect(), b = $("book").getBoundingClientRect(), t = box.getBoundingClientRect(); out.inside = a.top > b.top + b.height / 2 && a.bottom < b.bottom && a.width > 10 && Math.abs(a.left + a.width / 2 - t.left - t.width / 2) < 4; out.through = !document.elementFromPoint(a.left + a.width / 2, a.top + 2).closest("#more");
+    box.scrollTop = 1e6; out.bottom = !await seen(); box.scrollTop = 0; out.again = await seen(); closePanel(); out.closed = !await seen(); return out;
+  });
+  L.ok("Ein Pfeil zeigt, dass unten noch etwas steht", Object.values(arrow).every(Boolean), arrow);
+
   // Gesichter: jeder, der redet, blinzelt und bewegt den Mund
   const faces = await p.evaluate(() => {
     closePanel(); const bad = [], who = new Set(["wirt", ...Object.keys(TALK)]); for (const id of who) {
