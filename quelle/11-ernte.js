@@ -276,4 +276,3 @@ function updateParticles() {
   }
 }
 const FALL_TIME = 38;
-const sound = () => {}, makeNoise = () => {}; // Töne und Lärm kommen in einer späteren Etappe
