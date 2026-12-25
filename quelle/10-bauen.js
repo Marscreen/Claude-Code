@@ -110,7 +110,7 @@ function showCraft() {
   const needs = element("ul");
   for (const [id, count] of Object.entries(recipe.needs)) needs.append(element("li", `${nameOf(id)} ${Math.min(countItem(id), 999)}/${count}`, countItem(id) >= count ? "enough" : "lacking"));
   const note = away ? `Stell dich dafür an: ${recipe.at.map(id => THINGS[id].name).join(" oder ")}.` : recipe.seconds ? `Dauert ${Math.ceil(recipe.seconds / THINGS[station.thing.id].oven)} Sekunden.` : "";
-  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), element("p", effectOf(infoOf(recipe.id)), "note"), needs, element("p", note, "note"));
+  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), effectOf(infoOf(recipe.id)), needs, element("p", note, "note"));
   const buttons = [], add = (text, run, disabled) => {
     const button = element("button", text);
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);

@@ -103,7 +103,9 @@
   #wornRow { display: grid; grid-template-columns: auto 1fr; gap: 1u 5u; padding: 6u 34u 0 31u; } #armor { grid-column: 1 / 3; color: #c8a0a0; line-height: 12u; text-shadow: 0 1u #1c080e; }
   #worn { display: flex; gap: 2u; } #worn .slot { width: var(--tap); height: 25u; } #worn .slot[data-worn]:not(.full) img { display: none; } #worn [data-worn=head] { background: var(--chalkhead); } #worn [data-worn=chest] { background: var(--chalkchest); } #worn [data-worn=feet] { background: var(--chalkfeet); } #worn .slot img { margin-top: -6u; } #runeSlot { background: var(--sigil); } #runeSlot img { margin-top: -7u !important; }
   #figureOpen { position: absolute; left: 9u; top: 7u; width: 22u; height: 26u; background: var(--mirror); } #figureOpen img { position: absolute; left: 4u; top: 3u; width: 14u; height: 14u; object-fit: cover; object-position: 50% 0; }
-  #hint { margin: 6u 10u 0; padding: 3u 6u 4u 13u; min-height: 40u; line-height: 11u; color: #6c4a2c; } #hint b { display: block; line-height: 12u; color: #2c1c14; }
+  #hint { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 52u; margin: 6u 10u 0; padding: 3u 6u 4u 13u; line-height: 11u; color: #6c4a2c; } #hint b { display: block; line-height: 12u; color: #2c1c14; }
+  .does { display: flex; align-items: center; justify-content: space-between; color: #2c1c14; } .use { line-height: 11u; } .use::after { content: ""; position: absolute; inset: 0; } .use span { padding-left: 16u; background: var(--handink); } .use:active { opacity: .6; } /* der ganze Zettel ist die Taste */
+  .effects { line-height: 11u; white-space: nowrap; } .effects img { width: 7u; height: 7u; margin: 0 2u -1u 0; } .effects img:not(:first-child) { margin-left: 5u; }
   /* offene Kiste: oben ihr Inhalt, darunter der Rucksack */
   body:not(.chest) :is(#chestGrid, #chestButtons), body.chest :is(#wornRow, #figureOpen, #hint) { display: none; }
   body.chest #inventory { display: grid; grid-template: "box" auto "foot" auto "own" auto / 1fr; padding: 16u 0 4u; } body.chest #chestGrid { grid-area: box; } body.chest #grid { grid-area: own; margin: 0; } body.chest #inventory footer { grid-area: foot; } body.chest #inventory header { right: -2u; top: -7u; }
@@ -159,7 +161,7 @@
     #place, #boss { left: calc(var(--left) + 52u); right: calc(var(--right) + 98u); } #toast { top: calc(var(--top) + 26u); left: calc(var(--left) + 50u); right: calc(var(--right) + 50u); }
     #pad { bottom: var(--bottom); } #combo { bottom: calc(var(--bottom) + 9u + 2 * var(--big)); } #tools { grid-auto-flow: column; } body.building { --lift: 0px; } #parts { grid-template-columns: repeat(5, var(--loop)); }
     #grid, #chestGrid { grid-template-columns: repeat(10, var(--slot)); } #inventory { width: calc(10 * var(--slot) + 34u); max-width: none; } #grid { margin-top: 9u; }
-    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 3u 40u 0 33u; } #armor { grid-column: auto; } #figureOpen { top: 4u; } #inventory header { top: 3u; right: 12u; } #hint { min-height: 29u; margin-top: 4u; } #hint b { display: inline; } #hint b::after { content: ": "; }
+    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 3u 40u 0 33u; } #armor { grid-column: auto; } #figureOpen { top: 4u; } #inventory header { top: 3u; right: 12u; } #hint { flex-direction: row; height: 30u; margin-top: 4u; gap: 6u; } .does { flex-direction: column; justify-content: center; align-items: flex-end; } #hint b { display: inline; } #hint b::after { content: ": "; }
     body.chest #inventory { padding: 11u 0 3u; } body.chest #inventory header { top: -3u; right: 0; } #chestButtons { justify-content: center; padding: 3u 9u 2u; } #chestButtons button { flex: 0 1 auto; }
     #craft { max-width: 300u; height: min(calc(100% - var(--top) - var(--bottom)), 168u); padding: 6u 9u 7u; gap: 3u 6u; grid-template: "head info" auto "tabs info" auto "list info" minmax(0, 1fr) "oven foot" auto / minmax(0, 1fr) minmax(0, 1fr); } #craft header { grid-area: head; justify-content: flex-start; flex-direction: row-reverse; } #craft h2 { flex: 1; } #tabs { grid-area: tabs; } #recipes { grid-area: list; } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
     #ask { max-width: 236u; } #askButtons { grid-template-columns: repeat(auto-fit, minmax(84u, 1fr)); } #ask .picture, #ask .slab { float: left; margin: 0 8u 3u 0; } #ask .knock { width: auto; margin-left: 92u; }
@@ -188,7 +190,7 @@
   <div id="wornRow"><div id="worn"></div><p id="armor"></p></div>
   <div id="chestGrid"></div>
   <div id="grid"></div>
-  <p id="hint"></p>
+  <div id="hint"></div>
   <footer><div id="chestButtons"><button id="sortIn" type="button">Einsortieren</button><button id="chestAway" type="button">Abbauen</button></div></footer>
 </section>
 <section id="ask" class="panel" aria-label="Frage" hidden>

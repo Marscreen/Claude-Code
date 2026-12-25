@@ -26,7 +26,7 @@ const KIND_LIGHT = { glutkristall: "glut", frostkristall: "frost", blutkristall:
 Object.assign(HARVEST, { tropfstein: { tool: "pick", level: 2, hits: 5, stones: 3 }, ...Object.fromEntries(Object.keys(KIND_LIGHT).map(kind => [kind, { tool: "pick", level: 2, hits: 10, gives: kind, sound: "chime" }])) });
 Object.assign(MAP_ORE, { tropfstein: "#5c5e6c", glutkristall: "#ff9840", frostkristall: "#98dcf4", blutkristall: "#f05060" });
 const shardArt = variant => icon16(p => { for (let y = 0; y < 13; y++) { const half = y < 4 ? y * 0.9 + 0.6 : 3.6 - (y - 4) * 0.12; for (let x = Math.round(8 - half + (y - 6) * -0.25); x < 8 + half - (y - 6) * 0.25; x++) p.put(x, y + 1, x < 7 - (y - 6) * 0.25 ? "M" : x < 9 - (y - 6) * 0.25 ? "c" : "C"); } p.line(9, 5, 7, 12, "p"); p.rect(3, 9, 3, 5, x => x ? "C" : "M"); p.put(4, 8, "M"); p.rect(11, 10, 3, 4, x => x > 1 ? "p" : "c"); p.put(12, 9, "M"); });
-for (const [id, name, text] of [["glutkristall", "Glutkristall", "Fühlt sich an wie ein frisches Brötchen, nur härter."], ["frostkristall", "Frostkristall", "Wird nie warm, egal wie lange du ihn festhältst."], ["blutkristall", "Blutkristall", "Dunkelrot und ein bisschen klebrig."]])
+for (const [id, name, text] of [["glutkristall", "Glutkristall", "Warm wie ein frisches Brötchen."], ["frostkristall", "Frostkristall", "Wird in der Hand nie warm."], ["blutkristall", "Blutkristall", "Dunkelrot und ein bisschen klebrig."]])
   newItem(id, { name, text: text + " Für den Ritualaltar.", art: shardArt(), tones: TONES[id] });
 
 // FALLEN: Stacheln im Takt, Fäden mit Glöckchen, eine Decke, die bröckelt

@@ -34,7 +34,7 @@ function paintDoll(turn, smile = false) { // turn: 0 = nach vorne, 1 = links, 2 
   p.rect(6, 0, 2, 2, "8"); p.rect(9, 0, 2, 2, "9"); p.put(8, 1, "R");
   return p.outline().shadow(8, 21, 6, 1).rows;
 }
-ITEMS.porzellan = { name: "Die Puppe", text: "Macht dich nervös, solange du sie dabeihast. Am Lagerfeuer noch einmal antippen, dann ist sie weg.", stack: 1, use: () => burnDoll(), art: icon16(p => { const doll = paintDoll(0, true); for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (!".k_".includes(doll[y][x]) || (doll[y][x] === "k" && y < 10)) p.put(x, y + 1, doll[y][x]); }) };
+ITEMS.porzellan = { name: "Die Puppe", text: "Macht dich nervös. Ab ins Lagerfeuer damit.", verb: "Verbrennen", stack: 1, use: () => burnDoll(), art: icon16(p => { const doll = paintDoll(0, true); for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (!".k_".includes(doll[y][x]) || (doll[y][x] === "k" && y < 10)) p.put(x, y + 1, doll[y][x]); }) };
 function paintHand() { // greift aus einer Truhe
   const p = new Painter(18, 24, 57); bone(p, 9, 23, 9, 12, 5, 4.4, ["0", "1", "2"]); ball(p, 9, 10, 4.2, 3.6, ["0", "1", "2"], 0.2); for (const [x0, y0, x1, y1, x2, y2] of [[6, 9, 3, 6, 3, 2], [8, 8, 7, 4, 6, 0], [10, 8, 11, 4, 11, 0], [12, 9, 14, 6, 15, 2], [12, 12, 16, 11, 17, 8]]) { bone(p, x0, y0, x1, y1, 2.2, 2, ["0", "1", "2"]); bone(p, x1, y1, x2, y2, 1.8, 1.2, ["1", "2", "3"]); p.put(x2, y2, "9"); }
   p.line(7, 16, 11, 19, "8"); p.line(7, 19, 10, 21, "9"); return p.outline().rows;

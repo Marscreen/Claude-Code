@@ -292,8 +292,8 @@ function iconOf(rows) { // Bild mittig auf 16 x 16
 }
 
 const ITEMS = {
-  fackel: { name: "Fackel", text: "Macht hell, bis sie abgebrannt ist. Tipp auf den Boden, um sie aufzustellen. Dort brennt sie für immer.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
-  laterne: { name: "Laterne", text: "Leuchtet weiter als eine Fackel und hält Regen aus. Ein Stück Kohle reicht für fünf Minuten.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
+  fackel: { name: "Fackel", text: "Tipp auf den Boden, um sie aufzustellen. Dort brennt sie ewig.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
+  laterne: { name: "Laterne", text: "Regenfest und hell. Eine Kohle reicht fünf Minuten.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
   stick: { name: "Stock", text: "Damit fängt alles an. Aus fünf Stück wird deine erste Axt.", art: [
     "............kk..", "...........kttk.", "..........kttk..", ".....kk..kttTk..", "....kttkkttTk...", ".....kTtttTk....",
     "......kttTk.....", ".....kttTk......", "....kttTkkk.....", "...kttTk.ktk....", "..kttTk...kk....", ".kttTk..........",
@@ -315,10 +315,10 @@ const ITEMS = {
   greyeisenerz: { name: "Greyeisenerz", text: "Bläulich und ganz schön schwer. Muss in den Ofen.", art: paintLump(12, 0.7), tones: TONES.greyeisen },
   blutsteinerz: { name: "Blutsteinerz", text: "Fühlt sich immer ein bisschen feucht an. Muss in den Ofen.", art: paintLump(14, 0.7), tones: TONES.blutstein },
   auriterz: { name: "Auriterz", text: "Summt leise vor sich hin. Muss in den Ofen.", art: paintLump(18, 0.7), tones: TONES.aurit },
-  mooskupferbarren: { name: "Mooskupferbarren", text: "Für Eldspalter und Grubenzahn.", art: BAR_ART, tones: TONES.mooskupfer },
-  greyeisenbarren: { name: "Greyeisenbarren", text: "Für Rotreißer und Greydorn.", art: BAR_ART, tones: TONES.greyeisen },
-  blutsteinbarren: { name: "Blutsteinbarren", text: "Für den Ritualaltar, Aurbrecher und Blutdorn.", art: BAR_ART, tones: TONES.blutstein },
-  auritbarren: { name: "Auritbarren", text: "Für Seelenfäller und Seelendorn.", art: BAR_ART, tones: TONES.aurit },
+  mooskupferbarren: { name: "Mooskupferbarren", text: "Für Werkzeug, Schwert und Rüstung aus Mooskupfer.", art: BAR_ART, tones: TONES.mooskupfer },
+  greyeisenbarren: { name: "Greyeisenbarren", text: "Für Werkzeug, Schwert und Rüstung aus Greyeisen.", art: BAR_ART, tones: TONES.greyeisen },
+  blutsteinbarren: { name: "Blutsteinbarren", text: "Für den Ritualaltar und was man dort schmiedet.", art: BAR_ART, tones: TONES.blutstein },
+  auritbarren: { name: "Auritbarren", text: "Für Werkzeug, Schwert und Rüstung aus Aurit.", art: BAR_ART, tones: TONES.aurit },
 };
 for (const [id, tool] of Object.entries(TOOLS)) ITEMS[id] = { ...tool, stack: 1, art: paintTool(tool) };
 

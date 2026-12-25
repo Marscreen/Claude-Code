@@ -80,10 +80,17 @@ function showInventory() {
     button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
-  const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
-  $("hint").replaceChildren(element("b", item ? item.name : "Rucksack"), item ? `${item.text}${item.eat ? ` ${effectOf(item)} Nochmal antippen: benutzen.` : item.wear ? " Nochmal antippen: anziehen." : ""}` : "Tipp etwas an oder zieh es woandershin. Was du nach draußen ziehst, wirfst du weg.");
+  showNote(picked !== null && slots[picked] && ITEMS[slots[picked].id]);
   $("bagTitle").textContent = chest ? "Kiste" : "Rucksack";
   showWorn();
+}
+const verbOf = item => item.verb ?? (item.wear ? item.wear === "head" ? "Aufsetzen" : "Anziehen" : item.eat ? item.eat.hunger ? "Essen" : "Verbinden" : "");
+function showNote(item) { // der Zettel unten am Rucksack. Er bleibt immer gleich groß, und wer darauf tippt, benutzt den Gegenstand
+  const told = element("p"), verb = item && verbOf(item); told.append(element("b", item ? item.name : "Rucksack"), item ? item.text : "Tipp etwas an. Was du nach draußen ziehst, wirfst du weg.");
+  $("hint").replaceChildren(told); if (!verb) return;
+  const does = element("div", undefined, "does"), use = element("button", undefined, "use"); use.append(element("span", verb));
+  use.addEventListener("click", () => { useSlot(picked); if (!slots[picked]) picked = null; showInventory(); save(); });
+  does.append(use, effectOf(item)); $("hint").append(does);
 }
 const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätze für die Rüstung
   const button = document.createElement("button");
@@ -104,7 +111,7 @@ function showWorn() {
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
   runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
-  $("armor").textContent = armorShare() ? `Schutz: ${Math.round(armorShare() * 100)} %` : "Du hast keine Rüstung an";
+  $("armor").replaceChildren(armorShare() ? effectOf({ armor: armorShare() }) : "Keine Rüstung an");
 }
 let bagDirty = false;
 function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert
@@ -145,11 +152,11 @@ function select(i) { // Platz in der Schnellleiste wählen
   const id = slots[i]?.id;
   if (TOOLS[id]) { wielded[TOOLS[id].tool] = id; toast(ITEMS[id].name, 900); }
   showSword();
-  if (ITEMS[id]?.place && id !== "samen") hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe zum Aufstellen auf den Boden.`);
-  if (ITEMS[id]?.eat) hint("eat", "Noch einmal antippen: essen oder benutzen.");
-  if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tippe darauf.");
-  if (id === "samen") hint("plant", "Tippe auf Gras oder Erde, um den Samen einzupflanzen.");
-  if (ITEMS[id]?.wear) hint("wear", "Noch einmal antippen: anlegen.");
+  if (ITEMS[id]?.place && id !== "samen") hint("place" + id, "Zum Aufstellen tippst du auf den Boden.");
+  if (ITEMS[id]?.eat) hint("eat", "Tipp noch mal drauf, um es zu benutzen.");
+  if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tipp drauf.");
+  if (id === "samen") hint("plant", "Tipp auf Gras oder Erde, dann pflanzt du ihn ein.");
+  if (ITEMS[id]?.wear) hint("wear", "Tipp noch mal drauf, dann ziehst du es an.");
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
 function hint(key, text, time = 3200, more) { if (hinted.has(key)) return; hinted.add(key); announce(text, time, { keep: true, ...more }); bagDirty = true; save(); }

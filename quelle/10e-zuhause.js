@@ -137,11 +137,14 @@ function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kür
   ctx.fillStyle = COLORS.l; ctx.fillRect(px - 1, py - 1, 3, 3); ctx.fillStyle = COLORS.k; ctx.fillRect(px, py - 1, 1, 2);
 }
 
-// Wirkung von Essen in Worten, und was eine Weile anhält
+// Was ein Bissen oder ein Helm bringt: dieselben Zeichen wie oben links, dahinter die Zahl. Und was eine Weile anhält
 const BUFFS = { glow: { name: "leuchtet von innen", color: "#ffd866", words: "Du leuchtest. Im Ernst, guck dir mal deine Hände an." }, sight: { name: "sieht besser im Dunkeln", color: "#7fb458", words: "Auf einmal siehst du viel besser." }, breath: { name: "außer Atem kommst du langsamer", color: "#a8c0e4", words: "Du bekommst viel besser Luft." } };
 const BUFF_TIME = 60 * 60 * 3, buffed = id => (vitals.buffs?.[id] ?? 0) > clock;
-function effectOf({ eat }) {
-  if (!eat) return "";
-  const { hunger = 0, life = 0, heal = 0, buff, mind } = eat, hearts = n => n === 1 ? "ein halbes Herz" : n === 2 ? "ein Herz" : `${String(n / 2).replace(".", ",")} Herzen`;
-  return [hunger && `Sättigt ${hunger} %`, life > 0 && `heilt ${hearts(life)}`, life < 0 && `kostet ${hearts(-life)}`, heal && `heilt nach und nach ${hearts(heal)}`, buff && { glow: "du leuchtest 3 Minuten", sight: "du siehst 3 Minuten besser", breath: "du rollst 3 Minuten leichter" }[buff], mind && "beruhigt"].filter(Boolean).join(", ") + ".";
+const effectText = n => `${n < 0 ? "–" : "+"}${Math.floor(Math.abs(n) / 2) || ""}${n % 2 ? "½" : ""}`; // n = halbe Herzen
+function effectOf({ eat, armor }) {
+  const box = element("span", undefined, "effects"), { hunger, life = 0, heal = 0, buff, mind } = eat ?? {}, hearts = life + heal;
+  for (const [art, text, name] of [armor && ["shield", `${Math.round(armor < 1 ? armor * 100 : armor)} %`, "Schutz"], hunger && ["meat", "+" + hunger, "Hunger"], hearts && ["heart", effectText(hearts), "Herzen"], mind && ["eye", "+" + mind, "Verstand"], buff && [buff, "3 Min.", BUFFS[buff].name]].filter(Boolean)) {
+    const icon = new Image(); icon.src = statusIcon(art); icon.alt = name; box.append(icon, text);
+  }
+  return box;
 }

@@ -1,13 +1,13 @@
 // WÄCHTERBÄUME: Wer das Herz eines Riesen einpflanzt, bekommt einen Baum, der auf ihn aufpasst
 const HEART_OF = { lindrel: "moosherz", eldgrey: "stillherz", greyred: "blutherz", aurgrey: "goldherz" }, KEEPER_TIME = MINUTE * 6, KEEPER_RING = [0, 56, 88]; // so lange wächst er, so weit reicht er je Stufe
 const KEEPERS = {
-  moosherz: { kind: "lindrel", name: "Moosherz", glow: [150, 235, 110], does: "heilt dich", text: "Pflanz es draußen ein. Daraus wird ein Baum, der dich heilt, solange du in der Nähe bist.",
+  moosherz: { kind: "lindrel", name: "Moosherz", glow: [150, 235, 110], does: "heilt dich", text: "Draußen pflanzen. Der Baum heilt dich, wenn du nah dran bist.",
     lines: ["Die Rinde ist warm, und drinnen klopft es ganz gemütlich.", "Jemand summt im Stamm, leise und ziemlich falsch.", "Sie klopft gar nicht mehr. Anscheinend gefällt es ihr hier."] },
-  stillherz: { kind: "eldgrey", name: "Stillherz", glow: [150, 190, 255], does: "beruhigt dich und hält den Verfolger fern", text: "Pflanz es draußen ein. Daraus wird ein Baum, der dich beruhigt und den Verfolger fernhält.",
+  stillherz: { kind: "eldgrey", name: "Stillherz", glow: [150, 190, 255], does: "beruhigt dich und hält den Verfolger fern", text: "Draußen pflanzen. Macht ruhig und hält den Verfolger fern.",
     lines: ["Er zählt leise vor sich hin.", "Er ist bei siebenhundertzwölf und hat keine Eile.", "Hier ist es schön ruhig."] },
-  blutherz: { kind: "greyred", name: "Blutherz", glow: [255, 70, 80], does: "schlägt mit den Wurzeln nach Monstern", text: "Pflanz es draußen ein. Daraus wird ein Baum, der mit den Wurzeln nach Monstern schlägt.",
+  blutherz: { kind: "greyred", name: "Blutherz", glow: [255, 70, 80], does: "schlägt mit den Wurzeln nach Monstern", text: "Draußen pflanzen. Der Baum schlägt nach Monstern.",
     lines: ["Zwischen den Wurzeln liegen ein paar Knochen. Er räumt selber auf.", "Das Herz klopft schneller, wenn draußen etwas herumläuft.", "Vorsicht, Dornen."] },
-  goldherz: { kind: "aurgrey", name: "Goldherz", glow: [255, 200, 90], does: "hält alle Monster von seinem Licht fern", text: "Pflanz es draußen ein. Daraus wird ein Baum, an den sich kein Monster herantraut.",
+  goldherz: { kind: "aurgrey", name: "Goldherz", glow: [255, 200, 90], does: "hält alle Monster von seinem Licht fern", text: "Draußen pflanzen. Da traut sich kein Monster heran.",
     lines: ["Ein Gesicht hält Wache, die anderen schlafen.", "Er schaut die ganze Zeit zum Waldrand.", "Unter dem Baum ist es so hell, dass man lesen könnte."] },
 };
 const keeperStage = thing => (thing.grown ?? 0) >= KEEPER_TIME ? 2 : (thing.grown ?? 0) >= KEEPER_TIME / 3 ? 1 : 0;

@@ -43,7 +43,7 @@ const HELP = {
     ["Fällen und Abbauen", "Stell dich vor einen Baum oder Felsen und halte die große Taste. Den Finger auf den Baum legen geht auch. Das passende Werkzeug nimmst du von allein in die Hand."],
     ["Baumenü", "Der Hammer oben rechts. Hier baust du Werkzeug und stellst Werkbank und Öfen auf."],
     ["Licht", "Wähl unten in der Leiste eine Fackel, dann hältst du sie in der Hand. Tipp auf den Boden, um sie hinzustellen, und auf die Fackel, um sie wieder mitzunehmen."],
-    ["Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Wer satt ist, heilt langsam von allein. Wer lange nichts isst, verliert Leben. Beeren wachsen an Büschen.", "Essen, Verband und Rüstung benutzt du, indem du sie im Rucksack zweimal antippst."],
+    ["Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Wer satt ist, heilt langsam von allein. Wer lange nichts isst, verliert Leben. Beeren wachsen an Büschen.", "Zum Essen tippst du im Rucksack erst etwas an und dann auf den Zettel darunter. Bei Verbänden und Rüstung geht das genauso."],
     ["Karte", "Sie deckt sich beim Laufen auf. Mit einem Finger verschiebst du sie, mit zwei Fingern wird sie größer oder kleiner. Tipp ein Zeichen an, dann zeigt dir das goldene Licht den Weg dorthin. Auf einer freien Stelle setzt du dein eigenes Zeichen."],
     ["Tod", "Was du bei dir hast, ist erst mal weg. Dein altes Ich läuft damit herum, und das blaue Licht am Bildschirmrand zeigt dir, wo. Besieg es, dann hast du alles wieder.", "Wem das zu leicht ist: Unter Optionen kannst du eine neue Welt mit nur einem Leben anfangen."],
     ["Deine Figur", "Haare, Gesicht und Kleidung änderst du im Rucksack mit dem kleinen Spiegel an der Klappe."],

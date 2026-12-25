@@ -156,6 +156,9 @@ $("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respa
 const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], LAST_HEART = [".kk.kk.", "k77k88k", "k78888k", "k8k8k8k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
 const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], EYE_ART = [".......", "..kkk..", ".kwwwk.", "kwuuuwk", "kwukuwk", ".kwwwk.", "..kkk.."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
 const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
+const SHIELD_ART = ["kkkkkkk", "kJJkqqk", "kJJkqqk", "kkkkkkk", "kqqkQQk", ".kqkQk.", "..kkk.."], SAND_ART = [".kkkkk.", ".kwwwk.", "..k*k..", "...k...", "..k*k..", ".k***k.", ".kkkkk."]; // Sanduhr, der Sand hat die Farbe der Wirkung
+const statusIcons = new Map();
+function statusIcon(id) { if (!statusIcons.has(id)) statusIcons.set(id, (statusArt[id] ?? (id === "shield" ? toImage(SHIELD_ART) : toImage(SAND_ART, { colors: { ...COLORS, "*": BUFFS[id].color } }))).toDataURL()); return statusIcons.get(id); }
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;

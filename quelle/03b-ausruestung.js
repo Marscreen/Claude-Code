@@ -3,16 +3,16 @@ Object.assign(ITEMS, {
   beere: { name: "Dornbeeren", text: "Süß, aber voller Kerne.", eat: { hunger: 9 }, art: [
     "................", "................", ".......kk.......", "......kjk.......", "....kkkljkkk....", "...k78kllk78k...", "..k7888kk7888k..", "..k8889kk8889k..",
     "...k99kkkk99k...", "....kkk78kkk....", ".....k7888k.....", ".....k8889k.....", "......k99k......", ".......kk.......", "................", "................"] },
-  fleisch: { name: "Dunkles Fleisch", text: "Roh gibt das Bauchweh. Lieber erst übers Feuer damit.", eat: { hunger: 16, life: -1 }, art: [
+  fleisch: { name: "Dunkles Fleisch", text: "Gibt roh Bauchweh. Lieber braten.", eat: { hunger: 16, life: -1 }, art: [
     "................", "................", ".....kkkkkkk....", "...kk7788889k...", "..k7788888899k..", "..k7888e888899k.", ".k788eeee88899k.", ".k788eeee88899k.",
     ".k8888ee888899k.", ".k98888888899k..", "..k9988889999k..", "...kkR99999kk...", ".....kkkkkkk....", "................", "................", "................"] },
-  knochen: { name: "Knochen", text: "Guter Dünger.", art: [
+  knochen: { name: "Knochen", text: "Guter Dünger. In die Hand nehmen, auf eine Pflanze tippen.", art: [
     "...........kk...", "..........kwwk..", "..........kwwwkk", ".........kwwwwwk", "........kwwwwek.", ".......kwwekkk..", "......kwwek.....", ".....kwwek......",
     "....kwwek.......", "..kkwwek........", ".kwwwwek........", ".kwwwwwk........", "..kkwwwk........", "....kwek........", ".....kk.........", "................"] },
-  fetzen: { name: "Fetzen", text: "Ein Stück Stoff, ziemlich dreckig. Für Verbände, Bett und Rüstung.", art: [
+  fetzen: { name: "Fetzen", text: "Stoff, ziemlich dreckig. Für Verbände, Bett und Rüstung.", art: [
     "................", "................", "..kkkkkkkkkkk...", "..keeeEeeeeEk...", "..keEeeeeEeek...", "..keeeeEeeeEk...", "..kEeeeeeeeEk...", "..keeeEeekeEk...",
     "..keEeeek.kEk...", "..keeeeeekkEk...", "..kEeEeeeeeEk...", "..kekeekeekEk...", "..kk.kk.kk.kk...", "................", "................", "................"] },
-  verband: { name: "Verband", text: "Leg ihn an, wenn gerade keiner nach dir haut.", eat: { heal: 8 }, art: [
+  verband: { name: "Verband", text: "Nur, wenn gerade keiner nach dir haut.", eat: { heal: 8 }, art: [
     "................", "................", "....kkkkkkk.....", "...kwwwwwwwk....", "..kwekkkkeewk...", "..kwkwwwwkeek...", "..kwkw88wkeek...", "..kwk8888keek...",
     "..kwkw88wkeekkk.", "..kwkwwwwkeewwwk", "..kwekkkkeewwewk", "...kwweeeewwwkk.", "....kkkkkkkkk...", "................", "................", "................"] },
   samen: { name: "Unruhiger Same", text: "Zappelt in der Tasche.", art: [
@@ -34,16 +34,15 @@ const ARMOR_ART = {
     "..kccCkkkccCkk..", "..kcccCCkcccCCk.", "..kMcccCkMcccCk.", "..kpppppkpppppk.", "...kkkkk.kkkkk..", "................", "................", "................"],
 };
 const ARMOR = { // je Erz: Namen für Kopf, Brust, Füße und wie viel das ganze Stück abhält
-  mooskupfer: { names: ["Moosschädel", "Mooskorsett", "Moostreter"], share: 0.16 },
-  greyeisen: { names: ["Greyhaube", "Greykorsett", "Greytreter"], share: 0.3 },
-  blutstein: { names: ["Dornenhaube", "Blutkorsett", "Bluttreter"], share: 0.44 },
-  aurit: { names: ["Seelenkrone", "Seelenkorsett", "Seelentreter"], share: 0.58 },
+  mooskupfer: { names: ["Moosschädel", "Mooskorsett", "Moostreter"], texts: ["Ein Helm, in dem schon Moos wächst.", "Zwickt ein bisschen unter den Armen.", "Schuhe mit Blech dran. Man hört dich kommen."], share: 0.16 },
+  greyeisen: { names: ["Greyhaube", "Greykorsett", "Greytreter"], texts: ["Sitzt gut, aber man hört nur die Hälfte.", "Wiegt so viel wie ein Kalb.", "Da darf dir ruhig ein Ast drauffallen."], share: 0.3 },
+  blutstein: { names: ["Dornenhaube", "Blutkorsett", "Bluttreter"], texts: ["Die Dornen sind außen. Meistens.", "Rot, da sieht man keine Flecken.", "Machen rote Abdrücke, auch auf dem Teppich."], share: 0.44 },
+  aurit: { names: ["Seelenkrone", "Seelenkorsett", "Seelentreter"], texts: ["Glänzt so, dass man blinzeln muss.", "Passt jedem. Keiner weiß, wie das geht.", "Gold an den Füßen und trotzdem nasse Socken."], share: 0.58 },
 };
 const WEAR = { head: "Kopf", chest: "Brust", feet: "Füße" }, WEAR_SHARE = { head: 0.3, chest: 0.45, feet: 0.25 };
 const armorId = (place, ore) => ({ head: "helm", chest: "panzer", feet: "stiefel" })[place] + ore;
-Object.entries(ARMOR).forEach(([ore, { names, share }], level) => Object.keys(WEAR).forEach((place, i) => {
-  ITEMS[armorId(place, ore)] = { name: names[i], wear: place, ore, armor: share * WEAR_SHARE[place], stack: 1, art: ARMOR_ART[place], tones: TONES[ore],
-    text: `Rüstung für ${place === "feet" ? "die Füße" : place === "head" ? "den Kopf" : "die Brust"}. Hält ${Math.round(share * WEAR_SHARE[place] * 100)} % vom Schaden ab.` };
+Object.entries(ARMOR).forEach(([ore, { names, texts, share }], level) => Object.keys(WEAR).forEach((place, i) => {
+  ITEMS[armorId(place, ore)] = { name: names[i], wear: place, ore, armor: share * WEAR_SHARE[place], stack: 1, art: ARMOR_ART[place], tones: TONES[ore], text: texts[i] };
 }));
 
 // Andenken: was die acht Hüter hinterlassen, in der Reihenfolge von RUIN_KINDS
@@ -61,14 +60,12 @@ function trophyArt(n) {
 }
 function ball2(p, cx, cy, rx, ry, tones) { p.poly(Array.from({ length: 12 }, (_, i) => [cx + Math.cos(i * 0.5236) * rx + 0.5, cy + Math.sin(i * 0.5236) * ry + 0.5]), (x, y) => (x - cx) * 0.6 + (y - cy) * 0.8 < -1.6 ? tones[0] : (x - cx) * 0.6 + (y - cy) * 0.8 < 1.6 ? tones[1] : tones[2]); }
 const TROPHIES = [
-  ["wurzelherz", "Wurzelherz", "Klopft noch ganz langsam. So groß wie ein Kohlkopf."], ["mooskrone", "Mooskrone", "Schwer wie ein Amboss. Aufsetzen hast du schon probiert."],
-  ["stummerfaden", "Stummer Faden", "Damit war ihr Mund zugenäht. Reißt nicht, egal wie man zieht."], ["greyschluessel", "Greyer Schlüssel", "Passt nirgends. Du hast ihn an jeder Tür ausprobiert."],
-  ["fleischhaken", "Haken des Schlächters", "Den kriegt man nicht mehr sauber."], ["dornenkranz", "Dornenkranz", "Blüht das ganze Jahr. Nur mit Handschuhen anfassen."],
-  ["goldsame", "Goldener Same", "Warm wie ein frisches Ei, und drinnen zuckt etwas."], ["sonnenscherbe", "Sonnenscherbe", "Ein Stück Sonne mit einem halben Auge drauf."],
+  ["wurzelherz", "Wurzelherz", "Klopft noch."], ["mooskrone", "Mooskrone", "Schwer wie ein Amboss."],
+  ["stummerfaden", "Stummer Faden", "Damit war ihr Mund zugenäht."], ["greyschluessel", "Greyer Schlüssel", "Passt in keine Tür."],
+  ["fleischhaken", "Haken des Schlächters", "Den kriegt man nicht mehr sauber."], ["dornenkranz", "Dornenkranz", "Blüht das ganze Jahr."],
+  ["goldsame", "Goldener Same", "Warm wie ein frisches Ei."], ["sonnenscherbe", "Sonnenscherbe", "Ein Stück Sonne mit halbem Auge."],
 ].map(([id, name, text], n) => { ITEMS[id] = { name, text: text + " Für den Ritualaltar.", art: trophyArt(n) }; return id; });
-Object.assign(ITEMS.mushroom, { eat: { hunger: 8, life: -1 }, text: "Leuchtet ein bisschen. Roh liegt er schwer im Magen." });
-ITEMS.mooskupferbarren.text = "Für Eldspalter, Grubenzahn, Moosklaue und Moosrüstung."; ITEMS.greyeisenbarren.text = "Für Rotreißer, Greydorn, Greybiss und Greyrüstung.";
-ITEMS.blutsteinbarren.text = "Für den Ritualaltar und alles, was dort aus Blutstein entsteht."; ITEMS.auritbarren.text = "Für Waffen, Werkzeug und Rüstung aus Aurit.";
+Object.assign(ITEMS.mushroom, { eat: { hunger: 8, life: -1 }, text: "Leuchtet. Roh liegt er schwer im Magen." });
 
 ICONS.guard = ["................", "..kkkkkkkkkkkk..", ".kJJJJJkkQQQQQk.", ".kJqqqqzZQQQQWk.", ".kJqqqqzZQQQQWk.", ".kJqzzzzZZZZQWk.", ".kJqzzzzZZZZQWk.", ".kJqqqqzZQQQQWk.",
   ".kJqqqqzZQQQQWk.", "..kqqqqzZQQQWk..", "..kqqqqzZQQQWk..", "...kqqqzZQQWk...", "....kqqzZQWk....", ".....kkzZkk.....", ".......kk.......", "................"];
