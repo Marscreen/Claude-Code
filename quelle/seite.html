@@ -2,11 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Sandbox</title>
+<title>Rindenblut</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sandbox">
+<meta name="apple-mobile-web-app-title" content="Rindenblut">
 <meta name="theme-color" content="#0b0a12">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -34,6 +34,7 @@
   button:focus-visible { outline: 1u solid #ffe09a; }
 
   /* ÜBER DEM SPIEL */
+  #title { z-index: 2; pointer-events: none; opacity: 0; transition: opacity .9s; } #title.show { opacity: 1; } #tools, #status, #place { transition: opacity .9s; } body.titled :is(#tools, #status, #place) { opacity: 0; transition: none; }
   #status { left: var(--left); top: var(--top); pointer-events: none; z-index: 1; }
   #place, #toast, #boss { position: fixed; left: calc(var(--left) + 48u); right: calc(var(--right) + 24u); text-align: center; pointer-events: none; text-shadow: var(--rim); }
   #place { top: var(--top); color: #d8c8a4; }
