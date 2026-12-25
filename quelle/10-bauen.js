@@ -119,7 +119,7 @@ function showCraft() {
   if (here && craftTab === "ritualaltar") { add("Runen", openAltar); buttons.at(-1).classList.toggle("ready", Object.keys(RUNES).some(canBurn)); }
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
-  add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
+  add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Bauen", () => craft(recipe), short);
   $("craftButtons").replaceChildren(...buttons);
   showOven(); dressPanel();
 }

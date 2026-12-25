@@ -30,6 +30,7 @@ const boxLayers = () => LULLABY.flatMap((step, i) => step === null ? [] : bell(1
 const metal = (from, time, gain, at = 0) => [sing("triangle", from, from * 0.985, time, gain, { at }), sing("triangle", from * 1.51, from * 1.49, time * 0.7, gain * 0.5, { at }), sing("sine", from * 2.33, from * 2.3, time * 0.5, gain * 0.35, { at })];
 const caw = (at, gain) => [sing("sawtooth", chance(820, 960), chance(560, 640), 0.2, gain, { at, attack: 0.02, cut: 2200, trem: [46, 0.8] }), rush(1500, 1000, 0.18, gain * 0.7, { at, q: 1.5 })];
 
+let voiceNow = ["sawtooth", 98, 560]; // wer gerade redet: Klangfarbe, Tonhöhe, Dämpfung. "hauch" = ohne Stimme
 // Jede Zeile: Lautstärke, Hall, dann die Bausteine (oder eine Funktion, die sie jedes Mal neu würfelt)
 const SOUNDS = {
   // Sammeln, Fällen, Bauen
@@ -116,6 +117,7 @@ const SOUNDS = {
   whisper: [0.62, 0.45, () => whisperLayers()],
   breath: [0.7, 0.15, rush(700, 1150, 0.75, 0.9, { attack: 0.5, q: 1.5 }), rush(1000, 520, 0.95, 0.9, { at: 0.95, attack: 0.18, q: 1.5 })],
   page: [0.42, 0.12, rush(2600, 4200, 0.13, 0.8, { attack: 0.03, q: 0.8 }), rush(4200, 2100, 0.16, 0.6, { at: 0.12, attack: 0.02, q: 0.9 })],
+  silbe: [0.34, 0.1, () => { const [wave, tone, cut] = voiceNow, from = tone * chance(0.9, 1.16); return wave === "hauch" ? [rush(tone * 5, tone * 6, 0.09, 0.9, { q: 5, attack: 0.03 })] : [sing(wave, from, from * chance(0.86, 1.05), 0.08, 0.5, { cut, attack: 0.012 })]; }],
   mumble: [0.3, 0.12, () => series(4 + Math.floor(Math.random() * 4), i => [sing("sawtooth", 118 + Math.random() * 46, 96 + Math.random() * 40, 0.1, 0.5, { at: i * 0.115, cut: 620, attack: 0.02 })])],
   teeth: [0.5, 0.18, ...[0, 0.05, 0.12, 0.17, 0.26].flatMap((at, i) => [rush(2300 + i * 260, 1500, 0.03, 1.1, { at, q: 6 }), sing("triangle", 1500 + i * 170, 900, 0.03, 0.35, { at })])],
   knock: [0.95, 0.4, ...[0, 0.3, 0.6].flatMap(at => [rush(560, 240, 0.08, 1.5, { at, q: 1.2 }), thump(185, 105, 0.11, 0.9, at)])],

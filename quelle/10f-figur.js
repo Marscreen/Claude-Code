@@ -67,14 +67,13 @@ let figureNew = false; // wird am Anfang einer neuen Welt gefragt
 function showFigure() {
   $("figureTitle").textContent = figureNew ? "Wer bist du?" : "Deine Figur";
   $("looks").replaceChildren(...Object.keys(LOOKS).map(key => {
-    const row = element("div", undefined, "look"), choice = LOOKS[key][look[key]], name = element("span"), step = (text, way) => {
-      const button = element("button", text); button.setAttribute("aria-label", `${LOOK_NAMES[key]} ${way < 0 ? "zurück" : "weiter"}`);
+    const row = element("div", undefined, "look"), choice = LOOKS[key][look[key]], name = element("span"), step = way => {
+      const button = element("button"); button.type = "button"; button.setAttribute("aria-label", `${LOOK_NAMES[key]} ${way < 0 ? "zurück" : "weiter"}`);
       button.addEventListener("click", () => { setLook({ ...look, [key]: look[key] + way }); showFigure(); save(); });
       return button;
     };
-    name.append(element("small", LOOK_NAMES[key]), element("b", Array.isArray(choice) ? choice[0] : choice));
-    if (Array.isArray(choice)) name.lastChild.style.borderBottom = `4px solid ${choice[1]}`;
-    row.append(step("‹", -1), name, step("›", 1));
+    const value = element("b"); if (Array.isArray(choice)) { const dab = element("i"); dab.style.background = choice[1]; value.append(dab); } value.append(Array.isArray(choice) ? choice[0] : choice);
+    name.append(element("small", LOOK_NAMES[key]), value); row.append(step(-1), name, step(1));
     return row;
   }));
 }

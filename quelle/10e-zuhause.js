@@ -1,8 +1,9 @@
 // ZUHAUSE: kleines Fenster für Fragen, Kiste, Bett, Lagerfeuer, Felder, Vogelscheuche
 let askSkin = "schild"; // woraus das Schild gerade ist
 function ask(title, lines, ...choices) { // Schild mit Text und Knöpfen: [Aufschrift, was dann passiert]
-  const parts = [].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)), face = parts.find(part => part.dataset?.who), letter = parts[0]?.classList.contains("paper"), box = $("ask");
-  askSkin = parts.some(part => part.classList.contains("wares")) ? face ? "tuch" : "altarstein" : letter ? "zettel" : face ? "gespraech" : "schild"; box.classList.toggle("talk", !!face); box.classList.toggle("letter", letter);
+  const list = [].concat(lines).filter(Boolean), face = list.find(part => part.dataset?.who); speech = null; if (face) startSpeech(face);
+  const parts = list.map(line => line instanceof Node ? line : face ? sentence(line) : element("p", line)), letter = parts[0]?.classList.contains("paper"), box = $("ask");
+  askSkin = parts.some(part => part.classList.contains("wares")) ? face ? "tuch" : "altarstein" : letter ? "zettel" : face ? "gespraech" : "schild"; box.classList.toggle("talk", !!face); box.classList.toggle("letter", !!letter); box.classList.toggle("stone", askSkin === "altarstein"); box.classList.toggle("cloth", askSkin === "tuch");
   $("askTitle").textContent = title; $("askFace").replaceChildren(...face ? [face] : []);
   $("askText").replaceChildren(...parts.filter(part => part !== face)); $("askText").scrollTop = 0;
   $("askButtons").classList.toggle("pairs", choices.filter(Boolean).length > 3);

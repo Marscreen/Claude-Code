@@ -52,14 +52,14 @@ function layRim(p, x, y, w, h, s = 1, { tones = RIM, wide = 5, notch = 9, iron =
   if (iron) for (const [px, py] of [[x - 1, y - 1], [x + w - 2, y - 1], [x - 1, y + h - 2], [x + w - 2, y + h - 2]]) layBolt(p, px, py);
 }
 function layBolt(p, x, y) { p.rect(x - 2, y - 2, 7, 7, IRON[0]); p.rect(x - 1, y - 1, 5, 5, IRON[2]); p.rect(x, y, 3, 3, IRON[3]); p.put(x, y, IRON[4]); }
-function layStones(p, x, y, w, h, s = 1, tones = STONE, glow) { // Mauer aus unregelmäßigen Steinen. glow = Farbe in den Fugen
+function layStones(p, x, y, w, h, s = 1, tones = STONE, glow) { // Mauer aus unregelmäßigen Steinen. glow = Farbe in den Fugen, unten am stärksten
   p.rect(x, y, w, h, "#0c0a10"); const high = 13;
   for (let k = 0, top = y; top < y + h; k++, top += high) for (let left = x - Math.floor(mix(k, s, 1) * 14); left < x + w;) {
     const wide = 14 + Math.floor(mix(left, k, s) * 14), a = Math.max(x, left), b = Math.min(x + w, left + wide - 1), bottom = Math.min(y + h, top + high - 1), hue = mix(left, k, s + 5) * 0.24, at = top;
     p.fill(a, at, b - a, bottom - at, (px, py) => !((px === left || px === left + wide - 2) && (py === at || py === at + high - 2)), tones, (px, py) => 0.3 + hue + (py === at || px === left ? 0.3 : 0) - (py === at + high - 2 || px === left + wide - 2 ? 0.24 : 0) + (cloudy(px / 5, py / 5, s) - 0.5) * 0.4 + (mix(px, py, s) - 0.5) * 0.12);
     left += wide;
   }
-  if (glow) for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) { const n = p.at(px, py); if (n >= 0 && p.dots[n] === ink("#0c0a10") && cloudy(px / 14, py / 14, s + 3) > 0.5) p.put(px, py, glow[mix(px, py, 2) < 0.4 ? 1 : 0]); }
+  if (glow) for (let py = y; py < y + h; py++) for (let px = x; px < x + w; px++) { const n = p.at(px, py), heat = ((py - y) / h) ** 2 * 1.5 + Math.abs((px - x) / w - 0.5) * 0.5 - 0.42; if (n >= 0 && p.dots[n] === ink("#0c0a10")) { const v = cloudy(px / 14, py / 14, s + 3) + heat; if (v > 0.62) p.put(px, py, glow[v < 0.8 || mix(px, py, 2) < 0.4 ? 1 : 0]); } }
 }
 function layPaper(p, x, y, w, h, s = 1, torn = "rb", tones = PARCHMENT) { // Papier mit Flecken, torn = gerissene Seiten
   const cut = (n, from, k, amp) => Array.from({ length: n + 11 }, (_, i) => (soft((from + i) / 5, s + k) - 0.5) * amp + (soft((from + i) / 1.7, s + k + 9) - 0.5) * amp * 0.5), rough = side => torn.includes(side) ? 5 : 1.4;
@@ -114,5 +114,5 @@ function fitWindows(...size) { // size = Breite und Höhe in echten Bildpunkten,
   const zoom = Math.max(1, Math.min(scale, Math.floor(Math.min(width, height) / 160), Math.floor(Math.max(width, height) / 284))), edge = getComputedStyle($("edge")), side = name => parseFloat(edge["padding" + name]) || 0; unit = zoom / dpr;
   const w = Math.floor((width / dpr - side("Left") - side("Right")) / unit), h = Math.floor((height / dpr - side("Top") - side("Bottom")) / unit), wide = width > height, set = (name, value) => document.documentElement.style.setProperty(name, value * unit + "px"), fit = (space, count, most, least = 20) => Math.max(least, Math.min(most, Math.floor(space / count)));
   screenU = { w, h, wide }; set("--u", 1); set("--slot", wide ? fit(w - 52, 10, 28) : fit(w - 34, 5, 30)); set("--loop", wide ? 24 : fit(w - 38, 5, 28));
-  set("--row", chest ? wide ? fit(h - 87, 4, 28, 20) : fit(h - 106, 8, 29, 20) : wide ? fit(h - 110, 2, 28) : fit(h - 160, 4, 29)); trimAll(zoom); for (const node of dressed.keys()) paintDress(node);
+  set("--row", chest ? wide ? fit(h - 87, 4, 28, 20) : fit(h - 106, 8, 29, 20) : wide ? fit(h - 110, 2, 28) : fit(h - 160, 4, 29)); trimAll(zoom); for (const node of dressed.keys()) if (node.isConnected) paintDress(node); else dressed.delete(node);
 }

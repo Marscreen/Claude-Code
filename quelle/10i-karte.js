@@ -1,7 +1,7 @@
 // KARTE: deckt sich beim Laufen auf. Gemerkt wird je Weltstück (8 x 8 Kacheln) ein Bit, gemalt wird erst beim Ansehen.
 let explored = new Map(), mapPaint = new Map(); // Block "bx,by" aus 8 x 8 Weltstücken → acht Bytes, gemalte Blöcke → { image, done }
-let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 3 }, mapZooms = { world: 3, cave: 6 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
-const MAP_ZOOM = [1, 2, 3, 4, 6], BLOCK = CHUNK * 8;
+let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 1 }, mapZooms = { world: 1, cave: 3 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
+const MAP_ZOOM = [0.5, 1, 2, 3], BLOCK = CHUNK * 8; // Fensterpixel je Kachel
 const seenAt = (cx, cy) => ((explored.get((cx >> 3) + "," + (cy >> 3))?.[cy & 7] ?? 0) >> (cx & 7) & 1) === 1;
 const seenTile = (x, y) => seenAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
 function uncover(cx, cy) {
@@ -96,7 +96,7 @@ const mapHero = () => inside && !inside.cave ? outsideOf(inside.left, inside.top
 function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"]; zoomMap(0); sound("page"); }
 function showMap() { // Zeile unter der Karte
   const [hx, hy] = mapHero(), text = $("mapText"), button = $("mapGo"), drop = $("mapDrop");
-  if (!marked) { text.textContent = "Zieh die Karte mit dem Finger. Tippe auf ein Zeichen oder setz dir selbst eins."; button.hidden = drop.hidden = true; return; }
+  if (!marked) { text.textContent = "Zieh die Karte umher oder tipp auf eine Stelle."; button.hidden = drop.hidden = true; return; }
   const far = Math.round(Math.hypot(marked.x - hx, marked.y - hy)), shown = tracked(marked);
   text.textContent = `${marked.name}${far > 2 ? `, ${far} Schritte im ${directionOf(marked.x - hx, marked.y - hy)}` : ", du bist da"}`;
   button.hidden = false; button.textContent = shown ? "Licht aus" : "Dorthin zeigen"; drop.hidden = !marked.pin;
@@ -113,36 +113,36 @@ $("mapView").addEventListener("pointerdown", e => { e.preventDefault(); $("mapVi
 $("mapView").addEventListener("pointermove", e => {
   const last = mapFingers.get(e.pointerId); if (!last) return;
   const dx = e.clientX - last[0], dy = e.clientY - last[1]; mapFingers.set(e.pointerId, [e.clientX, e.clientY]); mapMoved += Math.hypot(dx, dy);
-  mapView.x -= dx / mapView.zoom / mapFingers.size; mapView.y -= dy / mapView.zoom / mapFingers.size;
+  mapView.x -= dx / unit / mapView.zoom / mapFingers.size; mapView.y -= dy / unit / mapView.zoom / mapFingers.size;
   if (mapFingers.size === 2) { const [[ax, ay], [bx, by]] = [...mapFingers.values()], wide = Math.hypot(ax - bx, ay - by); mapMoved = 99; if (!pinch) pinch = wide; else if (wide > pinch * 1.35) { zoomMap(1); pinch = wide; } else if (wide < pinch / 1.35) { zoomMap(-1); pinch = wide; } }
 });
 for (const type of ["pointerup", "pointercancel"]) $("mapView").addEventListener(type, e => {
   if (!mapFingers.delete(e.pointerId) || type === "pointercancel" || mapFingers.size || mapMoved > 9) return;
-  const box = $("mapView").getBoundingClientRect(), x = mapView.x + (e.clientX - box.left - box.width / 2) / mapView.zoom, y = mapView.y + (e.clientY - box.top - box.height / 2) / mapView.zoom;
+  const box = $("mapView").getBoundingClientRect(), x = mapView.x + (e.clientX - box.left - box.width / 2) / unit / mapView.zoom, y = mapView.y + (e.clientY - box.top - box.height / 2) / unit / mapView.zoom;
   tapMap(x, y);
 });
 function tapMap(x, y) {
-  const near = mapMarks().map(mark => ({ mark, far: Math.hypot(mark.x - x, mark.y - y) * mapView.zoom - (mark.quest || mark.ruin ? 0 : 3) })).filter(({ far }) => far < 22).sort((a, b) => a.far - b.far)[0]?.mark;
+  const near = mapMarks().map(mark => ({ mark, far: Math.hypot(mark.x - x, mark.y - y) * mapView.zoom - (mark.quest || mark.ruin ? 0 : 2) })).filter(({ far }) => far < 10).sort((a, b) => a.far - b.far)[0]?.mark;
   if (near) marked = near;
   else { if (story.track?.name === "Dein Zeichen") story.track = "story"; pin = { x: Math.round(x * 2) / 2, y: Math.round(y * 2) / 2 }; marked = { ...pin, name: "Dein Zeichen", pin: true, icon: "pin" }; save(); }
   sound("slot"); showMap();
 }
 let mapPaper = null;
 function drawMap() {
-  const view = $("mapView"), wide = Math.max(1, Math.round(view.clientWidth)), high = Math.max(1, Math.round(view.clientHeight)); if (view.width !== wide || view.height !== high) { view.width = wide; view.height = high; }
+  const view = $("mapView"), wide = Math.max(1, Math.round(view.clientWidth / unit)), high = Math.max(1, Math.round(view.clientHeight / unit)); if (view.width !== wide || view.height !== high) { view.width = wide; view.height = high; }
   const c = view.getContext("2d"), { x, y, zoom } = mapView, ox = Math.round(wide / 2 - x * zoom), oy = Math.round(high / 2 - y * zoom), put = (image, px, py) => c.drawImage(image, Math.round(px - image.width / 2), Math.round(py - image.height / 2));
   paintMap(5); c.imageSmoothingEnabled = false;
-  if (!mapPaper) { mapPaper = newCanvas(64, 64); const p = mapPaper.getContext("2d"); for (let j = 0; j < 64; j += 2) for (let i = 0; i < 64; i += 2) { const n = mix(i, j, 41) * 0.5 + mix(i >> 3, j >> 3, 42) * 0.5; p.fillStyle = n < 0.4 ? "#1b1620" : n < 0.75 ? "#1f1a25" : "#241e2b"; p.fillRect(i, j, 2, 2); } }
+  if (!mapPaper) { const p = new Sheet(64, 64), bump = (i, j) => { const a = i / 64 * 6.283, b = j / 64 * 6.283; return Math.sin(a) * Math.cos(b * 2) + Math.sin(a * 3 + b) * 0.5 + Math.cos(b * 4 - a * 2) * 0.4; }; p.fill(0, 0, 64, 64, null, ["#48321e", "#543c26", "#60462e", "#6c5036"], (i, j) => 0.48 + bump(i, j) * 0.13 + (mix(i, j, 41) - 0.5) * 0.22); mapPaper = p.image(); } // blanke Haut, hier warst du noch nicht
   c.fillStyle = c.createPattern(mapPaper, "repeat"); c.save(); c.translate(ox & 63, oy & 63); c.fillRect(-64, -64, wide + 128, high + 128); c.restore();
   const cave = inside?.cave ? inside : null;
   for (const [key, { image }] of mapPaint) { const [bx, by] = key.split(",").map(Number); if ((bx * BLOCK > FAR) !== !!cave) continue; const px = ox + bx * BLOCK * zoom, py = oy + by * BLOCK * zoom; if (px < wide && py < high && px + BLOCK * zoom > 0 && py + BLOCK * zoom > 0) c.drawImage(image, px, py, BLOCK * zoom, BLOCK * zoom); }
   for (const mark of mapMarks()) {
-    const px = ox + mark.x * zoom, py = oy + mark.y * zoom, out = px < 9 || py < 9 || px > wide - 9 || py > high - 9; if (out && !mark.quest) continue;
-    if (zoom < 2 && mark.icon === "ruin") { c.fillStyle = "#c8ccd8"; c.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3); continue; }
-    put(MAP_ICONS[mark.icon], Math.max(9, Math.min(wide - 9, px)), Math.max(9, Math.min(high - 9, py - (mark.quest ? 11 + Math.round(Math.sin(performance.now() / 200) * 1.5) : 0))));
+    const px = ox + mark.x * zoom, py = oy + mark.y * zoom, out = px < 7 || py < 7 || px > wide - 7 || py > high - 7; if (out && !mark.quest) continue;
+    if (zoom < 1 && mark.icon === "ruin") { c.fillStyle = "#15121c"; c.fillRect(Math.round(px) - 2, Math.round(py) - 2, 4, 4); c.fillStyle = "#c8ccd8"; c.fillRect(Math.round(px) - 1, Math.round(py) - 1, 2, 2); continue; }
+    put(MAP_ICONS[mark.icon], Math.max(7, Math.min(wide - 7, px)), Math.max(7, Math.min(high - 7, py - (mark.quest ? 8 + Math.round(Math.sin(performance.now() / 260)) : 0))));
   }
-  if (marked) { const px = Math.round(ox + marked.x * zoom), py = Math.round(oy + marked.y * zoom - (marked.quest ? 11 : 0)), r = 11 + Math.round(Math.sin(performance.now() / 180)); c.strokeStyle = "#ffd866"; c.lineWidth = 2; c.strokeRect(px - r, py - r, r * 2, r * 2); }
+  if (marked) { const px = Math.round(ox + marked.x * zoom), py = Math.round(oy + marked.y * zoom - (marked.quest ? 8 : 0)), r = 8 + Math.round(Math.sin(performance.now() / 260)); for (const [color, d] of [["#15121c", 1], ["#ffe09a", 0]]) { c.fillStyle = color; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const ax = px + sx * r, ay = py + sy * r; c.fillRect(sx > 0 ? ax - 3 : ax, ay + d, 4, 1); c.fillRect(ax + d, sy > 0 ? ay - 3 : ay, 1, 4); } } }
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
-  c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
+  const blink = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; for (const [color, r] of [["#15121c", 1], [blink, 0]]) { c.fillStyle = color; c.fillRect(px - 2 - r, py - 1 - r, 4 + 2 * r, 3 + 2 * r); c.fillRect(px - 1 - r, py - 2 - r, 3 + 2 * r, 4 + 2 * r); for (let i = 2; i < 5; i++) { const w = 4 - i + r; c.fillRect(px + dx * i - (dy ? w : r), py + dy * i - (dx ? w : r), dy ? 2 * w + 1 : 1 + 2 * r, dx ? 2 * w + 1 : 1 + 2 * r); } }
 }
 const worldMarks = () => [...hallMarks(), ...giantMarks(), ...traderMarks()];

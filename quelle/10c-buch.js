@@ -17,7 +17,7 @@ function showBook() {
   $("bookText").scrollTop = 0;
 }
 function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
-  const row = element("div", undefined, "choice");
+  const row = element("div", undefined, names.length > 3 ? "choice four" : "choice");
   for (const [value, name] of names) { const button = element("button", name, settings[key] === value ? "selected" : ""); button.type = "button"; button.addEventListener("click", () => { changeSetting(key, value); const at = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = at; if (key === "ton") sound("knock", null, 0.6); }); row.append(button); }
   return row;
 }
@@ -31,7 +31,7 @@ function chapter(name, note, content) { // Kapitel zum Aufklappen
 function turnPage(find, first) { // baut die Seite neu auf, ohne dass sie springt. find = was danach zu sehen sein soll, first = ganz oben
   const box = $("bookText"), at = box.scrollTop; showBook(); box.scrollTop = at;
   const part = find?.(); if (!part) return;
-  const a = part.getBoundingClientRect(), b = box.getBoundingClientRect(), head = first ? 0 : 54; // so hoch ist die Kapitelzeile, die oben stehen bleibt
+  const a = part.getBoundingClientRect(), b = box.getBoundingClientRect(), head = first ? 0 : (box.querySelector(".chapter.open")?.offsetHeight ?? 0) + 3 * unit; // die Kapitelzeile bleibt oben stehen
   if (first || a.top < b.top + head) box.scrollTop += a.top - b.top - head; else if (a.bottom > b.bottom) box.scrollTop += Math.min(a.bottom - b.bottom, a.top - b.top - head);
 }
 const page = (title, ...lines) => [element("h3", title), ...lines.map(line => element("p", line))];

@@ -90,5 +90,5 @@ function planNotes(kind, index, known) { // was unter der Karte steht
 }
 Object.assign(BOOK_PAGES, { ruinen: () => [
   element("p", `${atlas.size} von ${RUIN_PLANS.length * PLANS} Ruinen gefunden. Geh in eine hinein, dann zeichnest du ihren Grundriss.`, "note"),
-  ...RUIN_PLANS.flatMap((plans, kind) => chapter(`Aus ${RUIN_KINDS[kind].name}`, `${plansFound(kind)} von ${PLANS}`, () => { const grid = element("div", undefined, "plans"); grid.append(...plans.flatMap((plan, index) => planCard(kind, index))); return grid; })),
+  ...RUIN_PLANS.flatMap((plans, kind) => chapter(`Aus ${RUIN_KINDS[kind].name}`, `${plansFound(kind)}/${PLANS}`, () => { const grid = element("div", undefined, "plans"); grid.append(...plans.flatMap((plan, index) => planCard(kind, index))); return grid; })),
 ] });

@@ -33,7 +33,7 @@ function priceTags(needs, hearts) { // was es kostet, grün oder rot
   return line;
 }
 function altarRow(icon, name, note, className = "") {
-  const row = element("div", undefined, "ware " + className), image = new Image(), words = element("div");
+  const row = element("div", undefined, "ware gift " + className), image = new Image(), words = element("div");
   image.src = icons[icon] ?? ITEMS[icon].icon; image.alt = ""; words.append(element("b", name), element("p", note)); row.append(image, words); return row;
 }
 function runeCard(kind) {
@@ -41,7 +41,7 @@ function runeCard(kind) {
   if (level) { const wear = element("button", on ? "Aktiv" : "Wählen"); wear.disabled = on; wear.addEventListener("click", () => { chooseRune(kind); openAltar(); }); row.append(wear); } else row.append(element("span"));
   if (level < 3) {
     const next = element("div", undefined, "next"), offer = element("button", "Opfern"); next.append(element("p", `Stufe ${ROMAN[level + 1]}: ${effect[level]}`), priceTags(runeNeeds(kind), RUNE_PRICE[level].hearts));
-    offer.disabled = !canBurn(kind); offer.setAttribute("aria-label", `${name} Stufe ${ROMAN[level + 1]}: Opfern`); offer.addEventListener("click", () => burnRune(kind)); row.append(next, offer);
+    offer.disabled = !canBurn(kind); offer.setAttribute("aria-label", `${name} Stufe ${ROMAN[level + 1]}: Opfern`); offer.addEventListener("click", () => burnRune(kind)); next.append(offer); row.append(next);
   }
   return row;
 }

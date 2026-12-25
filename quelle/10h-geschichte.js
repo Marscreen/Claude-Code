@@ -181,7 +181,7 @@ const bramMenu = () => [ // was man bei Bram immer tun kann
   ["Gehen"]];
 const BRAM_LATER = ["„Das Glas da ist deins. Es war immer deins.“", "Er wischt um dich herum, als wärst du ein Fleck.", "„Schreib nicht alles auf“, sagt er. „Man liest es sonst.“", "„Oben ist es heute ruhig“, sagt er und sieht zur Treppe. Zu lange."];
 function talkBram() {
-  const name = "Bram, der Wirt", say = (lines, ...choices) => dialog("wirt", name, lines, ...choices), { step } = story, reborn = vitals.deaths > (story.said.deaths ?? 0);
+  const name = "Bram", say = (lines, ...choices) => dialog("wirt", name, lines, ...choices), { step } = story, reborn = vitals.deaths > (story.said.deaths ?? 0);
   sound("mumble"); story.said.deaths = vitals.deaths;
   if (step === 0) say(["„Du schon wieder.“ Er poliert ein Glas, das längst sauber ist.", "„Geh nach Hause und lies, was auf deinem Tisch liegt. Dann reden wir.“"], ...bramMenu());
   else if (step === 1) say("„Du schon wieder.“ Er mustert dich mit dem guten Auge. „Nein. Vergiss es. Das tust du ja sowieso.“", ["„Ich suche Jona.“", () => say([

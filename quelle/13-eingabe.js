@@ -53,7 +53,7 @@ canvas.addEventListener("pointerdown", e => {
 function onStick(e) { // im Baumodus läuft man nur mit dem Kreis links, der Rest des Bildschirms malt
   if (e.pointerType === "mouse" || stick.id !== null) return false;
   const { left, top, width } = $("stick").getBoundingClientRect();
-  return Math.hypot(e.clientX - left - width / 2, e.clientY - top - width / 2) < 74;
+  return Math.hypot(e.clientX - left - width / 2, e.clientY - top - width / 2) < width * 0.66;
 }
 canvas.addEventListener("pointermove", e => {
   if (brush && e.pointerId === brush.id) { moveBrush(e); return; }
