@@ -80,7 +80,7 @@ const plantStage = thing => Math.min(4, Math.floor((thing.grown ?? 0) / PLANT_TI
 Object.assign(THINGS.pflanze, { fresh: () => ({ kind: pickWeighted(PLANT_MIX), grown: 0 }), fits: (x, y) => { const { ground, floor } = tileAt(x, y); return !floor && ["grass", "soil", "path"].includes(ground) ? true : "Hier wächst nichts. Such dir Gras oder Erde."; } });
 function growPlants(ticks) {
   const guards = [...placed].filter(([, thing]) => thing.id === "vogelscheuche").map(([key]) => key.split(",").map(Number));
-  for (const [key, thing] of placed) if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
+  for (const [key, thing] of placed) if (KEEPERS[thing.id]) growKeeper(key, thing, ticks); else if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
     const [x, y] = key.split(",").map(Number), watched = guards.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= 5);
     thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1));
   }
@@ -108,13 +108,15 @@ function updateHome() {
 }
 const SCARE_WORDS = ["Sie stand vorhin anders. Oder?", "Im Sack ist etwas Schweres.", "Das Stroh ist an den Händen feucht.", "Du hast ihr diese Knöpfe nicht angenäht."];
 function usableHome(x, y, here, { id, kind }) { // was man mit den Sachen zu Hause tun kann
+  if (KEEPERS[id]) return { ...here, use: () => askKeeper(x, y), icon: "hand", minor: true };
   if (id === "kiste") return { ...here, use: () => openChest(x, y), icon: "hand" };
   if (id === "bett") return { ...here, use: () => askBed(x, y), icon: "hand" };
   if (id === "pflanze") { const ripe = plantStage(placed.get(x + "," + y)) === 4; return { ...here, use: () => tendPlant(x, y), icon: ripe ? PLANTS[kind].crop : slots[selected]?.id === "knochen" ? "knochen" : "hand", minor: !ripe }; }
   if (id === "vogelscheuche") return { ...here, use: () => ask("Vogelscheuche", SCARE_WORDS[Math.floor(Math.random() * SCARE_WORDS.length)], ["Stehen lassen"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]), icon: "hand", minor: true };
   return null;
 }
-function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche
+function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche, Wächterbaum
+  if (KEEPERS[thing.id]) return keeperImage(thing);
   if (thing.id === "kiste") return PROPS[chest?.thing === thing ? "kisteOpen" : "kiste"];
   if (thing.id === "bett") return PROPS[sleeping?.x === x && sleeping.y === y ? "bettUsed" : "bett"];
   if (thing.id === "vogelscheuche") { scareSeen.set(thing, clock); return PROPS["vogelscheuche" + (thing.look ?? 0)]; }
@@ -122,6 +124,7 @@ function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuc
   return null;
 }
 function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kürbis leuchtet
+  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; }
   if (thing.id !== "pflanze" || plantStage(thing) < 4) return;
   const cx = x * TILE + 8, bottom = (y + 1) * TILE;
   if (thing.kind === "kuerbis") addLight("candle", cx, bottom - 6);

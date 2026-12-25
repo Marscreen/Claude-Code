@@ -249,6 +249,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
+  if (tile.giant) { tile.floor = null; return tile; }
   tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
@@ -336,5 +337,5 @@ function prepareAhead() {
   for (const [margin, ready, prepare] of [[1, (x, y) => chunks.has(x + "," + y), chunkAt], [0, (x, y) => chunkAt(x, y).image, (x, y) => paintGround(chunkAt(x, y))]])
     for (let y = cy - ry - margin; y <= cy + ry + margin; y++) for (let x = cx - rx - margin; x <= cx + rx + margin; x++)
       if (!ready(x, y)) { prepare(x, y); return; }
-  prepareRuin() || prepareFoes();
+  prepareRuin() || prepareGiants() || prepareFoes();
 }

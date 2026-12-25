@@ -27,7 +27,8 @@ const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
-  if (thing) return THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
+  if (tile.giant) return giantDown(tile.giant) ? "#6c4a30" : GIANT_NAP[tile.giant.kind];
+  if (thing) return KEEPERS[thing.id] ? "#a8e070" : THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
   if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
@@ -64,6 +65,7 @@ const MAP_ICONS = {
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
   cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
+  stump: mapIcon(p => { p.rect(3, 5, 7, 6, "T"); p.rect(3, 4, 7, 2, "y"); p.rect(5, 4, 3, 2, "Y"); p.put(2, 11, "T"); p.put(10, 11, "T"); }), heart: mapIcon(p => paintHeart(p, 6.5, 6, 4.4, "greyred")),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -81,6 +83,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     if (story.step || seenTile(tavern.doorX, tavern.doorY)) add("mug", tavern.doorX + 0.5, tavern.doorY, tavern.name); if (story.step > 1 || seenTile(barn.doorX, barn.doorY)) add("barn", barn.doorX + 0.5, barn.doorY, barn.name); if (seenTile(quarry.doorX, quarry.doorY)) add("pick", quarry.doorX, quarry.doorY, quarry.name);
     for (const room of rooms) if (room.tiles.size > 5) add("home", (room.left + room.right + 1) / 2, (room.top + room.bottom + 1) / 2, "Dein Haus");
     for (const [place, { id }] of placed) if (id === "ritualaltar") { const [x, y] = place.split(",").map(Number); if (x < FAR) add("altar", x + 0.5, y + 0.5, "Ritualaltar"); }
+    for (const [place, { id }] of placed) if (KEEPERS[id]) { const [x, y] = place.split(",").map(Number); add("heart", x + 0.5, y + 0.5, `Wächterbaum: ${KEEPERS[id].name}`); }
     const at = bedSpot(); if (at && at[0] / TILE < FAR) add("bed", at[0] / TILE + 0.5, at[1] / TILE + 0.5, "Dein Bett");
     for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
@@ -142,4 +145,4 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-const worldMarks = () => traderMarks();
+const worldMarks = () => [...giantMarks(), ...traderMarks()];

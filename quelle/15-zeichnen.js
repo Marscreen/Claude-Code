@@ -76,14 +76,16 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   ctx.drawImage(image, 0, 0, image.width, cut, -(image.width >> 1), -cut, image.width, cut);
   ctx.restore();
 }
-function drawThing(thing, x, y) { // Aufgestelltes
+function drawThing(thing, x, y) { // Aufgestelltes. true = es verdeckt die Figur
   const { frames, light, up, wide = 1 } = THINGS[thing.id], cx = x * TILE + 8 * wide, bottom = (y + 1) * TILE;
   const image = homeImage(thing, x, y) ?? PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
   if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
-  ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
+  const veil = keeperVeil(thing, x, y); if (veil) ctx.globalAlpha = 0.35;
+  ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y); ctx.globalAlpha = 1;
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
   drawHomeExtra(thing, x, y);
+  return veil;
 }
 const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
@@ -145,7 +147,7 @@ function draw() {
   const y0 = Math.floor(camY / TILE) - 3, y1 = Math.floor((camY + viewH) / TILE) + 4;
   const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE), eyes = [], glints = [];
   let covered = false;
-  const ruins = visibleRuins();
+  const ruins = visibleRuins(), underCrown = drawGiants(y1);
   for (const ruin of ruins) if (ruin.guard) { const image = ruinImage("sigil", ruin.kind); ctx.drawImage(image, ruin.guard[0] * TILE + 8 - (image.width >> 1) - camX, ruin.guard[1] * TILE + 8 - (image.height >> 1) - camY); }
   if (ruins.length) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const tile = tileAt(x, y); if (tile.part && RUIN_PARTS[tile.part].flat) drawPartFlat(tile, x, y, x * TILE - camX, (y + 1) * TILE - camY); }
   if (floors.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // Dielen
@@ -186,8 +188,8 @@ function draw() {
         drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
       if (tile.part && !RUIN_PARTS[tile.part].flat) drawPartUp(tile, x, y, left, bottom);
-      if (!tile.object || tile.object === "building" || tile.object === "wall" || tile.object === "part") continue;
-      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else drawThing(tile.thing, x, y); continue; }
+      if (!tile.object || tile.object === "building" || tile.object === "wall" || tile.object === "part" || tile.giant) continue;
+      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else if (drawThing(tile.thing, x, y)) covered = true; continue; }
       if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
@@ -218,7 +220,7 @@ function draw() {
     const over = overRows.get(y);
     if (over) for (const paint of over) paint();
   }
-  if (covered && !sleeping) { // Figur schimmert durch die Baumkronen
+  if ((covered || underCrown()) && !sleeping) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
   drawRings(); drawLine();
@@ -249,7 +251,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawHorrorLights();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -284,7 +286,7 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name);
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();

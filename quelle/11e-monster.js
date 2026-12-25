@@ -214,7 +214,7 @@ function thinkFoe(foe) {
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
-      if (foe.t >= 44) setFoe(foe, "chase");
+      if (foe.t >= 44) foe.boss ? wakeBoss(foe) : setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
       if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
@@ -309,7 +309,7 @@ function killFoe(foe, info) {
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
-  if (foe.boss) { bossFalls(foe); return; }
+  if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
   rollFoeLoot(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
@@ -421,7 +421,8 @@ function addMark(foe, x, y, { r = 13, delay = 46, kind = "root", power = foe.pow
 function updateMarks() {
   for (const mark of marks) {
     if (++mark.t !== mark.delay || mark.kind === "warn") continue;
-    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"], zapfen: ["#b4b4c6", "#8c8c9c", "#64647a"] }[mark.kind], 10, 1.2); mark.after?.();
+    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"], zapfen: ["#b4b4c6", "#8c8c9c", "#64647a"], ally: ["#c8323f", "#706c7a", "#4a4656"] }[mark.kind], 10, 1.2); mark.after?.();
+    if (mark.kind === "ally") { for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - mark.x, foe.y - mark.y) < mark.r + foe.r) foe.hurt(mark.power, 0, 0, {}); continue; } // die Wurzeln deines Wächterbaums
     if (Math.hypot(hero.x + 8 - mark.x, (hero.y + 11 - mark.y) * 1.2) < mark.r + 3) hurtHero(mark.power, mark.x, mark.y, { pierce: true, push: 2, cause: mark.foe.kind.name });
   }
   marks = marks.filter(mark => mark.t < mark.delay + (mark.kind === "warn" ? 0 : 22) && !(mark.kind === "warn" && (mark.foe.gone || mark.foe.state === "stun")));

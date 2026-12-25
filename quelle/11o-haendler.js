@@ -14,7 +14,7 @@ const stallSpot = ({ x, y }) => ({ x: x * TILE + 32, y: (y + 1) * TILE }); // Mi
 function stallFits(x, y, road) { // vier Kacheln breit, zwei tief, davor ist Platz zum Stehen
   for (let j = -2; j < 4; j++) for (let i = -1; i < 5; i++) {
     const tx = x + i, ty = y + j, tile = tileAt(tx, ty), across = i >= 0 && i < 4, body = across && (j === 0 || j === -1);
-    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty)) return false;
+    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
     if (body && (isSolid(tx, ty) || tile.item || tile.lamp || (road && roadDistance(tx, ty) < PATH_WIDTH + 0.2) || laneDistance(tx, ty) < 5)) return false;
     if (across && j > 0 && (j < 3 && isSolid(tx, ty) || tile.kind in TREES)) return false; // kein Baum verdeckt ihn
   }
@@ -58,7 +58,7 @@ function freshStock() { // was heute auf dem Brett liegt: { id, count, price, le
 }
 
 // Kaufen und verkaufen
-const BUYS = [["porzellan", 1, 5], ["goldauge", 1, 4], ["blutaal", 1, 2], ["greyhecht", 1, 1], ["blindling", 2, 1], ["ei", 2, 1], ["zahnmais", 2, 1], ["fingerwurz", 2, 1], ["knochen", 4, 1], ["fetzen", 5, 1], ["mooskupferbarren", 2, 1], ["greyeisenbarren", 1, 1], ["blutsteinbarren", 1, 2], ["auritbarren", 1, 3], ["maske", 1, 7]]; // so viele Stück für so viele Zähne
+const BUYS = [["porzellan", 1, 5], ["goldauge", 1, 4], ["blutaal", 1, 2], ["greyhecht", 1, 1], ["blindling", 2, 1], ["ei", 2, 1], ["zahnmais", 2, 1], ["fingerwurz", 2, 1], ["knochen", 4, 1], ["fetzen", 5, 1], ["mooskupferbarren", 2, 1], ["greyeisenbarren", 1, 1], ["blutsteinbarren", 1, 2], ["auritbarren", 1, 3], ["maske", 1, 7], ["moosherz", 1, 9], ["stillherz", 1, 12], ["blutherz", 1, 16], ["goldherz", 1, 24]]; // so viele Stück für so viele Zähne
 const TRADER_LINES = [
   "„Fass die Puppen nicht an“, sagt er. „Die sind schon verkauft. An dich, später.“", "„Ich war gestern bei dir. Du hast geschlafen. Ich habe gezählt, wie oft du atmest.“",
   "„Gesichter nehme ich auch.“ Er sieht deins lange an. „Noch nicht. Es ist noch nicht fertig.“", "Hinter ihm bewegt eine der Masken den Mund. Er hängt ein Tuch davor.",
@@ -162,10 +162,7 @@ function updateTrader() {
   if (!here) { if (clock > trader.next && clock % 60 === 0 && !inside && !vitals.dead && !fighting() && !sleeping) traderComes(); return; }
   const { x, y } = stallSpot(here), far = heroFrom({ x, y });
   if (!inside && clock % 380 === 0 && far < 460 && far > 60) sound("schelle", { x, y }, 1.3);
-  for (const foe of foes) { // niemand im Wald kommt seiner Laterne zu nahe
-    if (foe.gone || foe.boss || foe.phantom) continue; const dx = foe.x - x, dy = foe.y - y + 8, d = Math.hypot(dx, dy) || 1; if (d > TRADER_RING + 50) continue;
-    foe.cool = Math.max(foe.cool ?? 0, 30); if (d < TRADER_RING) { if (["wind", "hit"].includes(foe.state)) { foe.move = null; foe.z = foe.kind.flies ?? 0; foe.alpha = 1; foe.cool = 60; setFoe(foe, "chase"); } foe.vx = dx / d * 1.6; foe.vy = dy / d * 1.6; }
-  }
+  repelFoes(x, y, TRADER_RING);
   if (clock % 20 === 0 && (offScreen(x, y - 30, 30) || !facing({ x, y }, 0))) { here.unseen = (here.unseen ?? 0) + 1; if (here.unseen > 8) { here.unseen = 0; here.face = here.warned ? 3 : Math.floor(Math.random() * (vitals.mind < 40 ? 4 : 3)); } } // jedes Mal, wenn du wegsiehst, trägt er ein anderes Gesicht
   if (far < 120) { hint("traderNear", "Kein Tier, kein Monster wagt sich in das Licht seiner Laterne.", 4200); if (clock % 30 === 0) calmMind(0.4); }
   if (clock > here.until && !trading()) traderLeaves();

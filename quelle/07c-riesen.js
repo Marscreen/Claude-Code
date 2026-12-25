@@ -35,7 +35,7 @@ function giantField(fx, fy) { // Riese in diesem Feld oder null
   if (giantFree.has(id)) spot = null;
   let giant = null;
   if (spot) { const [x, y] = spot, zone = zoneAt(depth(x + 1, y)), { tree: kind } = ZONES[zone]; giant = { id, kind, zone, x, y, key: "riese" + id, name: GIANT_NAMES[kind], guard: [x + 1, y + 2], nests: [], cx: x * TILE + 24, base: (y + 1) * TILE }; } // guard = dort steht, wer herauskommt
-  if (giantFields.size > 800) giantFields.clear();
+  if (giantFields.size > 1500) for (const [key, one] of giantFields) if (!one) giantFields.delete(key); // die Riesen selbst bleiben, damit jeder nur einmal da ist
   giantFields.set(id, giant); return giant;
 }
 const giantDown = giant => felledGiants.has(giant.id);
@@ -44,7 +44,7 @@ function giantAt(x, y) { // Riese, zu dessen Lichtung diese Kachel gehört
   const i = x - giant.x - 1, j = y - giant.y; if (Math.abs(i) > 7 || j < -5 || j > 7) return null;
   return Math.hypot(i / 6, (j + 0.5) / (j < 0 ? 3.6 : 5.6)) < 1 + (noise(x / 2.4, y / 2.4, 864) - 0.5) * 0.34 ? giant : null;
 }
-function underGiant(x, y) { // hier verdeckt eine Krone alles, was am Boden steht
+function underGiant(x, y) { // hier würde eine Krone verdecken, was am Boden steht
   const giant = giantField(Math.floor(x / GIANT_FIELD), Math.floor(y / GIANT_FIELD));
   return !!giant && !giantDown(giant) && Math.abs(x - giant.x - 1) < 8 && y <= giant.y + 1 && y > giant.y - 14;
 }

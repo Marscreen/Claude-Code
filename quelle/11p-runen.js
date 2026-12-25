@@ -73,7 +73,7 @@ function nextRune() { const list = ownRunes(); if (list.length) chooseRune(list[
 
 // Im Kampf
 const BURN_TIME_RUNE = [0, 120, 160, 210], BURN_SHARE = [0, 0.3, 0.45, 0.65], CHILL_TIME = [0, 130, 170, 220], FREEZE_TIME = [0, 55, 80, 110], DRINK = [0, 0.16, 0.26, 0.38], WAVE = [0, 0, 56, 74];
-const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer"]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
+const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer", ...Object.values(GROWN)]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
 const natureOf = foe => foe.boss?.id ?? foe.type;
 const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);

@@ -28,6 +28,7 @@ function updateGrowth() {
 // Was steht auf dieser Kachel zum Abbauen?
 function harvestAt(x, y) {
   const tile = tileAt(x, y);
+  if (tile.giant) return giantHarvest(tile.giant);
   if (tile.thing) return null;
   if (tile.kind) {
     const [left, bottom] = tile.root ?? [x, y], [wide, high] = tile.root ? ROCK_SIZE[+tile.kind[4]] : [1, 1];
@@ -74,6 +75,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
+  if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
@@ -179,7 +181,8 @@ function hitTarget({ target: aim, id }) {
   const crumbs = now.stones ?? (isTree ? 0 : 3 - now.tile.stage); // Steine bröckeln nach und nach ab
   const count = Math.floor(crumbs * hurt / now.hits) - Math.floor(crumbs * before / now.hits);
   if (count) dropItem("pebble", count, edgeX, edgeY + 2, { vx: -fx * 0.5, vy: -fy * 0.4 });
-  if (hurt >= now.hits) tree ? fellTree(now, cx, cy) : isTree ? breakLog(now, cx, cy) : breakRock(now, cx, cy);
+  if (now.giant) giantHit(now.giant, before / now.hits, hurt / now.hits);
+  if (hurt >= now.hits) now.giant ? fellGiant(now.giant) : tree ? fellTree(now, cx, cy) : isTree ? breakLog(now, cx, cy) : breakRock(now, cx, cy);
   save();
 }
 let fallers = []; // Bäume, die gerade umfallen

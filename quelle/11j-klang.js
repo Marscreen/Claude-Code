@@ -38,6 +38,9 @@ const SOUNDS = {
   chop: [0.8, 0.22, rush(950, 320, 0.1, 1.6, { q: 0.8 }), thump(175, 78, 0.11, 0.75), rush(2700, 1500, 0.04, 0.5)],
   mine: [0.7, 0.28, ...metal(1850, 0.16, 0.26), rush(3400, 1100, 0.06, 0.8), thump(150, 70, 0.08, 0.6)],
   fall: [0.8, 0.35, sing("sawtooth", 120, 52, 0.55, 0.32, { cut: 700, trem: [17, 0.9], attack: 0.05 }), rush(260, 1100, 0.62, 0.7, { attack: 0.42, q: 0.6 })],
+  timber: [1, 0.55, ...series(9, i => [rush(chance(1700, 2600), 700, 0.05, 0.8 + i * 0.08, { at: i * i * 0.022 + chance(0, 0.05) }), thump(chance(130, 190), 70, 0.08, 0.5, i * i * 0.022)]), sing("sawtooth", 74, 31, 2.7, 0.5, { cut: 520, trem: [11, 0.9], attack: 0.5 }), rush(180, 1300, 2.4, 0.9, { at: 0.5, attack: 1.9, q: 0.5 })], // ein Riese stürzt
+  groan: [0.9, 0.55, sing("sawtooth", 58, 41, 1.9, 0.5, { cut: 480, trem: [7, 0.8], attack: 0.35 }), sing("sawtooth", 87, 62, 1.7, 0.3, { cut: 640, trem: [9, 0.9], attack: 0.4 }), rush(420, 170, 1.8, 0.7, { attack: 0.4, q: 0.8 }), rush(1500, 700, 0.06, 0.5, { at: 0.9 })],
+  bloom: [0.35, 0.4, sing("sine", 392, 523, 0.7, 0.4, { attack: 0.12 }), sing("sine", 587, 784, 0.9, 0.26, { at: 0.16, attack: 0.14 })],
   thud: [0.95, 0.35, thump(92, 32, 0.42, 1), rush(420, 90, 0.32, 1.1, low)],
   break: [0.8, 0.22, rush(1500, 520, 0.08, 1.4), rush(900, 300, 0.12, 1.1, { at: 0.05 }), rush(2300, 900, 0.05, 0.7, { at: 0.12 }), thump(150, 66, 0.13, 0.6)],
   shatter: [0.55, 0.3, rush(4800, 3600, 0.22, 0.6, high), ...metal(2500, 0.14, 0.2), ...metal(3300, 0.18, 0.14, 0.05), ...metal(2050, 0.2, 0.12, 0.1)],
@@ -217,7 +220,7 @@ function buildMixer(context) {
 }
 
 // Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
-const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6], eingewachsene: ["sob", 1.5], zaehler: ["mumble", 1.6], blutender: ["heartbeat", 1.8], erster: ["whisper", 1.8] };
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.

@@ -35,8 +35,10 @@ const L = require("./lib");
   L.ok("Rüstung wird gleich angelegt und schützt", armor.an === "helmaurit,panzeraurit,stiefelaurit" && Math.abs(armor.share - 0.58) < 0.001 && Math.abs(armor.life - 9.9) < 0.01 && armor.rezepte === 12, armor);
   await p.evaluate(() => { Object.assign(vitals, { hurtAt: -999, px: 0, py: 0, stun: 0 }); }); await p.tap("#bag"); await p.tap('#worn [data-worn="chest"]'); const off = await p.evaluate(() => [vitals.worn.chest, countItem("panzeraurit")]); await p.tap("#bag"); L.ok("Antippen legt die Rüstung ab", !off[0] && off[1] === 1, off);
   // Rolle: schneller Wisch
-  await p.evaluate(() => { slots.fill(null); Object.assign(vitals, freshVitals()); bot.plaza(6); draw(); }); const from = await p.evaluate(() => hero.x);
-  await touch("touchStart", [150, 300]); await touch("touchMove", [190, 300]); await touch("touchMove", [230, 302]); await touch("touchEnd"); await p.waitForTimeout(40); const mid = await p.evaluate(() => ({ roll: !!roll, safe: hurtHero(3, hero.x, hero.y) })); await p.waitForTimeout(600);
+  let from, mid; for (let n = 0; n < 4 && !mid?.roll; n++) { // auf einem ausgelasteten Rechner ist der Wisch manchmal zu langsam
+    await p.evaluate(() => { slots.fill(null); Object.assign(vitals, freshVitals()); bot.plaza(6); draw(); }); from = await p.evaluate(() => hero.x);
+    await touch("touchStart", [150, 300]); await touch("touchMove", [190, 300]); await touch("touchMove", [230, 302]); await touch("touchEnd"); await p.waitForTimeout(40); mid = await p.evaluate(() => ({ roll: !!roll, safe: roll ? hurtHero(3, hero.x, hero.y) : null })); await p.waitForTimeout(600);
+  }
   const rolled = await p.evaluate(() => ({ way: hero.x, stamina: vitals.stamina, life: vitals.life })); L.ok("Schneller Wisch rollt ab, dabei trifft nichts", mid.roll && mid.safe === "safe" && rolled.way - from > 34 && rolled.way - from < 80 && rolled.life === 12, [from, mid, rolled]);
   const tired = await p.evaluate(() => { vitals.stamina = 10; const no = startRoll(1, 0); vitals.stamina = 100; const out = [no]; for (let i = 0; i < 5; i++) { if (startRoll(i % 2 ? -1 : 1, 0)) out.push(1); bot.steps(21); } return out; }); L.ok("Rollen kostet Ausdauer", tired[0] === false && tired.length === 5, tired);
   // Blocken

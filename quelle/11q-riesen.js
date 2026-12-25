@@ -2,6 +2,8 @@
 const GIANT_TOUGH = 16, TREMBLE = 80, TOPPLE = 74; // so viel zäher als ein normaler Baum, so lange bebt er, so lange fällt er
 const GIANT_EYES = { lindrel: "#fffbe8", eldgrey: "#d8f0ff", greyred: "#ff5050", aurgrey: "#ffd34c" }, GIANT_TINT = { lindrel: [150, 220, 110], eldgrey: [168, 200, 240], greyred: [240, 80, 90], aurgrey: [255, 200, 80] };
 for (const [kind, tint] of Object.entries(GIANT_TINT)) { LIGHTS["riese" + kind] = makeLight(94, [0, 0, 0], 0.5); LIGHTS["riese" + kind + "Glow"] = makeLight(94, tint, 0.09); CALM_LIGHT["riese" + kind] = 0; } // man sieht ihn schon von Weitem, aber sein Licht beruhigt niemanden
+const GIANT_NAP = { lindrel: "#c8f088", eldgrey: "#d8e4f0", greyred: "#ff8088", aurgrey: "#ffe070" }; // Farbe auf der Karte
+const giantLabel = (tx, ty) => { const giant = giantAt(Math.floor(tx + 0.5), Math.floor(ty + 0.7)); return giant ? giantDown(giant) ? "Riesenstumpf" : giant.name : null; };
 const GIANT_TALK = { // wake = beim ersten Schlag, steps = bei einem Viertel, der Hälfte, drei Vierteln, fall = kurz vor dem Sturz, stump = am Stumpf
   lindrel: { helpers: ["wurzling"], wake: "Der Baum öffnet die Augen.", steps: ["Von innen klopft es zurück.", "„Weiter“, sagt es im Holz. „Weiter.“", "Das Klopfen wird schneller."], fall: "Das Holz seufzt. Es klingt erleichtert.",
     stump: ["Innen ist er hohl. So groß wie ein Mensch.", "Von innen sind Striche in die Rinde gekratzt. Es sind elf Jahre.", "Du zählst die Ringe. Bei deinem Geburtsjahr hörst du auf."] },
@@ -27,7 +29,7 @@ function giantImage(kind, awake) {
 }
 const stumpImages = new Map(), stumpImage = kind => { if (!stumpImages.has(kind)) stumpImages.set(kind, toImage(paintGiantStump(kind))); return stumpImages.get(kind); };
 function prepareGiants() { // malt im Voraus, was gleich ins Bild kommt
-  for (const { kind } of giantsAround(hero.x, hero.y, 420)) { for (const awake of [false, true]) if (!giantImages.has(kind + awake)) { giantImage(kind, awake); return true; } if (!stumpImages.has(kind)) { stumpImage(kind); return true; } }
+  for (const { kind } of giantsAround(hero.x, hero.y, 560)) { for (const awake of [false, true]) if (!giantImages.has(kind + awake)) { giantImage(kind, awake); return true; } if (!stumpImages.has(kind)) { stumpImage(kind); return true; } }
   return false;
 }
 const visibleGiants = () => giantsAround(camera.x + viewW / 2, camera.y + viewH / 2 + 80, Math.hypot(viewW, viewH) / 2 + 190).filter(({ cx, base }) => cx + 96 > camera.x && cx - 96 < camera.x + viewW && base + 12 > camera.y && base - 200 < camera.y + viewH);
@@ -54,7 +56,7 @@ function drawGiant(giant) { // true = er verdeckt die Figur
   if (kind === "aurgrey") for (const [x, up] of [[-60, 78], [-42, 72], [44, 71], [63, 81]]) addLight("mushroom", cx + x, base - up);
   return hidden > 1;
 }
-LIGHTS.blutstand = makeLight(34, [0, 0, 0], 0.85); LIGHTS.blutstandGlow = makeLight(34, [240, 60, 70], 0.26); CALM_LIGHT.blutstand = 0; LIGHTS.blut ??= makeLight(26, [0, 0, 0], 0.7); LIGHTS.blutGlow ??= makeLight(26, [240, 60, 70], 0.2);
+LIGHTS.blutstand = makeLight(34, [0, 0, 0], 0.85); LIGHTS.blutstandGlow = makeLight(34, [240, 60, 70], 0.26); CALM_LIGHT.blutstand = 0;
 function drawGiantEyes() { for (const [x, y, color] of giantEyes) { ctx.fillStyle = color; ctx.fillRect(x, y, 1, 1); } giantEyes = []; }
 function drawToppler({ giant, away, t }) { // erst bebt er, dann kippt er immer schneller, dann zerfällt er zu Laub
   const { image } = giantImage(giant.kind, true), k = Math.max(0, Math.min(1, (t - TREMBLE) / TOPPLE)), over = t - TREMBLE - TOPPLE, angle = away * (k ** 2.6 * 1.52 + (over > 0 && over < 14 ? Math.sin(over / 14 * Math.PI) * -0.05 : 0)), cut = GIANT.foot - 21, shiver = t < TREMBLE ? (clock >> 1) % 2 ? 1 : -1 : 0;
@@ -90,7 +92,7 @@ function giantSpot({ cx, base }) { // freie Stelle am Rand der Lichtung
 }
 function fellGiant(giant) { // der letzte Schlag
   const { kind, cx, base } = giant, [hx] = feet(), away = hx < cx - 4 ? 1 : hx > cx + 4 ? -1 : Math.random() < 0.5 ? 1 : -1, body = giantBody(giant);
-  damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; swing = null; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
+  damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
   for (let y = giant.y - 1; y <= giant.y; y++) for (let x = giant.x; x < giant.x + 3; x++) refreshTile(x, y);
   topplers.push({ giant, away, t: 0 }); sound("timber", giantHeart(giant), 1.5); toast(GIANT_TALK[kind].fall, 3000); shakeScreen(6);
   for (const [far, r] of [[34, 17], [64, 19], [98, 34], [136, 42], [166, 34]]) marks.push({ x: cx + away * far, y: base - 12, r, t: 0, delay: TREMBLE + TOPPLE, kind: "warn", foe: body });
@@ -111,25 +113,25 @@ function giantLands(toppler) {
 
 // WER HERAUSKLETTERT. Gebaut wie die Hüter, aber jeder gehört zu seinem Baum
 const GROWN_FOES = {
-  lindrel: { name: "Die Eingewachsene", words: "Elf Jahre hat sie geklopft. Jetzt hast du aufgemacht.", last: "Sie lächelt. Dann ist da nur noch Holz.", hp: 95, power: 1.9, speed: 0.46, r: 12, tall: 78, colors: ["#8a5c38", "#66412a", "#5c7c44"], moves: [
+  lindrel: { name: "Die Eingewachsene", words: "Elf Jahre hat sie geklopft. Jetzt hast du aufgemacht.", last: "Sie lächelt. Dann ist da nur noch Holz.", hp: 120, power: 1.9, speed: 0.46, r: 12, tall: 78, colors: ["#8a5c38", "#66412a", "#5c7c44"], moves: [
     { type: "swipe", from: 0, to: 50, wind: 38, time: 18, rest: 42, range: 54, angle: 84, push: 4 },
     { type: "marks", from: 30, to: 320, wind: 30, time: 72, rest: 44, kind: "root", count: 4, every: 17, delay: 48, pattern: "follow" },
     { type: "shriek", from: 0, to: 96, wind: 50, time: 30, rest: 60, radius: 88, stun: 24 },
     { type: "summon", from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "wurzling", count: 1, most: 2 },
     { type: "marks", phase: 2, from: 0, to: 320, wind: 40, time: 52, rest: 60, kind: "root", count: 5, every: 10, delay: 40, pattern: "star", arms: 5 }] },
-  eldgrey: { name: "Der Zähler", words: "„Viertausend“, sagt er. „Und eins.“", last: "„Viertausend“, sagt er. Diesmal stimmt es.", hp: 240, power: 2.7, speed: 0.5, r: 12, tall: 74, colors: ["#c8d0d8", "#97a2b0", "#4a4656"], moves: [
+  eldgrey: { name: "Der Zähler", words: "„Viertausend“, sagt er. „Und eins.“", last: "„Viertausend“, sagt er. Diesmal stimmt es.", hp: 290, power: 2.7, speed: 0.5, r: 12, tall: 74, colors: ["#c8d0d8", "#97a2b0", "#4a4656"], moves: [
     { type: "swipe", from: 0, to: 50, wind: 34, time: 18, rest: 38, range: 56, angle: 84, push: 4.5 },
     { type: "count", from: 0, to: 320, wind: 40, time: 176, rest: 56, every: 18, delay: 34 },
     { type: "cast", from: 40, to: 320, wind: 34, time: 48, rest: 44, count: 5, spread: 0.24, speed: 1.7, kind: "mist" },
     { type: "summon", phase: 2, from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "aaskraehe", count: 1, most: 2 },
     { type: "rays", phase: 2, from: 0, to: 320, wind: 40, time: 100, rest: 60, arms: 2, every: 9, turn: 0.24, speed: 1.5, kind: "mist" }] },
-  greyred: { name: "Der Blutende", words: "Es ist kein Harz. Es war nie Harz.", last: "Sein Herz schlägt noch dreimal in deiner Hand. Dann im selben Takt wie deins.", hp: 540, power: 3.9, speed: 0.66, r: 14, tall: 82, colors: ["#c8323f", "#8c1f34", "#706c7a"], moves: [
+  greyred: { name: "Der Blutende", words: "Es ist kein Harz. Es war nie Harz.", last: "Sein Herz schlägt noch dreimal in deiner Hand. Dann im selben Takt wie deins.", hp: 620, power: 3.9, speed: 0.66, r: 14, tall: 82, colors: ["#c8323f", "#8c1f34", "#706c7a"], moves: [
     { type: "swipe", from: 0, to: 54, wind: 32, time: 18, rest: 36, range: 60, angle: 84, push: 5 },
     { type: "charge", from: 60, to: 240, wind: 36, time: 60, speed: 3.2, rest: 46, reach: 20 },
     { type: "cast", from: 30, to: 320, wind: 32, time: 44, rest: 40, count: 5, spread: 0.26, speed: 2, kind: "blood" },
     { type: "marks", from: 0, to: 320, wind: 34, time: 78, rest: 40, kind: "blood", count: 7, every: 11, delay: 42, pattern: "follow" },
     { type: "rays", phase: 2, from: 0, to: 320, wind: 40, time: 110, rest: 60, arms: 3, every: 10, turn: 0.21, speed: 1.6, kind: "blood" }] },
-  aurgrey: { name: "Der Erste", words: "Der erste Baum war ein Mensch. Dieser hier.", last: "„Danke“, sagen alle Gesichter. Dann vergessen sie dich.", hp: 1100, power: 5.2, speed: 0.6, r: 15, tall: 82, colors: ["#332d3c", "#e0a834", "#4a4254"], moves: [
+  aurgrey: { name: "Der Erste", words: "Der erste Baum war ein Mensch. Dieser hier.", last: "„Danke“, sagen alle Gesichter. Dann vergessen sie dich.", hp: 1250, power: 5.2, speed: 0.6, r: 15, tall: 82, colors: ["#332d3c", "#e0a834", "#4a4254"], moves: [
     { type: "swipe", from: 0, to: 58, wind: 30, time: 18, rest: 34, range: 64, angle: 88, push: 5 },
     { type: "marks", from: 30, to: 320, wind: 26, time: 70, rest: 36, kind: "root", count: 9, every: 6, delay: 32, pattern: "line" },
     { type: "cast", from: 20, to: 320, wind: 28, time: 42, rest: 34, count: 5, spread: 0.28, speed: 2.2 },
@@ -145,20 +147,20 @@ MOVES.count = (foe, move, t) => { // er zählt weiter, und mit jeder Zahl schlä
 };
 function watchGiants() { // steht noch jemand am Stumpf?
   for (const giant of giantsAround(hero.x + 8, hero.y + 11, 15 * TILE)) {
-    if (giantState(giant) !== 1 || foes.some(foe => foe.boss && foe.ruin === giant && !foe.gone)) continue;
+    if (giantState(giant) !== 1 || foes.some(foe => foe.ruin === giant && foe.boss && !foe.gone)) continue;
     const fresh = giant.fellAt !== undefined && clock - giant.fellAt < 1200; if (fresh && clock - giant.fellAt < TREMBLE + TOPPLE + 90) continue;
     const kind = GROWN_FOES[giant.kind], [x, y] = giant.guard, foe = spawnFoe(kind.id, x * TILE + 8, y * TILE + 12, { boss: kind, level: giant.zone, state: fresh ? "rise" : "sleep", ruin: giant }); Object.assign(foe, { phase: 1, dir: 1, z: 0 }); giant.fellAt = undefined;
     if (fresh) { sound("dig", foe, 1.6); shakeScreen(5); burst(foe.x, foe.y - 14, 6, ["#6c584a", "#45384a", ...kind.colors], 24, 1.5); if (loudScares()) sound("scare", null, 0.6); }
   }
 }
 function grownFalls(foe) { // erlöst
-  const { kind, ruin: giant, level, x, y } = foe, first = !found.has("riese" + giant.kind);
-  felledGiants.set(giant.id, 2); found.add("riese" + giant.kind);
+  const { kind, ruin: giant, level, x, y } = foe;
+  felledGiants.set(giant.id, 2);
   for (const one of foes) if (one.ruin === giant && one !== foe && !one.gone) { one.gone = true; fades.push({ image: foePose(one).image, x: one.x, y: one.y, t: 0 }); }
   marks = []; bolts = []; freeze = 12; shakeScreen(12); sound("bossfall"); for (let i = 0; i < 5; i++) burst(x + (Math.random() - 0.5) * 26, y - Math.random() * 70, 6, kind.colors, 12, 1.7);
   const drop = (id, count) => dropItem(id, count, x, y, { vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.8 });
   drop(HEART_OF[giant.kind], 1); drop("zahn", 3 + level * 2 + Math.floor(Math.random() * 3)); drop("funke", 3); drop(HERE.barren[level], 2 + Math.floor(Math.random() * 3));
-  calmMind(30); toast(kind.last, 5200); if (first) cue(340, () => hint("heart", "Aus dem Holz ist ein Herz gefallen. Es schlägt noch. Pflanz es dort ein, wo du wohnst.", 6500)); writeSave();
+  calmMind(30); cue(80, () => toast(kind.last, 5200)); cue(420, () => hint("treeheart", "Aus dem Holz ist ein Herz gefallen. Es schlägt noch. Pflanz es dort ein, wo du wohnst.", 6500)); writeSave();
 }
 
 // In der Nähe eines Riesen
@@ -168,7 +170,7 @@ function giantMood(giant) { // jeder macht sich auf seine Art bemerkbar
   if (giant.open === undefined) giant.open = false;
   if (far > 170) { giant.open = false; return; }
   if (behind && !giant.open && !giant.look) giant.look = clock + 70; if (!behind) { giant.look = 0; if (giant.open) { giant.open = false; if (far < 130) hint("giantLook", "Haben seine Augen sich gerade geschlossen?", 3200); } } else if (giant.look && clock > giant.look) { giant.open = true; giant.look = 0; } // die Augen gehen nur auf, wenn du wegsiehst
-  hint("giant", { lindrel: "Ein Baumriese. Er ist älter als der Wald. Und er atmet.", eldgrey: "Ein Baumriese. Im Holz ist ein altes Gesicht. Es bewegt die Lippen.", greyred: "Ein Baumriese. In seinem Stamm schlägt etwas.", aurgrey: "Ein Baumriese. Es sind zu viele Gesichter in der Rinde." }[kind], 5200);
+  hint("giant" + kind, { lindrel: "Ein Baumriese. Er ist älter als der Wald. Und er atmet.", eldgrey: "Ein Baumriese. Im Holz ist ein altes Gesicht. Es bewegt die Lippen.", greyred: "Ein Baumriese. In seinem Stamm schlägt etwas.", aurgrey: "Ein Baumriese. Es sind zu viele Gesichter in der Rinde." }[kind], 5200);
   if (clock < (giant.nextCall ?? 0) || fighting() || panel) return;
   if (kind === "lindrel") { giant.nextCall = clock + 60 * (13 + Math.random() * 8); morse("···–––···", at, "tock", 1); cue(200, () => hint("giantKnock", "Es klopft. Von innen.", 3600)); }
   else if (kind === "eldgrey") { giant.nextCall = clock + 60 * 4; giant.count = (giant.count ?? 3900 + Math.floor(mix(giant.x, giant.y, 7) * 60)) + 1; if (giant.count > 3999) giant.count = 3900; murmur(String(giant.count).replace(/^(\d)/, "$1 "), at.x, at.y - 30); sound("mumble", at, 0.5); }
