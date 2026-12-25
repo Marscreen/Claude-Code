@@ -44,7 +44,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 
 function newWorld(newSeed) {
   seed = newSeed;
-  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map();
+  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map(); giantFree = new Set(); felledGiants = new Map();
   taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
@@ -87,7 +87,7 @@ function newWorld(newSeed) {
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
   halls = HALLS.map(makeHall); inside = travel = pound = null; leftBehind.clear(); furnish();
-  placeGuardians();
+  placeGuardians(); placeGiants();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun
   let best = Infinity;
@@ -145,7 +145,7 @@ function bigRock(x, y) {
     const left = cx * 5 + Math.floor(random(cx, cy, 62) * (5 - wide)), top = cy * 4 + Math.floor(random(cx, cy, 63) * (4 - high));
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
-      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && groundHeight(left + i, top + j) >= 0.33;
+      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
     bigRocks.set(id, fits ? { left, top, wide, high, content: rockAt(size, left, top + high - 1) } : null);
   }
   const rock = bigRocks.get(id);
@@ -195,6 +195,8 @@ function generateTile(x, y) {
 
   const ruin = ruinAt(x, y);
   if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
+  const giant = giantAt(x, y);
+  if (giant) { giantTile(tile, x, y, giant); return tile; }
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";
