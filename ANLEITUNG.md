@@ -43,6 +43,20 @@ Kostenlos, **dein Code bleibt privat**. Du brauchst ein neues Konto.
 3. Scrolle nach unten und tippe auf **Zum Home-Bildschirm**.
 4. Gib einen Namen ein, lass **Als Web-App öffnen** eingeschaltet und tippe auf **Hinzufügen**.
 
+## Teil 3: Umziehen, ohne den Spielstand zu verlieren
+
+Name und Bild unter dem Symbol merkt sich das iPhone beim Anlegen. Ein altes Symbol zeigt also weiter den alten
+Namen, auch wenn das Spiel jetzt **Rindenblut** heißt. So bekommst du das neue Symbol und behältst deine Welt:
+
+1. Öffne das Spiel über das **alte** Symbol. Tippe auf das **Buch**, dann auf das **Zahnrad** und unter
+   **Spielstand** auf **Kopieren**.
+2. Lege das **neue** Symbol an, wie in Teil 2 beschrieben. Das alte bleibt noch stehen.
+3. Öffne das neue Symbol. Tippe bei der Figur auf **Fertig**, dann wieder auf **Buch**, **Zahnrad** und **Einfügen**.
+   Fragt das iPhone nach, tippe auf **Einsetzen**.
+4. Schau nach, ob alles da ist. **Erst dann** löschst du das alte Symbol.
+
+Genauso kommt dein Spielstand auf ein anderes Handy, wenn du den kopierten Text dorthin schickst und dort kopierst.
+
 ## Gut zu wissen
 - **Neue Versionen** kommen von selbst: Symbol mit Internet öffnen, dann lädt das Spiel den neuesten Stand.
 - **Ohne Internet** startet das Spiel auch, sobald du es einmal online über das Symbol geöffnet hast.

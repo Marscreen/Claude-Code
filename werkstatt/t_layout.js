@@ -33,7 +33,7 @@ const out = process.argv[2];
     await check("Ofen", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
     await p.tap("#craft .close"); await p.tap("#journal"); await check("Buch", ["#bookTabs button", "#book .close"]); await p.tap('#bookTabs button:nth-child(1)');
     L.ok(`${name} Buch lässt sich lesen`, await p.evaluate(() => $("bookText").clientHeight > 90 && $("bookText").scrollWidth <= $("bookText").clientWidth + 1)); if (out) await p.screenshot({ path: `${out}/l_${name}_Buch.png` });
-    await p.tap("#bookTabs button:last-child"); await check("Optionen", ["#bookTabs button", ".choice button", "#book .close"]); await p.evaluate(() => $("newWorld").scrollIntoView({ block: "center" })); await check("Optionen unten", ["#newWorld", "#book .close"]);
+    await p.tap("#bookTabs button:last-child"); await check("Optionen", ["#bookTabs button", ".choice button:not([id])", "#book .close"]); await p.evaluate(() => { $("bookText").scrollTop = 1e6; }); await check("Optionen unten", ["#newWorld", "#saveCopy", "#savePaste", "#book .close"]);
     await p.tap("#book .close"); await p.tap("#build"); await p.tap('#tabs [aria-label="Schmelzofen"]');
     const inside = await p.evaluate(() => { const c = $("craft").getBoundingClientRect(); return [...$("craft").querySelectorAll("*:not(.skin)")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > c.right + 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1); }).map(e => e.id || e.textContent.slice(0, 20)); });
     L.ok(`${name} nichts läuft aus dem Fenster`, !inside.length, inside.slice(0, 4));

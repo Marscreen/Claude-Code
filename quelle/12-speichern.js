@@ -49,6 +49,24 @@ function load() {
     return false;
   }
 }
+// Umziehen auf ein neues Symbol oder ein anderes Handy: Der Spielstand geht als Text durch die Zwischenablage
+async function copySave() {
+  writeSave();
+  try { await navigator.clipboard.writeText(localStorage.getItem(SAVE_KEY)); toast("Kopiert. Jetzt drüben einfügen.", 3200); }
+  catch { toast("Kopieren hat nicht geklappt.", 2600); }
+}
+async function pasteSave() {
+  let text = "", data = null;
+  try { text = await navigator.clipboard.readText(); } catch { toast("Nicht eingefügt. Wenn das Handy fragt, tipp auf „Einsetzen“.", 3600); return; }
+  try { data = JSON.parse(text); } catch { /* irgendein anderer Text */ }
+  if (!Number.isFinite(data?.seed + data?.x + data?.y)) { toast("Da ist kein Spielstand kopiert.", 2600); return; }
+  ask("Einfügen?", [`Der kopierte Spielstand ist ${inWords(data.clock ?? 0)} alt.`, `Deiner hier ist ${inWords(clock)} alt und dann weg.`], ["Lieber nicht"], ["Einfügen", () => takeSave(text)]);
+}
+function takeSave(text) { // geht etwas schief, bleibt der alte Spielstand
+  writeSave(); const before = localStorage.getItem(SAVE_KEY); startWorld(); localStorage.setItem(SAVE_KEY, text);
+  const fits = load(); if (!fits) { localStorage.setItem(SAVE_KEY, before); load(); }
+  showInventory(); showSword(); showParts(); titleTicks = 0; toast(fits ? "Spielstand eingefügt." : "Der Spielstand ist kaputt. Hier bleibt alles beim Alten.", 3200); return fits;
+}
 function freeHero() { // steckt die Figur fest, kommt sie auf den nächsten freien Platz
   if (!blocked(hero.x, hero.y)) return;
   const x = Math.round(hero.x / TILE), y = Math.round(hero.y / TILE);
