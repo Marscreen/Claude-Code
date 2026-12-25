@@ -16,7 +16,7 @@ Object.assign(SWINGS, {
   grave: { time: 38, hit: 18, cancel: 30, turn: [[0, 80], [0.34, 168], [0.48, -40], [0.8, -36], [1, 40]], line: [26, 13], mult: 1.6, knock: 2, shake: 6, shot: "bones" },
   reap: { time: 30, hit: 12, cancel: 24, flat: true, spin: true, turn: [[0, -110], [0.12, -130], [0.8, 220], [1, 230]], arc: [36, 181], mult: 1.7, knock: -2.4, trail: [4, 26], heal: 1, tint: "#f07078" },
   moon: { time: 24, hit: 9, cancel: 18, flat: true, turn: [[0, 100], [0.2, 126], [0.5, -92], [1, -60]], arc: [30, 84], mult: 1.2, knock: 1, trail: [4, 14], shot: "moon", tint: "#a8c0e4" },
-  guard: { time: 1, hit: 0, flat: true, turn: [[0, 74], [1, 74]], reach: [[0, 5], [1, 5]], lift: [[0, 0.5], [1, 0.5]] },
+  guard: { time: 1, hit: 0, flat: true, turn: [[0, -78], [1, -78]], reach: [[0, 5], [1, 5]], grip: -1.7 }, // Klinge quer vor dem Körper
   punch: { time: 15, hit: 5, cancel: 10, flat: true, turn: [[0, 0], [1, 0]], reach: [[0, -2], [0.34, 8], [0.6, 7], [1, 0]], line: [21, 9], mult: 1, knock: 1.5, push: 2 }, // ohne Schwert: Faust oder Axt
   hack: { time: 24, hit: 10, cancel: 19, flat: true, turn: [[0, 100], [0.3, 132], [0.55, -60], [1, -30]], lift: [[0, 0.2], [1, 0.1]], arc: [28, 74], mult: 0.8, knock: 2, push: 2 },
   last: { time: 84, hit: 46, cancel: 78, flat: true, spin: true, turn: [[0, 110], [0.5, 130], [0.6, -260], [1, -270]], arc: [150, 181], mult: 6, knock: 7, trail: [40, 54], shake: 12, freeze: 8, ring: true, last: true },

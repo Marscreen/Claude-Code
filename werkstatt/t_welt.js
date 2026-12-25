@@ -5,7 +5,7 @@ const L = require("./lib");
   const art = await p.evaluate(() => {
     const bad = [], extra = "McCpeE", check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([name, y, row.length]); for (const k of row) if (k !== "." && !(k in COLORS) && !extra.includes(k)) bad.push([name, y, k]); });
     for (const [n, a] of Object.entries(HERO_ART)) { check(n, a); check(n, shadeHero(a)); }
-    for (const [n, i] of Object.entries(ITEMS)) { check(n, i.art); if (i.art.length !== 16 || i.art[0].length !== 16) bad.push([n, "Größe"]); if (!i.name || !i.text) bad.push([n, "Text"]); }
+    for (const [n, i] of Object.entries(ITEMS)) { check(n, i.art); if (i.art.length !== 16 || i.art[0].length !== 16) bad.push([n, "Größe"]); if (!i.name || (!i.text && !i.touch)) bad.push([n, "Text"]); }
     for (const [n, a] of Object.entries(ICONS)) { check(n, a); if (a.length !== 16 || a[0].length !== 16) bad.push([n, "Größe"]); }
     for (const [n, a] of Object.entries(CLUTTER)) check(n, a); FLOWERS.forEach((a, i) => check("flower" + i, a));
     for (const { tree, ore } of ZONES) { for (let v = 0; v < TREE_VARIANTS; v++) check(tree, paintTree(tree, v)); for (const a of [paintStump(tree), paintSprout(tree), paintSapling(tree), paintYoung(tree, .55), paintYoung(tree, .78)]) check(tree, a); for (let s = 0; s < 4; s++) check(ore, paintOre(ore, s, 1)); }
@@ -13,6 +13,8 @@ const L = require("./lib");
     for (const q of PLACES) { if (q.building) check(q.name, paintBuilding(q.building)); if (new Set(q.plan.map(l => l.length)).size > 1) bad.push(q.name + " Plan"); }
     for (const a of [paintGrave(), paintBarrel(), paintHay(), paintRock(1, 1), paintRock(2, 2), paintLantern(), paintWorkbench(), paintFurnace(1), paintResinKiln(0), paintAltar()]) check("Ding", a);
     for (const [n, i] of Object.entries(PROPS)) if (!i.width) bad.push(n);
+    for (const art of [FOE_ART, BOSS_ART]) for (const [n, paint] of Object.entries(art)) for (const pose of ["walk", "wind", "hit", "stun"]) for (let f = 0; f < (pose === "walk" ? 4 : 1); f++) for (const back of [false, true]) { const rows = paint(pose, f, back); rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([n, pose, y]); for (const k of row) if (k !== "." && !(k in COLORS) && !(extra + "*").includes(k)) bad.push([n, pose, k]); }); }
+    for (const mask of [0, 5, 10, 15]) check("Stachelwand", paintWall("stachel", mask, "")); check("Barrikade", paintBarricade()); check("Grube", paintPit(true)); check("Grube", paintPit(false));
     return bad.slice(0, 9);
   });
   L.ok("Grafiken", !art.length, art);

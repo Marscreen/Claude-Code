@@ -5,7 +5,7 @@ const out = process.argv[2];
 (async () => {
   await Promise.all(Object.entries(SCREENS).map(async ([name, [width, height]]) => { try {
     const { b, p, errs } = await L.open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: width < 900 });
-    await p.evaluate(() => { newWorld(4711); bot.give({ stick: 12, lindrelholz: 40, pebble: 99, mooskupfererz: 20, kohle: 9, zweigbeisser: 1, dornstecher: 1, greyeisenbarren: 3 }); hero.x = start.x * 16; hero.y = start.y * 16; bot.clearing(2); const x = Math.round(hero.x / 16), y = Math.round(hero.y / 16); setThing(x, y - 1, { id: "schmelzofen" }); hero.dir = "up"; });
+    await p.evaluate(() => { newWorld(4711); bot.give({ stick: 12, lindrelholz: 40, pebble: 99, mooskupfererz: 20, kohle: 9, zweigbeisser: 1, dornstecher: 1, greyeisenbarren: 3, helmmooskupfer: 1, beere: 4 }); wear(slots.findIndex(s => s?.id === "helmmooskupfer")); refreshBag(); hero.x = start.x * 16; hero.y = start.y * 16; bot.clearing(2); const x = Math.round(hero.x / 16), y = Math.round(hero.y / 16); setThing(x, y - 1, { id: "schmelzofen" }); hero.dir = "up"; });
     await p.waitForTimeout(120);
     const check = async (where, selectors) => {
       const problems = await p.evaluate(selectors => {
@@ -16,7 +16,7 @@ const out = process.argv[2];
           if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) list.push(id + " ragt heraus");
           if (r.width < 40 || r.height < 40) list.push(id + " zu klein " + Math.round(r.width) + "x" + Math.round(r.height));
           const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          if (hit !== e && !e.contains(hit)) list.push(id + " verdeckt");
+          if (hit !== e && !e.contains(hit) && getComputedStyle(e).pointerEvents !== "none") list.push(id + " verdeckt");
           for (const [o, oid] of boxes) if (r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1) list.push(id + " über " + oid);
           boxes.push([r, id]);
         }
@@ -25,9 +25,9 @@ const out = process.argv[2];
       L.ok(`${name} ${where}`, !problems.length, problems);
       if (out) await p.screenshot({ path: `${out}/l_${name}_${where}.png` });
     };
-    await check("Spiel", ["#hotbar .slot", "#bag", "#pad button", "#tools button"]);
-    await p.tap("#house"); await check("Hausbau", ["#parts .slot", "#pad button", "#tools button"]); L.ok(`${name} Leiste gewechselt`, await p.isHidden("#hotbar")); await p.tap("#house");
-    await p.tap("#bag"); await check("Inventar", ["#hotbar .slot", "#bag", "#grid .slot", "#inventory button.close", "#newWorld"]); await p.tap("#bag");
+    await check("Spiel", ["#hotbar .slot", "#bag", "#pad button", "#tools button", "#stick", "#status"]);
+    await p.tap("#house"); await check("Hausbau", ["#parts .slot", "#pad button", "#tools button", "#stick", "#status"]); L.ok(`${name} Leiste gewechselt`, await p.isHidden("#hotbar")); await p.tap("#house");
+    await p.tap("#bag"); await check("Inventar", ["#hotbar .slot", "#bag", "#grid .slot", "#worn .slot", "#inventory button.close", "#newWorld"]); await p.tap("#bag");
     await p.tap("#build"); await check("Baumenü", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
     await p.tap('#tabs [aria-label="Schmelzofen"]'); await p.tap('#recipes [aria-label="Mooskupferbarren"]'); await p.tap("#craftButtons button:nth-child(2)"); await p.waitForTimeout(700);
     await check("Ofen", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
@@ -36,6 +36,7 @@ const out = process.argv[2];
     await p.tap("#book .close"); await p.tap("#build"); await p.tap('#tabs [aria-label="Schmelzofen"]');
     const inside = await p.evaluate(() => { const c = $("craft").getBoundingClientRect(); return [...$("craft").querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > c.right + 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1); }).map(e => e.id || e.textContent.slice(0, 20)); });
     L.ok(`${name} nichts läuft aus dem Fenster`, !inside.length, inside.slice(0, 4));
+    await p.evaluate(() => { closePanel(); vitals.life = 1; hurtHero(3, hero.x, hero.y, { cause: "Wurzling" }); }); await p.waitForTimeout(1700); await check("Tod", ["#wake"]); await p.tap("#wake"); L.ok(`${name} Aufwachen`, await p.evaluate(() => !vitals.dead && $("death").hidden));
     L.ok(`${name} ohne Fehler`, !errs.length, errs.slice(0, 2));
     await b.close();
   } catch (e) { L.ok(name, false, e.message.split("\n")[0]); } }));

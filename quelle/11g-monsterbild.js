@@ -1,5 +1,5 @@
 // MONSTER ZEICHNEN
-const foeImages = new Map(), whites = new WeakMap();
+const foeImages = new Map(), whites = new WeakMap(), darks = new WeakMap();
 function foeImage(type, pose, frame, back = false, mirror = false) { // Bild und Lage der leuchtenden Augen
   const key = type + pose + frame + back + mirror;
   let entry = foeImages.get(key);
@@ -17,11 +17,12 @@ function foeImage(type, pose, frame, back = false, mirror = false) { // Bild und
   }
   return entry;
 }
-function whiteOf(image) { // weißer Umriss für den Moment des Treffers
-  let white = whites.get(image);
-  if (!white) { white = newCanvas(image.width, image.height); const c = white.getContext("2d"); c.drawImage(image, 0, 0); c.globalCompositeOperation = "source-in"; c.fillStyle = "#fffbe8"; c.fillRect(0, 0, white.width, white.height); whites.set(image, white); }
-  return white;
+function tinted(cache, image, color, mode) { // eingefärbte Kopie eines Bildes, einmal gemalt und dann gemerkt
+  let copy = cache.get(image);
+  if (!copy) { copy = newCanvas(image.width, image.height); const c = copy.getContext("2d"); c.drawImage(image, 0, 0); c.globalCompositeOperation = mode; c.fillStyle = color; c.fillRect(0, 0, copy.width, copy.height); cache.set(image, copy); }
+  return copy;
 }
+const whiteOf = image => tinted(whites, image, "#fffbe8", "source-in"), darkOf = image => tinted(darks, image, "rgba(11, 10, 18, 0.5)", "source-atop"); // Treffer und Schlaf
 function ownPose(foe) { // das alte Ich sieht aus wie du
   const look = ghostLook(foe.own.worn), side = Math.abs(foe.ax ?? 0) > Math.abs(foe.ay ?? 1) || foe.state === "chase", view = side ? "side" : foe.back ? "up" : "down";
   const phase = foe.state === "hit" ? 1 : Math.floor(foe.walk / 9) % 4, mirror = view === "side" ? foe.dir < 0 : phase === 3;
@@ -45,26 +46,24 @@ function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es bei
     if (!foeImages.has(type + pose + frame + back + mirror)) { foeImage(type, pose, frame, back, mirror); return true; }
   return false;
 }
+const shownPart = ({ state, t }) => state === "rise" ? Math.min(1, t / 40) : state === "trapped" ? 0.55 : 1; // wie viel über dem Boden zu sehen ist
 function drawFoe(foe) {
   const cx = Math.round(foe.x) - camera.x, bottom = Math.round(foe.y) - camera.y + 3;
   if (foe.hidden) { ctx.fillStyle = "#2a2028"; ctx.fillRect(cx - 5, bottom - 5, 10, 4); ctx.fillStyle = "#6c584a"; ctx.fillRect(cx - 4, bottom - 7 - (clock >> 2) % 2, 8, 3); ctx.fillStyle = "#988068"; ctx.fillRect(cx - 2, bottom - 7 - (clock >> 2) % 2, 3, 1); return; } // Erdhügel wandert
   const { image } = foePose(foe), wide = image.width, high = image.height, { state, t, kind } = foe;
   const shiver = state === "wind" && t > foe.move.wind - 16 ? (clock >> 1) % 2 : 0, left = cx - (wide >> 1) + shiver;
-  let top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = 1;
+  const top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = shownPart(foe);
   const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped") { ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
-  if (state === "rise") part = Math.min(1, t / 40); else if (state === "trapped") part = 0.55;
   const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
-  if (state === "sleep") ctx.filter = "brightness(0.55)";
   if (foe.own) drawOwnBlade(foe, left, top, true);
-  ctx.drawImage(image, 0, 0, wide, show, left, top + high - show, wide, show);
-  if (state === "sleep") ctx.filter = "none";
+  ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
   ctx.globalAlpha = 1;
   if (foe.own) drawOwnBlade(foe, left, top, false);
   if (foe.hook) { const hx = foe.hook.x - camera.x, hy = foe.hook.y - camera.y, sx = cx - 28 * foe.dir * -1, sy = bottom - 22, n = Math.ceil(Math.hypot(hx - sx, hy - sy) / 4); for (let i = 0; i <= n; i++) { ctx.fillStyle = i % 2 ? "#64647a" : "#b4b4c6"; ctx.fillRect(Math.round(sx + (hx - sx) * i / n), Math.round(sy + (hy - sy) * i / n), 2, 2); } ctx.drawImage(images.fleischhaken, Math.round(hx) - 8, Math.round(hy) - 8); }
   if (state === "stun" && foe.stun > 30) for (let i = 0; i < 3; i++) { const a = clock / 9 + i * 2.1; ctx.fillStyle = "#ffd866"; ctx.fillRect(Math.round(cx + Math.cos(a) * 8), Math.round(top - 2 + Math.sin(a) * 3), 2, 2); }
-  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top - 5, 16, foe.hp / foe.max, foe.poison > 0 ? "#7fb458" : "#c8323f");
+  if (!foe.boss && foe.hp < foe.max && state !== "rise") drawBar(cx - 8, top + high - show - 5, 16, foe.hp / foe.max, foe.poison > 0 ? "#7fb458" : "#c8323f");
   if (foe.alert && clock - foe.alert < 34) writeText("!", cx, top - 11, "#c8323f");
 }
 function drawOwnBlade(foe, left, top, behind) { // Schwert des alten Ichs
@@ -78,10 +77,10 @@ function drawOwnBlade(foe, left, top, behind) { // Schwert des alten Ichs
 function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schlag, über der Dunkelheit
   for (const foe of foes) {
     if (foe.gone || foe.hidden || ["sleep", "still", "rise"].includes(foe.state)) continue;
-    const { image, eyes } = foePose(foe), left = Math.round(foe.x) - camera.x - (image.width >> 1), top = Math.round(foe.y) - camera.y + 3 - image.height - Math.round(foe.z + (foe.kind.ghostly || foe.kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0));
+    const { image, eyes } = foePose(foe), left = Math.round(foe.x) - camera.x - (image.width >> 1), show = Math.round(image.height * shownPart(foe)), top = Math.round(foe.y) - camera.y + 3 - show - Math.round(foe.z + (foe.kind.ghostly || foe.kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0));
     if (left > viewW || top > viewH || left < -110 || top < -110) continue;
     ctx.globalAlpha = Math.min(1, foe.alpha * 1.2); ctx.fillStyle = (FOE_TONES[foe.type] ?? BOSS_TONES[foe.type])?.["*"] ?? "#fffbe8";
-    for (const [x, y] of eyes) ctx.fillRect(left + x, top + y, 1, 1);
+    for (const [x, y] of eyes) if (y < show) ctx.fillRect(left + x, top + y, 1, 1);
     ctx.globalAlpha = 1;
     if (foe.state === "wind" && foe.move.type !== "blink") { const n = foe.t - foe.move.wind + 15; if (n >= 0 && n < 9) { const r = n < 3 ? 2 : n < 6 ? 5 : 3, x = left + (image.width >> 1) + foe.dir * Math.min(12, foe.r), y = top + 5; ctx.fillStyle = "#fffbe8"; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); ctx.fillStyle = "#ffd866"; ctx.fillRect(x - 1, y - 1, 3, 3); } }
     if (foe.state === "wind" && foe.move.type === "glare") { ctx.globalAlpha = foe.t / foe.move.wind * 0.5; const g = LIGHTS.torchGlow; ctx.globalCompositeOperation = "lighter"; for (let i = 0; i < 3; i++) ctx.drawImage(g, left + (image.width >> 1) - (g.width >> 1), top + (image.height >> 1) - (g.height >> 1)); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; writeText("Sieh weg!", viewW / 2, viewH * 0.3, "#fffbe8"); }

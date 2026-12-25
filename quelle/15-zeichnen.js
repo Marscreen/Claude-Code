@@ -35,25 +35,37 @@ const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
 
 function drawHero(x, y) {
-  const now = swing ?? (charging() ? { type: "charge", id: swordFor(), t: 0 } : null), spin = now && SWINGS[now.type].spin;
+  if (vitals.dead || roll) { // liegt am Boden oder rollt ab
+    const image = images[roll ? "sideStand" : "downStand"], turn = vitals.dead ? 1 : Math.floor(roll.t / ROLL_TIME * 4.99) * (roll.x < 0 || (!roll.x && roll.y < 0) ? -1 : 1);
+    ctx.save(); ctx.translate(x + 8, y + (vitals.dead ? 11 : 9)); ctx.rotate(turn * Math.PI / 2); ctx.drawImage(image, -8, -8); ctx.restore();
+    return;
+  }
+  const hurt = clock - vitals.hurtAt;
+  if (hurt > 6 && hurt < 46 && (clock >> 2) % 2) return; // blinkt, solange ihn nichts mehr treffen kann
+  const now = swing ?? (charging() ? { type: "charge", id: swordFor(), t: 0 } : guarding() ? { type: "guard", id: weaponFor(), t: 0 } : null), spin = now && SWINGS[now.type].spin;
   const pose = now && swingPose(now.type, now.t / SWINGS[now.type].time, hero.dir, now.flip);
   const look = !spin ? hero.dir : Math.abs(pose.along[0]) > Math.abs(pose.along[1]) ? pose.along[0] > 0 ? "right" : "left" : pose.along[1] > 0 ? "down" : "up"; // die Figur dreht sich mit
   const tool = () => {
     if (now.sword) drawTrail(now, x, y);
-    const image = heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
+    const image = now.id === "faust" ? null : heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
     for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm
       const share = n / Math.hypot(hx - x - 8, hy - y - 11);
       ctx.fillStyle = COLORS.B; ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
     }
-    ctx.drawImage(image, hx - HELD_SIZE / 2, hy - HELD_SIZE / 2);
+    if (image) ctx.drawImage(image, hx - HELD_SIZE / 2, hy - HELD_SIZE / 2);
     ctx.fillStyle = COLORS.k; ctx.fillRect(hx - 2, hy - 1, 4, 2); ctx.fillRect(hx - 1, hy - 2, 2, 4);
     ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
   if (hero.dir === "up") drawHeldLight(x, y);
-  ctx.drawImage(heroImage(look), x, y);
+  ctx.drawImage(hurt <= 6 ? whiteOf(heroImage(look)) : heroImage(look), x, y);
   if (hero.dir !== "up") drawHeldLight(x, y);
   if (pose && !pose.behind) tool();
+  if (guarding()) { // Bogen der Deckung, hell im perfekten Moment
+    const [dx, dy] = FACING[hero.dir], fresh = clock - guard.at <= PARRY_TIME, hit = clock - guard.flash < 8;
+    ctx.fillStyle = hit ? "#fffbe8" : fresh ? "#ffd866" : "rgba(180, 180, 198, 0.75)";
+    for (let a = -1.05; a <= 1.05; a += 0.12) { const base = Math.atan2(dy, dx) + a; ctx.fillRect(Math.round(x + 7.5 + Math.cos(base) * 12), Math.round(y + 9 + Math.sin(base) * 10), hit || fresh ? 2 : 1, hit || fresh ? 2 : 1); }
+  }
 }
 function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   const fall = Math.min(1, t / FALL_TIME), angle = away * fall * fall * (3 - 2 * fall) * 1.45, gone = Math.max(0, (t - FALL_TIME) / 26);
@@ -117,6 +129,10 @@ function draw() {
     ctx.drawImage(images[drop.id], x - 8, Math.round(y - 14 - bob - drop.z));
   });
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
+  for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
+  for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
+  for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
+  for (const fade of fades) inRow(fade.y, () => drawFade(fade));
   for (const faller of fallers) inRow(faller.y - 1, () => drawFaller(faller));
 
   // Alles Stehende von hinten nach vorne, Bewegliches dazwischen
@@ -133,6 +149,8 @@ function draw() {
     ctx.drawImage(partImage("boden", floor, (x * 7 + y * 3) & 3), x * TILE - camX, y * TILE - camY);
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
+  if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
+  drawMarks();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -179,7 +197,8 @@ function draw() {
       }
       const isTree = tile.kind in TREES, isOre = tile.stage !== undefined;
       const stage = isOre ? Math.max(tile.stage, Math.floor((hurt?.hurt ?? 0) / HARVEST[tile.kind].hits * 4)) : 0; // Schlag für Schlag fällt der Stein ab
-      const image = PROPS[tile.lamp ? "lantern" : isOre ? tile.kind + Math.min(3, stage) + tile.variant : tile.object];
+      const bare = gathered.size && gathered.get(x + "," + y) > clock ? PROPS[tile.object + "x"] : null; // abgepflückte Beeren
+      const image = bare ?? PROPS[tile.lamp ? "lantern" : isOre ? tile.kind + Math.min(3, stage) + tile.variant : tile.object];
       const shift = (isTree ? treeShift(x, y) : 0) + jolt;
       // Bäume, die die Figur verdecken, werden durchsichtig
       const hides = isTree && y >= heroRow && Math.abs(x * TILE - heroX) < 24 && (y + 1) * TILE - image.height < heroY + 12;
@@ -224,6 +243,8 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
+  drawFoeLights(); drawBolts();
+
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
   for (const [x, y, shift, variant] of eyes) {
@@ -237,7 +258,7 @@ function draw() {
     ctx.fillStyle = TONES[kind].M; ctx.fillRect(gx - r, gy, 1 + 2 * r, 1); ctx.fillRect(gx, gy - r, 1, 1 + 2 * r);
   }
 
-  drawDummyText(); drawFloaters();
+  drawDummyText(); drawFloaters(); drawGuides();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (building) drawBuildGrid(camX, camY);
@@ -254,9 +275,12 @@ function draw() {
   }
 
   const tx = hero.x / TILE, ty = hero.y / TILE;
-  const text = places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
+  const boss = wakeful();
+  document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
+  if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
+  const text = boss?.kind.name ?? places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
-  refreshBag(); showAction();
+  refreshBag(); showAction(); showStatus();
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.

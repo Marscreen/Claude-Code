@@ -10,35 +10,39 @@ addEventListener("keydown", e => {
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
   else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
   else if (e.code === "KeyQ") pressWall();
+  else if (e.code === "KeyL") pressGuard();
+  else if (e.code.startsWith("Shift") || e.code === "KeyK") { const { x, y } = readInput(), [dx, dy] = FACING[hero.dir]; x || y ? startRoll(x, y) : startRoll(dx, dy); }
   else if (e.code === "KeyH") toggleBuilding();
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
   else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); if (e.code === "KeyL") releaseGuard(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
-const STICK_REACH = 44, STICK_DEAD = 10, HOLD_TIME = 220;
-const stick = { id: null, x: 0, y: 0, baseX: 0, baseY: 0, since: 0, moved: false, tile: null };
+const STICK_REACH = 44, STICK_DEAD = 10, HOLD_TIME = 220, FLICK_TIME = 190, FLICK_WAY = 38; // schneller Wisch = Rolle
+const stick = { id: null, x: 0, y: 0, baseX: 0, baseY: 0, startX: 0, startY: 0, since: 0, moved: false, tile: null };
 const canvas = $("game"), ctx = canvas.getContext("2d");
 const camera = { x: 0, y: 0, zoom: 1 }; // zoom = Bildschirmpunkte pro Spielpixel
 function placeStick() { $("stick").style.left = stick.baseX + "px"; $("stick").style.top = stick.baseY + "px"; }
 const tileUnder = e => [Math.floor((camera.x + e.clientX / camera.zoom) / TILE), Math.floor((camera.y + e.clientY / camera.zoom) / TILE)];
 function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch die Krone
   const [fx, fy] = feet();
+  let behind = null;
   for (let down = 0; down < 3; down++) {
     const nx = Math.max(x * TILE, Math.min(fx, (x + 1) * TILE)) - fx, ny = Math.max((y + down) * TILE, Math.min(fy, (y + down + 1) * TILE)) - fy;
-    if (Math.hypot(nx, ny) <= 15 && usableAt(x, y + down) && (!down || tileAt(x, y + down).kind in TREES)) return [x, y + down];
+    const found = Math.hypot(nx, ny) <= 15 && (!down || tileAt(x, y + down).kind in TREES) && usableAt(x, y + down);
+    if (found?.bush) behind ??= [x, y + down]; else if (found) return [x, y + down]; // ein Busch hinter der Krone zählt erst zuletzt
   }
-  return null;
+  return behind;
 }
 canvas.addEventListener("pointerdown", e => {
   if (panel) { closePanel(); return; }
   if (building && !onStick(e)) { if (!brush) { canvas.setPointerCapture(e.pointerId); startBrush(e); } return; }
   if (stick.id !== null) return;
-  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
+  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, startX: e.clientX, startY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
   canvas.setPointerCapture(e.pointerId);
   $("stick").classList.add("active");
   placeStick();
@@ -90,7 +94,10 @@ function releaseStick() {
   $("knob").style.transform = ""; $("stick").classList.remove("active");
 }
 canvas.addEventListener("pointerup", e => {
-  if (e.pointerId === stick.id && !stick.moved && performance.now() - stick.since < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
+  if (e.pointerId !== stick.id) return;
+  const time = performance.now() - stick.since, dx = e.clientX - stick.startX, dy = e.clientY - stick.startY;
+  if (!stick.moved && time < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
+  else if (stick.moved && time < FLICK_TIME && Math.hypot(dx, dy) > FLICK_WAY) { const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); releaseStick(); startRoll(Math.round(Math.cos(angle)), Math.round(Math.sin(angle))); }
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
   canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); if (e.pointerId === brush?.id) brush = null; });
@@ -105,6 +112,8 @@ function holdButton(id, press, release) {
 holdButton("act", () => pressAction(), releaseAction);
 holdButton("sword", pressSword, releaseSword);
 holdButton("wall", pressWall, releaseWall);
+holdButton("guard", pressGuard, releaseGuard);
+fillSlot($("guard"), "guard");
 $("house").addEventListener("click", () => { toggleBuilding(); $("house").blur(); });
 $("journal").addEventListener("click", () => { panel === "book" ? closePanel() : openBook(); $("journal").blur(); });
 fillSlot($("journal"), "book");
@@ -118,7 +127,7 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
-  const inHand = ITEMS[slots[selected]?.id]?.place && slots[selected].id;
+  const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
   const icon = placing ? "hammer" : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand) + !!target?.weak + !!placing;
   if (state === shownAction) return;
   shownAction = state;
@@ -127,7 +136,7 @@ function showAction() {
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 
-function releaseAll() { held.clear(); releaseStick(); releaseAction(); sword.since = 0; endDrag(); writeSave(); }
+function releaseAll() { held.clear(); releaseStick(); releaseAction(); releaseGuard(); sword.since = 0; endDrag(); writeSave(); }
 addEventListener("blur", releaseAll);
 addEventListener("pagehide", releaseAll);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });

@@ -76,7 +76,26 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
-  $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  $("hint").textContent = item ? `${item.name}: ${item.text}${item.eat ? " Noch einmal antippen: benutzen." : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  showWorn();
+}
+const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätze für die Rüstung
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "slot"; button.dataset.worn = place; button.title = name;
+  button.addEventListener("click", () => { if (picked !== null && ITEMS[slots[picked]?.id]?.wear === place) wear(picked); else takeOff(place); picked = null; showInventory(); });
+  $("worn").append(button);
+  return button;
+});
+let wornShown = "";
+function showWorn() {
+  const state = Object.values(vitals.worn).join();
+  if (state === wornShown) return;
+  wornShown = state;
+  for (const button of wornButtons) {
+    const place = button.dataset.worn, id = vitals.worn[place];
+    fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
+  }
+  $("armor").textContent = armorShare() ? `Deine Rüstung hält ${Math.round(armorShare() * 100)} % ab.` : "Keine Rüstung.";
 }
 let bagDirty = false;
 function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert
@@ -106,14 +125,17 @@ function select(i) { // Platz in der Schnellleiste wählen
   if (TOOLS[id]) { wielded[TOOLS[id].tool] = id; toast(ITEMS[id].name, 900); }
   showSword();
   if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
+  if (ITEMS[id]?.eat) hint("eat", "Noch einmal antippen: essen oder benutzen.");
+  if (ITEMS[id]?.wear) hint("wear", "Noch einmal antippen: anlegen.");
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
-function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(key); toast(text, time); save(); }
+function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(key); toast(text, time); bagDirty = true; save(); }
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
-  if (!inventoryOpen()) select(i);
+  if (!inventoryOpen()) { if (i !== selected || !useSlot(i)) select(i); }
   else if (picked === null) picked = slots[i] ? i : null;
+  else if (picked === i) { picked = null; useSlot(i); } // zweimal antippen: essen, verbinden, anlegen
   else { moveItem(picked, i); picked = null; }
   showInventory(); save();
 }
@@ -136,6 +158,7 @@ addEventListener("pointerup", e => {
   endDrag();
   if (moved) {
     if (target) moveItem(from, +target.dataset.slot);
+    else if (ITEMS[slots[from]?.id]?.wear && element?.closest("[data-worn]")) wear(from);
     else if (element === canvas) throwAway(from);
     picked = null; inventoryChanged();
   } else if (target && +target.dataset.slot === from) tapSlot(from);

@@ -111,7 +111,7 @@ Object.assign(MOVES, {
     if (t % move.every !== 1 || t > move.every * move.count) return;
     const n = Math.floor(t / move.every), [hx, hy] = feet(), a = Math.atan2(hy - foe.y, hx - foe.x), put = (x, y) => addMark(foe, x, y, { kind: move.kind, delay: move.delay, power: foe.power * 0.8 });
     if (move.pattern === "follow") put(hx + (Math.random() - 0.5) * 10, hy + (Math.random() - 0.5) * 8);
-    if (move.pattern === "ring") put(hx + Math.cos(n / move.count * 6.28) * 34, hy + Math.sin(n / move.count * 6.28) * 28);
+    if (move.pattern === "ring") n === move.count - 1 ? put(hx, hy) : put(hx + Math.cos(n / (move.count - 1) * 6.28) * 34, hy + Math.sin(n / (move.count - 1) * 6.28) * 28); // erst ein Käfig, dann die Mitte
     if (move.pattern === "rain") { const b = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 96; put(hx + Math.cos(b) * r, hy + Math.sin(b) * r * 0.8); }
     if (move.pattern === "line") { if (!n) foe.lineA = a; for (const side of foe.phase === 2 ? [-0.35, 0, 0.35] : [0]) put(foe.x + Math.cos(foe.lineA + side) * (26 + n * 20), foe.y + Math.sin(foe.lineA + side) * (26 + n * 20)); }
     if (move.pattern === "star") for (let i = 0; i < move.arms; i++) { const b = i / move.arms * 6.28 + n * 0.12; put(foe.x + Math.cos(b) * (30 + n * 20), foe.y + Math.sin(b) * (26 + n * 17)); }

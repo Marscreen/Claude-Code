@@ -1,7 +1,7 @@
 // Hilfen für die Tests. SPIEL=Pfad wählt eine andere Datei als index.html.
 const { chromium, devices } = require("playwright"), path = require("path");
 const url = process.env.SPIEL || path.join(__dirname, "..", "index.html");
-exports.open = async (options = {}, address = "file://" + url, before) => {
+exports.open = async ({ monsters = false, ...options } = {}, address = "file://" + url, before) => { // ohne monsters: true bleibt es im Test friedlich
   const b = await chromium.launch(), c = await b.newContext(options), p = await c.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   p.on("console", m => m.type() === "error" && !/manifest|ERR_INTERNET|Failed to load/.test(m.text()) && errs.push(m.text()));
@@ -9,6 +9,8 @@ exports.open = async (options = {}, address = "file://" + url, before) => {
   if (before) await c.addInitScript(before);
   await c.addInitScript(() => { // kleine Helfer im Spiel
     window.bot = {
+      peace() { updateNests = updateWild = updateSiege = () => {}; clearFoes(); }, // niemand taucht auf
+      face(foe) { faceTo(foe.x, foe.y); },
       steps(n, until) { for (let i = 0; i < n; i++) { update(); if (until?.()) return i + 1; } return until ? -1 : n; },
       find(test, r = 60, cx = Math.round(hero.x / 16), cy = Math.round(hero.y / 16)) { // nächste Kachel, auf die test zutrifft
         for (let d = 0; d <= r; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i += Math.abs(j) === d ? 1 : 2 * d || 1) if (test(tileAt(cx + i, cy + j), cx + i, cy + j)) return [cx + i, cy + j];
@@ -41,6 +43,7 @@ exports.open = async (options = {}, address = "file://" + url, before) => {
     };
   });
   await p.goto(address, { timeout: 30000 }); await p.waitForTimeout(300);
+  if (!monsters) await p.evaluate(() => window.bot?.peace?.()).catch(() => {});
   return { b, c, p, errs };
 };
 exports.iphone = devices["iPhone 13"];

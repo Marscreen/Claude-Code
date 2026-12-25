@@ -69,7 +69,9 @@ function updateFlow() {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const ni = i + dx, nj = j + dy;
       if (ni < 0 || nj < 0 || ni >= FLOW_WIDE || nj >= FLOW_WIDE) continue;
-      const next = nj * FLOW_WIDE + ni, x = cx + ni - FLOW, y = cy + nj - FLOW, solid = foeSolid(x, y);
+      const next = nj * FLOW_WIDE + ni, x = cx + ni - FLOW, y = cy + nj - FLOW;
+      if (value + 1 >= cost[next]) continue;
+      const solid = foeSolid(x, y);
       if (solid && !breakable(tileAt(x, y))) continue;
       const total = value + (solid ? 9 : 1);
       if (total < cost[next]) { cost[next] = total; (buckets[total] ??= []).push(next); }
@@ -115,10 +117,6 @@ function approach(foe, speed, away = false) { // auf den Helden zu, notfalls au�
   }
   const length = Math.hypot(dx, dy) || 1;
   let vx = dx / length * speed * (away ? -1 : 1), vy = dy / length * speed * (away ? -1 : 1);
-  for (const other of foes) if (other !== foe && !other.gone && !other.hidden) { // Abstand untereinander
-    const ox = foe.x - other.x, oy = foe.y - other.y, near = Math.hypot(ox, oy) || 1, room = foe.r + other.r;
-    if (near < room) { vx += ox / near * (room - near) * 0.09; vy += oy / near * (room - near) * 0.09; }
-  }
   walkFoe(foe, vx, vy);
 }
 function walkFoe(foe, vx, vy) {
@@ -221,6 +219,8 @@ function thinkFoe(foe) {
     case "trapped": // in der Fallgrube
       if (foe.t >= foe.stun) { setFoe(foe, "chase"); foe.vy = 2.5; }
       return;
+    case "sleep": if (far < kind.sight && !vitals.dead) wakeBoss(foe); return; // Hüter auf seinem Zeichen
+    case "roar": if (foe.t > 64) { foe.cool = 10; setFoe(foe, "chase"); } return;
     case "stun": if (foe.t >= foe.stun) { foe.cool = 14; setFoe(foe, "chase"); } return;
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
@@ -323,7 +323,7 @@ function updateNests() {
     if (ruin.guard) watchGuardian(ruin);
     if (!ruin.nests.length) continue;
     let alive = foes.filter(foe => foe.ruin === ruin && !foe.gone && !foe.boss).length;
-    const { zone } = RUIN_KINDS[ruin.kind], most = Math.min(ruin.guard ? 3 : 4, 1 + ruin.nests.length);
+    const { zone } = RUIN_KINDS[ruin.kind], most = wakeful() ? 0 : Math.min(ruin.guard ? 2 : 4, 1 + ruin.nests.length); // beim Kampf mit einem Hüter hält der Rest Abstand
     for (const [x, y] of ruin.nests) {
       const key = x + "," + y, far = Math.hypot(x * TILE + 8 - hx, y * TILE + 8 - hy);
       if (alive >= most || far > 128 || far < 22 || nestRest.get(key) > clock || foes.some(foe => foe.nest === key && !foe.gone && Math.hypot(foe.x - x * TILE - 8, foe.y - y * TILE - 8) < 30)) continue;
@@ -419,6 +419,12 @@ function updateFoes() {
   if (foes.length) updateFlow();
   updateNests(); updateWild(); updateGhosts(); updateSiege();
   for (const foe of foes) if (!foe.gone) thinkFoe(foe);
+  for (let i = 0; i < foes.length; i++) for (let j = 0; j < i; j++) { // niemand steht im anderen
+    const a = foes[i], b = foes[j], dx = a.x - b.x || 0.1, dy = a.y - b.y, near = Math.hypot(dx, dy), room = a.r + b.r + 2;
+    if (near >= room || a.gone || b.gone || a.hidden || b.hidden) continue;
+    const push = Math.min(0.7, (room - near) * 0.1), free = foe => !foe.boss && !["rise", "trapped", "still"].includes(foe.state);
+    if (free(a)) pushFoe(a, dx / near * push, dy / near * push); if (free(b)) pushFoe(b, -dx / near * push, -dy / near * push);
+  }
   updateTraps(); updateBolts(); updateMarks();
   for (const fade of fades) fade.t++;
   fades = fades.filter(fade => fade.t < 26);

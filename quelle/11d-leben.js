@@ -87,7 +87,7 @@ function updateLife() {
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
-  if (vitals.hunger > 30 && calm > 480 && clock % (vitals.hunger > 75 ? 170 : 300) === 0 && vitals.life < maxLife()) { vitals.life = Math.min(maxLife(), vitals.life + 0.5); vitals.hunger -= 0.7; }
+  if (vitals.hunger > 30 && calm > 480 && clock % (vitals.hunger > 75 ? 300 : 480) === 0 && vitals.life < maxLife()) { vitals.life = Math.min(maxLife(), vitals.life + 0.5); vitals.hunger -= 0.7; }
   if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); toast("Dein Magen krampft. Du musst etwas essen.", 2400); }
   if (vitals.hunger < 40) hint("hunger", "Du bekommst Hunger. Pflück Beeren von den Büschen oder such Pilze.", 5000);
   if (guarding()) { const foe = nearFoe(90); if (foe) faceTo(foe.x, foe.y); }
@@ -130,7 +130,7 @@ function die() {
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
   releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); shakeScreen(9); sound("death");
-  $("deathCause").textContent = vitals.cause; $("deathText").textContent = items.length ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal."; $("death").hidden = false; $("wake").disabled = true;
+  $("deathCause").textContent = `Das Letzte, was du gesehen hast: ${vitals.cause}`; $("deathText").textContent = items.length ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal."; $("death").hidden = false; $("wake").disabled = true;
   setTimeout(() => { $("wake").disabled = false; }, 1500);
   writeSave();
 }
@@ -153,13 +153,13 @@ function showStatus() {
   const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom].join();
   if (key === statusShown) return;
   statusShown = key;
-  const sheet = $("status"), rows = Math.ceil(hearts / 5), c = sheet.getContext("2d");
-  sheet.width = 41; sheet.height = rows * 8 + 16; sheet.style.width = 41 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px";
+  const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
+  sheet.width = 43; sheet.height = rows * 8 + 16; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", sheet.height * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
-    const x = i % 5 * 8 + 1, y = (i / 5 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
+    const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
   }
-  const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 31, 5); c.fillStyle = back; c.fillRect(10, y, 29, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(29 * share), 3); };
+  const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
   $("pain").classList.toggle("low", life > 0 && life <= 3);

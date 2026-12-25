@@ -8,7 +8,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -26,11 +26,15 @@ function load() {
     placed = new Map((data.placed ?? []).filter(([, thing]) => THINGS[thing.id]));
     known = new Set(data.known); hinted = new Set(data.hinted); found = new Set(data.found); wielded = data.wielded ?? {}; torchLeft = data.torchLeft ?? BURN_TIME.fackel;
     drops = (data.drops ?? []).filter(drop => ITEMS[drop.id]).map(drop => ({ ...drop, z: 0, vx: 0, vy: 0, vz: 0, t: 30 }));
+    vitals = { ...freshVitals(), ...data.vitals, worn: { ...freshVitals().worn, ...data.vitals?.worn } }; ghosts = data.ghosts ?? [];
+    nestRest = new Map(data.nestRest); nestLeft = new Map(data.nestLeft); slain = new Map(data.slain); defeated = new Set(data.defeated); gathered = new Map(data.gathered);
+    nextSiege = data.nextSiege ?? clock + 60 * 60 * 12; sieges = data.sieges ?? 0; nextWild = data.nextWild ?? 0;
+    clearFoes(); roll = null; dressHero();
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     ruinFields.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
-    freeHero();
+    freeHero(); if (vitals.dead) respawn();
     return true;
   } catch (error) {
     if (text) try { localStorage.setItem(SAVE_KEY + "-sicherung", text); } catch { /* kein Platz */ }

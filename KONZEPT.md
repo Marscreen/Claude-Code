@@ -31,9 +31,10 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 6. [x] Ruinen: 15 verschiedene für jede Holzart und jede Steinart (Moosstein, Greystein, Blutstein, Aurstein), jede mit
    eigenem Namen, Einrichtung und Beute. Die schwarzen Löcher im Boden sind die Startpunkte der Monster,
    die 15. Ruine jeder Art ist die Halle eines Hüters (Boss)
-7. [ ] **Danach zuerst: Monster und Überleben.** Leben, Hunger, erste Monster aus den Ruinen, Ausweichen und Blocken,
-   Kampf-Bauteile (Stachelwand, Fallgrube), Rüstung, Bosse in den größten Ruinen, Belagerung des eigenen Hauses.
-   Tod: Inventar weg, aber der eigene Geist trägt es an der Stelle herum und kann besiegt werden
+7. [x] Monster und Überleben: Herzen, Hunger, Ausdauer, Beeren und Verbände. Neun Monster aus den Ruinen und dem Wald,
+   Ausweichen (schneller Wisch) und Blocken (im richtigen Moment taumelt der Gegner), Rüstung aus jedem Erz,
+   Stachelwand, Barrikade und Fallgrube, acht Hüter in den größten Ruinen mit eigenen Angriffen und eigener Beute,
+   Belagerung des eigenen Hauses. Tod: Inventar weg, das alte Ich trägt es herum und kann besiegt werden
 8. [ ] Zuhause: Kiste und Bett, Kochen, Felder und Tiere, Angeln, eigene Figur wählen
 9. [ ] Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an, es klopft an der Tür, Gewitter,
    wandernde Puppen, der Wald rächt sich (Bäume rücken näher)

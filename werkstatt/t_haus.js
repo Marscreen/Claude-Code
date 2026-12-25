@@ -7,7 +7,7 @@ const L = require("./lib");
   await wait(60);
   L.ok("ohne Holz keine Wandtaste", !await p.isVisible("#wall"));
   await p.tap("#house"); await wait(40);
-  L.ok("Baumodus zeigt sechs Teile", await p.locator("#parts .slot").count() === 6 && await p.isHidden("#hotbar"));
+  L.ok("Baumodus zeigt neun Teile", await p.locator("#parts .slot").count() === 9 && await p.isHidden("#hotbar"));
   // Punkt auf dem Bildschirm für eine Kachel relativ zum Platz
   const at = (dx, dy) => p.evaluate(([dx, dy]) => [((plaza[0] + dx) * 16 + 8 - camera.x) * camera.zoom, ((plaza[1] + dy) * 16 + 8 - camera.y) * camera.zoom], [dx, dy]);
   const drag = async (...tiles) => { const pts = []; for (const [x, y] of tiles) pts.push(await at(x, y)); await T("touchStart", pts[0]); for (const q of pts.slice(1)) await T("touchMove", q); await T("touchEnd"); await wait(40); };

@@ -67,7 +67,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
-  if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true };
+  if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -105,13 +105,13 @@ function follow(keys, t) { // Wert zwischen zwei Zeitpunkten weich überblenden
   return a + (b - a) * n * n * (3 - 2 * n);
 }
 function swingPose(type, progress, dir, flip = false) { // Lage des Werkzeugs auf dem Bildschirm. flip = von der anderen Seite
-  const { flat, turn, lift, reach } = SWINGS[type], angle = follow(turn, progress) * (flip ? -1 : 1) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+  const { flat, turn, lift, reach, grip = 1 } = SWINGS[type], angle = follow(turn, progress) * (flip ? -1 : 1) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   const [fx, fy] = FACING[dir], [sx, sy] = HAND_SIDE[dir], z = lift ? follow(lift, progress) : 0;
   const show = (x, y, up) => [x, y * 0.8 - up * 0.9];
   const push = reach ? follow(reach, progress) : 0;
   const along = flat ? show(fx * cos + sx * sin, fy * cos + sy * sin, z) : show(fx * cos, fy * cos, sin);
   const side = flat ? show(fx * sin - sx * cos, fy * sin - sy * cos, 0) : fx ? show(fx * sin, 0, -cos) : [1, 0]; // von vorne sieht man die Spitzhacke breit
-  return { along, side, hand: [8 + along[0] * 4 + fx * push, 10 + along[1] * 3 + fy * push * 0.8], behind: flat ? along[1] < -0.2 : dir === "up" };
+  return { along, side, hand: [8 + along[0] * 4 * grip + fx * push, 10 + along[1] * 3 * grip + fy * push * 0.8], behind: flat ? along[1] < -0.2 : dir === "up" };
 }
 const heldImages = new Map();
 function heldImage(id, type, dir, t, flip = false) {
