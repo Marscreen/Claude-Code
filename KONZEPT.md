@@ -23,7 +23,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
    Eigene Schlaganimation für Axt und Spitzhacke. Bäume wachsen Stück für Stück nach.
    Mehr Varianten aller Naturgegenstände, damit nichts gleich aussieht
 3. [x] Licht: Fackeln zum Aufstellen und für die Hand, Laterne, Kohle als Brennstoff
-4. [ ] Schwerter an einem Knopf: kurz tippen = Stoß, lang drücken = Wisch, halten = Rundumschlag.
+4. [x] Schwerter an einem Knopf: kurz tippen = Stoß, lang drücken = Wisch, halten = Rundumschlag.
    Kombos aus dem Rhythmus wie beim Morsen. Übungspuppe neben der Hütte zeigt Treffer, Schaden und Kombo
 5. [ ] Hausbau über einen eigenen Knopf: über den Boden tippen oder ziehen, dazu ein Knopf für eine Wand direkt vor der Figur.
    Sehr schnell, auch für den Kampf. Jedes Teil kostet 1 Holz, beim Abreißen kommt es zurück.

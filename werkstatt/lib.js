@@ -34,7 +34,7 @@ exports.open = async (options = {}, address = "file://" + url, before) => {
       },
     };
   });
-  await p.goto(address); await p.waitForTimeout(300);
+  await p.goto(address, { timeout: 30000 }); await p.waitForTimeout(300);
   return { b, c, p, errs };
 };
 exports.iphone = devices["iPhone 13"];

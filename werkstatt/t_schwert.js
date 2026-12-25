@@ -1,0 +1,41 @@
+// Schwerttaste mit echten Berührungen: Stoß, Wisch, Rundumschlag, Kombos im Rhythmus, geheime Kombos, Büsche schneiden
+const L = require("./lib");
+(async () => {
+  const { b, c, p, errs } = await L.open(L.iphone), cdp = await c.newCDPSession(p), wait = ms => p.waitForTimeout(ms);
+  const T = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
+  await p.evaluate(() => { newWorld(4711); slots.fill(null); foes = []; drops = []; hero.x = start.x * 16; hero.y = start.y * 16; });
+  L.ok("ohne Schwert keine Schwerttaste", !await p.isVisible("#sword"));
+  await p.evaluate(() => { bot.give({ stick: 7 }); craft(RECIPES.find(r => r.id === "dornstecher")); });
+  L.ok("Dornstecher aus 7 Stöcken, Taste erscheint", await p.isVisible("#sword") && await p.evaluate(() => countItem("dornstecher") === 1 && !countItem("stick")));
+  await p.evaluate(() => { const q = places[0]; const s = bot.find(t => t.object === "puppe", 9, q.doorX, q.doorY); window.puppe = s; hero.x = (s[0] - 1) * 16 - 4; hero.y = s[1] * 16 + 3; hero.dir = "down"; });
+  await p.evaluate(() => { window.seen = []; const push = sword.queue.push; const watch = () => { if (swing?.sword && swing !== window.lastSwing) { window.lastSwing = swing; seen.push(swing.type); } requestAnimationFrame(watch); }; watch(); });
+  const box = await p.locator("#sword").boundingBox(), at = [box.x + box.width / 2, box.y + box.height / 2];
+  const press = async ms => { await T("touchStart", at); await wait(ms); await T("touchEnd"); };
+  const play = async (rhythm, gap = 130) => { await p.evaluate(() => { seen.length = 0; dummy.hits = 0; dummy.total = 0; dummy.combo = ""; dummy.at = -999; }); for (const beat of rhythm) { await press(beat === "·" ? 50 : beat === "–" ? 300 : 720); await wait(gap); } await wait(1100); return p.evaluate(() => ({ seen: seen.slice(), dummy: { ...dummy }, dir: hero.dir, text: $("combo").textContent })); };
+  let r = await play("·"); L.ok("kurz tippen = Stoß, Figur dreht sich zur Puppe", r.seen + "" === "stab" && r.dummy.hits === 1 && r.dir === "right", r);
+  r = await play("–"); L.ok("lang drücken = Wisch", r.seen + "" === "slash" && r.dummy.hits === 1, r);
+  r = await play("o"); L.ok("halten = Rundumschlag", r.seen + "" === "spin" && r.dummy.hits === 1, r);
+  r = await play("···"); L.ok("Stichregen", r.seen.at(-1) === "flurry" && r.dummy.combo === "Stichregen" && r.dummy.hits >= 6, r);
+  r = await play("··–"); L.ok("Herzbrecher", r.seen.at(-1) === "heavy" && r.dummy.combo === "Herzbrecher", r);
+  r = await play("–·–"); L.ok("Blutkreuz", r.seen.at(-1) === "cross" && r.dummy.combo === "Blutkreuz", r);
+  r = await play("–––"); L.ok("Todeskreis", r.seen.at(-1) === "doom" && r.dummy.combo === "Todeskreis", r);
+  r = await play("···", 900); L.ok("zu langsam: keine Kombo", !r.seen.includes("flurry"), r);
+  const before = await p.evaluate(() => found.size); r = await play("––··");
+  L.ok("geheime Kombo Knochensaat wird entdeckt", before === 0 && r.seen.at(-1) === "grave" && await p.evaluate(() => found.size) === 1, r);
+  await p.evaluate(() => { hero.x = (puppe[0] - 1) * 16 - 4; hero.y = puppe[1] * 16 + 3; hero.dir = "right"; });
+  r = await play("·–··"); L.ok("Nachtmond fliegt", r.seen.at(-1) === "moon", r);
+  await p.evaluate(() => { sword.lastCall = -99999; }); r = await play("···–––···", 90); L.ok("SOS ruft den Letzten Ruf", r.seen.at(-1) === "last", r);
+  const x = await p.evaluate(() => {
+    const out = {}, quick = [1, 1], power = gap => { sword.gaps = []; sword.beats = sword.history = ""; sword.queue = []; beat("·", 9999); beat("·", gap); beat("·", gap); return sword.queue.at(-1).bonus; };
+    out.schnell = power(130); out.langsam = power(500); sword.queue = [];
+    swing = null; hero.x = start.x * 16; hero.y = start.y * 16; const s = bot.find((t, x, y) => t.object?.startsWith("bush") && !blocked((x - 1) * 16, y * 16)); bot.beside(...s); hero.x = Math.round(hero.x); queueStrike("slash"); bot.steps(40); out.busch = !isSolid(...s); writeSave(); load(); out.bleibt = !isSolid(...s); out.found = found.size;
+    slots.fill(null); wielded = {}; bot.give({ dornstecher: 1, greybiss: 1, splitterzunge: 1 }); out.wahl = [swordFor()]; select(0); out.wahl.push(swordFor()); bot.give({ mooskupferbarren: 4, lindrelholz: 2 }); setThing(Math.round(hero.x / 16) + 1, Math.round(hero.y / 16) + 1, { id: "werkbank" }); craft(RECIPES.find(r => r.id === "moosklaue")); out.wahl.push(swordFor());
+    openBook("kampf"); out.buch = $("bookText").textContent.includes("Knochensaat") && $("bookText").textContent.includes("???"); closePanel();
+    return out;
+  });
+  L.ok("schneller Rhythmus trifft härter", x.schnell > 1.4 && x.langsam === 1, x);
+  L.ok("Büsche lassen sich schneiden, bleibt gespeichert", x.busch && x.bleibt && x.found >= 2, x);
+  L.ok("Buch zeigt entdeckte Kombos und lässt andere offen", x.buch, x);
+  L.ok("stärkstes Schwert, außer man wählt ein anderes", x.wahl + "" === "greybiss,dornstecher,greybiss", x.wahl);
+  L.ok("keine Fehlermeldungen", !errs.length, errs.slice(0, 3)); L.end(); await b.close();
+})();

@@ -75,10 +75,10 @@ function showInventory() {
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
   $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
 }
-function inventoryChanged() { showInventory(); if (panel === "craft") showCraft(); checkNews(); save(); }
+function inventoryChanged() { showInventory(); showSword(); if (panel === "craft") showCraft(); checkNews(); save(); }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft"];
+const PANELS = ["inventory", "craft", "book"];
 let panel = null;
 function openPanel(id) {
   if (panel === id) return;
@@ -88,11 +88,14 @@ function openPanel(id) {
   picked = null; endDrag(); resetNewWorldButton(); releaseAction();
   showInventory();
   if (id === "craft") showCraft();
+  if (id === "book") showBook();
 }
 const closePanel = () => openPanel(null);
 function select(i) { // Platz in der Schnellleiste wählen
   selected = i;
   const id = slots[i]?.id;
+  if (TOOLS[id]) { wielded[TOOLS[id].tool] = id; toast(ITEMS[id].name, 900); }
+  showSword();
   if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden

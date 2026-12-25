@@ -38,9 +38,10 @@ function harvestAt(x, y) {
   const { hits, ...rest } = HARVEST[tile.growing]; // junge Bäume fallen schneller
   return { ...rest, hits: hits * (size === 3 ? 0.3 : 0.55), kind: tile.growing, young: size, tile, left: x, top: y, wide: 1, high: 1, key: x + "," + y };
 }
-function toolFor({ tool, level }) { // bestes passendes Werkzeug, das gewählte zuerst
+let wielded = {}; // bewusst gewählte Werkzeuge je Art, sonst nimmt das Spiel das stärkste
+function toolFor({ tool, level }) {
   const fits = slot => { const item = slot && TOOLS[slot.id]; return item?.tool === tool && item.level >= level; };
-  if (fits(slots[selected])) return slots[selected].id;
+  if (slots.some(slot => fits(slot) && slot.id === wielded[tool])) return wielded[tool];
   return slots.filter(fits).sort((a, b) => TOOLS[b.id].power - TOOLS[a.id].power)[0]?.id ?? null;
 }
 function weakestTool({ tool, level }) {
@@ -55,6 +56,7 @@ function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
+  if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -91,31 +93,35 @@ function follow(keys, t) { // Wert zwischen zwei Zeitpunkten weich überblenden
   const i = Math.max(1, keys.findIndex(([at]) => at >= t)), [t0, a] = keys[i - 1], [t1, b] = keys[i], n = (t - t0) / (t1 - t0);
   return a + (b - a) * n * n * (3 - 2 * n);
 }
-function swingPose(type, progress, dir) { // Lage des Werkzeugs auf dem Bildschirm
-  const { flat, turn, lift, reach } = SWINGS[type], angle = follow(turn, progress) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+function swingPose(type, progress, dir, flip = false) { // Lage des Werkzeugs auf dem Bildschirm. flip = von der anderen Seite
+  const { flat, turn, lift, reach } = SWINGS[type], angle = follow(turn, progress) * (flip ? -1 : 1) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   const [fx, fy] = FACING[dir], [sx, sy] = HAND_SIDE[dir], z = lift ? follow(lift, progress) : 0;
   const show = (x, y, up) => [x, y * 0.8 - up * 0.9];
   const push = reach ? follow(reach, progress) : 0;
   const along = flat ? show(fx * cos + sx * sin, fy * cos + sy * sin, z) : show(fx * cos, fy * cos, sin);
   const side = flat ? show(fx * sin - sx * cos, fy * sin - sy * cos, 0) : fx ? show(fx * sin, 0, -cos) : [1, 0]; // von vorne sieht man die Spitzhacke breit
-  return { along, side, hand: [8 + along[0] * 4 + fx * push, 10 + along[1] * 3 + fy * push * 0.8], behind: dir === "up" };
+  return { along, side, hand: [8 + along[0] * 4 + fx * push, 10 + along[1] * 3 + fy * push * 0.8], behind: flat ? along[1] < -0.2 : dir === "up" };
 }
 const heldImages = new Map();
-function heldImage(id, type, dir, t) {
-  const key = id + type + dir + t;
+function heldImage(id, type, dir, t, flip = false) {
+  const key = id + type + dir + t + flip;
   let image = heldImages.get(key);
   if (!image) {
     if (heldImages.size > 400) heldImages.clear();
-    const { along, side } = swingPose(type, t / SWINGS[type].time, dir);
+    const { along, side } = swingPose(type, t / SWINGS[type].time, dir, flip);
     heldImages.set(key, image = toImage(paintHeld(TOOLS[id], along, side), withTones(TOOLS[id].tones)));
   }
   return image;
 }
 
 function updateAction(input) {
+  updateSword(input);
   if (swing) {
-    if (++swing.t === SWINGS[swing.type].hit) hitTarget(swing);
-    if (swing.t >= SWINGS[swing.type].time) swing = null;
+    const { hit, time } = SWINGS[swing.type];
+    swing.t++;
+    if (swing.sword) { strikeStep(swing); if ([].concat(hit).includes(swing.t)) strike(swing); }
+    else if (swing.t === hit) hitTarget(swing);
+    if (swing.t >= time) swing = null;
   }
   if (!swing) {
     target = findTarget();

@@ -3,7 +3,7 @@ function startWorld() {
   newWorld(Math.floor(Math.random() * 1e9));
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
-  drops = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); torchLeft = BURN_TIME.fackel;
+  drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
   stopPlacing(); $("build").classList.remove("news");
   writeSave();
 }
@@ -16,7 +16,7 @@ $("newWorld").addEventListener("click", () => {
   closePanel();
 });
 if (!load()) startWorld();
-showInventory();
+showInventory(); showSword();
 addEventListener("resize", resize);
 resize();
 setInterval(writeSave, 5000);

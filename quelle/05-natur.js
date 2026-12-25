@@ -161,6 +161,18 @@ function paintBarrel() {
   p.rect(4, 2, 8, 2, "T"); p.rect(2, 7, 12, 1, "Q"); p.rect(2, 13, 12, 1, "Q");
   return p.outline().shadow(8, 17, 7, 2).rows;
 }
+function paintDummy() { // Übungspuppe aus Stroh
+  const p = new Painter(22, 30, 4), oval = (cx, cy, rx, ry, key) => { for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x / (rx + 0.3)) ** 2 + (y / (ry + 0.3)) ** 2 <= 1) p.put(cx + x, cy + y, key(x, y)); };
+  p.rect(10, 20, 3, 8, i => "tTU"[i]);
+  p.rect(2, 13, 18, 2, (i, j) => j ? "U" : "T");
+  for (const x of [1, 18]) p.rect(x, 12, 3, 4, (i, j) => (i + j) % 2 ? "y" : "Y");
+  oval(11, 17, 5, 5, (x, y) => mix(x + 9, y + 9, 5) < 0.25 ? "T" : x > 2 || y > 3 ? "Y" : "y");
+  p.rect(6, 17, 11, 1, "8"); p.rect(10, 13, 3, 1, "T");
+  oval(11, 7, 5, 5, (x, y) => x > 2 || y > 3 ? "E" : "e");
+  for (const x of [8, 12]) for (const [dx, dy] of [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) p.put(x + dx, 5 + dy, "k");
+  p.rect(9, 10, 5, 1, "R"); p.rect(9, 1, 1, 2, "y"); p.rect(12, 0, 1, 3, "Y"); p.rect(14, 1, 1, 2, "y");
+  return p.outline().shadow(11, 28, 7, 1).rows;
+}
 function paintHay() {
   const p = new Painter(18, 18);
   p.rect(1, 4, 16, 12, (x, y) => x === 4 || x === 11 ? "T" : mix(x, y, 3) < 0.3 || y > 9 ? "Y" : "y");

@@ -2,11 +2,11 @@
 const DARKNESS = 0.76; // überall gleich düster
 let viewW = 160, viewH = 144;
 const shade = newCanvas(1, 1), shadeCtx = shade.getContext("2d");
-function heroImage() {
-  const view = { down: "down", up: "up", left: "side", right: "side" }[hero.dir];
-  const lunge = swing && swing.t >= SWINGS[swing.type].hit - 2 && swing.t < SWINGS[swing.type].hit + 8; // Ausfallschritt beim Schlag
+function heroImage(dir = hero.dir) {
+  const view = { down: "down", up: "up", left: "side", right: "side" }[dir];
+  const lunge = swing && [].concat(SWINGS[swing.type].hit).some(hit => swing.t >= hit - 2 && swing.t < hit + (swing.sword ? 5 : 8)); // Ausfallschritt beim Schlag
   const phase = lunge ? 1 : hero.moving ? Math.floor(hero.walk / 8) % 4 : 0; // stehen, Schritt, stehen, Schritt
-  const mirror = view === "side" ? hero.dir === "left" : phase === 3;
+  const mirror = view === "side" ? dir === "left" : phase === 3;
   return images[view + (phase % 2 ? "Walk" : "Stand") + (mirror ? "Mirror" : "")];
 }
 function fenceImage(tile, x, y) {
@@ -30,16 +30,23 @@ const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
 
 function drawHero(x, y) {
-  const pose = swing && swingPose(swing.type, swing.t / SWINGS[swing.type].time, hero.dir);
+  const now = swing ?? (charging() ? { type: "charge", id: swordFor(), t: 0 } : null), spin = now && SWINGS[now.type].spin;
+  const pose = now && swingPose(now.type, now.t / SWINGS[now.type].time, hero.dir, now.flip);
+  const look = !spin ? hero.dir : Math.abs(pose.along[0]) > Math.abs(pose.along[1]) ? pose.along[0] > 0 ? "right" : "left" : pose.along[1] > 0 ? "down" : "up"; // die Figur dreht sich mit
   const tool = () => {
-    const image = heldImage(swing.id, swing.type, hero.dir, swing.t), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
+    if (now.sword) drawTrail(now, x, y);
+    const image = heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
+    for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm
+      const share = n / Math.hypot(hx - x - 8, hy - y - 11);
+      ctx.fillStyle = COLORS.B; ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
+    }
     ctx.drawImage(image, hx - HELD_SIZE / 2, hy - HELD_SIZE / 2);
     ctx.fillStyle = COLORS.k; ctx.fillRect(hx - 2, hy - 1, 4, 2); ctx.fillRect(hx - 1, hy - 2, 2, 4);
     ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
   if (hero.dir === "up") drawHeldLight(x, y);
-  ctx.drawImage(heroImage(), x, y);
+  ctx.drawImage(heroImage(look), x, y);
   if (hero.dir !== "up") drawHeldLight(x, y);
   if (pose && !pose.behind) tool();
 }
@@ -99,6 +106,7 @@ function draw() {
     ctx.fillStyle = COLORS._; ctx.fillRect(x - 4, y - 1, 8, 2);
     ctx.drawImage(images[drop.id], x - 8, Math.round(y - 14 - bob - drop.z));
   });
+  for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const faller of fallers) inRow(faller.y - 1, () => drawFaller(faller));
 
   // Alles Stehende von hinten nach vorne, Bewegliches dazwischen
@@ -136,6 +144,7 @@ function draw() {
       }
       if (!tile.object || tile.object === "building") continue;
       if (tile.thing) { drawThing(tile.thing, x, y); continue; }
+      if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
         if (!tile.lamp) continue;
@@ -165,7 +174,9 @@ function draw() {
   if (covered) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
-  for (const p of particles) if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
+  drawRings();
+  for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
+    else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
   drawWind();
 
@@ -200,6 +211,8 @@ function draw() {
     const gx = x * TILE - camX + 3 + Math.floor(random(x, Math.floor(clock / 200), 17) * 10), gy = y * TILE - camY + 1 + Math.floor(random(x, y, 18) * 8), r = t < 6 || t > 16 ? 0 : 1;
     ctx.fillStyle = TONES[kind].M; ctx.fillRect(gx - r, gy, 1 + 2 * r, 1); ctx.fillRect(gx, gy - r, 1, 1 + 2 * r);
   }
+
+  drawDummyText(); drawFloaters();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (placing) {

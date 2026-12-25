@@ -25,7 +25,7 @@ for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[i
 for (let i = 0; i < FLAMES.length; i++) { PROPS["fackel" + i] = toImage(paintTorch(i, 9, true)); images["handTorch" + i] = toImage(paintTorch(i, 7)); }
 images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
 Object.assign(PROPS, {
-  laterne: images.handLamp,
+  laterne: images.handLamp, puppe: toImage(paintDummy()),
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
   werkbank: toImage(paintWorkbench()), ritualaltar: toImage(paintAltar()),
   schmelzofen: toImage(paintFurnace(false)), schmelzofenLit: toImage(paintFurnace(true)),

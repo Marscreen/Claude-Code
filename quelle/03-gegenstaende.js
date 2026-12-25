@@ -191,10 +191,36 @@ const TOOLS = {
     handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], heads: [[[14.6, 0], [13.6, 2], [14.6, 3.4], [12, 5], [11.8, 6.6], [7.6, 7.2], [9.6, 4], [10.6, 1.4], [10.6, -1.4], [9.6, -4], [7.6, -7.2], [11.8, -6.6], [12, -5], [14.6, -3.4], [13.6, -2]]] },
   seelendorn: { name: "Seelendorn", text: "Spitzhacke aus Aurit. Bricht alles mit wenigen Schlägen.", tool: "pick", level: 6, power: 15,
     handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], eye: true, heads: [[[15.4, 0], [13.8, 2.6], [13.4, 4.6], [11, 6.6], [6.4, 7.6], [9.2, 4.6], [10.2, 1.6], [10.2, -1.6], [9.2, -4.6], [6.4, -7.6], [11, -6.6], [13.4, -4.6], [13.8, -2.6]]] },
+  // Schwerter: kurzer Griff, lange Klinge. guard = Farben der Parierstange
+  dornstecher: { name: "Dornstecher", text: "Ein angespitzter Ast voller Dornen. Besser als bloße Hände.", tool: "sword", level: 1, power: 2,
+    handle: "lindrel", tones: TONES.wood, wrap: ["l", "d"], guard: ["l", "d"], heads: [[[4, 1.2], [7, 1.4], [8, 3.2], [9, 1.3], [12, 1.2], [13, 2.7], [14, 1], [17.4, 0], [14, -1], [11.4, -1.2], [10.4, -3.1], [9.4, -1.3], [4, -1.2]]] },
+  splitterzunge: { name: "Splitterzunge", text: "Schwert aus Stein. Die Kante ist schartig und reißt.", tool: "sword", level: 2, power: 3.5,
+    handle: "lindrel", tones: TONES.stone, wrap: ["y", "Y"], guard: ["y", "Y"], heads: [[[4, 1.7], [7, 2.6], [9, 1.8], [12, 2.4], [14.5, 1.3], [17.6, -0.4], [14, -1.5], [11, -2.3], [8.6, -1.6], [6, -2.4], [4, -1.5]]] },
+  moosklaue: { name: "Moosklaue", text: "Schwert aus Mooskupfer, krumm wie eine Kralle.", tool: "sword", level: 3, power: 6,
+    handle: "lindrel", tones: TONES.mooskupfer, wrap: ["m", "d"], guard: ["m", "d"], heads: [[[4, 1.6], [8, 2.9], [12, 2.9], [15.4, 1.2], [17.8, -3], [14.6, -1.6], [11, -0.7], [8, -0.9], [4, -1.6]], [[6, -0.8], [9.4, -4], [9.4, -0.8]]] },
+  greybiss: { name: "Greybiss", text: "Schwert aus Greyeisen. Eine Seite hat Zähne.", tool: "sword", level: 4, power: 10,
+    handle: "eldgrey", tones: TONES.greyeisen, wrap: ["r", "R"], guard: ["4", "6"], heads: [[[4, 2.2], [14.6, 2.3], [18, 0], [15.4, -2.1], [14, -1.5], [13, -3.2], [12, -1.5], [11, -3.2], [10, -1.5], [9, -3.2], [8, -1.5], [7, -3.2], [6, -1.6], [4, -2.1]]] },
+  bluttrinker: { name: "Bluttrinker", text: "Schwert aus Blutstein. Jeder Treffer gibt dir etwas Leben zurück.", tool: "sword", level: 5, power: 16,
+    handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], guard: ["g", "G"], heads: [[[4, 2.3], [6, 3], [8, 1.9], [10, 3], [12, 1.9], [14, 2.6], [18.4, 0], [14, -2.6], [12, -1.9], [10, -3], [8, -1.9], [6, -3], [4, -2.3]]] },
+  seelenschnitter: { name: "Seelenschnitter", text: "Schwert aus Aurit. Es summt, wenn etwas Lebendiges in der Nähe ist.", tool: "sword", level: 6, power: 26,
+    handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], guard: ["8", "9"], heads: [[[4, 1.9], [10, 2.2], [12.4, 3.4], [13.6, 5.8], [16.4, 3.9], [18.2, 0], [15.8, -2.4], [10, -2.2], [4, -1.9]]] },
 };
-function paintTool({ handle, tones, wrap, heads, eye }) {
+function bladeTone(u, v, reach) { // Klinge: helle Schneide, dunkle Rille in der Mitte
+  const out = Math.abs(v) / reach;
+  return out > 0.62 ? v < 0 ? "M" : "C" : Math.abs(v) < 0.7 && u < 13 ? "p" : v < 0 ? "c" : "C";
+}
+const HANDLE_LENGTH = { sword: 4.2 };
+function paintTool({ handle, tones, wrap, heads, eye, tool, guard }) {
   const p = new Painter(16, 16), [light, mid, dark] = HANDLES[handle];
   const at = ([u, v]) => [1.6 + u * 0.7 + v * 0.64, 14.4 - u * 0.7 + v * 0.64];
+  if (tool === "sword") {
+    for (let i = 0; i < 4; i++) { p.put(1 + i, 14 - i, light); p.put(2 + i, 14 - i, i % 2 ? dark : mid); }
+    for (const head of heads) p.poly(head.map(at), (x, y) => {
+      const right = x - 1.1, up = 13.9 - y; return bladeTone((right + up) / 1.4, (right - up) / 1.28, Math.max(...head.map(point => Math.abs(point[1]))));
+    });
+    p.poly([[3.4, 3.8], [5, 3.8], [5, -3.8], [3.4, -3.8]].map(at), (x, y) => (x + y) % 2 ? guard[0] : guard[1]);
+    return p.outline().rows;
+  }
   for (let i = 0; i < 10; i++) { p.put(2 + i, 13 - i, light); p.put(3 + i, 13 - i, i % 3 === 1 ? dark : mid); }
   for (const head of heads) {
     const reach = Math.max(...head.map(point => Math.abs(point[1])));
@@ -217,9 +243,9 @@ function paintTool({ handle, tones, wrap, heads, eye }) {
 // beides so, wie man es auf dem Bildschirm sieht. Der Griff liegt genau in der Bildmitte.
 const HELD_SIZE = 46;
 function paintHeld(tool, along, side) {
-  const p = new Painter(HELD_SIZE, HELD_SIZE), middle = HELD_SIZE / 2, grip = tool.grip ?? 2.5, [light, mid, dark] = HANDLES[tool.handle];
+  const p = new Painter(HELD_SIZE, HELD_SIZE), middle = HELD_SIZE / 2, isSword = tool.tool === "sword", grip = isSword ? 1.6 : 2.5, [light, mid, dark] = HANDLES[tool.handle];
   const at = ([u, v]) => [middle + (u - grip) * along[0] + v * side[0], middle + (u - grip) * along[1] + v * side[1]];
-  const flat = Math.abs(along[0]) > Math.abs(along[1]), end = tool.length ?? 12.5;
+  const flat = Math.abs(along[0]) > Math.abs(along[1]), end = HANDLE_LENGTH[tool.tool] ?? 12.5;
   for (let u = 0; u <= end; u += 0.35) {
     const [x, y] = at([u, 0]).map(Math.floor);
     p.put(x, y, light); p.put(flat ? x : x + 1, flat ? y + 1 : y, Math.floor(u) % 3 === 1 ? dark : mid);
@@ -229,10 +255,15 @@ function paintHeld(tool, along, side) {
     const reach = Math.max(...head.map(point => Math.abs(point[1]))), points = head.map(at);
     points.forEach(([x, y], i) => { const [bx, by] = points[(i + 1) % points.length]; p.line(x - 0.5, y - 0.5, bx - 0.5, by - 0.5, "C"); });
     p.poly(points, (x, y) => {
+      if (isSword) {
+        const px = x + 0.5 - middle, py = y + 0.5 - middle;
+        return Math.abs(turn) < 0.2 ? "c" : bladeTone((px * side[1] - py * side[0]) / turn + grip, (py * along[0] - px * along[1]) / turn, reach);
+      }
       const away = Math.abs(turn) < 0.2 ? 0.7 : Math.abs(along[0] * (y + 0.5 - middle) - along[1] * (x + 0.5 - middle)) / Math.abs(turn) / reach;
       return away > 0.82 ? "M" : away > 0.5 ? "c" : away > 0.24 || (x + y) % 3 ? "C" : "p";
     });
   }
+  if (isSword) for (let v = -3.4; v <= 3.4; v += 0.4) { const [x, y] = at([4.2, v]); p.put(x - 0.5, y - 0.5, tool.guard[v < 0 ? 0 : 1]); }
   return p.outline().rows;
 }
 
@@ -293,6 +324,9 @@ for (const [id, tool] of Object.entries(TOOLS)) ITEMS[id] = { ...tool, stack: 1,
 
 // Symbole für Knöpfe und Stationen
 const ICONS = {
+  book: [
+    "................", "..kkkkkkkkkkk...", ".krrrrrrrrrrRk..", ".krRRRRRRRRRRk..", ".krRkkkkkkkRRk..", ".krRkzzzzzkRRk..", ".krRkkkkkkkRRk..", ".krRRRRzRRRRRk..",
+    ".krRRRzkzRRRRk..", ".krRRRRzRRRRRk..", ".krRRRRRRRRRRk..", ".krrrrrrrrrrRk..", ".kweeweewewekk..", ".keweewewewwek..", "..kkkkkkkkkkkk..", "................"],
   hammer: paintTool({ handle: "lindrel", tones: TONES.stone, wrap: ["T", "T"], heads: [[[9.6, -4.8], [14.4, -4.8], [14.4, 4.4], [9.6, 4.4]]] }),
   hand: [
     "................", "......kk.kk.....", ".....kssksSk....", "...kkkssksSkkk..", "..kskkssksSksSk.", "..kskkssksSksSk.", "..ksskssssSksSk.", "...kssssssssSSk.",

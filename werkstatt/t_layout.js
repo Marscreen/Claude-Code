@@ -5,7 +5,7 @@ const out = process.argv[2];
 (async () => {
   await Promise.all(Object.entries(SCREENS).map(async ([name, [width, height]]) => { try {
     const { b, p, errs } = await L.open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: width < 900 });
-    await p.evaluate(() => { newWorld(4711); bot.give({ stick: 12, lindrelholz: 40, pebble: 99, mooskupfererz: 20, kohle: 9, zweigbeisser: 1, greyeisenbarren: 3 }); hero.x = start.x * 16; hero.y = start.y * 16; bot.clearing(2); const x = Math.round(hero.x / 16), y = Math.round(hero.y / 16); setThing(x, y - 1, { id: "schmelzofen" }); hero.dir = "up"; });
+    await p.evaluate(() => { newWorld(4711); bot.give({ stick: 12, lindrelholz: 40, pebble: 99, mooskupfererz: 20, kohle: 9, zweigbeisser: 1, dornstecher: 1, greyeisenbarren: 3 }); hero.x = start.x * 16; hero.y = start.y * 16; bot.clearing(2); const x = Math.round(hero.x / 16), y = Math.round(hero.y / 16); setThing(x, y - 1, { id: "schmelzofen" }); hero.dir = "up"; });
     await p.waitForTimeout(120);
     const check = async (where, selectors) => {
       const problems = await p.evaluate(selectors => {
@@ -30,6 +30,9 @@ const out = process.argv[2];
     await p.tap("#build"); await check("Baumenü", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
     await p.tap('#tabs [aria-label="Schmelzofen"]'); await p.tap('#recipes [aria-label="Mooskupferbarren"]'); await p.tap("#craftButtons button:nth-child(2)"); await p.waitForTimeout(700);
     await check("Ofen", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
+    await p.tap("#craft .close"); await p.tap("#journal"); await check("Buch", ["#bookTabs button", "#book .close"]); await p.tap('#bookTabs button:nth-child(1)');
+    L.ok(`${name} Buch lässt sich lesen`, await p.evaluate(() => $("bookText").clientHeight > 90 && $("bookText").scrollWidth <= $("bookText").clientWidth + 1)); if (out) await p.screenshot({ path: `${out}/l_${name}_Buch.png` });
+    await p.tap("#book .close"); await p.tap("#build"); await p.tap('#tabs [aria-label="Schmelzofen"]');
     const inside = await p.evaluate(() => { const c = $("craft").getBoundingClientRect(); return [...$("craft").querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > c.right + 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1); }).map(e => e.id || e.textContent.slice(0, 20)); });
     L.ok(`${name} nichts läuft aus dem Fenster`, !inside.length, inside.slice(0, 4));
     L.ok(`${name} ohne Fehler`, !errs.length, errs.slice(0, 2));

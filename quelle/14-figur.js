@@ -2,7 +2,7 @@
 const SPEED = 1.25;                       // Pixel pro Schritt (60 Schritte pro Sekunde)
 const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf darf überlappen
 const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 };
-let clock = 0;
+let clock = 0, freeze = 0;
 
 function blocked(x, y) {
   const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1;
@@ -51,17 +51,18 @@ function walk(input) {
   if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
     hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
-  const speed = hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED;
+  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : 1);
   if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
   if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
   hero.walk++;
   pickUp();
 }
 function update() { // ein Spielschritt, 60 Mal pro Sekunde
+  if (freeze > 0) { freeze--; updateParticles(); return; } // kurzer Halt bei harten Treffern
   clock++;
   const input = readInput();
   holdWorld();
   updateAction(input);
   walk(swing ? { x: 0, y: 0 } : input);
-  updateDrops(); updateParticles(); updateOvens(); updateGrowth(); updateWind(); updateLight();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight();
 }

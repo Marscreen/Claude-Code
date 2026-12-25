@@ -1,9 +1,9 @@
 // WELT
 // Feste Orte für die Story: von Hand gebaut, in jeder Welt vorhanden, durch einen Weg verbunden.
-// X = Gebäude, @ = Eingang, l = Laterne, b = Fass, h = Heu, # = Zaun, + = Grab, s = Stein zum Aufheben,
+// X = Gebäude, @ = Eingang, l = Laterne, b = Fass, h = Heu, p = Übungspuppe, # = Zaun, + = Grab, s = Stein zum Aufheben,
 // r = Felsbrocken, D und E = großer Fels (2 Kacheln), A und B = riesiger Fels (3 x 2), 1 bis 4 = Mooskupfer je nach Stufe
 const PLACES = [
-  { name: "Deine Hütte", distance: 0, plan: [".XXXXX.", ".XXXXX.", ".XXXXX.", ".XXXXX.", "lb.@..."],
+  { name: "Deine Hütte", distance: 0, plan: [".XXXXX.", ".XXXXX.", ".XXXXX.", ".XXXXX.", "lb.@..p"],
     building: { tilesWide: 5, tilesHigh: 4, door: 2, windows: [0.4, 3.6] } },
   { name: "Taverne", distance: 40, plan: [".XXXXXXXX.", ".XXXXXXXX.", ".XXXXXXXX.", ".XXXXXXXX.", ".XXXXXXXX.", "lb..@...bl"],
     building: { tilesWide: 8, tilesHigh: 5, door: 3, windows: [0.4, 5.1, 6.6], sign: 1.7 } },
@@ -12,7 +12,7 @@ const PLACES = [
   { name: "Alter Steinbruch", offset: [-5, -17], plan: [ // liegt immer hinter deiner Hütte
     "...AAA..BBB....", ".r.AAA2.BBB.r..", "..1....s...1...", "DD...1....3..EE", "...s....1......", ".1....r......1.", "l.2....@...s..l"] },
 ];
-const PLAN_OBJECTS = { X: "building", l: "lantern", b: "barrel", h: "hay", "#": "fence", "+": "grave" };
+const PLAN_OBJECTS = { X: "building", l: "lantern", b: "barrel", h: "hay", "#": "fence", "+": "grave", p: "puppe" };
 const PLAN_ROCKS = { r: 0, D: 1, E: 1, A: 2, B: 2 };
 const CHUNK = 8;           // Kacheln pro Weltstück
 
@@ -243,7 +243,7 @@ function generateTile(x, y) {
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
-  if (tile.kind && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
+  if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
   return tile;
 }

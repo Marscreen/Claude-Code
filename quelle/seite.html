@@ -49,8 +49,9 @@
   #bag { width: var(--slot); height: var(--slot); padding: 0; }
   #ghost { position: fixed; z-index: 5; margin: -16px; }
   /* Knöpfe rechts: unten die Daumentasten, oben die Menüs */
-  #pad { position: fixed; right: 12px; bottom: calc(var(--bottom) + var(--slot) + 30px); }
-  #pad button { width: var(--big); height: var(--big); border-radius: 50%; padding: 0; background: #17141fc8; border: 3px solid #8c7c64; touch-action: none; }
+  #pad { position: fixed; right: 12px; bottom: calc(var(--bottom) + var(--slot) + 30px); display: grid; grid-template: ". sword" var(--big) "block act" var(--big) / var(--big) var(--big); gap: 10px; pointer-events: none; }
+  #act { grid-area: act; } #sword { grid-area: sword; }
+  #pad button { pointer-events: auto;  width: var(--big); height: var(--big); border-radius: 50%; padding: 0; background: #17141fc8; border: 3px solid #8c7c64; touch-action: none; }
   #pad button img { width: 60%; margin: auto; display: block; }
   #pad button.down { background: #5a4a2c; border-color: #ffd866; }
   #pad button.idle { opacity: .5; }
@@ -58,7 +59,12 @@
   #tools { position: fixed; right: 12px; top: var(--top); display: grid; gap: 8px; }
   #tools button { position: relative; width: var(--small); height: var(--small); padding: 0; background: #17141fd9; border: 2px solid #453e54; border-radius: 6px; }
   #tools button.news::after { content: ""; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ffd866; border: 2px solid #0b0a12; }
-  body.menu #stick, body.menu #pad, body.menu #tools { display: none; }
+  #combo { position: fixed; right: 14px; bottom: calc(var(--bottom) + var(--slot) + 52px + 2 * var(--big)); text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: 0 2px 0 #0b0a12, 0 0 6px #0b0a12; }
+  #combo.show { opacity: 1; transition: none; }
+  #combo b { display: block; color: #ffd866; font-size: 17px; }
+  .beat { display: inline-block; height: 8px; width: 8px; margin: 0 2px; border-radius: 4px; background: #f0ece0; box-shadow: 0 0 0 2px #0b0a12; }
+  .beat.long { width: 24px; }
+  body.menu #stick, body.menu #pad, body.menu #tools, body.menu #combo { display: none; }
   /* Fenster */
   .panel { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: var(--bottom); padding: 12px; background: #17141ff2; border: 2px solid #453e54; border-radius: 6px; }
   .panel header, .panel footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -70,6 +76,11 @@
   #inventory footer { flex-wrap: wrap; justify-content: flex-end; }
   #hint { flex: 1 1 100%; font-size: 13px; min-height: 2.7em; }
   body.menu:not(.bag) .bar { display: none; }
+  .scroll { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  #book { width: min(calc(100vw - 16px), 440px); display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; height: min(calc(100% - var(--top) - var(--bottom)), 620px); }
+  #bookTabs { display: flex; gap: 5px; } #bookTabs button { flex: 1; min-height: 40px; padding: 0 4px; background: #2a2534; } #bookTabs .selected { background: #453e54; color: #ffd866; }
+  #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
+  #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #tabs { display: flex; gap: 5px; }
   .tab { flex: 1; height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
@@ -90,6 +101,7 @@
     #hint { flex: 1 1 0; min-width: 0; min-height: 0; }
     #stick:not(.active) { bottom: calc(var(--bottom) + 70px); }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
+    #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
     #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "head head" "tabs info" "list info" "oven info" "none foot" / minmax(0, 1fr) minmax(0, 1fr); }
     #craft .slot { width: 44px; height: 44px; }
@@ -101,8 +113,9 @@
 <canvas id="game"></canvas>
 <div id="place"></div>
 <div id="stick"><div id="knob"></div></div>
-<div id="pad"><button id="act" type="button" aria-label="Aktion"></button></div>
-<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button></div>
+<div id="combo"></div>
+<div id="pad"><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
+<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="journal" type="button" aria-label="Buch"></button></div>
 <section id="inventory" class="panel" aria-label="Inventar" hidden>
   <header><h2>Inventar</h2><button class="close" type="button">Schließen</button></header>
   <div id="grid"></div>
@@ -115,6 +128,11 @@
   <div id="recipe"></div>
   <div id="oven" hidden><span id="ovenText"></span><div><i id="ovenBar"></i></div></div>
   <div id="craftButtons"></div>
+</section>
+<section id="book" class="panel" aria-label="Buch" hidden>
+  <header><h2>Buch</h2><button class="close" type="button">Schließen</button></header>
+  <div id="bookTabs"></div>
+  <div id="bookText" class="scroll"></div>
 </section>
 <div class="bar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
 <div id="toast" role="status"></div>

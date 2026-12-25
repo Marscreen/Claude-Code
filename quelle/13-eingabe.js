@@ -8,12 +8,13 @@ addEventListener("keydown", e => {
   if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
+  else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
   else if (e.code === "Escape") { closePanel(); stopPlacing(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
@@ -92,6 +93,9 @@ function holdButton(id, press, release) {
     button.addEventListener(type, () => { if (button.classList.contains("down")) { button.classList.remove("down"); release(); } });
 }
 holdButton("act", () => pressAction(), releaseAction);
+holdButton("sword", pressSword, releaseSword);
+$("journal").addEventListener("click", () => { panel === "book" ? closePanel() : openBook(); $("journal").blur(); });
+fillSlot($("journal"), "book");
 function toggleBuildMenu() {
   if (placing) stopPlacing();
   else if (panel === "craft") closePanel();
@@ -110,7 +114,7 @@ function showAction() {
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 
-function releaseAll() { held.clear(); releaseStick(); releaseAction(); endDrag(); writeSave(); }
+function releaseAll() { held.clear(); releaseStick(); releaseAction(); sword.since = 0; endDrag(); writeSave(); }
 addEventListener("blur", releaseAll);
 addEventListener("pagehide", releaseAll);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });

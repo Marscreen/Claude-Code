@@ -1,6 +1,6 @@
 // Baumenü: Stationen aufstellen, Werkzeuge herstellen, Erz schmelzen
 const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim Schmelzen
-  werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte und Spitzhacken.", needs: { lindrelholz: 6, stick: 2 }, station: true },
+  werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte, Spitzhacken und Schwerter.", needs: { lindrelholz: 6, stick: 2 }, station: true },
   schmelzofen: { name: "Schmelzofen", text: "Macht aus Erz Barren und aus Holz Kohle.", needs: { pebble: 12 }, station: true, oven: 1 },
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
   ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
@@ -14,12 +14,15 @@ const FURNACES = ["schmelzofen", "harzofen"];
 // at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
 const RECIPES = [
   { id: "zweigbeisser", at: [], needs: { stick: 5 } },
+  { id: "dornstecher", at: [], needs: { stick: 7 } },
   { id: "fackel", at: [], needs: { stick: 1, kohle: 1 }, count: 4 },
   { id: "laterne", at: ["werkbank"], needs: { mooskupferbarren: 2, mushroom: 1 } },
   { id: "kieselzahn", at: ["werkbank"], needs: { pebble: 4, lindrelholz: 2 } },
   { id: "kieselpicke", at: ["werkbank"], needs: { pebble: 5, lindrelholz: 2 } },
+  { id: "splitterzunge", at: ["werkbank"], needs: { pebble: 6, lindrelholz: 1 } },
   { id: "eldspalter", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
   { id: "grubenzahn", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
+  { id: "moosklaue", at: ["werkbank"], needs: { mooskupferbarren: 4, lindrelholz: 2 } },
   { id: "kohle", at: FURNACES, needs: { holz: 2 }, seconds: 3 },
   { id: "mooskupferbarren", at: FURNACES, needs: { mooskupfererz: 2, kohle: 1 }, seconds: 4 },
   { id: "greyeisenbarren", at: FURNACES, needs: { greyeisenerz: 2, kohle: 1 }, seconds: 6 },
@@ -27,10 +30,13 @@ const RECIPES = [
   { id: "auritbarren", at: FURNACES, needs: { auriterz: 2, kohle: 1 }, seconds: 10 },
   { id: "rotreisser", at: ["harzofen"], needs: { greyeisenbarren: 3, eldgreyholz: 3 } },
   { id: "greydorn", at: ["harzofen"], needs: { greyeisenbarren: 3, eldgreyholz: 3 } },
+  { id: "greybiss", at: ["harzofen"], needs: { greyeisenbarren: 4, eldgreyholz: 2 } },
   { id: "aurbrecher", at: ["ritualaltar"], needs: { blutsteinbarren: 4, greyredholz: 3 } },
   { id: "blutdorn", at: ["ritualaltar"], needs: { blutsteinbarren: 4, greyredholz: 3 } },
+  { id: "bluttrinker", at: ["ritualaltar"], needs: { blutsteinbarren: 5, greyredholz: 2 } },
   { id: "seelenfaeller", at: ["ritualaltar"], needs: { auritbarren: 5, aurgreyholz: 4 } },
   { id: "seelendorn", at: ["ritualaltar"], needs: { auritbarren: 5, aurgreyholz: 3 } },
+  { id: "seelenschnitter", at: ["ritualaltar"], needs: { auritbarren: 6, aurgreyholz: 3 } },
 ];
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
@@ -118,6 +124,7 @@ function craft(recipe) {
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
     takeAll(recipe.needs);
+    if (TOOLS[recipe.id]) delete wielded[TOOLS[recipe.id].tool]; // ab jetzt wieder das stärkste
     const rest = addItem(recipe.id, recipe.count ?? 1);
     if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
     toast((recipe.count > 1 ? recipe.count + " " : "") + ITEMS[recipe.id].name + (recipe.count > 1 ? PLURAL[recipe.id] ?? "n" : "") + " hergestellt");
