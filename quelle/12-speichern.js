@@ -8,7 +8,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], giantFree: [...giantFree], felledGiants: [...felledGiants], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], giantFree: [...giantFree], felledGiants: [...felledGiants], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), atlas: [...atlas], pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -26,7 +26,7 @@ function load() {
     placed = new Map((data.placed ?? []).filter(([, thing]) => THINGS[thing.id])); furnish();
     known = new Set(data.known); hinted = new Set(data.hinted); found = new Set(data.found); solved = new Set(data.solved); pulled = new Set(data.pulled); clues = new Set(data.clues); forgetPuzzle(); wielded = data.wielded ?? {}; torchLeft = data.torchLeft ?? BURN_TIME.fackel;
     drops = (data.drops ?? []).filter(drop => ITEMS[drop.id]).map(drop => ({ ...drop, z: 0, vx: 0, vy: 0, vz: 0, t: 30 }));
-    vitals = { ...freshVitals(), ...data.vitals, worn: { ...freshVitals().worn, ...data.vitals?.worn } }; ghosts = data.ghosts ?? [];
+    vitals = { ...freshVitals(), ...data.vitals, worn: { ...freshVitals().worn, ...data.vitals?.worn }, tally: { ...freshVitals().tally, ...data.vitals?.tally } }; ghosts = data.ghosts ?? [];
     nestRest = new Map(data.nestRest); nestLeft = new Map(data.nestLeft); slain = new Map(data.slain); defeated = new Set(data.defeated); gathered = new Map(data.gathered);
     nextSiege = data.nextSiege ?? clock + 60 * 60 * 12; sieges = data.sieges ?? 0; nextWild = data.nextWild ?? 0;
     story = { ...freshStory(), ...data.story }; cues = []; visionAt = 0; $("journal").classList.toggle("news", !!story.news);
@@ -37,10 +37,11 @@ function load() {
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     giantFree = new Set(data.giantFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / GIANT_FIELD) + "," + Math.floor(y / GIANT_FIELD); })); // und kein Baumriese
     felledGiants = new Map(data.felledGiants); giantFields.clear(); topplers = []; keepers = [];
-    unpackMap(data.explored); pin = data.pin ?? null;
+    unpackMap(data.explored); pin = data.pin ?? null; atlas = new Map(data.atlas);
     ruinFields.clear(); caves.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
     if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
-    settle(); freeHero(); if (vitals.dead) respawn();
+    if (!data.atlas) fillAtlas();
+    settle(); freeHero(); if (vitals.dead) vitals.once ? showDeath() : respawn();
     return true;
   } catch (error) {
     if (text) try { localStorage.setItem(SAVE_KEY + "-sicherung", text); } catch { /* kein Platz */ }

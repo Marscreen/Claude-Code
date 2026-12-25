@@ -1,6 +1,6 @@
 // LEBEN: Herzen, Hunger, Ausdauer, Rüstung, Ausweichen, Blocken, Tod. Ein Herz sind 2 Punkte Leben.
 const ROLL_TIME = 20, ROLL_COST = 24, PARRY_TIME = 12, FULL_STOMACH = 60 * 60 * 20; // satt bis hungrig: 20 Minuten
-const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, mind: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0, runes: { glut: 0, frost: 0, blut: 0 }, rune: null,
+const freshVitals = () => ({ once: false, best: 0, tally: { trees: 0, stones: 0, foes: 0 }, life: 12, hearts: 6, hunger: 100, mind: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0, runes: { glut: 0, frost: 0, blut: 0 }, rune: null,
   hurtAt: -999, safe: 0, tired: -999, stun: 0, px: 0, py: 0, dead: 0, cause: "" });
 let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
@@ -132,9 +132,16 @@ function die() {
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
   releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); shakeScreen(9); sound("death");
-  $("deathCause").textContent = `Das Letzte, was du gesehen hast: ${vitals.cause}`; $("deathText").textContent = items.length ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal."; $("death").hidden = false; $("wake").disabled = true;
-  setTimeout(() => { $("wake").disabled = false; }, 1500);
-  writeSave();
+  showDeath(items.length > 0); writeSave();
+}
+const inWords = ticks => { const minutes = Math.max(1, Math.round(ticks / MINUTE)), hours = Math.floor(minutes / 60), rest = minutes % 60, one = (n, single, more) => n === 1 ? `eine ${single}` : `${n} ${more}`; return [hours && one(hours, "Stunde", "Stunden"), rest && one(rest, "Minute", "Minuten")].filter(Boolean).join(" und "); };
+function showDeath(lost) { // lost = du hattest etwas dabei
+  const { once, cause, dead, tally: { trees, stones, foes: slainFoes } } = vitals, longest = vitals.best; if (once) vitals.best = Math.max(longest, dead);
+  const did = [`${inWords(dead)} durchgehalten`, trees && `${trees} ${trees > 1 ? "Bäume" : "Baum"} gefällt`, stones && `${stones} Felsen zerschlagen`, slainFoes && `${slainFoes} Monster erschlagen`].filter(Boolean);
+  $("deathTitle").textContent = once ? "Das war dein Leben" : "Du bist gestorben"; $("deathCause").textContent = `Das Letzte, was du gesehen hast: ${cause}`;
+  $("deathText").textContent = once ? `Diesmal wächst du nicht nach. Du hast ${did.length > 1 ? did.slice(0, -1).join(", ") + " und " + did.at(-1) : did[0]}.${longest > dead ? ` Dein längstes Leben: ${inWords(longest)}.` : longest ? " So lange wie noch nie." : ""}` : lost ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal.";
+  $("wake").textContent = once ? "Noch ein Leben" : "Aufwachen"; $("wakeEasy").hidden = !once; $("death").hidden = false; $("wake").disabled = $("wakeEasy").disabled = true;
+  setTimeout(() => { $("wake").disabled = $("wakeEasy").disabled = false; }, 1500);
 }
 function respawn() {
   if (!vitals.dead) return;
@@ -143,23 +150,23 @@ function respawn() {
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
   toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergebracht.", 5200);
 }
-$("wake").addEventListener("click", respawn);
+$("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respawn()); $("wakeEasy").addEventListener("click", () => freshStart());
 
 // Anzeige oben links: Herzen, Hunger, Ausdauer. Wird nur neu gemalt, wenn sich etwas ändert.
-const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
+const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], LAST_HEART = [".kk.kk.", "k77k88k", "k78888k", "k8k8k8k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
 const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], EYE_ART = [".......", "..kkk..", ".kwwwk.", "kwuuuwk", "kwukuwk", ".kwwwk.", "..kkk.."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
-const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
+const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const key = [vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
   sheet.width = 43; sheet.height = rows * 8 + 32; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
-    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
+    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
   }
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");

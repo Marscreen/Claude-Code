@@ -92,7 +92,7 @@ function giantSpot({ cx, base }) { // freie Stelle am Rand der Lichtung
 }
 function fellGiant(giant) { // der letzte Schlag
   const { kind, cx, base } = giant, [hx] = feet(), away = hx < cx - 4 ? 1 : hx > cx + 4 ? -1 : Math.random() < 0.5 ? 1 : -1, body = giantBody(giant);
-  damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
+  vitals.tally.trees++; damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
   for (let y = giant.y - 1; y <= giant.y; y++) for (let x = giant.x; x < giant.x + 3; x++) refreshTile(x, y);
   topplers.push({ giant, away, t: 0 }); sound("timber", giantHeart(giant), 1.5); toast(GIANT_TALK[kind].fall, 3000); shakeScreen(6);
   for (const [far, r] of [[34, 17], [64, 19], [98, 34], [136, 42], [166, 34]]) marks.push({ x: cx + away * far, y: base - 12, r, t: 0, delay: TREMBLE + TOPPLE, kind: "warn", foe: body });

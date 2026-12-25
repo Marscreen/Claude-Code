@@ -1,22 +1,17 @@
 // Start und Spielschleife
-function startWorld() {
-  newWorld(Math.floor(Math.random() * 1e9));
+function startWorld(once = false) { // once = nur ein Leben
+  const { best } = vitals; newWorld(Math.floor(Math.random() * 1e9));
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   topplers = []; keepers = []; drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); solved = new Set(); pulled = new Set(); clues = new Set(); forgetPuzzle(); wielded = {}; torchLeft = BURN_TIME.fackel;
-  vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
+  vitals = { ...freshVitals(), once, best }; ghosts = []; atlas = new Map(); planPicked = null; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
   horror = freshHorror(); calmHorror(); trader = freshTrader(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
-// "Neue Welt" löscht den Spielstand, deshalb muss man zweimal tippen
-let confirmNewWorld = false;
-function resetNewWorldButton() { confirmNewWorld = false; $("newWorld").textContent = "Neue Welt"; }
-$("newWorld").addEventListener("click", () => {
-  if (!confirmNewWorld) { confirmNewWorld = true; $("newWorld").textContent = "Alles löschen?"; return; }
-  startWorld(); askFigure();
-});
+function freshStart(once) { startWorld(once); askFigure(); if (once) cue(90, () => whisper("Nur ein Leben. Diesmal wächst du nicht nach.", 4200)); }
+$("newWorld").addEventListener("click", () => ask("Neue Welt?", ["Deine Welt, dein Haus und alles, was du hast, sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]));
 function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
 if (!load()) { startWorld(); askFigure(); }
 showInventory(); showSword(); showParts();

@@ -220,7 +220,7 @@ function seedFound(late) {
 }
 function updateStory() {
   while (cues.length && cues[0][0] <= clock) cues.shift()[1]();
-  if (clock % 15 === 0) explore();
+  if (clock % 15 === 0) { explore(); visitRuin(); }
   if (clock % 30) return;
   if (typeof story.track === "object" && Math.hypot(story.track.x * TILE - hero.x - 8, story.track.y * TILE - hero.y - 11) < 52) { toast("Du bist da: " + story.track.name, 2600); story.track = "story"; }
   const zone = inside ? 0 : zoneHere(); if (zone > story.reach) { story.reach = zone; story.offersAt = 0; }

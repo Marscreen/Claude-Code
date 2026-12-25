@@ -123,7 +123,7 @@ function openPanel(id, box = null) { // box = offene Kiste
   document.body.classList.toggle("chest", !!chest);
   for (const name of PANELS) $(name).hidden = name !== id;
   document.body.classList.toggle("menu", id !== null); document.body.classList.toggle("bag", id === "inventory");
-  picked = null; endDrag(); resetNewWorldButton(); releaseAction();
+  picked = null; endDrag(); releaseAction();
   showInventory();
   if (id === "craft") showCraft();
   if (id === "book") showBook();

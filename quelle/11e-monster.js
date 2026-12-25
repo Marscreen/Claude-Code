@@ -303,7 +303,7 @@ function rollFoeLoot(foe) {
   if (vitals.life < maxLife() && Math.random() < 0.3) dropItem("funke", 1, foe.x, foe.y);
 }
 function killFoe(foe, info) {
-  foe.gone = true; foe.hp = 0;
+  foe.gone = true; foe.hp = 0; vitals.tally.foes++;
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);

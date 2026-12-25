@@ -145,4 +145,4 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-const worldMarks = () => [...giantMarks(), ...traderMarks()];
+const worldMarks = () => [...hallMarks(), ...giantMarks(), ...traderMarks()];

@@ -187,6 +187,7 @@ function hitTarget({ target: aim, id }) {
 }
 let fallers = []; // Bäume, die gerade umfallen
 function fellTree({ kind, young, tile, left, top, key, struck }, cx, cy) { // struck = vom Blitz getroffen
+  if (!struck) vitals.tally.trees++;
   const image = young ? images["growing" + kind][young] : PROPS[tile.object], away = hero.x + 8 < cx - 2 ? 1 : hero.x + 8 > cx + 2 ? -1 : random(left, top, 15) < 0.5 ? 1 : -1;
   if (!fellWalker(key, left, top)) { damage.delete(key); felled.set(key, clock); refreshTile(left, top); if (!struck) angerForest(); }
   fallers.push({ image, x: cx + (young ? 0 : treeShift(left, top)), y: (top + 1) * TILE, away, t: 0, kind, young });
@@ -209,6 +210,7 @@ function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Sta
   shakeScreen(2); sound("break");
 }
 function breakRock({ kind, tile, left, top, wide, high, key }, cx, cy) {
+  vitals.tally.stones++;
   taken.add(key); damage.delete(key);
   for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) refreshTile(x, y);
   const { gives } = HARVEST[kind], tones = gives ? TONES[gives] : null;
