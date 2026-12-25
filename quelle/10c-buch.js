@@ -68,8 +68,10 @@ const BOOK_PAGES = {
     page("Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir."),
     page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),
-  optionen: () => [
-    element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."),
-    element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."),
-  ],
+  optionen: () => {
+    const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
+    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."));
+    add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."));
+    return [all];
+  },
 };

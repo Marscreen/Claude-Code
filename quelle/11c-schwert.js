@@ -42,13 +42,14 @@ const weaponFor = () => swordFor() ?? toolFor({ tool: "axe", level: 1 }) ?? tool
 const armed = () => !!swordFor() || hinted.has("fight"); // ab dem ersten Schwert oder dem ersten Monster
 const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_TIME && !!swordFor();
 
-function pressSword() {
+const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
+function pressSword(e) {
   if (vitals.dead || vitals.stun || roll) return;
-  if (swordFor()) sword.since = performance.now(); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
+  if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
-function releaseSword() {
+function releaseSword(e) {
   if (!sword.since) return;
-  const now = performance.now(), held = now - sword.since, gap = sword.since - sword.last;
+  const now = timeOf(e), held = now - sword.since, gap = sword.since - sword.last;
   sword.since = 0; sword.last = now;
   if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike("spin"); showBeats(); }
   else beat(held < TAP_TIME ? "·" : "–", gap);

@@ -31,6 +31,8 @@
   #boss i { display: block; height: 100%; background: linear-gradient(#e0505c 50%, #8c1f34 50%); }
   body.boss #place { color: #ffd866; }
   #pain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 70px 14px #a01c30; }
+  #dread { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 34px #180a26; transition: opacity 1.2s; }
+  #face { z-index: 7; width: 100%; height: 100%; pointer-events: none; }
   #pain.low { animation: beat 1.1s infinite; }
   #pain.show { animation: pain .55s; }
   @keyframes pain { from { opacity: .85; } to { opacity: 0; } }
@@ -98,6 +100,7 @@
   #chestButtons { display: flex; flex: 1; gap: 8px; } #chestButtons button { flex: 1; padding: 0 6px; }
   #ask { width: min(calc(100vw - 32px), 380px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; } #askText p + p { margin-top: 6px; }
   #askButtons { display: grid; gap: 8px; } #askButtons button { min-height: 46px; padding: 0 14px; white-space: normal; } #askButtons button:first-child { background: #8c5836; }
+  #ask .picture { position: static; display: block; width: 204px; height: 168px; margin: 0 auto 8px; border: 2px solid #0b0a12; }
   /* eigene Figur */
   #figure { width: min(calc(100vw - 16px), 420px); display: grid; gap: 10px; }
   #figureView { position: static; width: 112px; height: 112px; image-rendering: pixelated; background: #2a2534; border: 2px solid #453e54; border-radius: 6px; } #figureTop { display: flex; align-items: center; gap: 12px; } #figureTop p { flex: 1; font-size: 13px; color: #b8a888; } #figureRandom { min-height: 46px; padding: 0 14px; }
@@ -112,6 +115,8 @@
   #book { width: min(calc(100vw - 16px), 440px); display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; height: min(calc(100% - var(--top) - var(--bottom)), 620px); }
   #bookTabs { display: flex; gap: 5px; } #bookTabs button { flex: 1; min-height: 40px; padding: 0 4px; background: #2a2534; } #bookTabs .selected { background: #453e54; color: #ffd866; }
   #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
+  .choice { display: flex; gap: 5px; margin: 6px 0 4px; } .choice button { flex: 1 0 44px; min-height: 44px; font-size: 14px; padding: 0 4px; background: #2a2534; border: 2px solid #453e54; } .choice .selected { border-color: #ffd866; color: #ffd866; }
+  .options { display: grid; gap: 16px; } .options p { color: #b8a888; font-size: 13px; }
   #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   #tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(41px, 1fr)); gap: 5px; }
@@ -142,6 +147,7 @@
     body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
     body.chest #inventory header { display: contents; } body.chest #inventory .close { grid-area: close; } body.chest #inventory footer { grid-area: foot; } body.chest #chestGrid { grid-area: chest; padding-bottom: 6px; } body.chest #grid { grid-area: grid; } body.chest :is(#chestGrid, #grid) { margin: 2px 0; }
     #inventory { width: calc(10 * var(--slot) + 73px); display: grid; grid-template: "worn head" "grid grid" "foot foot" / 1fr auto; gap: 6px; } #inventory header { grid-area: head; } #inventory h2 { display: none; } #wornRow { grid-area: worn; margin: 0; } #grid { grid-area: grid; margin: 0; } #inventory footer { grid-area: foot; }
+    #book { width: min(calc(100vw - 16px), 620px); } .options { grid-template-columns: 1fr 1fr; } #ask { width: min(calc(100vw - 32px), 560px); } #askButtons { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #ask .picture { width: 136px; height: 112px; }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
     #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
@@ -154,6 +160,7 @@
 <body>
 <canvas id="game"></canvas>
 <canvas id="status"></canvas>
+<div id="dread"></div>
 <div id="pain"></div>
 <div id="place"></div>
 <div id="boss" hidden><i id="bossBar"></i></div>
@@ -193,6 +200,7 @@
 <div class="bar" id="itemBar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
 <div id="toast" role="status"></div>
 <img id="ghost" alt="" hidden>
+<canvas id="face" width="1" height="1" hidden></canvas>
 <section id="death" aria-label="Tod" hidden><h2>Du bist gestorben</h2><p id="deathCause"></p><p id="deathText"></p><button id="wake" type="button">Aufwachen</button></section>
 <script>
 "use strict";
@@ -682,11 +690,11 @@ const FLAMES = [
   ["..r....", "..Zr...", "..zZ...", ".ZzzZ..", ".ZwzZr.", ".ZzwzZ.", "..zwz.."],
   ["....r..", "...Zr..", "..Zz...", ".rZzZ..", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
   ["...r...", "..rZ...", "...zZ..", "..ZzzZ.", ".rZzwZ.", ".ZzwzZ.", "..zwz.."]];
-function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand
+function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand. frame null = aus
   const p = new Painter(planted ? 13 : 9, length + 9), x = p.width >> 1, top = 7;
   p.rect(x - 1, top, 2, length, (i, j) => i ? "T" : "t"); p.rect(x - 1, top, 3, 2, (i, j) => j ? "U" : "Y");
   p.outline();
-  FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
+  if (frame !== null) FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
   if (planted) { for (const [dx, dy, key] of [[-4, 0, "Q"], [-3, 0, "q"], [-2, -1, "q"], [2, -1, "Q"], [3, 0, "q"], [-1, 1, "W"], [0, 1, "Q"], [1, 1, "W"]]) p.put(x + dx, length + top - 1 + dy, key); p.shadow(x, length + top, 5, 1); }
   return p.rows;
 }
@@ -2015,6 +2023,105 @@ Object.assign(ICONS, { // kleine Bilder fürs Baumenü
   vogelscheuche: icon16(p => { p.rect(7, 8, 2, 7, "T"); p.rect(1, 8, 14, 2, "t"); p.rect(5, 8, 6, 5, x => x > 3 ? "k" : "B"); p.rect(5, 3, 6, 5, x => x > 3 ? "E" : "y"); p.put(6, 5, "k"); p.put(9, 5, "k"); p.line(6, 7, 9, 7, "k"); p.rect(3, 2, 10, 1, "T"); p.rect(5, 0, 6, 2, "t"); p.put(1, 10, "y"); p.put(14, 10, "y"); }),
 });
 
+// ===== 05G-GRUSEL =====
+// GRUSEL MALEN: Schatten zwischen den Bäumen, die Puppe, große Gesichter, Besucher vor dem Fenster
+const SHADES = 5, GLOOM = ["v", "X", "k"];
+function paintShade(kind) { // Gestalten, die nur dastehen. "*" = Augen
+  if (kind === 0) { // der Lange
+    const p = new Painter(26, 62, 51); for (const s of [-1, 1]) { bone(p, 13 + s * 2, 30, 13 + s * 3, 58, 4, 2.6, GLOOM); bone(p, 13 + s * 5, 15, 13 + s * 8, 32, 3, 2.4, GLOOM); bone(p, 13 + s * 8, 32, 13 + s * 7, 46, 2.4, 2, GLOOM); for (const d of [-1, 0, 1]) p.line(13 + s * 7, 46, 13 + s * 7 + d * 1.4, 51, "k"); }
+    bone(p, 13, 14, 13, 32, 9, 6, GLOOM); bone(p, 13, 9, 13, 14, 3, 3, GLOOM); ball(p, 14, 6, 4, 5, GLOOM, 0); p.put(12, 6, "*"); p.put(15, 6, "*"); return p.rows;
+  }
+  if (kind === 1) { // das Kind hält etwas an der Hand
+    const p = new Painter(20, 30, 52); p.poly([[7, 13], [13, 13], [16, 25], [4, 25]], x => x < 8 ? "v" : x > 12 ? "k" : "X"); for (const s of [-1, 1]) { bone(p, 10 + s * 2, 25, 10 + s * 2, 28, 2, 2, GLOOM); bone(p, 10 + s * 3, 14, 10 + s * 6, 21, 2.2, 1.8, GLOOM); }
+    ball(p, 10, 7, 5.4, 5.6, GLOOM, 0); p.rect(4, 6, 2, 8, "k"); p.rect(15, 6, 2, 8, "k"); p.put(8, 8, "*"); p.put(12, 8, "*"); p.line(16, 21, 17, 27, "k"); ball(p, 17, 27, 1.8, 2, GLOOM, 0); return p.rows;
+  }
+  if (kind === 2) { // die Frau mit den Haaren vor dem Gesicht
+    const p = new Painter(24, 48, 53); p.poly([[8, 15], [16, 15], [19, 45], [15, 43], [12, 46], [8, 43], [5, 45]], (x, y) => (x + (y >> 3)) % 5 === 0 ? "k" : x < 10 ? "v" : x > 15 ? "k" : "X");
+    for (const s of [-1, 1]) { bone(p, 12 + s * 4, 16, 12 + s * 7, 28, 2.6, 2.2, GLOOM); bone(p, 12 + s * 7, 28, 12 + s * 6, 34, 2.2, 1.6, GLOOM); } ball(p, 12, 8, 5, 6, ["X", "k", "k"], 0); for (let x = 6; x < 19; x++) p.line(x, 6, x + (x < 12 ? -1 : 1) * 0.6, 20 + mix(x, 1, 3) * 6, x % 3 ? "k" : "X"); p.put(11, 9, "*"); return p.rows;
+  }
+  if (kind === 3) { // hockt auf allen vieren, der Kopf sitzt falsch herum
+    const p = new Painter(32, 26, 54); bone(p, 8, 14, 22, 9, 7, 8, GLOOM); for (const [x0, y0, x1, y1, x2, y2] of [[8, 14, 3, 9, 4, 23], [10, 15, 12, 10, 11, 23], [21, 11, 24, 17, 21, 23], [23, 10, 29, 13, 28, 23]]) { bone(p, x0, y0, x1, y1, 3, 2.4, GLOOM); bone(p, x1, y1, x2, y2, 2.4, 1.8, GLOOM); p.line(x2 - 1, y2, x2 + 2, y2, "k"); }
+    ball(p, 26, 6, 4.4, 4, GLOOM, 0); p.put(25, 7, "*"); p.put(28, 7, "*"); for (let x = 23; x < 30; x += 2) p.line(x, 8, x - 1, 14, "k"); return p.rows;
+  }
+  const p = new Painter(34, 60, 55); // der mit dem Geweih
+  p.poly([[11, 22], [23, 22], [26, 54], [21, 51], [17, 56], [13, 51], [8, 54]], (x, y) => (x * 3 + (y >> 2)) % 7 === 0 ? "k" : x < 14 ? "v" : x > 21 ? "k" : "X"); for (const s of [-1, 1]) { bone(p, 17 + s * 6, 24, 17 + s * 9, 40, 3.4, 2.6, GLOOM); for (const d of [-1, 0, 1]) p.line(17 + s * 9, 40, 17 + s * 9 + d * 1.6, 46, "k"); bone(p, 17 + s * 3, 11, 17 + s * 9, 5, 2, 1.6, GLOOM); bone(p, 17 + s * 9, 5, 17 + s * 14, 1, 1.6, 1, GLOOM); p.line(17 + s * 9, 5, 17 + s * 8, 0, "k"); p.line(17 + s * 12, 3, 17 + s * 15, 5, "k"); }
+  ball(p, 17, 15, 4.6, 6.4, GLOOM, 0); p.poly([[14, 17], [20, 17], [17, 24]], "X"); p.put(15, 14, "*"); p.put(19, 14, "*"); return p.rows;
+}
+function paintDoll(turn, smile = false) { // turn: 0 = nach vorne, 1 = links, 2 = rechts, 3 = von hinten
+  const p = new Painter(16, 23, 56), look = [0, -1, 1, 0][turn];
+  for (const x of [5, 9]) { p.rect(x, 18, 2, 3, "0"); p.rect(x - (x < 7 ? 1 : 0), 21, 3, 1, "k"); }
+  p.poly([[5, 10], [11, 10], [13.5, 18], [2.5, 18]], (x, y) => y === 17 ? "w" : (x + y) % 6 === 0 ? "9" : x > 10 ? "R" : "r"); p.rect(5, 10, 6, 1, "w"); p.line(4, 11, 2, 15, "0"); p.line(12, 11, 13, 15, "1"); p.put(2, 16, "1"); p.put(13, 16, "2");
+  ball(p, 8, 5.5, 4.6, 4.4, ["w", "0", "1"], 0);
+  if (turn === 3) p.rect(4, 1, 9, 9, (x, y) => (x + y) % 4 ? "k" : "u"); else {
+    p.rect(3, 1, 10, 3, (x, y) => (x + y) % 5 ? "k" : "u"); p.rect(3 + (look > 0 ? 0 : 0), 3, look > 0 ? 3 : 1, 7, "k"); p.rect(look < 0 ? 10 : 12, 3, look < 0 ? 3 : 1, 7, "k");
+    for (const x of [6, 9]) p.rect(x + look, 5, 2, 2, "k"); p.put(6 + look, 5, "w"); p.put(9 + look, 5, "w"); p.put(5 + look, 7, "7"); p.put(11 + look, 7, "7");
+    if (smile) { p.rect(5 + look, 8, 6, 1, "k"); p.put(6 + look, 8, "w"); p.put(8 + look, 8, "w"); p.put(10 + look, 8, "w"); p.line(10 + look, 2, 11 + look, 5, "2"); } else p.rect(7 + look, 8, 2, 1, "8");
+  }
+  p.rect(6, 0, 2, 2, "8"); p.rect(9, 0, 2, 2, "9"); p.put(8, 1, "R");
+  return p.outline().shadow(8, 21, 6, 1).rows;
+}
+ITEMS.porzellan = { name: "Die Puppe", text: "Sie ist schwerer als vorhin. Tippe sie an einem Lagerfeuer noch einmal an.", stack: 1, use: () => burnDoll(), art: icon16(p => { const doll = paintDoll(0, true); for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (!".k_".includes(doll[y][x]) || (doll[y][x] === "k" && y < 10)) p.put(x, y + 1, doll[y][x]); }) };
+function paintHand() { // greift aus einer Truhe
+  const p = new Painter(18, 24, 57); bone(p, 9, 23, 9, 12, 5, 4.4, ["0", "1", "2"]); ball(p, 9, 10, 4.2, 3.6, ["0", "1", "2"], 0.2); for (const [x0, y0, x1, y1, x2, y2] of [[6, 9, 3, 6, 3, 2], [8, 8, 7, 4, 6, 0], [10, 8, 11, 4, 11, 0], [12, 9, 14, 6, 15, 2], [12, 12, 16, 11, 17, 8]]) { bone(p, x0, y0, x1, y1, 2.2, 2, ["0", "1", "2"]); bone(p, x1, y1, x2, y2, 1.8, 1.2, ["1", "2", "3"]); p.put(x2, y2, "9"); }
+  p.line(7, 16, 11, 19, "8"); p.line(7, 19, 10, 21, "9"); return p.outline().rows;
+}
+const CROW_ART = [["u...........u", "vu...k.k...uv", ".kvv.kkk.vvk.", "..kkkkkkkkk..", ".....kkk.....", "......k......"], [".............", ".....k.k.....", "..uuvkkkvuu..", "uvkkkkkkkkkvu", "vk...kkk...kv", "k.....k.....k"]];
+
+// Gesichter, die plötzlich den ganzen Bildschirm füllen
+function paintFace(kind) {
+  const p = new Painter(96, 112, 58), hole = (x, y, rx, ry, ring) => { ball(p, x, y, rx + 3, ry + 3, ring, 0.6); ball(p, x, y, rx, ry, ["k", "k", "k"], 0); };
+  if (kind === "pflanzer") {
+    ball(p, 48, 62, 30, 40, ["X", "k", "k"], 0.2); for (let i = 0; i < 90; i++) { const a = mix(i, 1, 9) * 6.28, r = 14 + mix(i, 2, 9) * 16; p.line(48 + Math.cos(a) * r, 62 + Math.sin(a) * r * 1.2, 48 + Math.cos(a) * (r + 4), 62 + Math.sin(a) * (r + 6) * 1.2, i % 3 ? "X" : "v"); }
+    for (const s of [-1, 1]) { p.poly([[48 + s * 5, 54], [48 + s * 24, 46], [48 + s * 22, 55], [48 + s * 9, 58]], "f"); p.poly([[48 + s * 7, 54], [48 + s * 22, 48], [48 + s * 20, 53], [48 + s * 9, 56]], "g"); p.rect(48 + s * 14 - 1, 50, 3, 4, "w"); }
+    p.poly([[16, 72], [30, 80], [48, 83], [66, 80], [80, 72], [72, 94], [48, 102], [24, 94]], "k"); for (let i = 0; i < 13; i++) { const x = 20 + i * 4.6, d = Math.abs(i - 6) * 1.1; p.poly([[x - 2.2, 82 - d], [x + 2.2, 82 - d], [x, 92 - d + mix(i, 3, 3) * 4]], i % 3 ? "e" : "E"); p.poly([[x, 99 - d], [x + 4, 99 - d], [x + 2, 90 - d]], i % 3 ? "E" : "Y"); }
+    for (const [x0, x1, y1] of [[26, 14, 111], [36, 30, 111], [48, 50, 111], [60, 66, 111], [70, 84, 111]]) bone(p, x0, 97, x1, y1, 5, 2.4, ["t", "T", "U"]);
+    ball(p, 48, 34, 47, 10, ["u", "v", "X"], 0.2); p.poly([[24, 33], [28, 6], [44, 1], [66, 4], [73, 33]], (x, y) => (x * 2 + y) % 9 === 0 ? "X" : x < 38 ? "u" : x > 62 ? "X" : "v"); p.rect(24, 25, 50, 5, (x, y) => y ? y > 3 ? "F" : "f" : "G"); return p.rows;
+  }
+  if (kind === "puppe") {
+    for (const s of [-1, 1]) for (const y of [34, 50, 66, 82]) ball(p, 48 + s * 38, y, 10, 11, ["u", "X", "k"], 0.5); ball(p, 48, 30, 42, 26, ["u", "X", "k"], 0.4); ball(p, 48, 60, 36, 40, ["w", "0", "1"], 0); for (let x = 16; x < 82; x += 3) p.line(x, 26, 48 + (x - 48) * 1.1, 40 + (x % 7), x % 2 ? "k" : "X");
+    for (const s of [-1, 1]) { ball(p, 48 + s * 15, 56, 11, 11, ["2", "2", "3"], 0); ball(p, 48 + s * 15, 56, 10, 10, ["k", "k", "k"], 0); p.rect(48 + s * 15 - 6, 49, 4, 4, "w"); p.rect(48 + s * 15 + 3, 60, 2, 2, "2"); for (let i = -2; i <= 2; i++) p.line(48 + s * 15 + i * 5, 46 - Math.abs(i) * -1, 48 + s * 15 + i * 6, 41 + Math.abs(i) * 2, "k"); for (let i = 0; i < 60; i++) { const x = 48 + s * 25 + (mix(i, s + 2, 4) - 0.5) * 14, y = 74 + (mix(i, s + 2, 5) - 0.5) * 9; p.put(x, y, "7"); } }
+    p.line(47, 68, 46, 71, "2"); p.line(50, 68, 51, 71, "2"); p.poly([[42, 77], [47, 75], [49, 76], [54, 75], [57, 77], [49, 80]], "8"); // kleiner Mund, dahinter der richtige
+    for (let i = 0; i <= 60; i++) { const x = 18 + i, y = 82 + Math.sin(i / 60 * Math.PI) * 9; p.rect(x, y, 1, 2 + Math.sin(i / 60 * Math.PI) * 5, "k"); if (i % 5 === 2) { p.poly([[x - 2, y], [x + 2, y], [x, y + 4]], "w"); } }
+    for (const line of [[[62, 22], [58, 32], [63, 38], [57, 46]], [[63, 38], [72, 42], [76, 50]], [[30, 92], [26, 84], [20, 80]]]) line.slice(1).forEach((to, i) => p.line(...line[i], ...to, "3")); p.poly([[22, 32], [33, 28], [36, 38], [27, 42]], "k"); p.rect(28, 34, 3, 3, "8"); p.put(29, 35, "z");
+    for (const s of [-1, 1]) p.poly([[48, 8], [48 + s * 22, 0], [48 + s * 24, 16]], s < 0 ? "r" : "R"); ball(p, 48, 8, 5, 5, ["7", "8", "9"], 0); return p.rows;
+  }
+  const skin = kind === "du" ? ["s", "s", "S"] : ["0", "1", "2"], hair = kind === "du" ? ["H", "h", "i"] : ["v", "X", "k"], dark = kind === "du" ? ["S", "S", "i"] : ["2", "3", "6"];
+  ball(p, 48, 52, 42, 52, hair, 0.5); if (kind !== "du") for (let x = 6; x < 91; x += 2) p.line(x, 50, x + (x - 48) * 0.12, 111, x % 3 ? "k" : "X");
+  ball(p, 48, 58, 29, 43, skin, 0.22); for (const s of [-1, 1]) { ball(p, 48 + s * 21, 76, 5, 12, dark, 0.9); hole(48 + s * 12.5, 50, 8.4, 10.5, dark); p.rect(48 + s * 12.5 - 1, 51, 2, 2, "w"); for (let i = 0; i < 4; i++) { const x = 48 + s * 12.5 - 5 + i * 3.4; p.line(x, 60, x + (mix(i, s + 3, 2) - 0.5) * 4, 70 + mix(i, s + 3, 1) * 18, i % 2 ? "k" : "9"); } }
+  p.line(46, 62, 45, 67, "3"); p.line(51, 62, 52, 67, "3"); ball(p, 48, 88, 15, 17, ["9", "x", "x"], 0.3); ball(p, 48, 88, 13, 15.5, ["k", "k", "k"], 0); for (let i = 0; i < 8; i++) { const x = 37 + i * 3.1, d = Math.abs(i - 3.5) * 0.9; p.rect(x, 74 + d, 2, 4 + mix(i, 4, 4) * 4, i % 3 ? "e" : "w"); p.rect(x + 0.6, 98 - d - mix(i, 5, 4) * 4, 2, 5, i % 2 ? "E" : "e"); }
+  if (kind === "du") { for (let x = 14; x < 84; x += 2) p.line(x, 12 + Math.abs(x - 48) * 0.3, x + (x - 48) * 0.06, 26 + mix(x, 1, 2) * 8 + Math.abs(x - 48) * 0.5, x % 3 ? "h" : "i"); }
+  else for (const [x0, x1, y1] of [[30, 26, 104], [36, 40, 84], [44, 43, 40], [54, 60, 48], [62, 58, 92], [70, 74, 108], [24, 20, 110], [40, 34, 66]]) for (const d of [0, 1]) p.line(x0 + d, 10, x1 + d, y1, d ? "X" : "k");
+  return p.rows;
+}
+const faces = new Map();
+const faceImage = kind => { if (kind === "du") return toImage(paintFace(kind), { colors: { ...COLORS, ...heroColors } }); if (!faces.has(kind)) faces.set(kind, toImage(paintFace(kind))); return faces.get(kind); };
+
+// Blick durchs Fenster: Nacht, Bäume und wer davor steht
+function paintGuest(kind) {
+  const p = new Painter(68, 56, 59), cx = 34;
+  p.rect(0, 0, 68, 56, (x, y) => y < 34 + mix(x >> 2, 1, 3) * 4 ? "X" : (x + y * 3) % 7 ? "k" : "X"); for (const [x, w] of [[6, 4], [15, 3], [25, 5], [45, 3], [54, 6], [63, 3]]) p.rect(x, 0, w, 44, (i, j) => i === 0 ? "v" : "k"); for (let i = 0; i < 40; i++) p.put(mix(i, 1, 1) * 68, mix(i, 2, 1) * 40, "v");
+  if (kind !== "niemand" && kind !== "pflanzer") for (let y = 6; y < 52; y++) for (let x = 6; x < 62; x++) { const far = Math.hypot((x - cx) / 26, (y - 34) / 27); if (far < 1 && mix(x, y, 8) > far * 1.1) p.put(x, y, far < 0.7 ? "u" : "v"); } // fahles Licht dahinter
+  if (kind === "wanderer" || kind === "maske") {
+    const fake = kind === "maske"; ball(p, cx + 13, 40, 10, 13, ["t", "T", "U"], 0.5); p.rect(cx + 6, 26, 14, 4, (x, y) => y === 1 ? "e" : "Y"); // Rucksack mit Decke
+    p.poly([[cx - 17, 56], [cx - 13, 38], [cx - 6, 34], [cx + 7, 34], [cx + 13, 39], [cx + 17, 56]], (x, y) => (x + (y >> 2)) % 9 === 0 ? "n" : x < cx - 6 ? "m" : x > cx + 8 ? "D" : "d"); ball(p, cx, 22, 13, 14, ["l", "d", "D"], 0.2);
+    ball(p, cx, 25, 8.4, 10, fake ? ["1", "2", "3"] : ["s", "s", "S"], 0.1); p.rect(cx - 9, 15, 18, 3, "D");
+    if (fake) { for (const s of [-1, 1]) { p.rect(cx + s * 4 - 2, 21, 4, 4, "w"); p.put(cx + s * 4, 23, "k"); } for (let x = -8; x <= 8; x++) { const y = 29 - Math.abs(x) * 0.35; p.rect(cx + x, y, 1, 4, x % 2 ? "w" : "e"); p.put(cx + x, y - 1, "k"); p.put(cx + x, y + 4, "k"); } }
+    else { for (const s of [-1, 1]) { p.rect(cx + s * 4 - 1, 23, 2, 2, "k"); p.rect(cx + s * 4 - 2, 21, 4, 1, "h"); } ball(p, cx, 32, 7, 5.6, ["H", "h", "i"], 0.8); p.rect(cx - 2, 29, 5, 1, "R"); p.line(cx, 24, cx, 27, "S"); for (let i = 0; i < 40; i++) { const a = mix(i, 3, 3) * 6.28, r = mix(i, 4, 3) * 13; p.put(cx - 20 + Math.cos(a) * r, 42 + Math.sin(a) * r, "f"); } ball(p, cx - 20, 42, 4, 5, ["w", "z", "Z"], 0); p.frame(cx - 25, 36, 10, 13, "k"); p.rect(cx - 22, 34, 4, 2, "Q"); } // seine Laterne brennt
+  } else if (kind === "kind") {
+    p.poly([[cx - 11, 56], [cx - 6, 42], [cx + 6, 42], [cx + 11, 56]], (x, y) => (x + y) % 7 === 0 ? "1" : "0"); ball(p, cx, 32, 11, 12, ["v", "k", "k"], 0.3); ball(p, cx, 34, 7.4, 8.6, ["w", "0", "1"], 0); p.rect(cx - 8, 25, 16, 5, (x, y) => (x + y) % 5 ? "k" : "v"); for (const s of [-1, 1]) { ball(p, cx + s * 3.5, 34, 2, 2.4, ["k", "k", "k"], 0); p.rect(cx + s * 9 - 1, 28, 3, 20, "k"); } p.rect(cx - 1, 39, 3, 1, "3"); p.line(cx + 11, 50, cx + 16, 54, "0");
+  } else if (kind === "puppe") p.stamp({ rows: paintDoll(0, true) }, cx - 8, 28);
+  else if (kind === "du") {
+    p.poly([[cx - 15, 56], [cx - 11, 42], [cx + 11, 42], [cx + 15, 56]], x => x < cx + 4 ? "b" : "B"); p.rect(cx - 9, 38, 18, 5, (x, y) => y < 3 ? "r" : "R"); ball(p, cx, 26, 11, 13, ["s", "s", "S"], 0); p.poly([[cx - 12, 26], [cx - 12, 14], [cx - 6, 9], [cx + 7, 9], [cx + 12, 14], [cx + 12, 26], [cx + 9, 19], [cx - 4, 17], [cx - 9, 20]], (x, y) => (x + y) % 6 ? x < cx - 4 ? "H" : "h" : "i"); for (const s of [-1, 1]) ball(p, cx + s * 5, 27, 2.6, 3.4, ["k", "k", "k"], 0); p.line(cx - 4, 35, cx + 4, 35, "i");
+  } else if (kind === "hund") {
+    for (const s of [-1, 1]) p.poly([[cx + s * 4, 32], [cx + s * 13, 18], [cx + s * 12, 36]], "k"); ball(p, cx, 38, 12, 10, ["X", "k", "k"], 0.4); ball(p, cx, 45, 6, 6, ["6", "X", "k"], 0.3); for (const s of [-1, 1]) p.rect(cx + s * 5 - 1, 36, 3, 2, "8"); for (let x = -5; x <= 5; x += 2) p.rect(cx + x, 48, 1, 3, "w"); p.poly([[cx - 14, 56], [cx - 9, 46], [cx + 9, 46], [cx + 14, 56]], "k");
+  } else if (kind === "pflanzer") { p.rect(0, 0, 68, 56, "k"); for (const s of [-1, 1]) { p.poly([[cx + s * 3, 28], [cx + s * 16, 21], [cx + s * 15, 29], [cx + s * 6, 32]], "f"); p.poly([[cx + s * 5, 28], [cx + s * 14, 22.5], [cx + s * 13, 28], [cx + s * 7, 30.5]], "g"); p.rect(cx + s * 9 - 1, 24, 2, 4, "w"); } }
+  else { ball(p, 33, 36, 6, 6, ["2", "2", "3"], 0.5); for (const [x0, y0, x1, y1] of [[29, 32, 26, 23], [32, 31, 31, 20], [35, 31, 36, 20], [38, 32, 41, 23], [38, 37, 45, 33]]) { bone(p, x0, y0, x1, y1, 2.4, 2, ["2", "2", "3"]); ball(p, x1, y1, 1.8, 2, ["1", "1", "2"], 0); } for (const [x, end] of [[31, 49], [36, 46], [26, 34]]) p.line(x, 38, x, end, "3"); } // niemand, nur ein Handabdruck
+  const wood = (x, y) => (x + y * 2) % 11 === 0 ? "U" : "T"; // Rahmen und Sprossen
+  for (const x of [14, 51]) p.rect(x, 0, 3, 56, (i, j) => i === 0 ? "t" : wood(i, j)); p.rect(0, 8, 68, 3, (x, y) => y === 0 ? "t" : wood(x, y)); p.rect(0, 0, 68, 4, wood); p.rect(0, 51, 68, 5, (x, y) => y === 0 ? "H" : wood(x, y)); p.rect(0, 0, 4, 56, wood); p.rect(64, 0, 4, 56, (x, y) => x ? wood(x, y) : "U"); p.frame(3, 3, 62, 49, "k"); for (const [x, y] of [[6, 16], [54, 26], [22, 13]]) for (let i = 0; i < 5; i++) p.put(x + i, y + 4 - i, "Q"); // Spiegelungen
+  return p.rows;
+}
+const guestImage = kind => toImage(paintGuest(kind), { colors: { ...COLORS, ...(kind === "du" ? heroColors : null) } });
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -2284,7 +2391,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = [];
+  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -2489,6 +2596,9 @@ function makeTile(x, y) {
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
+  const walker = walkers.get(key); // ein Baum, der nicht hierher gehört
+  if (walker) { if (walker.from === key || (tile.object === null && tile.ground !== "water")) Object.assign(tile, { kind: walker.kind, object: walker.kind + walker.look, walker: true, stage: undefined, root: undefined }); }
+  else if (walkedOff.has(key)) tile.object = tile.kind = null;
   return tile;
 }
 function chunkAt(cx, cy) {
@@ -2715,10 +2825,10 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y);
     const found = rollLoot(part.loot, zone);
-    sound(part.loot === "chest" ? "chest" : "search");
+    sound(part.loot === "chest" ? "chest" : "cut");
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
-      if (part.loot === "chest") burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8);
+      if (part.loot === "chest") { burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8); chestHand(x, y); }
       save(); return;
     }
   }
@@ -2834,7 +2944,7 @@ for (let v = 0; v < LOG_VARIANTS; v++) PROPS["log" + v] = toImage(paintLog(v));
 for (let v = 0; v < DEAD_VARIANTS; v++) PROPS["deadtree" + v] = toImage(paintDeadTree(v));
 for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[id], ...arts.map(art => toImage(art))];
 for (let i = 0; i < FLAMES.length; i++) { PROPS["fackel" + i] = toImage(paintTorch(i, 9, true)); images["handTorch" + i] = toImage(paintTorch(i, 7)); }
-images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
+images.handTorchOut = toImage(paintTorch(null, 7)); images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
 Object.assign(PROPS, {
   laterne: images.handLamp, puppe: toImage(paintDummy()),
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
@@ -3377,10 +3487,12 @@ let torchLeft = BURN_TIME.fackel; // Rest der Fackel, die gerade in der Hand bre
 const fuelShare = (slot, i) => slot.id === "laterne" ? (slot.fuel ?? 0) / BURN_TIME.laterne : slot.id === "fackel" && (i === selected || torchLeft < BURN_TIME.fackel) && i === slots.findIndex(s => s?.id === "fackel") ? torchLeft / BURN_TIME.fackel : undefined;
 function heldLight() { // "torch", "lamp" oder null
   const slot = slots[selected];
-  return slot?.id === "fackel" ? "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
+  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
 }
 function updateLight() {
-  const slot = slots[selected];
+  const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();
+  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); toast("Der Regen löscht deine Fackel.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
+  if (wet) return;
   if (slot?.id === "fackel") {
     if (--torchLeft <= 0) {
       torchLeft = BURN_TIME.fackel; useUp(selected); sound("hiss");
@@ -3406,7 +3518,7 @@ function drawHeldLight(x, y) {
   const slot = slots[selected];
   if (slot?.id !== "fackel" && slot?.id !== "laterne") return;
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
-  if (slot.id === "fackel") ctx.drawImage(images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
+  if (slot.id === "fackel") ctx.drawImage(wet ? images.handTorchOut : images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
   else ctx.drawImage(slot.fuel > 0 ? images.handLamp : images.handLampOut, x + hx - 5 + Math.round(Math.sin(clock / 13) * (hero.moving ? 1 : 0.4)), y + hy - 2 + bob);
   ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
 }
@@ -3414,8 +3526,8 @@ function drawHeldLight(x, y) {
 const flares = (kind, x, y) => LIGHTS[kind + "Low"] && mix(clock >> 3, Math.round(x), Math.round(y)) < 0.35 ? kind + "Low" : kind;
 
 // ===== 10C-BUCH =====
-// Buch: Kampflehre und Hilfe
-const BOOK = { kampf: "Kampf", hilfe: "Hilfe" };
+// Buch: Kampflehre, Hilfe und Einstellungen
+const BOOK = { kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" };
 let bookTab = "hilfe";
 function openBook(tab = bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
@@ -3431,6 +3543,11 @@ function showBook() {
   }));
   $("bookText").replaceChildren(...BOOK_PAGES[bookTab]().flat());
   $("bookText").scrollTop = 0;
+}
+function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
+  const row = element("div", undefined, "choice");
+  for (const [value, name] of names) { const button = element("button", name, settings[key] === value ? "selected" : ""); button.type = "button"; button.addEventListener("click", () => { changeSetting(key, value); const at = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = at; if (key === "ton") sound("knock", null, 0.6); }); row.append(button); }
+  return row;
 }
 const page = (title, ...lines) => [element("h3", title), ...lines.map(line => element("p", line))];
 const BOOK_PAGES = {
@@ -3469,9 +3586,22 @@ const BOOK_PAGES = {
     page("Monster", "Sie kriechen aus den dunklen Löchern in den Ruinen und streifen manchmal durch den Wald. Hast du ein Nest geleert, ist dort für eine Weile Ruhe."),
     page("Hüter", "In den acht größten Hallen steht jemand auf dem Zeichen im Boden. Er wacht auf, wenn du zu nahe kommst. Wer ihn besiegt, bekommt ein Herz mehr."),
     page("Belagerung", "Hast du ein Haus mit Dach, kommen sie ab und zu, um es einzureißen. Stachelwände stechen zurück, Barrikaden halten sie auf, in Fallgruben bleiben sie stecken. Dickeres Holz hält länger."),
+    page("Verstand", "Der violette Balken mit dem Auge. Im Dunkeln sinkt er langsam. An jedem Licht, das irgendwo steht, und in deinem beleuchteten Haus steigt er wieder. Eine Fackel in der Hand hält ihn nur auf. Ruhe geben auch Schlaf, Beruhigungstee und der Hund.", "Ist er niedrig, hörst und siehst du Dinge, die nicht da sind. Ganz unten verlierst du Leben."),
+    page("Lärm", "Fällen und Abbauen hört man weit. Orangefarbene Kreise um dich heißen: Du bist laut. Machst du weiter, kommt jemand nachsehen. Regen übertönt viel."),
+    page("Der Verfolger", "Manchmal geht etwas hinter dir. Es bewegt sich nur, solange du wegsiehst. Klingen gehen hindurch, aber ins Licht folgt es dir nicht."),
+    page("Gewitter", "Regen löscht Fackeln in der Hand, die Laterne nicht. Pflanzen wachsen schneller. Schau dich im Blitz lieber nicht zu genau um."),
+    page("Es klopft", "Bist du in deinem Haus, klopft manchmal jemand. Durch ein Fenster siehst du, wer es ist. Nicht jeder, der wie ein Mensch aussieht, ist einer."),
+    page("Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Am besten verbrennst du sie an einem Lagerfeuer."),
+    page("Der Wald", "Er zählt mit, wie viele Bäume du fällst. Lass dir Zeit oder pflanze Samen, sonst rücken andere Bäume nach. Sie gehen nur, wenn du nicht hinsiehst."),
     page("Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir."),
     page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),
+  optionen: () => {
+    const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
+    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."));
+    add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."));
+    return [all];
+  },
 };
 
 // ===== 10D-HAUS =====
@@ -3667,7 +3797,7 @@ function drawPart(tile, x, y, left, bottom) {
   if (thing.id === "tuer") {
     const open = doorOpen(x, y);
     state = open ? "open" : "";
-    if (open !== (openDoors.has(thing))) { open ? openDoors.add(thing) : openDoors.delete(thing); sound("door"); }
+    if (open !== (openDoors.has(thing))) { open ? openDoors.add(thing) : openDoors.delete(thing); sound("door", { x: +x * TILE + 8, y: +y * TILE + 8 }, 1.2); }
     if (open && !tile.floor) ctx.drawImage(partImage("boden", thing.wood), left, bottom - 16); // Schwelle
   }
   if (thing.id === "fenster") {
@@ -3699,7 +3829,7 @@ function drawBuildGrid(camX, camY) { // zeigt im Baumodus die Kacheln in Reichwe
 // ZUHAUSE: kleines Fenster für Fragen, Kiste, Bett, Lagerfeuer, Felder, Vogelscheuche
 function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufschrift, was dann passiert]
   $("askTitle").textContent = title;
-  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => element("p", line)));
+  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)));
   $("askButtons").replaceChildren(...choices.filter(Boolean).map(([text, run]) => {
     const button = element("button", text);
     button.addEventListener("click", () => { closePanel(); run?.(); });
@@ -3750,13 +3880,13 @@ function updateSleep() {
     if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
     return;
   }
-  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; }
+  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
   if (sleeping.t < SLEEP_STEPS) return;
-  sleeping = null; toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
+  sleeping = null; if (!nightmare()) toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
 }
 const sleepShade = () => sleeping ? Math.min(1, Math.min(sleeping.t, SLEEP_STEPS - sleeping.t) / 45) : 0;
 function passTime(ticks) { // die Welt läuft weiter, während du schläfst
-  clock += ticks; gust = null; nextGust = clock + 900;
+  clock += ticks; gust = storm = null; nextGust = clock + 900; calmForest(Math.floor(ticks / MINUTE)); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 1.5); horror.nextScare = Math.max(horror.nextScare, clock + MINUTE);
   growPlants(ticks);
   for (const [key, thing] of placed) if (thing.queue?.length) {
     let left = thing.done + ticks;
@@ -4013,7 +4143,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return !best || best.minor ? animalAhead() ?? best : best;
+  return dollAhead() ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -4106,11 +4236,11 @@ function hitTarget({ target: aim, id }) {
   save();
 }
 let fallers = []; // Bäume, die gerade umfallen
-function fellTree({ kind, young, tile, left, top, key }, cx, cy) {
+function fellTree({ kind, young, tile, left, top, key, struck }, cx, cy) { // struck = vom Blitz getroffen
   const image = young ? images["growing" + kind][young] : PROPS[tile.object], away = hero.x + 8 < cx - 2 ? 1 : hero.x + 8 > cx + 2 ? -1 : random(left, top, 15) < 0.5 ? 1 : -1;
-  damage.delete(key); felled.set(key, clock); refreshTile(left, top);
+  if (!fellWalker(key, left, top)) { damage.delete(key); felled.set(key, clock); refreshTile(left, top); if (!struck) angerForest(); }
   fallers.push({ image, x: cx + (young ? 0 : treeShift(left, top)), y: (top + 1) * TILE, away, t: 0, kind, young });
-  sound("fall"); makeNoise(20);
+  sound("fall", { x: cx, y: cy }, 1.3); if (!struck) makeNoise(20);
 }
 function treeLands({ x, y, away, kind, young, image }) {
   const wood = young ? 1 : 3 + (Math.random() < 0.4 ? 1 : 0), length = image.height * 0.7;
@@ -4204,7 +4334,6 @@ function updateParticles() {
   }
 }
 const FALL_TIME = 38;
-const sound = () => {}, makeNoise = () => {}; // Töne und Lärm kommen in einer späteren Etappe
 
 // ===== 11B-WIND =====
 // Wind: Jeder Baum wiegt sich in seinem eigenen Takt. Ab und zu fährt eine Böe durch, dann lehnen sich alle in eine Richtung.
@@ -4312,13 +4441,14 @@ const weaponFor = () => swordFor() ?? toolFor({ tool: "axe", level: 1 }) ?? tool
 const armed = () => !!swordFor() || hinted.has("fight"); // ab dem ersten Schwert oder dem ersten Monster
 const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_TIME && !!swordFor();
 
-function pressSword() {
+const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
+function pressSword(e) {
   if (vitals.dead || vitals.stun || roll) return;
-  if (swordFor()) sword.since = performance.now(); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
+  if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
-function releaseSword() {
+function releaseSword(e) {
   if (!sword.since) return;
-  const now = performance.now(), held = now - sword.since, gap = sword.since - sword.last;
+  const now = timeOf(e), held = now - sword.since, gap = sword.since - sword.last;
   sword.since = 0; sword.last = now;
   if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike("spin"); showBeats(); }
   else beat(held < TAP_TIME ? "·" : "–", gap);
@@ -4483,8 +4613,9 @@ function drawShot({ kind, x, y, dx, dy, t }) {
   }
   addLight("mushroom", x, y - 7);
 }
-function drawRings() { // Druckwelle beim Todeskreis
-  for (const { x, y, t, size, life, slow, tint = "240, 236, 224" } of rings) {
+function drawRings(loud = false) { // Druckwelle beim Todeskreis. loud = Lärmkreise, die liegen über der Dunkelheit
+  for (const { x, y, t, size, life, slow, tint = "240, 236, 224", noise = false } of rings) {
+    if (noise !== loud) continue;
     const r = size * (slow ? t / life : 0.5 + 0.5 * t / life), steps = Math.round(r * 2.2);
     ctx.fillStyle = `rgba(${tint}, ${0.6 * (1 - t / life)})`;
     for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(a) * r - camera.x), Math.round(y + Math.sin(a) * r * 0.8 - camera.y), 2, 1); }
@@ -4526,7 +4657,7 @@ function drawDummyText() {
 // ===== 11D-LEBEN =====
 // LEBEN: Herzen, Hunger, Ausdauer, Rüstung, Ausweichen, Blocken, Tod. Ein Herz sind 2 Punkte Leben.
 const ROLL_TIME = 20, ROLL_COST = 24, PARRY_TIME = 12, FULL_STOMACH = 60 * 60 * 20; // satt bis hungrig: 20 Minuten
-const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0,
+const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, mind: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0,
   hurtAt: -999, safe: 0, tired: -999, stun: 0, px: 0, py: 0, dead: 0, cause: "" });
 let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
@@ -4623,12 +4754,13 @@ function updateLife() {
 function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   const slot = slots[i], item = ITEMS[slot?.id];
   if (!item || vitals.dead) return false;
+  if (item.use) { item.use(i); return true; }
   if (item.wear) { wear(i); return true; }
   if (!item.eat) return false;
-  const { hunger = 0, life = 0, heal = 0, buff, food = !heal } = item.eat;
+  const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
   if (!food && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
-  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife())) { toast("Du bist satt.", 900); return true; }
-  useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal);
+  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife()) && !(mind && vitals.mind < 90)) { toast("Du bist satt.", 900); return true; }
+  useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
   if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
@@ -4664,24 +4796,24 @@ function die() {
 function respawn() {
   if (!vitals.dead) return;
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
-  Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
-  clearFoes(); freeHero(); $("death").hidden = true; writeSave();
+  Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
+  clearFoes(); calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
   toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst vor deiner Hütte auf.", 5200);
 }
 $("wake").addEventListener("click", respawn);
 
 // Anzeige oben links: Herzen, Hunger, Ausdauer. Wird nur neu gemalt, wenn sich etwas ändert.
 const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
-const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
-const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART }).map(([id, rows]) => [id, toImage(rows)]));
+const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], EYE_ART = [".......", "..kkk..", ".kwwwk.", "kwuuuwk", "kwukuwk", ".kwwwk.", "..kkk.."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
+const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
 let statusShown = "";
 function showStatus() {
-  const { life, hearts, hunger, stamina } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
+  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
-  sheet.width = 43; sheet.height = rows * 8 + 24; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
+  sheet.width = 43; sheet.height = rows * 8 + 32; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
@@ -4689,9 +4821,10 @@ function showStatus() {
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
+  bar(rows * 8 + 18, "eye", mind / 100, "#a884d8", mind < 25 && clock % 40 < 20 ? "#5a2a6c" : "#2a2534");
   Object.entries(BUFFS).filter(([id]) => buffed(id)).forEach(([id, { color }], i) => { // was gerade noch wirkt
     const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
-    c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 17, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 18, 1 + share, 3);
+    c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 25, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 26, 1 + share, 3);
   });
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
@@ -4842,6 +4975,7 @@ const turnTo = (foe, x) => { if (Math.abs(x - foe.x) > 3) foe.dir = x > foe.x ? 
 // Angriffe. Jede Funktion läuft in jedem Schritt des Schlags, t zählt ab 1.
 const struck = result => result !== "safe";
 function hitHero(foe, power = foe.power, options = {}) { // trifft den Helden und verrechnet Blocken
+  if (foe.phantom) { if (clock < vitals.safe) return "safe"; vitals.safe = clock + 46; shockMind(8); sound("hurt", null, 0.5); shakeScreen(3); dissolve(foe); return "block"; }
   const result = hurtHero(power, foe.x, foe.y, { cause: foe.kind.cause ?? foe.kind.name, ...options });
   if (result === "parry" && !options.far) { stunFoe(foe, foe.boss ? 80 : 110); foe.vx = foe.vx - foe.dir * 2; }
   return result;
@@ -4867,7 +5001,7 @@ const MOVES = {
     move.after?.(foe, x, y);
   },
   shriek(foe, move, t) { // Schrei als wachsender Ring
-    if (t === 1) sound("scream");
+    if (t === 1) sound("scream", foe, 1.2);
     if (t % 5 === 1) rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: move.radius, life: move.time, slow: true, tint: "200, 220, 240" });
     if (foe.done || Math.abs(heroFrom(foe) - move.radius * t / move.time) > 9) return;
     foe.done = struck(hitHero(foe, foe.power * 0.6, { push: 1.4, stun: move.stun }));
@@ -4886,7 +5020,7 @@ const MOVES = {
         if (foeSolid(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
         burst(foe.x, foe.y, 14, foe.kind.colors, 8, 0.6); foe.x = x; foe.y = y; break;
       }
-      if (from !== foe.x + "," + foe.y) sound("whoosh");
+      if (from !== foe.x + "," + foe.y) sound("whoosh", foe);
     }
     foe.alpha = Math.min(1, t / move.time); turnTo(foe, feet()[0]);
   },
@@ -4922,7 +5056,7 @@ function thinkFoe(foe) {
       if (foe.t >= 44) setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight && !vitals.dead) { setFoe(foe, "wake"); sound("creak"); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight && !vitals.dead) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -4934,12 +5068,12 @@ function thinkFoe(foe) {
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
       if (foe.t % 110 < 60) walkFoe(foe, foe.wx, foe.wy);
-      if (!vitals.dead && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; sound("growl"); }
+      if (!vitals.dead && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
       return;
     case "wind":
       if (foe.t < foe.move.wind * 0.6 && foe.move.type !== "slam") { const length = far || 1; foe.ax = (hx - foe.x) / length; foe.ay = (hy - foe.y) / length; turnTo(foe, hx); } // zielt noch
       if (foe.move.type === "blink") foe.alpha = 1 - foe.t / foe.move.wind;
-      if (foe.t >= foe.move.wind) { setFoe(foe, "hit"); sound("attack"); }
+      if (foe.t >= foe.move.wind) { setFoe(foe, "hit"); sound("attack", foe, 1.3); }
       return;
     case "hit":
       MOVES[foe.move.type](foe, foe.move, foe.t);
@@ -4985,6 +5119,7 @@ function circle(foe, speed) {
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden) return;
+  if (foe.phantom) { dissolve(foe); return; }
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type);
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }
@@ -5041,7 +5176,7 @@ function updateNests() {
       if (!nestLeft.has(key)) nestLeft.set(key, 1 + (random(x, y, 850) < 0.45 ? 1 : 0) + (zone > 1 ? 1 : 0));
       const type = pickWeighted(RUIN_FOES[ruin.kind]), still = FOES[type].still;
       spawnFoe(type, x * TILE + 8, y * TILE + 9, { level: zone, ruin, nest: key, state: still ? "still" : "rise" });
-      alive++; sound("rise");
+      alive++; sound("rise", { x: x * TILE + 8, y: y * TILE + 9 }, 1.4);
       hint("fight", "Etwas kommt aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200);
     }
   }
@@ -5069,18 +5204,18 @@ const PART_STRENGTH = { lindrel: 14, eldgrey: 28, greyred: 50, aurgrey: 90 }, PA
 const partStrength = thing => PART_STRENGTH[thing.wood] * (PART_TOUGH[thing.id] ?? 1);
 function hurtPart(x, y, power, foe) {
   const thing = placed.get(x + "," + y);
-  if (!thing) return;
+  if (!thing || foe?.phantom) return;
   thing.hurt = (thing.hurt ?? 0) + power; thing.hitAt = clock;
   const tones = HOUSE_TONES[thing.wood];
-  burst(x * TILE + 8, y * TILE + 12, 8, [tones.M, tones.C, tones.p], 5, 0.9); sound("wallhit");
+  burst(x * TILE + 8, y * TILE + 12, 8, [tones.M, tones.C, tones.p], 5, 0.9); sound("wallhit", { x: x * TILE + 8, y: y * TILE + 8 }, 1.3);
   if (thing.id === "stachel" && foe) { foe.hurt(PART_STRENGTH[thing.wood] * 0.35, (foe.x - x * TILE - 8) / 6, (foe.y - y * TILE - 8) / 6, {}); }
   if (thing.hurt < partStrength(thing)) { save(); return; }
   placed.delete(x + "," + y); refreshTile(x, y); partChanged(x, y); flow.ready = false;
-  burst(x * TILE + 8, y * TILE + 10, 8, [tones.M, tones.c, tones.C, tones.p], 20, 1.5); shakeScreen(3); sound("break"); save();
+  burst(x * TILE + 8, y * TILE + 10, 8, [tones.M, tones.c, tones.C, tones.p], 20, 1.5); shakeScreen(3); sound("break", { x: x * TILE + 8, y: y * TILE + 8 }, 1.4); save();
 }
 function updateTraps() { // Fallgruben schnappen zu
   for (const foe of foes) {
-    if (foe.gone || foe.boss || foe.hidden || foe.kind.flies || foe.kind.ghostly || foe.z > 2 || ["rise", "trapped", "still"].includes(foe.state)) continue;
+    if (foe.gone || foe.boss || foe.phantom || foe.hidden || foe.kind.flies || foe.kind.ghostly || foe.z > 2 || ["rise", "trapped", "still"].includes(foe.state)) continue;
     const x = Math.floor(foe.x / TILE), y = Math.floor(foe.y / TILE), { thing } = tileAt(x, y);
     if (!thing || !THINGS[thing.id].pit || thing.full > clock) continue;
     thing.full = clock + 420; foe.x = x * TILE + 8; foe.y = y * TILE + 10; foe.stun = foe.kind.weight > 2.5 ? 170 : 260; setFoe(foe, "trapped");
@@ -5090,7 +5225,7 @@ function updateTraps() { // Fallgruben schnappen zu
 
 // Geschosse der Gegner. Im richtigen Moment geblockt, fliegen sie zurück.
 function castBolt(foe, x, y, angle, { speed = 1.9, kind = "sun", power = foe.power * 0.8, life = 150, curve = 0, size = 3 } = {}) {
-  bolts.push({ kind, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, curve, t: 0, life, power, size, foe, back: false }); sound("bolt");
+  bolts.push({ kind, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, curve, t: 0, life, power, size, foe, back: false }); sound("bolt", { x, y }, 1.2);
 }
 const BOLT_COLORS = { sun: ["#fffbe8", "#ffe88c", "#e0a834"], blood: ["#ffc0b0", "#f04058", "#8c1f34"], mist: ["#f4f9ff", "#a8c0e4", "#5c80c8"] };
 function updateBolts() {
@@ -5118,7 +5253,7 @@ function addMark(foe, x, y, { r = 13, delay = 46, kind = "root", power = foe.pow
 function updateMarks() {
   for (const mark of marks) {
     if (++mark.t !== mark.delay || mark.kind === "warn") continue;
-    shakeScreen(3); sound("erupt"); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"] }[mark.kind], 10, 1.2);
+    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"] }[mark.kind], 10, 1.2);
     if (Math.hypot(hero.x + 8 - mark.x, (hero.y + 11 - mark.y) * 1.2) < mark.r + 3) hurtHero(mark.power, mark.x, mark.y, { pierce: true, push: 2, cause: mark.foe.kind.name });
   }
   marks = marks.filter(mark => mark.t < mark.delay + (mark.kind === "warn" ? 0 : 22) && !(mark.kind === "warn" && (mark.foe.gone || mark.foe.state === "stun")));
@@ -5271,7 +5406,7 @@ Object.assign(MOVES, {
       if (foeSolid(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
       spawnFoe(move.foe, x, y, { level: foe.level, ruin: foe.ruin }); n++;
     }
-    sound("rise");
+    sound("rise", foe, 1.3);
   },
   hook(foe, move, t) { // Haken an der Kette: zieht dich heran
     const out = Math.min(move.reach, t * 9);
@@ -5383,8 +5518,9 @@ function drawFoe(foe) {
   const { image } = foePose(foe), wide = image.width, high = image.height, { state, t, kind } = foe;
   const shiver = state === "wind" && t > foe.move.wind - 16 ? (clock >> 1) % 2 : 0, left = cx - (wide >> 1) + shiver;
   const top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = shownPart(foe);
-  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped") { ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
-  const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.alpha, show = Math.max(1, Math.round(high * part));
+  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom) { // Trugbilder werfen keinen Schatten
+    ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
+  const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.phantom ? 0.8 - mix(clock >> 3, foe.x | 0, 3) * 0.3 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
   if (foe.own) drawOwnBlade(foe, left, top, true);
   ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
@@ -5529,7 +5665,7 @@ function updateHen(hen, hx, hy, far) {
   }
   if (hen.tame && !small && clock - hen.laid > EGG_TIME) {
     hen.laid = clock;
-    if (drops.filter(drop => drop.id === "ei" && Math.hypot(drop.x - hen.x, drop.y - hen.y) < 90).reduce((sum, drop) => sum + drop.count, 0) < 4) { dropItem("ei", 1, hen.x, hen.y + 2); sound("cluck"); }
+    if (drops.filter(drop => drop.id === "ei" && Math.hypot(drop.x - hen.x, drop.y - hen.y) < 90).reduce((sum, drop) => sum + drop.count, 0) < 4) { dropItem("ei", 1, hen.x, hen.y + 2); sound("cluck", hen, 1.3); }
   }
 }
 
@@ -5544,11 +5680,11 @@ function updateDog(dog, hx, hy, far) {
     if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); toast("Asche hat etwas ausgegraben.", 1800); }
     return;
   }
-  const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
+  const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.phantom && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
   if (prey) {
     dog.idle = 0;
     const near = Math.hypot(prey.x - dog.x, prey.y - dog.y);
-    if (dog.cool <= 0 && near < 17) { const { x, y } = dog; dog.cool = 80; dog.dir = prey.x > x ? 1 : -1; prey.hurt(Math.max(1.5, TOOLS[weaponFor()].power * 0.45), (prey.x - x) / near, (prey.y - y) / near); sound("bite"); }
+    if (dog.cool <= 0 && near < 17) { const { x, y } = dog; dog.cool = 80; dog.dir = prey.x > x ? 1 : -1; prey.hurt(Math.max(1.5, TOOLS[weaponFor()].power * 0.45), (prey.x - x) / near, (prey.y - y) / near); sound("bite", dog, 1.2); }
     else if (dog.cool > 45) stepBeast(dog, (dog.x - prey.x) / (near || 1) * 1.1, (dog.y - prey.y) / (near || 1) * 1.1);
     else if (dog.cool <= 0) goTo(dog, prey.x, prey.y, 1.8);
     dog.pose = dog.cool > 60 ? "growl" : Math.floor(dog.walk / 7) % 2 ? "walkA" : "walkB";
@@ -5573,10 +5709,10 @@ function updateDog(dog, hx, hy, far) {
   }
 }
 function sniff(dog, hx, hy) { // warnt vor allem, was du noch nicht siehst
-  const scent = foes.filter(foe => !foe.gone && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
+  const scent = foes.filter(foe => !foe.gone && !foe.phantom && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
   if (scent) { scent.sniffed = clock + 900; warnDog(dog, scent.x, scent.y); }
 }
-function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl"); hint("dogWarn", text, 3600); }
+function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl", dog, 1.5); hint("dogWarn", text, 3600); }
 
 // Antippen: füttern, streicheln, Befehle geben
 function touchAnimal(animal) {
@@ -5601,7 +5737,7 @@ function touchAnimal(animal) {
     ["Streicheln", () => petDog(animal)],
     animal.stay ? ["Komm mit", () => { animal.stay = false; animal.idle = 1; save(); }] : ["Bleib hier", () => { animal.stay = true; animal.hx = animal.x; animal.hy = animal.y; toast("Asche passt hier auf.", 1500); save(); }]);
 }
-function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
+function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); if (!(dog.petted > clock)) { calmMind(15); dog.petted = clock + 60 * 45; } toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
 
 function animalAt(x, y) { // Tier unter dem Finger, nah genug zum Anfassen
   const px = x * TILE + 8, py = y * TILE + 8, [hx, hy] = feet();
@@ -5677,7 +5813,7 @@ function landCatch() {
   else if (prize === "treasure") { toHero(pickWeighted([[HERE.barren[zone], 3], [HERE.erz[zone], 3], ["samen", 2], ["ei", 1]])); toast("Etwas Schweres hing am Grund.", 1500); }
   else {
     const shore = prize === "foe" && shoreSpot(x, y);
-    shakeScreen(7); sound("scare");
+    shakeScreen(7); sound(loudScares() ? "scare" : "bite");
     if (shore) { spawnFoe("ertrunkener", ...shore, { level: zone, hunt: true }); splash(...shore, 16); toast("Am Haken hängt eine Hand. Der Rest kommt hinterher.", 3200); }
     else { hurtHero(1.2, hx * 2 - x, hy * 2 - y, { cause: "Etwas im Wasser", push: 5, pierce: true }); toast("Etwas hat zurückgezogen.", 2600); }
   }
@@ -5737,6 +5873,776 @@ FOE_ART.ertrunkener = (...pose) => FOE_ART.verlorener(...pose);
 FOES.ertrunkener = { name: "Ertrunkener", hp: 13, power: 2.1, speed: 0.55, r: 7, tall: 34, weight: 1.8, sight: 160, colors: ["#7ca49c", "#527c78", "#5c80a0"],
   moves: [{ type: "swipe", from: 0, to: 28, wind: 28, time: 16, rest: 44, range: 32, angle: 78 }, { type: "leap", from: 34, to: 74, wind: 32, time: 17, speed: 3, rest: 54, reach: 12 }], loot: [["fisch", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["erz", 1, 1, 0.3]] };
 
+// ===== 11J-KLANG =====
+// KLANG: Alle Geräusche werden beim Spielen berechnet, es gibt keine Tondateien
+const LOUDNESS = { aus: 0, leise: 0.35, normal: 0.8, laut: 1.4 }, SETTINGS_KEY = "sandbox-einstellungen";
+let settings = { ton: "normal", schreck: true };
+try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch { /* Speicher gesperrt */ }
+function changeSetting(key, value) {
+  settings[key] = value;
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gilt dann nur bis zum Schließen */ }
+  if (key === "ton") { wakeAudio(); if (mixer) mixer.master.gain.setTargetAtTime(LOUDNESS[value] ?? 0.8, audio.currentTime, 0.05); }
+}
+
+// Zwei Bausteine. rush = Rauschen durch ein Filter, sing = Ton. Beide gleiten von einer Frequenz zur anderen.
+// at = Beginn, attack = Anschwellen, q = Schärfe, cut = dämpft Höhen, vib/trem = [Tempo, Stärke] für Zittern in Höhe oder Lautstärke
+const rush = (from, to, time, gain, more) => ({ from, to, time, gain, ...more });
+const sing = (wave, from, to, time, gain, more) => ({ wave, from, to, time, gain, ...more });
+const low = { filter: "lowpass" }, high = { filter: "highpass" }, chance = (a, b) => a + Math.random() * (b - a);
+const thump = (from, to, time, gain, at = 0) => sing("sine", from, to, time, gain, { at });
+const series = (count, make) => Array.from({ length: count }, (_, i) => make(i)).flat();
+function whisperLayers(length = 5) { // Silben aus gefiltertem Rauschen, klingt wie Flüstern ohne Worte
+  let at = 0;
+  return series(length + Math.floor(Math.random() * 4), () => {
+    const time = chance(0.09, 0.24), a = [420, 560, 720, 880][Math.floor(Math.random() * 4)], b = [1250, 1700, 2150, 2700][Math.floor(Math.random() * 4)], layers = [rush(a, a * 1.12, time, 0.5, { q: 6, at, attack: time * 0.35 }), rush(b, b * 0.9, time, 0.7, { q: 8, at, attack: time * 0.35 })];
+    if (Math.random() < 0.5) layers.push(rush(5200, 6600, 0.1, 0.35, { q: 2, at: at + time * 0.8, attack: 0.04 }));
+    at += time * chance(0.7, 1.1) + (Math.random() < 0.25 ? 0.14 : 0);
+    return layers;
+  });
+}
+const LULLABY = [0, 3, 7, 5, 3, 2, 0, null, 0, 3, 8, 7, 5, null, 3, 2, 0]; // Spieluhr, in Halbtönen
+const bell = (from, time, gain, at = 0) => [sing("sine", from, from, time, gain, { at }), sing("sine", from * 2.76, from * 2.75, time * 0.5, gain * 0.35, { at }), sing("sine", from * 5.4, from * 5.38, time * 0.25, gain * 0.16, { at })];
+const boxLayers = () => LULLABY.flatMap((step, i) => step === null ? [] : bell(1046 * 2 ** (step / 12) * chance(0.994, 1.004), 0.9, 0.3, i * 0.3 + i * i * 0.006)); // läuft langsam ab
+const metal = (from, time, gain, at = 0) => [sing("triangle", from, from * 0.985, time, gain, { at }), sing("triangle", from * 1.51, from * 1.49, time * 0.7, gain * 0.5, { at }), sing("sine", from * 2.33, from * 2.3, time * 0.5, gain * 0.35, { at })];
+const caw = (at, gain) => [sing("sawtooth", chance(820, 960), chance(560, 640), 0.2, gain, { at, attack: 0.02, cut: 2200, trem: [46, 0.8] }), rush(1500, 1000, 0.18, gain * 0.7, { at, q: 1.5 })];
+
+// Jede Zeile: Lautstärke, Hall, dann die Bausteine (oder eine Funktion, die sie jedes Mal neu würfelt)
+const SOUNDS = {
+  // Sammeln, Fällen, Bauen
+  pick: [0.3, 0.05, sing("triangle", 520, 660, 0.07, 0.7), sing("triangle", 780, 930, 0.1, 0.5, { at: 0.05 })],
+  slot: [0.25, 0, sing("triangle", 330, 270, 0.05, 0.6)],
+  chop: [0.8, 0.22, rush(950, 320, 0.1, 1.6, { q: 0.8 }), thump(175, 78, 0.11, 0.75), rush(2700, 1500, 0.04, 0.5)],
+  mine: [0.7, 0.28, ...metal(1850, 0.16, 0.26), rush(3400, 1100, 0.06, 0.8), thump(150, 70, 0.08, 0.6)],
+  fall: [0.8, 0.35, sing("sawtooth", 120, 52, 0.55, 0.32, { cut: 700, trem: [17, 0.9], attack: 0.05 }), rush(260, 1100, 0.62, 0.7, { attack: 0.42, q: 0.6 })],
+  thud: [0.95, 0.35, thump(92, 32, 0.42, 1), rush(420, 90, 0.32, 1.1, low)],
+  break: [0.8, 0.22, rush(1500, 520, 0.08, 1.4), rush(900, 300, 0.12, 1.1, { at: 0.05 }), rush(2300, 900, 0.05, 0.7, { at: 0.12 }), thump(150, 66, 0.13, 0.6)],
+  shatter: [0.55, 0.3, rush(4800, 3600, 0.22, 0.6, high), ...metal(2500, 0.14, 0.2), ...metal(3300, 0.18, 0.14, 0.05), ...metal(2050, 0.2, 0.12, 0.1)],
+  cut: [0.4, 0.06, rush(3200, 1800, 0.09, 0.7, { q: 0.7 }), rush(1800, 2600, 0.08, 0.5, { at: 0.07 })],
+  harvest: [0.45, 0.08, rush(1500, 700, 0.14, 1), rush(3000, 2000, 0.1, 0.5, { at: 0.06 }), thump(210, 130, 0.08, 0.4)],
+  plant: [0.5, 0.05, rush(700, 260, 0.13, 1.2, low), rush(800, 300, 0.12, 0.9, { at: 0.16, ...low })],
+  place: [0.6, 0.12, rush(720, 420, 0.07, 1.2), thump(190, 105, 0.1, 0.7)],
+  build: [0.5, 0.1, rush(1100, 620, 0.05, 1.2, { q: 2 }), thump(240, 150, 0.07, 0.6)],
+  unbuild: [0.5, 0.1, rush(620, 1150, 0.08, 1.1, { q: 1.5 }), thump(140, 210, 0.08, 0.5)],
+  craft: [0.5, 0.2, ...metal(1320, 0.14, 0.34), ...metal(1390, 0.14, 0.3, 0.16), ...metal(1480, 0.24, 0.36, 0.34)],
+  chest: [0.5, 0.15, sing("sawtooth", 150, 235, 0.3, 0.3, { cut: 1000, trem: [31, 0.7], attack: 0.06 }), thump(140, 80, 0.12, 0.7, 0.28)],
+  door: [0.4, 0.2, sing("sawtooth", 175, 250, 0.34, 0.34, { cut: 1300, trem: [27, 0.85], attack: 0.08 }), rush(700, 400, 0.05, 0.7, { at: 0.32 })],
+  wear: [0.45, 0.08, rush(2400, 1400, 0.14, 0.6), ...metal(1700, 0.12, 0.18, 0.09)],
+  bandage: [0.4, 0, rush(2600, 3800, 0.2, 0.6, { attack: 0.08 }), rush(1500, 900, 0.1, 0.5, { at: 0.2 })],
+  eat: [0.45, 0, ...[0, 0.13, 0.27].flatMap(at => [rush(chance(1200, 1700), 700, 0.07, 1, { at, q: 1.6 }), thump(170, 110, 0.05, 0.3, at)])],
+  fire: [0.55, 0.12, rush(300, 1000, 0.4, 1, { attack: 0.12, q: 0.6 }), rush(2600, 1500, 0.05, 0.6, { at: 0.2 }), rush(3100, 1700, 0.04, 0.5, { at: 0.31 })],
+  hiss: [0.4, 0.1, rush(5200, 2600, 0.7, 0.6, { attack: 0.02, q: 0.5 })],
+  crackle: [0.3, 0.05, () => [rush(chance(1500, 3800), 900, chance(0.015, 0.05), 1, { q: 2 })]],
+  // Schritte je nach Boden
+  stepGrass: [0.2, 0, rush(2400, 1500, 0.08, 0.5, { q: 0.6 }), rush(520, 300, 0.06, 0.6)],
+  stepPath: [0.22, 0, rush(760, 380, 0.07, 0.9, { q: 0.7 }), thump(110, 70, 0.05, 0.4)],
+  stepGravel: [0.2, 0.03, rush(2900, 1700, 0.05, 0.8), rush(1700, 1000, 0.05, 0.7, { at: 0.03 })],
+  stepWood: [0.26, 0.12, thump(150, 88, 0.08, 0.7), rush(640, 330, 0.05, 0.7)],
+  stepStone: [0.24, 0.3, rush(1300, 700, 0.05, 0.8), thump(215, 150, 0.04, 0.4)],
+  // Kampf
+  whoosh: [0.4, 0.05, rush(500, 1900, 0.18, 0.9, { attack: 0.08, q: 0.9 })],
+  stab: [0.42, 0.08, rush(2600, 900, 0.09, 1, { attack: 0.02, q: 1.1 }), sing("triangle", 2300, 1700, 0.08, 0.12)],
+  slash: [0.46, 0.08, rush(700, 2700, 0.17, 1, { attack: 0.09, q: 1 }), sing("triangle", 1900, 2500, 0.16, 0.1, { attack: 0.08 })],
+  hit: [0.7, 0.1, rush(1700, 420, 0.09, 1.3), thump(165, 62, 0.13, 0.8)],
+  charged: [0.35, 0.3, sing("triangle", 660, 1320, 0.2, 0.5, { attack: 0.1 }), ...metal(1980, 0.4, 0.2, 0.14)],
+  combo: [0.5, 0.35, ...metal(880, 0.4, 0.34), ...metal(1320, 0.5, 0.26, 0.07), rush(900, 2600, 0.2, 0.5, { attack: 0.08 })],
+  kill: [0.75, 0.25, rush(900, 180, 0.28, 1.3), thump(120, 38, 0.3, 0.8), rush(2400, 700, 0.12, 0.6, { at: 0.06 })],
+  attack: [0.4, 0.05, rush(380, 1200, 0.2, 0.9, { attack: 0.1, q: 0.8 })],
+  bite: [0.5, 0.05, rush(1900, 700, 0.06, 1.2, { q: 2 }), thump(260, 120, 0.07, 0.6), rush(1400, 500, 0.05, 0.9, { at: 0.07, q: 2 })],
+  hurt: [0.7, 0.1, sing("sawtooth", 235, 118, 0.2, 0.42, { cut: 900 }), rush(800, 300, 0.12, 1), thump(110, 50, 0.16, 0.6)],
+  block: [0.65, 0.15, thump(230, 110, 0.1, 0.7), rush(1100, 600, 0.06, 1.1), ...metal(900, 0.1, 0.2)],
+  parry: [0.6, 0.45, ...metal(1980, 0.55, 0.36), ...metal(2640, 0.7, 0.24, 0.02), rush(4200, 2600, 0.05, 0.7)],
+  roll: [0.4, 0, rush(420, 820, 0.22, 1, { attack: 0.08, q: 0.7 }), rush(900, 400, 0.1, 0.6, { at: 0.16 })],
+  bolt: [0.4, 0.25, sing("triangle", 760, 300, 0.24, 0.5), rush(1800, 700, 0.18, 0.5)],
+  pop: [0.4, 0.15, sing("triangle", 520, 180, 0.09, 0.6), rush(1400, 500, 0.07, 0.8)],
+  trap: [0.7, 0.2, ...metal(760, 0.16, 0.4), rush(1500, 400, 0.08, 1.2), thump(130, 50, 0.2, 0.7, 0.05)],
+  wallhit: [0.7, 0.2, thump(130, 62, 0.14, 0.9), rush(760, 320, 0.09, 1.3)],
+  erupt: [0.7, 0.2, rush(200, 620, 0.3, 1.2, { attack: 0.05, ...low }), thump(70, 42, 0.32, 0.7), rush(1800, 700, 0.1, 0.6, { at: 0.08 })],
+  // Monster
+  rise: [0.65, 0.3, rush(170, 90, 0.8, 1.3, { attack: 0.3, ...low }), rush(1200, 500, 0.1, 0.4, { at: 0.35 }), rush(1500, 600, 0.12, 0.45, { at: 0.55 })],
+  growl: [0.6, 0.25, sing("sawtooth", 86, 58, 0.7, 0.5, { cut: 520, trem: [27, 0.85], attack: 0.12 }), rush(340, 210, 0.7, 0.6, { attack: 0.15, trem: [27, 0.7] })],
+  roar: [1, 0.55, sing("sawtooth", 118, 44, 1.5, 0.6, { cut: 760, trem: [21, 0.7], attack: 0.16 }), sing("sawtooth", 121, 47, 1.5, 0.4, { cut: 600, attack: 0.16 }), rush(700, 160, 1.4, 0.9, { attack: 0.18 }), thump(52, 30, 1.4, 0.7)],
+  creak: [0.6, 0.35, sing("sawtooth", 88, 142, 0.62, 0.4, { cut: 900, trem: [13, 0.95], attack: 0.1 }), rush(1500, 700, 0.05, 0.7, { at: 0.5 })],
+  scream: [0.55, 0.6, sing("sawtooth", 640, 330, 0.95, 0.34, { cut: 2600, vib: [13, 40], attack: 0.05 }), sing("sawtooth", 690, 350, 0.95, 0.26, { cut: 2400, vib: [11, 46], attack: 0.05 }), rush(2700, 1500, 0.8, 0.5, { attack: 0.06, q: 1.6 })],
+  howl: [0.75, 0.75, sing("sawtooth", 250, 430, 0.7, 0.3, { cut: 900, attack: 0.3, vib: [5, 6] }), sing("sawtooth", 430, 235, 1.3, 0.3, { cut: 800, at: 0.62, attack: 0.1, vib: [5.5, 9] })],
+  glare: [0.5, 0.6, sing("sine", 2090, 2110, 0.9, 0.24, { trem: [31, 0.6] }), sing("sine", 2217, 2200, 0.9, 0.2), rush(6000, 3000, 0.5, 0.4, high)],
+  ghost: [0.5, 0.7, sing("sine", 415, 392, 1.5, 0.34, { vib: [4.5, 7], attack: 0.4 }), sing("sine", 494, 466, 1.5, 0.24, { vib: [4, 7], attack: 0.5 }), rush(1200, 700, 1.4, 0.4, { attack: 0.5, q: 2 })],
+  release: [0.5, 0.8, sing("sine", 330, 660, 1.4, 0.3, { attack: 0.3 }), sing("sine", 495, 988, 1.5, 0.2, { attack: 0.5 }), rush(900, 3200, 1.3, 0.4, { attack: 0.5 })],
+  bossfall: [1, 0.7, thump(66, 26, 2, 1), rush(480, 60, 2, 1.2, low), ...bell(146, 2.6, 0.4, 0.5), ...bell(110, 3, 0.4, 1.2)],
+  horn: [0.75, 0.75, sing("sawtooth", 98, 97, 2.4, 0.4, { cut: 520, attack: 0.35, vib: [4, 1.2] }), sing("sawtooth", 146, 145, 2.2, 0.26, { cut: 560, attack: 0.5 }), rush(220, 180, 2.2, 0.3, { attack: 0.5, ...low })],
+  quiet: [0.45, 0.8, ...bell(220, 2.2, 0.34), ...bell(329, 2.4, 0.24, 0.35), ...bell(262, 2.6, 0.2, 0.8)],
+  death: [0.85, 0.8, ...bell(110, 3, 0.5), ...bell(104, 3.2, 0.4, 0.9), thump(58, 30, 1.6, 0.6), rush(600, 90, 1.5, 0.6, low)],
+  heart: [0.7, 0.4, thump(64, 40, 0.18, 1), thump(56, 36, 0.2, 0.8, 0.24), ...bell(440, 1.4, 0.24, 0.5), ...bell(660, 1.6, 0.18, 0.7)],
+  heartbeat: [0.8, 0, ...[[0, 1], [0.23, 0.7]].flatMap(([at, g]) => [thump(64, 38, 0.18, 0.8 * g, at), thump(142, 84, 0.12, 0.6 * g, at), rush(300, 150, 0.1, 1.2 * g, { at, ...low })])], // auch aus kleinen Lautsprechern hörbar
+  stomach: [0.5, 0, sing("sine", 82, 126, 0.5, 0.7, { vib: [9, 22], attack: 0.1 }), sing("sine", 118, 70, 0.5, 0.6, { at: 0.42, vib: [12, 18], attack: 0.1 })],
+  // Zuhause, Tiere, Angeln
+  sleep: [0.4, 0.8, sing("sine", 330, 220, 1.8, 0.3, { attack: 0.5 }), sing("sine", 262, 174, 2, 0.26, { attack: 0.7 }), sing("sine", 220, 147, 2.4, 0.24, { attack: 0.9 })],
+  cluck: [0.35, 0.05, ...[0, 0.16, 0.3].flatMap((at, i) => [sing("square", 470 + i * 60, 690 - i * 90, 0.07, 0.24, { at, cut: 1700 }), rush(1500, 900, 0.05, 0.4, { at })])],
+  dogGrowl: [0.55, 0.15, sing("sawtooth", 104, 88, 0.9, 0.44, { cut: 640, trem: [33, 0.9], attack: 0.16 }), rush(460, 330, 0.9, 0.6, { attack: 0.16, trem: [33, 0.8] })],
+  pant: [0.35, 0, ...series(5, i => [rush(i % 2 ? 1500 : 1000, i % 2 ? 1100 : 1400, 0.13, 0.8, { at: i * 0.17, attack: 0.05, q: 1.6 })])],
+  whine: [0.4, 0.2, sing("triangle", 760, 1040, 0.32, 0.34, { attack: 0.08, vib: [7, 16] }), sing("triangle", 1020, 700, 0.42, 0.3, { at: 0.34, attack: 0.05, vib: [8, 18] })],
+  cast: [0.4, 0, rush(900, 3200, 0.16, 0.8, { attack: 0.08 })],
+  plop: [0.45, 0.2, sing("sine", 620, 190, 0.1, 0.8), rush(1300, 700, 0.1, 0.5, { at: 0.03 })],
+  splash: [0.55, 0.2, rush(1200, 420, 0.34, 1.2, { q: 0.6 }), rush(3000, 1700, 0.2, 0.5, { at: 0.04 }), sing("sine", 420, 160, 0.12, 0.4)],
+  reel: [0.3, 0, ...series(6, i => [rush(2600, 2200, 0.018, 1, { at: i * 0.045, q: 3 })])],
+  // Grusel
+  scare: [0.9, 0.5, ...[233, 247, 466, 494, 523, 740, 988].flatMap(f => [sing("sawtooth", f, f * 1.07, 0.95, 0.17, { cut: 5200, attack: 0.012, vib: [17, f * 0.02] })]), rush(3600, 900, 0.5, 1, { q: 0.5 }), thump(90, 34, 0.6, 1)],
+  whisper: [0.62, 0.45, () => whisperLayers()],
+  breath: [0.7, 0.15, rush(700, 1150, 0.75, 0.9, { attack: 0.5, q: 1.5 }), rush(1000, 520, 0.95, 0.9, { at: 0.95, attack: 0.18, q: 1.5 })],
+  knock: [0.95, 0.4, ...[0, 0.3, 0.6].flatMap(at => [rush(560, 240, 0.08, 1.5, { at, q: 1.2 }), thump(185, 105, 0.11, 0.9, at)])],
+  scratch: [0.75, 0.25, ...series(4, i => [rush(2100 + i * 120, 1300, 0.2, 0.8, { at: i * 0.26, attack: 0.06, q: 2.4, trem: [70, 0.6] })])],
+  thunder: [1, 0.5, () => [rush(3800, 260, 0.3, 1), rush(1300, 340, chance(1.6, 2.4), 0.9, { attack: 0.04, q: 0.5, trem: [chance(5, 9), 0.7] }), rush(520, 190, 3, 0.8, { at: 0.25, attack: 0.3, q: 0.6, trem: [chance(2, 4), 0.7] }), rush(190, 60, chance(2.2, 3.4), 2.2, { attack: 0.05, trem: [chance(3, 7), 0.6], ...low }), rush(110, 45, 3.6, 1.8, { at: 0.45, attack: 0.5, ...low })]],
+  rumble: [0.7, 0.5, () => [rush(480, 220, chance(2.4, 3.4), 0.7, { attack: 0.9, q: 0.6, trem: [chance(2, 5), 0.7] }), rush(140, 55, chance(2.6, 3.8), 2, { attack: 0.8, trem: [chance(2, 5), 0.6], ...low })]],
+  musicbox: [0.32, 0.55, boxLayers],
+  giggle: [0.45, 0.6, () => series(6, i => [sing("triangle", chance(900, 1050) * (1 - i * 0.05), 760 * (1 - i * 0.05), 0.09, 0.4, { at: i * 0.13, attack: 0.02 }), rush(2400, 1800, 0.07, 0.4, { at: i * 0.13, q: 3 })])],
+  sob: [0.48, 0.6, sing("triangle", 520, 420, 0.4, 0.34, { attack: 0.1, vib: [8, 14] }), sing("triangle", 470, 350, 0.55, 0.32, { at: 0.55, attack: 0.08, vib: [9, 16] }), rush(1800, 1200, 0.3, 0.3, { at: 1.1, attack: 0.1 })],
+  crows: [0.6, 0.5, () => series(7, i => caw(i * chance(0.09, 0.2), chance(0.3, 0.6)))],
+  crow: [0.5, 0.7, () => [...caw(0, 0.5), ...caw(0.32, 0.45), ...(Math.random() < 0.5 ? caw(0.66, 0.4) : [])]],
+  owl: [0.32, 0.85, sing("sine", 380, 360, 0.24, 0.5, { attack: 0.06 }), sing("sine", 372, 350, 0.16, 0.36, { at: 0.42, attack: 0.05 }), sing("sine", 392, 345, 0.7, 0.55, { at: 0.64, attack: 0.09, vib: [6, 6] })],
+  twig: [0.5, 0.4, rush(2500, 1300, 0.03, 1.4, { q: 2 }), rush(1500, 700, 0.05, 1, { at: 0.03 })],
+  root: [0.7, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 760, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
+  gulp: [0.5, 0.2, sing("sine", 140, 62, 0.3, 0.9, { vib: [14, 16] }), rush(500, 200, 0.25, 0.7, low)],
+  wind: [0.55, 0.2, rush(300, 620, 2.4, 0.8, { attack: 1.4, q: 1.2 }), rush(560, 260, 2.4, 0.6, { at: 1.6, attack: 0.6, q: 1.2 })],
+};
+
+let audio = null, mixer = null, tape = null;
+const spoken = new Map(); // wann ein Geräusch zuletzt kam
+function playLayers(context, layers, goal, start, pitch = 1) { // baut die Bausteine auf und verbindet sie
+  if (tape?.sampleRate !== context.sampleRate) { // zwei Sekunden Rauschen, daraus entsteht fast alles
+    tape = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+    const data = tape.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const glide = (param, a, b, t, time) => { param.setValueAtTime(a, t); if (a !== b) param.exponentialRampToValueAtTime(b, t + time); };
+  for (const { wave, from, to, time, gain, at = 0, attack = 0.004, q = 1, filter = "bandpass", cut, vib, trem } of layers) {
+    const t = start + at, end = t + time, volume = context.createGain(), source = wave ? context.createOscillator() : context.createBufferSource(), chain = [source];
+    const shake = ([rate, depth], param) => { const wobble = context.createOscillator(), size = context.createGain(); wobble.frequency.value = rate; size.gain.value = depth; wobble.connect(size); size.connect(param); wobble.start(t); wobble.stop(end + 0.03); };
+    volume.gain.setValueAtTime(0.0001, t); volume.gain.linearRampToValueAtTime(gain, t + Math.min(attack, time * 0.8)); volume.gain.exponentialRampToValueAtTime(0.0001, end);
+    if (wave) { source.type = wave; glide(source.frequency, from * pitch, to * pitch, t, time); if (vib) shake(vib, source.frequency); } else { source.buffer = tape; source.loop = true; }
+    if (!wave || cut) { const f = context.createBiquadFilter(); f.type = wave ? "lowpass" : filter; f.Q.value = wave ? 0.7 : q; if (wave) f.frequency.value = cut; else glide(f.frequency, from * pitch, to * pitch, t, time); chain.push(f); }
+    if (trem) { const pulse = context.createGain(); pulse.gain.value = 1 - trem[1] / 2; shake([trem[0], trem[1] / 2], pulse.gain); chain.push(pulse); }
+    chain.push(volume, goal);
+    for (let i = 1; i < chain.length; i++) chain[i - 1].connect(chain[i]);
+    if (wave) source.start(t); else source.start(t, Math.random() * 1.9);
+    source.stop(end + 0.03);
+  }
+}
+function sound(name, from = null, strength = 1) { // from = { x, y } in der Welt: weit weg ist leiser und kommt von der Seite
+  if (!mixer || audio.state !== "running" || !LOUDNESS[settings.ton] || !SOUNDS[name]) return;
+  const now = audio.currentTime, [gain, echo, ...layers] = SOUNDS[name];
+  if (now - (spoken.get(name) ?? -1) < 0.05) return;
+  let loud = gain * strength, side = 0;
+  if (from) {
+    const dx = from.x - hero.x - 8, far = Math.hypot(dx, from.y - hero.y - 11);
+    loud *= Math.max(0, 1 - far / 330) ** 1.3; side = Math.max(-0.85, Math.min(0.85, dx / 110));
+    if (loud < 0.012) return;
+  }
+  spoken.set(name, now);
+  const bus = audio.createGain(); let end = bus; bus.gain.value = loud;
+  if (side && audio.createStereoPanner) { end = audio.createStereoPanner(); end.pan.value = side; bus.connect(end); }
+  end.connect(mixer.dry);
+  if (echo) { const send = audio.createGain(); send.gain.value = echo; end.connect(send); send.connect(mixer.hall); }
+  playLayers(audio, typeof layers[0] === "function" ? layers[0]() : layers, bus, now + 0.005, ["musicbox", "quiet", "sleep"].includes(name) ? 1 : 1 + (Math.random() - 0.5) * 0.14);
+}
+
+// Browser erlauben Ton erst nach der ersten Berührung
+function wakeAudio() {
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if (!Context || !LOUDNESS[settings.ton]) return;
+  try {
+    if (!audio) { audio = new Context({ latencyHint: "interactive" }); mixer = buildMixer(audio); }
+    if (audio.state !== "running" && !document.hidden) audio.resume()?.catch?.(() => {});
+  } catch { audio = mixer = null; /* ohne Ton weiterspielen */ }
+}
+for (const type of ["touchend", "pointerup", "click", "keydown"]) addEventListener(type, () => { if (!audio || audio.state !== "running") wakeAudio(); }, { capture: true, passive: true });
+document.addEventListener("visibilitychange", () => { if (!audio) return; if (document.hidden) audio.suspend()?.catch?.(() => {}); else audio.resume()?.catch?.(() => {}); });
+function buildMixer(context) {
+  const node = (kind, set = {}) => { const one = context["create" + kind](); for (const [key, value] of Object.entries(set)) if (one[key]?.setValueAtTime) one[key].value = value; else one[key] = value; return one; };
+  const master = node("Gain", { gain: LOUDNESS[settings.ton] }), limit = node("DynamicsCompressor", { threshold: -14, ratio: 6, attack: 0.004, release: 0.2 }), dry = node("Gain", { gain: 0.9 }), hall = node("Gain", { gain: 1 }), room = node("Convolver"), wet = node("Gain", { gain: 0.85 });
+  const length = Math.floor(context.sampleRate * 2.4), space = context.createBuffer(2, length, context.sampleRate); // Hall wie zwischen hohen Bäumen
+  for (let c = 0; c < 2; c++) { const data = space.getChannelData(c); let soft = 0; for (let i = 0; i < length; i++) { soft += ((Math.random() * 2 - 1) - soft) * (0.55 - 0.4 * i / length); data[i] = soft * (1 - i / length) ** 3.2; } }
+  room.buffer = space;
+  dry.connect(limit); hall.connect(room); room.connect(wet); wet.connect(limit); limit.connect(master); master.connect(context.destination);
+  // Dauerklänge: tiefes Dröhnen, Unbehagen, Wind, Regen, Regen auf dem Dach
+  const noiseLoop = node("BufferSource", { loop: true }); playLayers(context, [], dry, 0); noiseLoop.buffer = tape;
+  const bed = (sources, ...chain) => { const volume = node("Gain", { gain: 0 }); chain.push(volume); for (const one of sources) one.connect(chain[0]); for (let i = 1; i < chain.length; i++) chain[i - 1].connect(chain[i]); volume.connect(limit); return volume.gain; };
+  const osc = (type, frequency) => { const one = node("Oscillator", { type, frequency }); one.start(); return one; };
+  const deep = [osc("sawtooth", 55), osc("sawtooth", 55.35)], sour = [osc("triangle", 116.5), osc("triangle", 123.5), osc("sine", 174.6)], breeze = node("BiquadFilter", { type: "bandpass", frequency: 360, Q: 0.8 });
+  noiseLoop.start();
+  return { master, dry, hall, deep, sour, breeze, drone: bed(deep, node("BiquadFilter", { type: "lowpass", frequency: 260, Q: 0.6 })), fear: bed(sour, node("BiquadFilter", { type: "lowpass", frequency: 420, Q: 0.6 })), wind: bed([noiseLoop], breeze),
+    rain: bed([noiseLoop], node("BiquadFilter", { type: "highpass", frequency: 1500 }), node("BiquadFilter", { type: "lowpass", frequency: 6800 })), roof: bed([noiseLoop], node("BiquadFilter", { type: "bandpass", frequency: 480, Q: 0.7 })) };
+}
+
+// Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
+
+// Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
+const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
+let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
+function stepSound(x, y) {
+  const { floor, ground, ruin } = tileAt(x, y);
+  return floor || ground === "boards" ? "stepWood" : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
+}
+function updateKlang() {
+  if (!mixer || audio.state !== "running") return;
+  if (hero.moving && hero.walk % 16 === 8 && !vitals.dead) { const [x, y] = feet(); sound(stepSound(Math.floor(x / TILE), Math.floor(y / TILE)), null, 0.85 + Math.random() * 0.3); }
+  if (clock % 5 === 0 && Math.random() < 0.3) { const fire = lights.find(([kind, x, y]) => /^(torch|fire|heldTorch)/.test(kind) && heroFrom({ x, y }) < 110); if (fire) sound("crackle", { x: fire[1], y: fire[2] }, 0.6 + Math.random()); }
+  if (tune.length && clock >= tune[0][0]) { const [, from, loud] = tune.shift(), bus = audio.createGain(); bus.gain.value = loud; bus.connect(mixer.hall); playLayers(audio, bell(from, 2.6, 0.5), bus, audio.currentTime + 0.01); }
+  if (clock % 20) return;
+  const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), inside = heroRoom ? 0.4 : 1, fear = dread(), rain = rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
+  set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
+  mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
+  if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
+  if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
+    nextCall = clock + 60 * (9 + Math.random() * 24);
+    const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted([["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
+    if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : 1.3);
+  }
+  if (clock >= nextTune && !wakeful() && !siege) { // drei bis sechs einsame Töne
+    nextTune = clock + 60 * (16 + Math.random() * 26);
+    let step = Math.floor(Math.random() * 4), at = clock;
+    tune = series(3 + Math.floor(Math.random() * 4), () => { step = Math.max(0, Math.min(MOLL.length - 1, step + Math.floor(Math.random() * 5) - 2)); at += 26 + Math.floor(Math.random() * 40); return [[at, ROOTS[zone] * 8 * 2 ** (MOLL[step] / 12), 0.11]]; });
+  }
+}
+
+// ===== 11K-GRUSEL =====
+// GRUSEL: Licht und Verstand, Lärm, Gewitter, der Verfolger, Schreckmomente
+const MINUTE = 60 * 60;
+// Was davon gespeichert wird. Zeiten zählen in Spielschritten wie clock.
+const freshHorror = () => ({ nextStalk: clock + MINUTE * 6, stalks: 0, nextStorm: clock + MINUTE * 7, nextScare: clock + MINUTE * 7, nextVisitor: clock + MINUTE * 5, knockIn: MINUTE * 2, knocks: 0, dolls: [], nextDoll: clock + MINUTE * 18, grudge: 0, wrath: 14 });
+let horror = null; // entsteht in startWorld oder load
+let murmurs = [], shades = [], flock = [];           // geflüsterte Wörter, Schatten am Rand, Krähen
+let racket = 0, storm = null, bolt = null, stalker = null, blackout = 0, wet = false, face = null, screamer = null;
+let nextMurmur = 0, nextShade = 0, nextPhantom = 0, nextBeat = 0;
+function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm = bolt = stalker = screamer = visit = null; blackout = 0; wet = false; hideFace(); } // nach Tod, Laden, neuer Welt
+
+// Wie hell ist es hier? 0 = stockdunkel, 1 = direkt an der Flamme. own = auch das Licht in deiner Hand zählt
+function lightAt(x, y, own = true) {
+  let best = 0;
+  if (blackout > clock) return 0;
+  for (const [kind, lx, ly] of lights) {
+    if (kind === "hero" || (!own && kind.startsWith("held"))) continue;
+    const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (kind === "mushroom" ? 0.4 : 1);
+    if (share > best) best = share;
+  }
+  return best;
+}
+const zoneHere = () => zoneAt(depth(hero.x / TILE, hero.y / TILE));
+const offScreen = (x, y, margin = 10) => x < camera.x - margin || x > camera.x + viewW + margin || y < camera.y - margin || y > camera.y + viewH + margin + 40;
+const fighting = () => !!siege || !!wakeful() || foes.some(foe => !foe.gone && !foe.phantom && !["still", "sleep", "idle"].includes(foe.state) && heroFrom(foe) < 170);
+const dread = () => vitals.dead ? 0 : Math.min(1, Math.max(0, (75 - vitals.mind) / 75) * 0.75 + (stalker ? 0.5 : 0) + rainNow() * 0.2 + (siege || wakeful() ? 0.25 : 0));
+const alarmDog = (x, y, text) => { const dog = theDog(); if (dog?.tame && !vitals.dead && heroFrom(dog) < 220 && !(dog.warn > clock)) { warnDog(dog, x, y, text); sound("whine", dog); } };
+const startleHens = () => { for (const hen of animals) if (hen.type === "huhn" && heroFrom(hen) < 260) hen.stare = clock + 200; };
+
+// VERSTAND: sinkt im Dunkeln, erholt sich an jedem Licht, das irgendwo steht, und im eigenen Haus
+const MIND_FALL = 100 / (MINUTE * 6.5), MIND_RISE = 100 / MINUTE;
+const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount); showDread(); };
+const WHISPERS = [["HÖRST DU?", "BLEIB", "HIER", "KOMM", "LEISE", "WARTE", "NICHT ALLEIN"], ["HINTER DIR", "ER SIEHT DICH", "ZÄHL DIE BÄUME", "MACH DAS LICHT AUS", "WIR KENNEN DICH", "DREH DICH UM"], ["GRAB", "DAS BIST NICHT DU", "ER PFLANZT DICH EIN", "DU SCHLÄFST NOCH", "DEINE HÄNDE SIND HOLZ", "BALD WURZELN"]];
+const madness = () => vitals.mind >= 70 ? 0 : vitals.mind >= 45 ? 1 : vitals.mind >= 25 ? 2 : 3; // 0 = klar, 3 = fast verloren
+function updateMind() {
+  const [x, y] = feet(), stage = madness();
+  if (clock % 10 === 0) {
+    const near = lightAt(x, y, false), held = lightAt(x, y), zone = zoneHere();
+    let change = 0;
+    if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
+    else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
+    else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
+    vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
+    if (clock % 30 === 0) showDread();
+  }
+  if (vitals.mind < 70) hint("mind", "Etwas flüstert. Im Dunkeln verlierst du langsam den Verstand. Bleib an einem Licht oder geh ins Haus.", 6500);
+  const danger = vitals.life <= 3 || vitals.mind < 20 || (stalker?.mode === "hunt" && heroFrom(stalker) < 150);
+  if (danger && clock > nextBeat) { nextBeat = clock + (vitals.life <= 3 || heroFrom(stalker ?? { x: 1e6, y: 0 }) < 80 ? 48 : 66); sound("heartbeat", null, 0.8); }
+  if (vitals.mind <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("breath"); toast("Du weißt nicht mehr, wo du aufhörst und der Wald anfängt.", 2600); horror.nextStalk = Math.min(horror.nextStalk, clock + 600); }
+  if (!stage || heroRoom?.lit) return;
+  if (clock > nextMurmur) { // Flüstern, dazu ein Wort zwischen den Bäumen
+    nextMurmur = clock + 60 * (5 + vitals.mind / 6 + Math.random() * 9);
+    const a = Math.random() * 6.28, r = 40 + Math.random() * 36, spot = { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r - 10 }, words = WHISPERS[Math.floor(Math.random() * stage)];
+    sound("whisper", spot, 1 + stage * 0.3); murmur(theDog()?.tame && Math.random() < 0.05 ? "ASCHE WEISS ES" : words[Math.floor(Math.random() * words.length)], spot.x, spot.y);
+    if (stage > 1 && Math.random() < 0.3) chasingSteps();
+  }
+  if (stage > 1 && clock > nextShade) { nextShade = clock + 60 * (6 + Math.random() * 12); addShade(); }
+  if (stage > 2 && clock > nextPhantom) { nextPhantom = clock + 60 * (14 + Math.random() * 16); if (foes.length < 3 && !fighting()) addPhantom(); }
+}
+const murmur = (text, x, y) => { murmurs.push({ text, x, y, t: 0 }); };
+let stepsBehind = null; // Schritte, die näher kommen, ohne dass jemand da ist
+function chasingSteps() { stepsBehind ??= { n: 0, next: clock }; }
+function addShade(kind = Math.floor(Math.random() * SHADES), far = 62 + Math.random() * 24) { // am Rand des Sichtfelds, nie im Licht
+  const [x, y] = feet();
+  for (let n = 0; n < 16; n++) {
+    const a = Math.random() * 6.28, spot = { x: x + Math.cos(a) * far, y: y + Math.sin(a) * far, kind, t: 0, gone: 0, life: 240 + Math.random() * 300 };
+    if (lightAt(spot.x, spot.y) > 0.05 || isSolid(Math.floor(spot.x / TILE), Math.floor(spot.y / TILE)) || shades.length > 2) continue;
+    shades.push(spot); return spot;
+  }
+  return null;
+}
+const PHANTOMS = ["wurzling", "verlorener", "nebelfrau", "genaehter", "egelbrut"];
+function addPhantom() { // sieht aus wie ein Monster, ist aber nur in deinem Kopf
+  const [x, y] = feet(), spot = freeSpot(x, y, 120, 190); if (!spot) return null;
+  const foe = spawnFoe(PHANTOMS[Math.floor(Math.random() * PHANTOMS.length)], ...spot, { level: zoneHere(), state: "chase", hunt: true }); foe.phantom = true; foe.hp = foe.max = 1;
+  return foe;
+}
+function dissolve(foe) { // Trugbild getroffen
+  foe.gone = true; fades.push({ image: foePose(foe).image, x: foe.x, y: foe.y - foe.z, t: 0 }); sound("ghost", foe, 0.7);
+  hint("phantom", "Da war gar nichts. Dein Kopf spielt dir Streiche.", 3600);
+}
+let dreadShown = -1;
+function showDread() { // dunkler Rand am Bildschirm
+  const share = vitals.dead ? 0 : Math.round(Math.max(0, (50 - vitals.mind) / 50) * 20) / 20;
+  if (share !== dreadShown) { dreadShown = share; $("dread").style.opacity = share; }
+}
+const LOST = ["Nicht dein Zuhause", "Du warst schon hier", "Unter der Erde", "Dein Grab", "Wo bist du?", "Zu weit"];
+const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, seed, 5) < 0.4 ? LOST[Math.floor(mix(clock >> 8, seed, 6) * LOST.length)] : text;
+
+// LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
+const LOUD = 240;
+function makeNoise(amount) {
+  if (vitals.dead) return;
+  racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
+  const share = racket / LOUD;
+  if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
+  if (share > 0.55) hint("noise", "Du bist laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand nachsehen.", 6000);
+  if (share < 1 || clock < horror.nextVisitor || heroRoom || fighting()) return;
+  const [x, y] = feet(), level = zoneHere(), spot = freeSpot(x, y, 190, 300), type = pickWeighted(WILD_FOES[level].filter(([one]) => !FOES[one].still));
+  racket = 0; horror.nextVisitor = clock + 60 * (90 + Math.random() * 60);
+  if (!spot) return;
+  spawnFoe(type, ...spot, { level, state: "chase", hunt: true }); if (level && Math.random() < 0.35) spawnFoe(type, spot[0] + 14, spot[1] + 6, { level, state: "chase", hunt: true });
+  sound("howl", spot[0] > x ? { x: x + 120, y } : { x: x - 120, y }, 1.4); toast("Etwas hat dich gehört.", 2600); alarmDog(...spot);
+}
+function updateNoise() {
+  racket = Math.max(0, racket - 0.02);
+  if (stepsBehind && clock > stepsBehind.next) { // rennt auf dich zu und ist dann weg
+    const [x, y] = feet(), [dx, dy] = FACING[hero.dir], n = stepsBehind.n++, far = 110 - n * 9;
+    sound("stepPath", { x: x - dx * far, y: y - dy * far }, 2.4); stepsBehind.next = clock + 15 - Math.min(8, n); if (n > 9) { stepsBehind = null; sound("breath", { x: x - dx * 14, y: y - dy * 14 }); }
+  }
+}
+
+// GEWITTER: Regen, Wind, Blitze. Im Blitz sieht man kurz, wer noch da draußen steht.
+const rainNow = () => storm ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0;
+const FLASH = [1, 1, 0.9, 0.35, 0.2, 0.75, 1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.14, 0.08];
+const flashNow = () => storm ? FLASH[clock - storm.flash] ?? 0 : 0;
+const inRain = () => rainNow() > 0.3 && !heroRoom;
+function startStorm(time = MINUTE * (2.4 + Math.random() * 1.6)) {
+  storm = { at: clock, end: clock + time, flash: -99, next: clock + 500, thunder: [], count: 0, angles: Array.from({ length: 6 }, (_, i) => i * 1.047 + Math.random() * 0.8), watchers: [] };
+  horror.nextStorm = storm.end + MINUTE * (7 + Math.random() * 8); sound("rumble"); hint("storm", "Ein Gewitter zieht auf. Regen löscht Fackeln in der Hand, eine Laterne brennt weiter.", 5200);
+}
+function updateStorm() {
+  if (!storm) { if (clock > horror.nextStorm && !wakeful()) startStorm(); return; }
+  if (clock > storm.end) { storm = null; sound("quiet", null, 0.5); return; }
+  if (clock % 240 === 0 && !gust && Math.random() < 0.55) startGust(5 + Math.random() * 3);
+  if (clock % 60 === 0) growPlants(30 * rainNow()); // Regen lässt alles schneller wachsen
+  for (const one of storm.thunder) if (clock === one.at) { sound("thunder", null, one.loud); shakeScreen(one.loud * 3); }
+  if (clock >= storm.next) strikeSky();
+}
+function strikeSky() {
+  const far = Math.random(), n = ++storm.count, [x, y] = feet(), closer = Math.max(44, 138 - n * 11), center = heroRoom ? [(heroRoom.left + heroRoom.right + 1) * 8, (heroRoom.top + heroRoom.bottom + 1) * 8] : [x, y], keep = heroRoom ? Math.max(heroRoom.right - heroRoom.left, heroRoom.bottom - heroRoom.top) * 8 + 30 : 0;
+  storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.thunder = [{ at: clock + 14 + Math.round(far * 110), loud: 1.1 - far * 0.6 }];
+  storm.watchers = [];
+  if (n > 2 && n % 9 !== 0 && !fighting()) storm.angles.slice(0, Math.min(6, 1 + (n >> 1))).forEach((a, i) => { // jedes Mal stehen sie ein Stück näher
+    const r = Math.max(keep, closer + i % 3 * 12), wx = center[0] + Math.cos(a) * r, wy = center[1] + Math.sin(a) * r;
+    if (!isSolid(Math.floor(wx / TILE), Math.floor(wy / TILE)) && lightAt(wx, wy) < 0.3) storm.watchers.push({ x: wx, y: wy, kind: (i * 2 + storm.count % 2) % SHADES });
+  });
+  if (storm.watchers.length) { shockMind(3); hint("flash", "War da gerade jemand?", 2600); }
+  if (far < 0.4) { const tree = lightningTree(); if (tree) strikeTree(...tree); }
+}
+function lightningTree() { // Baum im Bild, aber nicht direkt neben der Figur
+  const [x, y] = feet(), list = [];
+  for (let j = -9; j <= 8; j++) for (let i = -5; i <= 5; i++) { const tx = Math.floor(x / TILE) + i, ty = Math.floor(y / TILE) + j, tile = tileAt(tx, ty); if (tile.kind in TREES && !offScreen(tx * TILE, ty * TILE, -8) && Math.hypot(i, j) > 3.4) list.push([tx, ty]); }
+  return list[Math.floor(Math.random() * list.length)] ?? null;
+}
+function strikeTree(x, y) {
+  const { kind } = tileAt(x, y), cx = x * TILE + 8, cy = (y + 1) * TILE;
+  bolt = { x: cx, y: cy - 30, at: clock, seed: Math.floor(Math.random() * 999) }; storm.thunder = [{ at: clock + 3, loud: 1.3 }];
+  fellTree({ ...harvestAt(x, y), struck: true }, cx, cy - 6); dropItem("kohle", 2 + Math.round(Math.random() * 2), cx, cy + 2);
+  for (let i = 0; i < 26; i++) spark(cx + (Math.random() - 0.5) * 16, cy, Math.random() * 34); burst(cx, cy, 20, ["#fffbe8", "#ffd866", "#e89838", ...TREES[kind].leaves.slice(0, 2).map(key => COLORS[key])], 22, 1.8);
+  for (const foe of foes) if (!foe.gone && Math.hypot(foe.x - cx, foe.y - cy) < 34) hurtFoe(foe, 24, (foe.x - cx) / 20, (foe.y - cy) / 20, { type: "slash" });
+}
+
+// DER VERFOLGER: Er kommt nur näher, solange du ihn nicht ansiehst. Licht hält ihn auf, Klingen nicht.
+const STALKER = "pflanzer", stalkerDead = () => defeated.has(6);
+const facing = ({ x, y }, share = 0.42) => { const [hx, hy] = feet(), [dx, dy] = FACING[hero.dir], far = Math.hypot(x - hx, y - hy) || 1; return ((x - hx) * dx + (y - hy) * dy) / far > share; };
+function summonStalker(mode) {
+  const [hx, hy] = feet(), [dx, dy] = FACING[hero.dir], back = Math.atan2(-dy, -dx);
+  if (heroRoom && mode !== "watch") mode = "window";
+  if (mode === "window") {
+    const window = windowOf(heroRoom); if (!window) return null;
+    stalker = { x: window.out[0] * TILE + 8, y: window.out[1] * TILE + 12, mode, t: 0, alpha: 0, step: 0, lit: 0, dir: window.out[0] * TILE + 8 > hx ? -1 : 1 };
+  } else for (let n = 0; n < 30 && !stalker; n++) {
+    const a = mode === "watch" ? (viewW > viewH ? 0 : Math.PI / 2) + (Math.random() < 0.5 ? Math.PI : 0) + (Math.random() - 0.5) * 1.5 : back + (Math.random() - 0.5) * 1.8, r = mode === "watch" ? 92 + Math.random() * 26 : 150 + Math.random() * 40, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r;
+    if (lightAt(x, y) > 0.05 || tileAt(Math.floor(x / TILE), Math.floor(y / TILE)).ground === "water" || roomAt(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
+    stalker = { x, y, mode, t: 0, alpha: 0, step: 0, lit: 0, dir: x > hx ? -1 : 1 };
+  }
+  if (!stalker) return null;
+  horror.stalks++; startleHens(); alarmDog(stalker.x, stalker.y, "Asche winselt. So hat er noch nie geklungen."); sound("ghost", { x: stalker.x, y: stalker.y }, 0.8);
+  return stalker;
+}
+function stalkerLeaves(minutes = 4 + Math.random() * 4) { if (!stalker || stalker.mode === "leave") return; stalker.mode = "leave"; stalker.t = 0; horror.nextStalk = clock + MINUTE * minutes; }
+function updateStalker() {
+  if (!stalker) {
+    if (clock < horror.nextStalk || stalkerDead()) return;
+    if (fighting() || panel || building || sleeping) { horror.nextStalk = clock + 60 * 12; return; }
+    if (!summonStalker(horror.stalks < 2 ? "watch" : "hunt")) horror.nextStalk = clock + 60 * 8;
+    return;
+  }
+  const [hx, hy] = feet(), far = heroFrom(stalker), seen = facing(stalker) && far < 230;
+  stalker.t++;
+  if (stalker.mode === "leave") { stalker.alpha -= 0.03; if (stalker.alpha <= 0) stalker = null; return; }
+  stalker.alpha = Math.min(1, stalker.alpha + 0.02);
+  if (fighting() && far > 60) { stalkerLeaves(2); return; }
+  if (stalker.mode === "watch") { // steht nur da und sieht zu
+    stalker.dir = hx < stalker.x ? -1 : 1;
+    if (seen && stalker.t > 40) hint("stalker", "Zwischen den Bäumen steht etwas Großes. Es sieht dich an.", 4200);
+    if (far < 64 || stalker.t > 720 || (lightAt(stalker.x, stalker.y) > 0.15 && stalker.t > 60)) { stalkerLeaves(3 + Math.random() * 2); sound("whisper", stalker, 1.4); }
+    return;
+  }
+  if (stalker.mode === "window") { if (stalker.t === 120) { sound("scratch", stalker, 1.5); murmur("MACH AUF", stalker.x, stalker.y - 60); shockMind(8); } if (stalker.t > 640 || !heroRoom) stalkerLeaves(); return; }
+  if (heroRoom) { stalkerLeaves(1.5); return; } // im eigenen Haus bist du sicher, aber er merkt sich das
+  if (heldLight() === "torch" && far < 170) torchLeft = Math.max(1, torchLeft - 2); // seine Nähe frisst die Flamme
+  hint("hunted", "Etwas ist hinter dir. Es kommt nur näher, wenn du wegsiehst. Lauf ins Licht!", 6500);
+  if (lightAt(hx, hy) > 0.2 && ++stalker.lit > 60 * 11) { stalkerLeaves(); sound("breath", stalker, 1.2); return; }
+  if (stalker.t > MINUTE * 0.8 || far > 420) { stalkerLeaves(3); return; }
+  if (far < 17 && lightAt(hx, hy) < 0.25 && !seen) { stalkerCatches(); return; }
+  if (seen || stalker.t < 50) { stalker.held = clock; return; }
+  if (stalker.t % 6) return;
+  const speed = Math.min(12, 8.4 + horror.stalks * 0.35), a = Math.atan2(hy - stalker.y, hx - stalker.x); // springt in Rucken wie ein altes Filmbild
+  for (const turn of [0, 0.7, -0.7, 1.4, -1.4]) {
+    const x = stalker.x + Math.cos(a + turn) * Math.min(speed, far), y = stalker.y + Math.sin(a + turn) * Math.min(speed, far);
+    if (lightAt(x, y) > 0.14) continue;
+    stalker.x = x; stalker.y = y; stalker.step++; stalker.dir = hx < x ? -1 : 1;
+    if (stalker.step % 3 === 0) sound("twig", stalker, 0.8); if (stalker.step % 5 === 0) sound("root", stalker, 0.7);
+    break;
+  }
+}
+function stalkerCatches() {
+  const { x, y } = stalker; stalker = null; horror.nextStalk = clock + MINUTE * (6 + Math.random() * 4);
+  showFace(STALKER); shockMind(35); vitals.safe = 0; hurtHero(4, x, y, { pierce: true, push: 5, cause: "Zwei gelbe Augen unter einem Hut" });
+  hint("caught", "Sieh ihn an, dann bleibt er stehen. Oder bleib am Licht.", 5200);
+}
+function windowOf(room) { // ein Fenster oder die Tür des Raums und die Kachel davor
+  if (!room) return null;
+  const spots = [...room.walls].map(key => ({ id: placed.get(key)?.id, at: key.split(",").map(Number) })).filter(({ id }) => id === "fenster" || id === "tuer").sort((a, b) => (a.id === "tuer") - (b.id === "tuer"));
+  for (const { id, at: [x, y] } of spots) for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const key = `${x + dx},${y + dy}`; if (!room.tiles.has(key) && !room.walls.has(key)) return { id, at: [x, y], out: [x + dx, y + dy] }; }
+  return null;
+}
+
+// SCHRECKMOMENTE: selten, und nur wenn gerade sonst nichts los ist
+const loudScares = () => settings.schreck;
+function showFace(kind) { if (!loudScares()) { sound("breath"); return; } face = { kind, at: clock }; sound("scare"); shakeScreen(6); }
+function hideFace() { face = null; $("face").hidden = true; }
+const SCARES = {
+  crows() { // ein Schwarm fliegt auf
+    const [x, y] = feet(), a = Math.random() * 6.28, cx = x + Math.cos(a) * 52, cy = y + Math.sin(a) * 52;
+    for (let i = 0; i < 14; i++) flock.push({ x: cx + (Math.random() - 0.5) * 34, y: cy + (Math.random() - 0.5) * 20, z: 4 + Math.random() * 16, vx: Math.cos(a + 2.6) * 1.2 + (Math.random() - 0.5) * 2.4, vy: Math.sin(a + 2.6) * 0.6 + (Math.random() - 0.5) * 1.2, vz: 0.7 + Math.random() * 0.9, t: Math.floor(Math.random() * 9) });
+    burst(cx, cy, 14, ["#15121c", "#2a2534", "#383c4c"], 16, 1.3); sound("crows", { x: cx, y: cy }, 1.6); shockMind(4);
+  },
+  dark() { blackout = clock + 130; sound("hiss"); shockMind(6); }, // alle Lichter gehen aus, jemand atmet
+  tree() { // ein Baum schreit
+    const [hx, hy] = feet(), spot = nearTree(hx, hy, 74); if (!spot) return false;
+    screamer = { x: spot[0], y: spot[1], at: clock }; sound("scream", { x: spot[0] * TILE, y: spot[1] * TILE }, 1.5); shakeScreen(4); shockMind(6); return true;
+  },
+  behind() { // sagt, du sollst dich umdrehen, und dann ist da jemand
+    const [x, y] = feet(), [dx, dy] = FACING[hero.dir]; murmur("DREH DICH UM", x, y - 44); sound("whisper", { x: x - dx * 20, y: y - dy * 20 }, 1.8);
+    horror.behind = { dir: hero.dir, until: clock + 420 }; return true;
+  },
+  steps() { chasingSteps(); },
+  face() { if (vitals.mind > 65 || !loudScares()) return false; showFace(Math.random() < 0.6 ? "frau" : "du"); shockMind(8); return true; },
+};
+function nearTree(hx, hy, reach) { let best = null, near = reach; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const x = Math.floor(hx / TILE) + i, y = Math.floor(hy / TILE) + j, far = Math.hypot(x * TILE + 8 - hx, y * TILE + 8 - hy); if (far < near && far > 20 && tileAt(x, y).kind in TREES) { near = far; best = [x, y]; } } return best; }
+function updateScares() {
+  if (blackout && clock > blackout - 60 && clock <= blackout - 59) sound("breath", null, 1.3);
+  if (blackout && clock > blackout) { blackout = 0; sound("fire", null, 0.6); }
+  const { behind } = horror;
+  if (behind) { // Hinter der Figur steht jemand, sobald sie sich umdreht
+    if (clock > behind.until) horror.behind = null;
+    else if (hero.dir !== behind.dir) { horror.behind = null; const [x, y] = feet(), [dx, dy] = FACING[hero.dir]; shades.push({ x: x + dx * 24, y: y + dy * 24, kind: 2, t: 40, gone: 0, life: 58 }); if (loudScares()) { sound("scare", null, 0.55); shakeScreen(4); } else sound("breath"); shockMind(7); }
+  }
+  if (clock < horror.nextScare) return;
+  horror.nextScare = clock + MINUTE * (3.5 + Math.random() * 4.5 - Math.min(1.5, dread() * 1.5));
+  if (fighting() || panel || building || heroRoom || stalker || places.some(p => Math.hypot(hero.x / TILE - p.doorX, hero.y / TILE - p.doorY) < 7)) { horror.nextScare = clock + 60 * 25; return; }
+  const name = pickWeighted([["crows", 3], ["steps", 2], ["behind", loudScares() ? 2 : 1], ["tree", 2], ["dark", 1.6], ["face", vitals.mind < 50 ? 1.4 : 0.5]]);
+  if (SCARES[name]() === false) SCARES.crows();
+}
+function chestHand(x, y) { // manchmal greift etwas aus der Truhe
+  if (Math.random() > 0.09) return;
+  horror.hand = { x, y, at: clock }; sound(loudScares() ? "scare" : "bite", null, 0.6); shakeScreen(4); shockMind(8); hurtHero(1, x * TILE + 8, y * TILE + 8, { pierce: true, push: 3, cause: "Eine Hand aus der Truhe" });
+}
+
+function updateShades() {
+  for (const shade of shades) { shade.t++; if (shade.gone) shade.gone++; else if (heroFrom(shade) < 44 && shade.life > 60 || shade.t > shade.life || lightAt(shade.x, shade.y) > 0.12) { shade.gone = 1; if (heroFrom(shade) < 44) sound("whisper", shade); } }
+  shades = shades.filter(shade => shade.gone < 16);
+  for (const word of murmurs) word.t++; murmurs = murmurs.filter(word => word.t < 150);
+  for (const crow of flock) { crow.t++; crow.x += crow.vx; crow.y += crow.vy; crow.z += crow.vz; } flock = flock.filter(crow => crow.t < 150);
+}
+function updateGrusel() {
+  if (vitals.dead) { if (stalker || shades.length || visit) calmHorror(); showDread(); return; }
+  updateMind(); updateNoise(); updateStorm(); updateStalker(); updateScares(); updateShades(); updateVisit(); updateDolls(); updateForest();
+}
+
+// ZEICHNEN
+const gloomy = new WeakMap(), shadeImages = [];
+function shadeImage(kind, mirror) { // Bild und Lage der Augen
+  const key = kind * 2 + (mirror ? 1 : 0);
+  if (!shadeImages[key]) { const rows = paintShade(kind), eyes = []; rows.forEach((row, y) => row.forEach((letter, x) => { if (letter === "*") { eyes.push([mirror ? row.length - 1 - x : x, y]); row[x] = "k"; } })); shadeImages[key] = { image: toImage(rows, { mirror }), eyes }; }
+  return shadeImages[key];
+}
+const stalkerPose = () => foeImage(STALKER, "walk", stalker.mode === "hunt" ? stalker.step % 4 : 0, false, stalker.dir < 0);
+function drawHorrorRows() { // steht zwischen den Bäumen und wird von ihnen verdeckt
+  const flash = flashNow();
+  if (stalker) inRow(stalker.y, () => { const { image } = stalkerPose(); ctx.globalAlpha = stalker.alpha; ctx.drawImage(tinted(gloomy, image, "rgba(8, 7, 16, 0.86)", "source-atop"), Math.round(stalker.x) - camera.x - (image.width >> 1), Math.round(stalker.y) - camera.y + 3 - image.height); ctx.globalAlpha = 1; });
+  if (flash > 0.15) for (const one of storm.watchers) inRow(one.y, () => { const { image } = shadeImage(one.kind, one.x > hero.x + 8); ctx.globalAlpha = Math.min(1, flash * 1.4); ctx.drawImage(image, Math.round(one.x) - camera.x - (image.width >> 1), Math.round(one.y) - camera.y + 2 - image.height); ctx.globalAlpha = 1; });
+  for (const doll of horror.dolls) { const [x, y] = dollFeet(doll); if (!offScreen(x, y, 20)) inRow(y, () => { const image = dollImage(doll); ctx.drawImage(image, x - camera.x - (image.width >> 1), y - camera.y + 1 - image.height); }); }
+}
+function drawRain() {
+  const rain = rainNow(); if (!rain) return;
+  const lean = 0.18 + (gust ? gustAt(hero.x) * gust.dir * 0.5 : 0), count = Math.round(viewW * viewH / 640 * rain), roof = heroRoom && [heroRoom.left * TILE - camera.x, (heroRoom.top - 1) * TILE - camera.y, (heroRoom.right + 1) * TILE - camera.x, (heroRoom.bottom + 1) * TILE - camera.y];
+  for (let i = 0; i < count; i++) {
+    const speed = 7 + i % 4, span = viewH + 40, fall = clock * speed + i * 83, round = Math.floor(fall / span), y = fall % span - 20, x = loop(Math.floor(mix(i, round, 71) * (viewW + 60) + y * lean) - camera.x, viewW + 20) - 10;
+    if (roof && x > roof[0] && x < roof[2] && y > roof[1] && y < roof[3]) continue;
+    ctx.fillStyle = i % 3 ? "rgba(150, 172, 204, 0.34)" : "rgba(190, 208, 232, 0.5)"; for (let n = 0; n < 3; n++) ctx.fillRect(Math.round(x + n * lean * 3), Math.round(y) + n * 3, 1, 3);
+    if (i % 3 === 0) { const sx = Math.floor(mix(i, clock >> 3, 72) * viewW), sy = Math.floor(mix(i, clock >> 3, 73) * viewH); if (!roof || sx < roof[0] || sx > roof[2] || sy < roof[1] || sy > roof[3]) { ctx.fillStyle = "rgba(190, 208, 232, 0.4)"; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1 - (clock >> 1) % 2, 1, 1); } }
+  }
+}
+const nightNow = () => blackout > clock ? 0.975 / DARKNESS : (1 + rainNow() * 0.07) * (1 - flashNow() * 0.82); // Faktor auf die Dunkelheit
+function drawHorrorLights() { // Augen, Worte und Blitze über der Dunkelheit
+  drawRings(true);
+  if (stalker) {
+    const { image, eyes } = stalkerPose(), left = Math.round(stalker.x) - camera.x - (image.width >> 1), top = Math.round(stalker.y) - camera.y + 3 - image.height;
+    ctx.globalAlpha = stalker.alpha; ctx.fillStyle = "#ffd34c"; if (clock % 340 > 8) for (const [x, y] of eyes) if (y < 40) ctx.fillRect(left + x, top + y, 1, 1); ctx.globalAlpha = 1; // weiter unten wäre es seine Lampe
+  }
+  for (const shade of shades) {
+    const { image, eyes } = shadeImage(shade.kind, shade.x > hero.x + 8), show = Math.min(1, shade.t / 40) * (shade.gone ? 1 - shade.gone / 16 : 1), left = Math.round(shade.x) - camera.x - (image.width >> 1), top = Math.round(shade.y) - camera.y + 2 - image.height;
+    ctx.globalAlpha = show * 0.62; ctx.drawImage(image, left, top); ctx.globalAlpha = show; ctx.fillStyle = "#e4dcf0"; for (const [x, y] of eyes) ctx.fillRect(left + x, top + y, 1, 1); ctx.globalAlpha = 1;
+  }
+  for (const { text, x, y, t } of murmurs) { ctx.globalAlpha = Math.sin(Math.min(1, t / 150) * Math.PI) * 0.5; writeText(text, Math.max(text.length * 2 + 3, Math.min(viewW - text.length * 2 - 3, x - camera.x)) + Math.round(Math.sin(t / 9) * 1.4), y - camera.y - t / 12, "#b8a8d0"); ctx.globalAlpha = 1; }
+  for (const { x, y, z, vx, t } of flock) { const art = crowImages[(t >> 2) % 2]; ctx.drawImage(art, Math.round(x - camera.x) - 6, Math.round(y - z - camera.y)); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x - camera.x) + (vx > 0 ? 1 : -1), Math.round(y - z - camera.y) + 2, 1, 1); }
+  if (screamer) { // Augen und Mund im Stamm
+    const t = clock - screamer.at, cx = screamer.x * TILE + 8 + treeShift(screamer.x, screamer.y) - camera.x + ((clock >> 1) % 2), cy = (screamer.y + 1) * TILE - 15 - camera.y, wide = Math.min(6, 1 + t / 4);
+    ctx.fillStyle = "#0b0a12"; for (const s of [-4, 2]) { ctx.fillRect(cx + s, cy - 9, 3, 6); ctx.fillRect(cx + s - 1, cy - 8, 5, 4); }
+    const deep = Math.round(wide * 1.6); ctx.fillRect(cx - 2, cy - 1, 5, deep + 2); ctx.fillRect(cx - 3, cy, 7, deep); ctx.fillStyle = "#c8323f"; ctx.fillRect(cx - 1, cy + deep - 1, 3, 1);
+    ctx.fillStyle = "#fffbe8"; ctx.fillRect(cx - 3, cy - 7, 2, 2); ctx.fillRect(cx + 2, cy - 7, 2, 2); for (const s of [-2, 0, 2]) ctx.fillRect(cx + s, cy, 1, 1);
+    if (t > 56) screamer = null;
+  }
+  if (horror.hand) { const { x, y, at } = horror.hand, t = clock - at; if (t > 34 || t < 0) horror.hand = null; else { const up = Math.round(Math.sin(Math.min(1, t / 34) * Math.PI) * 22); ctx.drawImage(handImage, 0, 0, 18, up, x * TILE - 1 - camera.x, y * TILE + 8 - up - camera.y, 18, up); } }
+  for (const doll of horror.dolls) if (doll.smile) { const [x, y] = dollFeet(doll); if (!offScreen(x, y) && doll.turn < 3 && clock % 190 > 5) { ctx.fillStyle = "#fffbe8"; const look = [0, -1, 1][doll.turn]; ctx.fillRect(x - camera.x - 2 + look, y - camera.y - 17, 1, 1); ctx.fillRect(x - camera.x + 1 + look, y - camera.y - 17, 1, 1); } }
+  const flash = flashNow();
+  if (bolt) { // der Blitz selbst
+    const t = clock - bolt.at; if (t > 12 || t < 0) bolt = null; else { let x = bolt.x - camera.x + (mix(bolt.seed, 1, 1) - 0.5) * 70; const end = bolt.y - camera.y, step = 9; for (let y = -10; y < end; y += step) { const goal = bolt.x - camera.x, left = (end - y) / (end + 10), next = goal + (x - goal) * (1 - step / Math.max(step, end - y)) + (mix(bolt.seed, y, 2) - 0.5) * 22 * left; for (let n = 0; n <= step; n++) { const px = Math.round(x + (next - x) * n / step); ctx.fillStyle = "rgba(168, 192, 255, 0.5)"; ctx.fillRect(px - 2, Math.round(y + n), 5, 1); ctx.fillStyle = "#ffffff"; ctx.fillRect(px - (t < 5 ? 1 : 0), Math.round(y + n), t < 5 ? 3 : 1, 1); } x = next; } }
+  }
+  if (flash > 0) { ctx.fillStyle = `rgba(214, 226, 255, ${flash * (loudScares() ? 0.2 : 0.08)})`; ctx.fillRect(0, 0, viewW, viewH); }
+}
+const crowImages = CROW_ART.map(art => toImage(art)), handImage = toImage(paintHand());
+function drawFace() { // eigene Leinwand über allem
+  if (!face) return;
+  const sheet = $("face"), c = sheet.getContext("2d"), wide = Math.ceil(viewW / 2), high = Math.ceil(viewH / 2), t = clock - face.at;
+  if (t > 30 || t < 0) { hideFace(); return; }
+  if (sheet.width !== wide || sheet.height !== high) { sheet.width = wide; sheet.height = high; } sheet.hidden = false;
+  const image = face.image ??= faceImage(face.kind), size = Math.max(wide / 96, high * 0.62 / 112) * (0.72 + Math.min(1, t / 7) * 0.5), w = Math.round(96 * size), h = Math.round(112 * size), jolt = () => Math.round((Math.random() - 0.5) * 7);
+  c.imageSmoothingEnabled = false; c.fillStyle = t % 6 < 1 ? "#3c0c14" : "#07060c"; c.fillRect(0, 0, wide, high); c.globalAlpha = t > 24 ? (31 - t) / 7 : 1; c.drawImage(image, (wide - w >> 1) + jolt(), (high - h >> 1) + jolt(), w, h); c.globalAlpha = 1;
+}
+
+// ===== 11L-BESUCH =====
+// BESUCH: Es klopft an der Tür, Puppen kommen näher, und der Wald vergisst nichts
+let visit = null; // { guest, door: [x, y], out: [x, y], t, asked, knocks }
+const doorOf = room => { // Tür des Raums und die Kachel davor
+  if (!room) return null;
+  for (const key of room.walls) if (placed.get(key)?.id === "tuer") { const [x, y] = key.split(",").map(Number); for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (!room.tiles.has(`${x + dx},${y + dy}`) && !room.walls.has(`${x + dx},${y + dy}`) && !isSolid(x + dx, y + dy)) return { at: [x, y], out: [x + dx, y + dy] }; }
+  return null;
+};
+const doorstep = () => [visit.out[0] * TILE + 8, visit.out[1] * TILE + 11];
+const DIRECTIONS = ["Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten"];
+const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), 8)];
+function rumour() { // erzählt von einer Ruine in der Nähe
+  const tx = hero.x / TILE, ty = hero.y / TILE, list = ruinsNear(2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
+  const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
+  return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
+}
+// picture = was man durchs Fenster sieht. evil: 1 = will dir etwas tun. open/wait = was dann geschieht
+const GUESTS = {
+  wanderer: { weight: 3.2, look: "Ein Mann mit einem großen Rucksack. Seine Laterne brennt. Er friert.",
+    open() {
+      const zone = zoneHere(), id = pickWeighted([["verband", 3], ["braten", 2], ["samen", 2], ["kohle", 2], ["fackel", 2], ["erz", 1.5], ["barren", 1]]), count = { fackel: 3, kohle: 3, samen: 2, verband: 2 }[id] ?? 1; giveAtDoor(HERE[id]?.[zone] ?? id, count); calmMind(8);
+      const tale = rumour(); ask("Der Wanderer", ["Er wärmt sich kurz die Hände und legt dir etwas auf die Schwelle.", tale ? `„${tale} Geh da nicht ohne Licht hin.“` : "„Bleib nachts drinnen“, sagt er. Es ist immer Nacht."], ["Danke"]);
+    },
+    wait() { if (Math.random() < 0.45) { giveAtDoor("beere", 3); toast("Er wartet lange. Dann geht er. Vor der Tür liegt etwas.", 3400); } else toast("Die Schritte entfernen sich langsam.", 2600); } },
+  niemand: { weight: 2, look: "Draußen steht niemand. Auf der Scheibe ist ein Handabdruck. Er ist innen.",
+    open() { shockMind(6); if (Math.random() < 0.5) { giveAtDoor(pickWeighted([["knochen", 3], ["fetzen", 2], ["ei", 1], ["mushroom", 2]]), 1); toast("Niemand. Nur etwas auf der Schwelle, noch warm.", 3400); } else toast("Niemand. Nasse Fußspuren führen zur Tür. Keine führt weg.", 3600); },
+    wait() { toast("Es klopft noch einmal. Diesmal von innen, am Schrank. Du hast keinen Schrank.", 4200); sound("knock", null, 0.5); shockMind(4); } },
+  puppe: { weight: 1.8, look: "Auf dem Fensterbrett sitzt eine Puppe. Eben saß sie noch weiter links.",
+    open() { addDoll(...visit.out, true); toast("Vor der Tür sitzt eine Puppe. Sonst ist da niemand.", 3400); shockMind(4); },
+    wait() { addDoll(...visit.out, true); toast("Es hört auf. Etwas Kleines setzt sich vor die Tür.", 3200); } },
+  maske: { weight: 2.2, evil: 1, look: "Ein Mann mit einem großen Rucksack. Er lächelt. Es sind zu viele Zähne.",
+    open() { const zone = zoneHere(), type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone], foe = spawnFoe(type, ...doorstep(), { level: zone, state: "chase", hunt: true }); foe.cool = 34; if (loudScares()) showFace("frau"); else sound("scream"); shockMind(8); toast("Das war kein Mensch.", 2200); },
+    wait() { hammer(); } },
+  kind: { weight: 1.6, look: "Ein kleines Mädchen im Nachthemd. Es sieht genau dorthin, wo du stehst.",
+    open() { const [x, y] = feet(); shades.push({ x: x + 14, y: y - 6, kind: 1, t: 30, gone: 0, life: 150 }); sound("giggle"); shockMind(12); toast("Sie geht an dir vorbei ins Haus. Als du dich umdrehst, ist da niemand.", 4400); horror.behind = null; for (const n of [1, 2, 3]) setTimeout(() => { if (!vitals.dead && heroRoom) sound("giggle", null, 0.4); }, n * 9000); },
+    wait() { sound("sob", { x: visit.at[0] * TILE, y: visit.at[1] * TILE }, 1.4); toast("Sie weint noch eine Weile. Dann lacht sie.", 3400); shockMind(3); } },
+  du: { weight: 1.2, look: "Da stehst du. Du siehst müde aus.",
+    open() { const [x, y] = visit.out; blackout = clock + 120; sound("hiss"); if (!blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); toast("Die Tür fällt zu. Jetzt stehst du draußen. Drinnen geht jemand umher.", 4600); },
+    wait() { murmur("ICH BIN ES DOCH", visit.at[0] * TILE + 8, visit.at[1] * TILE - 20); sound("knock", null, 0.6); toast("„Ich bin es doch“, sagt deine eigene Stimme.", 3400); shockMind(6); } },
+  hund: { weight: 1.6, evil: 1, fits: () => theDog()?.tame && heroFrom(theDog()) < 130, look: "Asche sitzt vor der Tür und kratzt. Aber Asche liegt neben dir.",
+    open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); toast("Es hatte nur sein Fell an.", 2600); shockMind(8); },
+    wait() { sound("whine"); toast("Es winselt mit Asches Stimme. Asche knurrt.", 3000); } },
+  pflanzer: { weight: 1.4, evil: 1, fits: () => horror.stalks > 1 && !stalkerDead(), look: "Das Fenster ist schwarz. Dann blinzelt es.",
+    open() { const [x, y] = doorstep(); stalker = { x, y, mode: "hunt", t: 0, alpha: 1, step: 0, lit: 0, dir: 1 }; stalkerCatches(); },
+    wait() { sound("scratch", null, 1.2); toast("Etwas schreibt langsam in das Holz der Tür. Es ist dein Name.", 4200); shockMind(5); } },
+};
+function giveAtDoor(id, count) { const [x, y] = doorstep(); dropItem(id, count, x, y, { vy: 0.2 }); }
+function hammer() { // wer böse ist, klopft noch einmal härter und versucht es dann mit Gewalt
+  const { at: [x, y] } = visit, thing = placed.get(x + "," + y); sound("knock", null, 1.5); shakeScreen(4); if (!thing) return;
+  thing.hitAt = clock; hurtPart(x, y, Math.min(partStrength(thing) * 0.5, partStrength(thing) - (thing.hurt ?? 0) - 1), null); toast("Es schlägt gegen die Tür. Dann wird es still.", 3000); shockMind(3);
+}
+const pickGuest = () => pickWeighted(Object.entries(GUESTS).filter(([id, guest]) => id !== horror.lastGuest && (guest.fits?.() ?? true)).map(([id, { weight, evil }]) => [id, horror.knocks < 1 ? id === "wanderer" ? 1 : 0 : weight * (evil && vitals.mind < 40 ? 1.4 : 1)])); // beim ersten Mal ist es ein Mensch
+function startVisit(id = pickGuest()) {
+  const door = doorOf(heroRoom); if (!door) return null;
+  visit = { guest: id, ...door, t: 0, asked: false, knocks: 1 }; horror.knocks++; horror.lastGuest = id; knockDoor();
+  const [x, y] = doorstep(); if (GUESTS[id].evil || id === "niemand") alarmDog(x, y, "Asche knurrt die Tür an."); startleHens();
+  return visit;
+}
+function knockDoor(strength = 1.3) { const [x, y] = visit.at, thing = placed.get(x + "," + y); if (thing) thing.hitAt = clock; sound("knock", { x: x * TILE + 8, y: y * TILE + 8 }, strength); toast("Es klopft an der Tür.", 1800); }
+function endVisit(how) { if (!visit) return; const guest = GUESTS[visit.guest]; if (panel === "ask") closePanel(); guest[how](); visit = null; horror.knockIn = MINUTE * (2.5 + Math.random() * 3); save(); }
+function askVisit(looked = false) {
+  const window = windowOf(heroRoom), guest = GUESTS[visit.guest]; let view = null; visit.asked = true;
+  if (looked) { view = guestImage(visit.guest); view.className = "picture"; if (visit.guest === "pflanzer" || visit.guest === "maske") shockMind(3); }
+  ask(looked ? "Durch das Fenster" : "Es klopft an der Tür", looked ? [view, guest.look] : "Wer kommt hier heraus? Um diese Zeit?", ["Öffnen", () => endVisit("open")], !looked && window?.id === "fenster" && ["Durchs Fenster sehen", () => askVisit(true)], ["Warten", () => endVisit("wait")]);
+}
+function updateVisit() {
+  if (!visit) {
+    if (!heroRoom || sleeping || fighting() || stalker || !doorOf(heroRoom)) return;
+    if (--horror.knockIn <= 0) { if (panel || building || placing) horror.knockIn = 240; else startVisit(); }
+    return;
+  }
+  visit.t++;
+  if (!heroRoom && visit.t > 30 && !panel) { const [x, y] = doorstep(); if (heroFrom({ x, y }) < 60) endVisit("open"); else visit = null; return; } // du bist selbst hinausgegangen
+  if (fighting()) { visit = null; return; }
+  if (!visit.asked && visit.t > 80) { if (panel || building || placing) { if (visit.t % 260 === 0) knockDoor(1); if (visit.t > 900) endVisit("wait"); } else askVisit(); }
+  else if (visit?.asked && panel !== "ask" && visit.t > 80) { if (visit.t % 300 === 0) { if (++visit.knocks > 3) endVisit("wait"); else { knockDoor(1.2); visit.asked = false; visit.t = 0; } } } // Fenster geschlossen, ohne zu antworten
+}
+
+// PUPPEN: Sie bewegen sich nur, wenn niemand hinsieht, und immer ein Stück näher ans Haus
+const DOLL_WORDS = ["Sie hat den Kopf gedreht. Ganz sicher.", "Ihr Kleid ist warm.", "Auf ihrem Rücken steht dein Name. Der Rest ist verwischt.", "Hinter den Glasaugen bewegt sich etwas."];
+const dollImages = new Map();
+const dollImage = ({ turn, smile }) => { const key = turn + (smile ? "s" : ""); if (!dollImages.has(key)) dollImages.set(key, toImage(paintDoll(turn, smile))); return dollImages.get(key); };
+const dollFeet = ({ x, y }) => [x * TILE + 8, y * TILE + 12];
+function homeRoom() { // der Raum, in dem du wohnst: mit deinem Bett, sonst der größte
+  if (bed) { const [x, y] = bed.split(",").map(Number), room = roomAt(x, y); if (room) return room; }
+  return [...rooms].sort((a, b) => b.tiles.size - a.tiles.size)[0] ?? null;
+}
+function addDoll(x, y, smile = false) { const doll = { x, y, turn: 0, smile, next: clock + 60 * (30 + Math.random() * 40), inside: false }; horror.dolls.push(doll); if (horror.dolls.length > 3) horror.dolls.shift(); save(); return doll; }
+function updateDolls() {
+  if (clock % 30) return;
+  const room = homeRoom(), [hx, hy] = feet();
+  if (clock > horror.nextDoll) {
+    horror.nextDoll = clock + MINUTE * (9 + Math.random() * 6);
+    if (room && horror.dolls.length < 1 + Math.min(2, horror.dollRage ?? 0)) { const spot = freeSpot((room.left + room.right) * 8, (room.top + room.bottom) * 8, 210, 270); if (spot) addDoll(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)); }
+  }
+  for (const doll of horror.dolls) {
+    const [x, y] = dollFeet(doll), dx = hx - x, dy = hy - y, near = Math.hypot(dx, dy);
+    if (!offScreen(x, y, 6)) { // im Bild rührt sie sich nicht, nur der Kopf dreht sich, wenn du wegsiehst
+      if (!facing({ x, y }, 0.1) && near < 130) { const turn = Math.abs(dx) < 14 ? dy > 0 ? 0 : 3 : dx < 0 ? 1 : 2; if (turn !== doll.turn) { doll.turn = turn; if (near < 60) sound("scratch", { x, y }, 0.5); } }
+      if (near < 70) hint("doll", "Eine Puppe sitzt im Wald. Wer lässt so etwas hier liegen?", 3600);
+      continue;
+    }
+    if (clock < doll.next || !room) continue;
+    doll.next = clock + 60 * (22 + Math.random() * 38);
+    const door = doorOf(room), goal = door ? door.out : [Math.round((room.left + room.right) / 2), room.bottom + 1], far = Math.hypot(goal[0] - doll.x, goal[1] - doll.y);
+    if (doll.inside) continue;
+    if (far < 1.6) { // sie ist angekommen. Ist niemand da, geht sie hinein
+      doll.smile = true; if (heroRoom === room || Math.random() < 0.4) continue;
+      const free = [...room.tiles].map(key => key.split(",").map(Number)).filter(([i, j]) => !tileAt(i, j).object && offScreen(i * TILE + 8, j * TILE + 12)), bedAt = bed?.split(",").map(Number); if (!free.length) continue;
+      [doll.x, doll.y] = bedAt ? free.sort((a, b) => Math.hypot(a[0] - bedAt[0], a[1] - bedAt[1]) - Math.hypot(b[0] - bedAt[0], b[1] - bedAt[1]))[0] : free[Math.floor(Math.random() * free.length)]; doll.inside = true; doll.turn = 0;
+    } else {
+      const stride = Math.min(far, 2 + Math.random() * 2.5), a = Math.atan2(goal[1] - doll.y, goal[0] - doll.x), spot = [Math.round(doll.x + Math.cos(a) * stride), Math.round(doll.y + Math.sin(a) * stride)], free = openTile(...spot), at = [Math.floor(free[0] / TILE), Math.floor(free[1] / TILE)];
+      if (Math.hypot(goal[0] - at[0], goal[1] - at[1]) < far && offScreen(...free, 6)) { [doll.x, doll.y] = at; if (far < 7) doll.smile = true; }
+    }
+    save();
+  }
+  if (slots.some(slot => slot?.id === "porzellan") && clock % 3600 < 30 && !panel) { // im Rucksack bleibt sie auch nicht liegen
+    const from = slots.findIndex(slot => slot?.id === "porzellan"), to = Math.floor(Math.random() * SLOTS); if (to !== from) { [slots[from], slots[to]] = [slots[to], slots[from]]; inventoryChanged(); hint("dollMoves", "Hast du sie nicht woanders hingelegt?", 2600); }
+  }
+}
+const dollNear = () => horror.dolls.find(doll => { const [x, y] = dollFeet(doll); return heroFrom({ x, y }) < 30; });
+function dollAhead() { // Ziel der Aktionstaste
+  const doll = dollNear(); if (!doll || !facing({ x: doll.x * TILE + 8, y: doll.y * TILE + 12 }, 0.2)) return null;
+  return { x: doll.x, y: doll.y, left: doll.x, top: doll.y, wide: 1, high: 1, use: () => askDoll(doll), icon: "porzellan" };
+}
+const dollAt = (x, y) => { const doll = dollNear(); return doll && Math.abs(doll.x - x) < 1 && y <= doll.y && y >= doll.y - 1 ? doll : null; };
+const fireNear = () => nearThing(thing => thing.id === "lagerfeuer", 60);
+function askDoll(doll) {
+  ask("Die Puppe", doll.inside ? "Sie sitzt in deinem Haus. Du hast sie nicht hereingeholt." : DOLL_WORDS[Math.floor(Math.random() * DOLL_WORDS.length)], fireNear() && ["Ins Feuer werfen", () => { horror.dolls = horror.dolls.filter(one => one !== doll); dollBurns(); }], ["Mitnehmen", () => takeDoll(doll)], ["Zerschlagen", () => smashDoll(doll)], ["Sitzen lassen"]);
+}
+function takeDoll(doll) { if (addItem("porzellan")) { toast("Inventar ist voll"); return; } horror.dolls = horror.dolls.filter(one => one !== doll); toast("Du nimmst sie mit. Sie mag kein Feuer.", 2600); sound("pick"); inventoryChanged(); }
+function smashDoll(doll) {
+  const [x, y] = dollFeet(doll); horror.dolls = horror.dolls.filter(one => one !== doll); horror.dollRage = (horror.dollRage ?? 0) + 1; horror.nextDoll = Math.min(horror.nextDoll, clock + MINUTE * 6);
+  burst(x, y, 6, ["#f0f2ee", "#c8d0d8", "#c8323f"], 18, 1.4); sound("shatter"); sound("giggle", { x, y }, 0.6); shockMind(5); toast("In ihrem Kopf waren Zähne. Kleine.", 3000); if (Math.random() < 0.5) dropItem("knochen", 1, x, y); makeNoise(10); save();
+}
+function burnDoll() { // aus dem Inventar
+  if (!fireNear()) { toast("Du brauchst ein Lagerfeuer. Sie weiß das.", 2200); return; }
+  takeItems("porzellan", 1); dollBurns(); inventoryChanged();
+}
+function dollBurns() {
+  const fire = fireNear(), x = fire.x * TILE + 8, y = fire.y * TILE + 8; for (let i = 0; i < 22; i++) spark(x + (Math.random() - 0.5) * 12, y, 4 + Math.random() * 10);
+  sound("fire", null, 1.4); sound("scream", null, 0.35); calmMind(40); horror.nextDoll = clock + MINUTE * 22; horror.dollRage = 0; toast("Das Porzellan reißt. Für einen Moment ist es ganz still im Kopf.", 3600); save();
+}
+function nightmare() { // schläft man, während eine Puppe im Haus ist
+  const doll = horror.dolls.find(one => one.inside) ?? horror.dolls.find(one => Math.hypot(one.x * TILE - hero.x, one.y * TILE - hero.y) < 110); if (!doll) return false;
+  const [x, y] = bed.split(",").map(Number), spot = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].find(([dx, dy]) => !isSolid(x + dx, y + dy) && !(Math.floor((hero.x + 8) / TILE) === x + dx && Math.floor((hero.y + 11) / TILE) === y + dy)); if (spot) Object.assign(doll, { x: x + spot[0], y: y + spot[1], inside: true, smile: true, turn: 0 });
+  shockMind(45); sound("giggle"); toast("Du wachst auf, weil etwas auf deiner Brust sitzt.", 4400); return true;
+}
+
+// DER WALD RÄCHT SICH: Er zählt jeden gefällten Baum. Irgendwann stehen andere Bäume nicht mehr dort, wo sie standen.
+let walkers = new Map(); // "x,y" → { kind, look, from, next }
+let walkedOff = new Set(); // Plätze, die sie verlassen haben
+const MAX_WALKERS = 9;
+const packForest = () => [...walkers];
+function wakeForest(list = []) { walkers = new Map(list); walkedOff = new Set([...walkers.values()].map(one => one.from)); }
+function angerForest() { // ein Baum ist gefallen
+  horror.grudge++;
+  if (horror.grudge === 10) { sound("root", null, 1.3); hint("grudge", "Ein Raunen geht durch die Bäume. Sie haben mitgezählt.", 4200); }
+  if (horror.grudge < horror.wrath) return;
+  horror.wrath += 6; wakeTrees(walkers.size ? 1 : 2);
+}
+const calmForest = amount => { horror.grudge = Math.max(0, horror.grudge - amount); if (horror.grudge < 8) horror.wrath = 14; };
+function wakeTrees(count) {
+  const [hx, hy] = feet(), cx = Math.floor(hx / TILE), cy = Math.floor(hy / TILE); let woken = 0;
+  for (let n = 0; n < 240 && woken < count && walkers.size < MAX_WALKERS; n++) {
+    const a = Math.random() * 6.28, r = 9 + Math.random() * 11, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r), key = x + "," + y, tile = tileAt(x, y);
+    if (!(tile.kind in TREES) || walkers.has(key) || !offScreen(x * TILE + 8, y * TILE, 16) || nearPlace(x, y)) continue;
+    walkers.set(key, { kind: tile.kind, look: +tile.object.at(-1), from: key, next: clock + 60 * (2 + Math.random() * 5) }); walkedOff.add(key); woken++;
+  }
+  if (woken) { sound("root", null, 1.6); hint("walkers", "Hinter dir knackt es. Stand der Baum da eben auch schon?", 4600); save(); }
+}
+function walkerFits(x, y, goal) { // dort darf ein Baum stehen: nie auf Türen, Wegen, im Haus oder direkt neben dir
+  const tile = tileAt(x, y);
+  if (tile.object !== null || tile.growing || tile.thing || tile.floor || tile.item || tile.ruin || tile.ground === "water" || walkers.has(x + "," + y) || heroFrom({ x: x * TILE + 8, y: y * TILE + 11 }) < 40 || laneDistance(x, y) < 4 || nearPlace(x, y) || roomAt(x, y)) return false;
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const id = placed.get(`${x + i},${y + j}`)?.id; if (id === "tuer" || (Math.max(Math.abs(i), Math.abs(j)) < 2 && id && !THINGS[id].joins)) return false; }
+  return true;
+}
+function updateForest() {
+  if (horror.grudge && clock % (60 * 75) === 0) calmForest(1);
+  if (!walkers.size || clock % 20) return;
+  const room = homeRoom(), [hx, hy] = feet(), near = room && Math.hypot((room.left + room.right) * 8 - hx, (room.top + room.bottom) * 8 - hy) < 700, goal = near ? [(room.left + room.right) / 2, (room.top + room.bottom) / 2] : [hx / TILE, hy / TILE];
+  for (const [key, walker] of [...walkers]) {
+    if (clock < walker.next) continue;
+    const [x, y] = key.split(",").map(Number), far = Math.hypot(goal[0] - x, goal[1] - y);
+    walker.next = clock + 60 * (3 + Math.random() * 5);
+    if (Math.hypot(x * TILE - hx, y * TILE - hy) > 640) continue; // schläft, solange du weit weg bist
+    if (!offScreen(x * TILE + 8, y * TILE - 6, 14) || far < 2.4) { if (heroRoom && far < 7 && Math.random() < 0.3) sound("creak", { x: x * TILE, y: y * TILE }, 1.2); continue; }
+    const options = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([i, j]) => Math.hypot(goal[0] - i, goal[1] - j) < far && offScreen(i * TILE + 8, j * TILE - 6, 14) && walkerFits(i, j)).sort((a, b) => Math.hypot(goal[0] - a[0], goal[1] - a[1]) - Math.hypot(goal[0] - b[0], goal[1] - b[1]));
+    if (!options.length) continue;
+    const [nx, ny] = options[0]; walkers.delete(key); walkers.set(nx + "," + ny, walker); damage.delete(key); refreshTile(x, y); refreshTile(nx, ny); flow.ready = false;
+    if (Math.random() < 0.35) sound("root", { x: nx * TILE, y: ny * TILE }, 1); save();
+  }
+}
+function fellWalker(key, x, y) { // er blutet, und manchmal war jemand darin
+  const walker = walkers.get(key); if (!walker) return false;
+  walkers.delete(key); walkedOff.delete(walker.from); damage.delete(key);
+  if (walker.from !== key) { felled.set(walker.from, clock); refreshTile(...walker.from.split(",").map(Number)); } else felled.set(key, clock);
+  refreshTile(x, y); burst(x * TILE + 8, y * TILE + 12, 12, ["#c8323f", "#8c1f34", "#581426"], 26, 1.3); sound("sob", { x: x * TILE, y: y * TILE }, 1.6); shockMind(4);
+  dropItem(walker.kind + "holz", 2, x * TILE + 8, y * TILE + 12); dropItem(pickWeighted([["samen", 3], ["knochen", 3], ["fetzen", 2]]), 1, x * TILE + 8, y * TILE + 12);
+  if (Math.random() < 0.35) { spawnFoe("wurzling", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), state: "rise", hunt: true }); toast("Aus dem Stumpf kriecht etwas heraus.", 2200); } else hint("bleeds", "Er blutet. Bäume bluten nicht.", 3200);
+  return true;
+}
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -5748,7 +6654,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), look, casts, nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -5771,6 +6677,7 @@ function load() {
     nextSiege = data.nextSiege ?? clock + 60 * 60 * 12; sieges = data.sieges ?? 0; nextWild = data.nextWild ?? 0;
     clearFoes(); roll = null; sleeping = line = null; bed = data.bed ?? null; casts = data.casts ?? 0; setLook(data.look);
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
+    horror = { ...freshHorror(), ...data.horror }; calmHorror(); wakeForest(data.walkers);
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     ruinFields.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
@@ -5801,7 +6708,7 @@ addEventListener("keydown", e => {
   if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
-  else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
+  else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(e); }
   else if (e.code === "KeyQ") pressWall();
   else if (e.code === "KeyL") pressGuard();
   else if (e.code.startsWith("Shift") || e.code === "KeyK") { const { x, y } = readInput(), [dx, dy] = FACING[hero.dir]; x || y ? startRoll(x, y) : startRoll(dx, dy); }
@@ -5811,7 +6718,7 @@ addEventListener("keydown", e => {
   else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); if (e.code === "KeyL") releaseGuard(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(e); if (e.code === "KeyQ") releaseWall(); if (e.code === "KeyL") releaseGuard(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
@@ -5836,7 +6743,7 @@ canvas.addEventListener("pointerdown", e => {
   if (panel) { closePanel(); return; }
   if (building && !onStick(e)) { if (!brush) { canvas.setPointerCapture(e.pointerId); startBrush(e); } return; }
   if (stick.id !== null) return;
-  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, startX: e.clientX, startY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
+  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, startX: e.clientX, startY: e.clientY, since: timeOf(e), moved: false, tile: tileUnder(e) });
   canvas.setPointerCapture(e.pointerId);
   $("stick").classList.add("active");
   placeStick();
@@ -5879,8 +6786,9 @@ function tapWorld(tile) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
   }
-  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y);
-  if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
+  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y), doll = dollAt(x, y);
+  if (doll) askDoll(doll);
+  else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
   else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
@@ -5892,19 +6800,24 @@ function releaseStick() {
 }
 canvas.addEventListener("pointerup", e => {
   if (e.pointerId !== stick.id) return;
-  const time = performance.now() - stick.since, dx = e.clientX - stick.startX, dy = e.clientY - stick.startY;
+  const time = timeOf(e) - stick.since, dx = e.clientX - stick.startX, dy = e.clientY - stick.startY;
   if (!stick.moved && time < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
   else if (stick.moved && time < FLICK_TIME && Math.hypot(dx, dy) > FLICK_WAY) { const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); releaseStick(); startRoll(Math.round(Math.cos(angle)), Math.round(Math.sin(angle))); }
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
   canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); if (e.pointerId === brush?.id) brush = null; });
 
+// Sonst klickt der Browser nach dem Antippen noch einmal, und zwar auf das Fenster, das gerade aufgegangen ist
+const noGhostClick = node => node.addEventListener("touchend", e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+noGhostClick(canvas);
+
 // Große Aktionstaste: gedrückt halten zum Fällen und Abbauen
 function holdButton(id, press, release) {
   const button = $(id);
-  button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(); });
+  noGhostClick(button);
+  button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(e); });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-    button.addEventListener(type, () => { if (button.classList.contains("down")) { button.classList.remove("down"); release(); } });
+    button.addEventListener(type, e => { if (button.classList.contains("down")) { button.classList.remove("down"); release(e); } });
 }
 holdButton("act", () => pressAction(), releaseAction);
 holdButton("sword", pressSword, releaseSword);
@@ -6012,7 +6925,7 @@ function walk(input) {
 function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (freeze > 0) { freeze--; updateParticles(); return; } // kurzer Halt bei harten Treffern
   clock++;
-  if (sleeping) { updateSleep(); updateParticles(); return; }
+  if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
@@ -6020,7 +6933,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     if (roll) updateRoll(); else { const { dir } = hero; walk(swing || vitals.dead ? still : input); if (guarding() && nearFoe(90)) hero.dir = dir; } // mit Deckung bleibt der Blick beim Gegner
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateHome();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateHome(); updateGrusel(); updateKlang();
 }
 
 // ===== ZEICHNEN =====
@@ -6159,6 +7072,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
+  drawHorrorRows();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -6249,7 +7163,7 @@ function draw() {
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
     else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawWind();
+  drawWind(); drawRain();
 
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
@@ -6259,20 +7173,21 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS * (buffed("sight") ? 0.74 : 1)})`;
+  shadeCtx.fillStyle = `rgba(9, 9, 24, ${Math.min(1, DARKNESS * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;
   const stamp = (surface, image, x, y) => surface.drawImage(image, x - camX - (image.width >> 1), y - camY - (image.width >> 1) + flicker);
-  for (const [kind, x, y] of lights) stamp(shadeCtx, LIGHTS[kind], x, y);
+  const dark = blackout > clock; // alle Lichter sind aus
+  if (!dark) for (const [kind, x, y] of lights) stamp(shadeCtx, LIGHTS[kind], x, y);
   ctx.drawImage(shade, 0, 0);
   ctx.globalCompositeOperation = "lighter";
-  for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
+  if (!dark) for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
   ctx.globalCompositeOperation = "source-over";
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawHorrorLights();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -6307,11 +7222,12 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();
   if (sleeping) { ctx.fillStyle = `rgba(5, 4, 11, ${sleepShade()})`; ctx.fillRect(0, 0, viewW, viewH); }
+  drawFace();
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.
@@ -6336,6 +7252,7 @@ function startWorld() {
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
   vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
+  horror = freshHorror(); calmHorror(); showDread();
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();

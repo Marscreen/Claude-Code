@@ -38,8 +38,10 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 8. [x] Zuhause: Kiste (20 Plätze, übersteht den Tod), Bett (schlafen, dort aufwachen), Lagerfeuer mit elf Gerichten, manche
    wirken nach (Glut, Weitblick, Atem). Felder mit fünf unheimlichen Pflanzen, Vogelscheuche, Hühner mit Eiern und Küken,
    der Hund Asche (warnt, beißt mit, gräbt), Angeln mit vier Fischen und dem Ertrunkenen, eigene Figur
-9. [ ] Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an, es klopft an der Tür, Gewitter,
-   wandernde Puppen, der Wald rächt sich (Bäume rücken näher)
+9. [x] Grusel: 88 berechnete Geräusche (Schritte je nach Boden, Monster hört man aus ihrer Richtung), Verstand (violetter Balken,
+   sinkt im Dunkeln: Stimmen, Schatten, Trugbilder), Lärm lockt an, der Verfolger (kommt nur, wenn man wegsieht, Licht hält
+   ihn auf), Gewitter mit Gestalten im Blitz, es klopft an der eigenen Tür (acht Besucher), wandernde Puppen, der Wald rächt
+   sich (Bäume laufen, wenn niemand hinsieht), sechs Schreckmomente. Optionen im Buch: Ton und Schreckmomente
 10. [ ] Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler,
     geheime Morse-Kombos und Morse-Rätsel in Ruinen, Runen und Opfer am Ritualaltar, Baumriesen
 

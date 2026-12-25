@@ -40,7 +40,7 @@ function landCatch() {
   else if (prize === "treasure") { toHero(pickWeighted([[HERE.barren[zone], 3], [HERE.erz[zone], 3], ["samen", 2], ["ei", 1]])); toast("Etwas Schweres hing am Grund.", 1500); }
   else {
     const shore = prize === "foe" && shoreSpot(x, y);
-    shakeScreen(7); sound("scare");
+    shakeScreen(7); sound(loudScares() ? "scare" : "bite");
     if (shore) { spawnFoe("ertrunkener", ...shore, { level: zone, hunt: true }); splash(...shore, 16); toast("Am Haken hängt eine Hand. Der Rest kommt hinterher.", 3200); }
     else { hurtHero(1.2, hx * 2 - x, hy * 2 - y, { cause: "Etwas im Wasser", push: 5, pierce: true }); toast("Etwas hat zurückgezogen.", 2600); }
   }

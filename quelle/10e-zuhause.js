@@ -58,7 +58,7 @@ function updateSleep() {
 }
 const sleepShade = () => sleeping ? Math.min(1, Math.min(sleeping.t, SLEEP_STEPS - sleeping.t) / 45) : 0;
 function passTime(ticks) { // die Welt läuft weiter, während du schläfst
-  clock += ticks; gust = storm = null; nextGust = clock + 900; calmForest(Math.floor(ticks / MINUTE));
+  clock += ticks; gust = storm = null; nextGust = clock + 900; calmForest(Math.floor(ticks / MINUTE)); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 1.5); horror.nextScare = Math.max(horror.nextScare, clock + MINUTE);
   growPlants(ticks);
   for (const [key, thing] of placed) if (thing.queue?.length) {
     let left = thing.done + ticks;

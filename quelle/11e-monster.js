@@ -159,7 +159,7 @@ const MOVES = {
     move.after?.(foe, x, y);
   },
   shriek(foe, move, t) { // Schrei als wachsender Ring
-    if (t === 1) sound("scream");
+    if (t === 1) sound("scream", foe, 1.2);
     if (t % 5 === 1) rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: move.radius, life: move.time, slow: true, tint: "200, 220, 240" });
     if (foe.done || Math.abs(heroFrom(foe) - move.radius * t / move.time) > 9) return;
     foe.done = struck(hitHero(foe, foe.power * 0.6, { push: 1.4, stun: move.stun }));
@@ -178,7 +178,7 @@ const MOVES = {
         if (foeSolid(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
         burst(foe.x, foe.y, 14, foe.kind.colors, 8, 0.6); foe.x = x; foe.y = y; break;
       }
-      if (from !== foe.x + "," + foe.y) sound("whoosh");
+      if (from !== foe.x + "," + foe.y) sound("whoosh", foe);
     }
     foe.alpha = Math.min(1, t / move.time); turnTo(foe, feet()[0]);
   },
@@ -214,7 +214,7 @@ function thinkFoe(foe) {
       if (foe.t >= 44) setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight && !vitals.dead) { setFoe(foe, "wake"); sound("creak"); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight && !vitals.dead) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -226,12 +226,12 @@ function thinkFoe(foe) {
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
       if (foe.t % 110 < 60) walkFoe(foe, foe.wx, foe.wy);
-      if (!vitals.dead && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; sound("growl"); }
+      if (!vitals.dead && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
       return;
     case "wind":
       if (foe.t < foe.move.wind * 0.6 && foe.move.type !== "slam") { const length = far || 1; foe.ax = (hx - foe.x) / length; foe.ay = (hy - foe.y) / length; turnTo(foe, hx); } // zielt noch
       if (foe.move.type === "blink") foe.alpha = 1 - foe.t / foe.move.wind;
-      if (foe.t >= foe.move.wind) { setFoe(foe, "hit"); sound("attack"); }
+      if (foe.t >= foe.move.wind) { setFoe(foe, "hit"); sound("attack", foe, 1.3); }
       return;
     case "hit":
       MOVES[foe.move.type](foe, foe.move, foe.t);
@@ -334,7 +334,7 @@ function updateNests() {
       if (!nestLeft.has(key)) nestLeft.set(key, 1 + (random(x, y, 850) < 0.45 ? 1 : 0) + (zone > 1 ? 1 : 0));
       const type = pickWeighted(RUIN_FOES[ruin.kind]), still = FOES[type].still;
       spawnFoe(type, x * TILE + 8, y * TILE + 9, { level: zone, ruin, nest: key, state: still ? "still" : "rise" });
-      alive++; sound("rise");
+      alive++; sound("rise", { x: x * TILE + 8, y: y * TILE + 9 }, 1.4);
       hint("fight", "Etwas kommt aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200);
     }
   }
@@ -365,11 +365,11 @@ function hurtPart(x, y, power, foe) {
   if (!thing || foe?.phantom) return;
   thing.hurt = (thing.hurt ?? 0) + power; thing.hitAt = clock;
   const tones = HOUSE_TONES[thing.wood];
-  burst(x * TILE + 8, y * TILE + 12, 8, [tones.M, tones.C, tones.p], 5, 0.9); sound("wallhit");
+  burst(x * TILE + 8, y * TILE + 12, 8, [tones.M, tones.C, tones.p], 5, 0.9); sound("wallhit", { x: x * TILE + 8, y: y * TILE + 8 }, 1.3);
   if (thing.id === "stachel" && foe) { foe.hurt(PART_STRENGTH[thing.wood] * 0.35, (foe.x - x * TILE - 8) / 6, (foe.y - y * TILE - 8) / 6, {}); }
   if (thing.hurt < partStrength(thing)) { save(); return; }
   placed.delete(x + "," + y); refreshTile(x, y); partChanged(x, y); flow.ready = false;
-  burst(x * TILE + 8, y * TILE + 10, 8, [tones.M, tones.c, tones.C, tones.p], 20, 1.5); shakeScreen(3); sound("break"); save();
+  burst(x * TILE + 8, y * TILE + 10, 8, [tones.M, tones.c, tones.C, tones.p], 20, 1.5); shakeScreen(3); sound("break", { x: x * TILE + 8, y: y * TILE + 8 }, 1.4); save();
 }
 function updateTraps() { // Fallgruben schnappen zu
   for (const foe of foes) {
@@ -383,7 +383,7 @@ function updateTraps() { // Fallgruben schnappen zu
 
 // Geschosse der Gegner. Im richtigen Moment geblockt, fliegen sie zurück.
 function castBolt(foe, x, y, angle, { speed = 1.9, kind = "sun", power = foe.power * 0.8, life = 150, curve = 0, size = 3 } = {}) {
-  bolts.push({ kind, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, curve, t: 0, life, power, size, foe, back: false }); sound("bolt");
+  bolts.push({ kind, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, curve, t: 0, life, power, size, foe, back: false }); sound("bolt", { x, y }, 1.2);
 }
 const BOLT_COLORS = { sun: ["#fffbe8", "#ffe88c", "#e0a834"], blood: ["#ffc0b0", "#f04058", "#8c1f34"], mist: ["#f4f9ff", "#a8c0e4", "#5c80c8"] };
 function updateBolts() {
@@ -411,7 +411,7 @@ function addMark(foe, x, y, { r = 13, delay = 46, kind = "root", power = foe.pow
 function updateMarks() {
   for (const mark of marks) {
     if (++mark.t !== mark.delay || mark.kind === "warn") continue;
-    shakeScreen(3); sound("erupt"); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"] }[mark.kind], 10, 1.2);
+    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"] }[mark.kind], 10, 1.2);
     if (Math.hypot(hero.x + 8 - mark.x, (hero.y + 11 - mark.y) * 1.2) < mark.r + 3) hurtHero(mark.power, mark.x, mark.y, { pierce: true, push: 2, cause: mark.foe.kind.name });
   }
   marks = marks.filter(mark => mark.t < mark.delay + (mark.kind === "warn" ? 0 : 22) && !(mark.kind === "warn" && (mark.foe.gone || mark.foe.state === "stun")));

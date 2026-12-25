@@ -14,6 +14,9 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
   const missing = await p.evaluate(names => names.filter(name => !(name in SOUNDS)), [...used]);
   L.ok("Alle benutzten Geräusche gibt es", !missing.length && used.size > 60, [missing, used.size]);
 
+  const dumb = await p.evaluate(() => [...Object.keys(FOES).filter(type => !(type in VOICES)), ...Object.values(VOICES).map(([name]) => name).filter(name => !(name in SOUNDS))]);
+  L.ok("Jedes Monster hat eine Stimme", !dumb.length, dumb);
+
   const report = await p.evaluate(async () => {
     const out = {};
     for (const [name, [gain, echo, ...layers]] of Object.entries(SOUNDS)) {

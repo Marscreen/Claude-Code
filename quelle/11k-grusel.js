@@ -160,7 +160,7 @@ function summonStalker(mode) {
     const window = windowOf(heroRoom); if (!window) return null;
     stalker = { x: window.out[0] * TILE + 8, y: window.out[1] * TILE + 12, mode, t: 0, alpha: 0, step: 0, lit: 0, dir: window.out[0] * TILE + 8 > hx ? -1 : 1 };
   } else for (let n = 0; n < 30 && !stalker; n++) {
-    const a = mode === "watch" ? (Math.random() < 0.5 ? -1 : 1) * (Math.PI / 2 + (Math.random() - 0.5) * 1.5) : back + (Math.random() - 0.5) * 1.8, r = mode === "watch" ? 92 + Math.random() * 26 : 150 + Math.random() * 40, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r;
+    const a = mode === "watch" ? (viewW > viewH ? 0 : Math.PI / 2) + (Math.random() < 0.5 ? Math.PI : 0) + (Math.random() - 0.5) * 1.5 : back + (Math.random() - 0.5) * 1.8, r = mode === "watch" ? 92 + Math.random() * 26 : 150 + Math.random() * 40, x = hx + Math.cos(a) * r, y = hy + Math.sin(a) * r;
     if (lightAt(x, y) > 0.05 || tileAt(Math.floor(x / TILE), Math.floor(y / TILE)).ground === "water" || roomAt(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
     stalker = { x, y, mode, t: 0, alpha: 0, step: 0, lit: 0, dir: x > hx ? -1 : 1 };
   }
@@ -219,7 +219,7 @@ function windowOf(room) { // ein Fenster oder die Tür des Raums und die Kachel 
 
 // SCHRECKMOMENTE: selten, und nur wenn gerade sonst nichts los ist
 const loudScares = () => settings.schreck;
-function showFace(kind) { if (!loudScares()) { sound("breath"); return; } face = { kind, t: 0 }; sound("scare"); shakeScreen(6); }
+function showFace(kind) { if (!loudScares()) { sound("breath"); return; } face = { kind, at: clock }; sound("scare"); shakeScreen(6); }
 function hideFace() { face = null; $("face").hidden = true; }
 const SCARES = {
   crows() { // ein Schwarm fliegt auf
@@ -325,8 +325,8 @@ function drawHorrorLights() { // Augen, Worte und Blitze über der Dunkelheit
 const crowImages = CROW_ART.map(art => toImage(art)), handImage = toImage(paintHand());
 function drawFace() { // eigene Leinwand über allem
   if (!face) return;
-  const sheet = $("face"), c = sheet.getContext("2d"), wide = Math.ceil(viewW / 2), high = Math.ceil(viewH / 2), t = face.t++;
-  if (t > 30) { hideFace(); return; }
+  const sheet = $("face"), c = sheet.getContext("2d"), wide = Math.ceil(viewW / 2), high = Math.ceil(viewH / 2), t = clock - face.at;
+  if (t > 30 || t < 0) { hideFace(); return; }
   if (sheet.width !== wide || sheet.height !== high) { sheet.width = wide; sheet.height = high; } sheet.hidden = false;
   const image = face.image ??= faceImage(face.kind), size = Math.max(wide / 96, high * 0.62 / 112) * (0.72 + Math.min(1, t / 7) * 0.5), w = Math.round(96 * size), h = Math.round(112 * size), jolt = () => Math.round((Math.random() - 0.5) * 7);
   c.imageSmoothingEnabled = false; c.fillStyle = t % 6 < 1 ? "#3c0c14" : "#07060c"; c.fillRect(0, 0, wide, high); c.globalAlpha = t > 24 ? (31 - t) / 7 : 1; c.drawImage(image, (wide - w >> 1) + jolt(), (high - h >> 1) + jolt(), w, h); c.globalAlpha = 1;

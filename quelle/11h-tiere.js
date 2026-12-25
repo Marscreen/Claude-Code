@@ -76,7 +76,7 @@ function updateHen(hen, hx, hy, far) {
   }
   if (hen.tame && !small && clock - hen.laid > EGG_TIME) {
     hen.laid = clock;
-    if (drops.filter(drop => drop.id === "ei" && Math.hypot(drop.x - hen.x, drop.y - hen.y) < 90).reduce((sum, drop) => sum + drop.count, 0) < 4) { dropItem("ei", 1, hen.x, hen.y + 2); sound("cluck"); }
+    if (drops.filter(drop => drop.id === "ei" && Math.hypot(drop.x - hen.x, drop.y - hen.y) < 90).reduce((sum, drop) => sum + drop.count, 0) < 4) { dropItem("ei", 1, hen.x, hen.y + 2); sound("cluck", hen, 1.3); }
   }
 }
 
@@ -95,7 +95,7 @@ function updateDog(dog, hx, hy, far) {
   if (prey) {
     dog.idle = 0;
     const near = Math.hypot(prey.x - dog.x, prey.y - dog.y);
-    if (dog.cool <= 0 && near < 17) { const { x, y } = dog; dog.cool = 80; dog.dir = prey.x > x ? 1 : -1; prey.hurt(Math.max(1.5, TOOLS[weaponFor()].power * 0.45), (prey.x - x) / near, (prey.y - y) / near); sound("bite"); }
+    if (dog.cool <= 0 && near < 17) { const { x, y } = dog; dog.cool = 80; dog.dir = prey.x > x ? 1 : -1; prey.hurt(Math.max(1.5, TOOLS[weaponFor()].power * 0.45), (prey.x - x) / near, (prey.y - y) / near); sound("bite", dog, 1.2); }
     else if (dog.cool > 45) stepBeast(dog, (dog.x - prey.x) / (near || 1) * 1.1, (dog.y - prey.y) / (near || 1) * 1.1);
     else if (dog.cool <= 0) goTo(dog, prey.x, prey.y, 1.8);
     dog.pose = dog.cool > 60 ? "growl" : Math.floor(dog.walk / 7) % 2 ? "walkA" : "walkB";
@@ -123,7 +123,7 @@ function sniff(dog, hx, hy) { // warnt vor allem, was du noch nicht siehst
   const scent = foes.filter(foe => !foe.gone && !foe.phantom && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
   if (scent) { scent.sniffed = clock + 900; warnDog(dog, scent.x, scent.y); }
 }
-function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl"); hint("dogWarn", text, 3600); }
+function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl", dog, 1.5); hint("dogWarn", text, 3600); }
 
 // Antippen: füttern, streicheln, Befehle geben
 function touchAnimal(animal) {

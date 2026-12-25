@@ -8,7 +8,7 @@ addEventListener("keydown", e => {
   if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
-  else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
+  else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(e); }
   else if (e.code === "KeyQ") pressWall();
   else if (e.code === "KeyL") pressGuard();
   else if (e.code.startsWith("Shift") || e.code === "KeyK") { const { x, y } = readInput(), [dx, dy] = FACING[hero.dir]; x || y ? startRoll(x, y) : startRoll(dx, dy); }
@@ -18,7 +18,7 @@ addEventListener("keydown", e => {
   else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); if (e.code === "KeyL") releaseGuard(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(e); if (e.code === "KeyQ") releaseWall(); if (e.code === "KeyL") releaseGuard(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
@@ -43,7 +43,7 @@ canvas.addEventListener("pointerdown", e => {
   if (panel) { closePanel(); return; }
   if (building && !onStick(e)) { if (!brush) { canvas.setPointerCapture(e.pointerId); startBrush(e); } return; }
   if (stick.id !== null) return;
-  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, startX: e.clientX, startY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
+  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, startX: e.clientX, startY: e.clientY, since: timeOf(e), moved: false, tile: tileUnder(e) });
   canvas.setPointerCapture(e.pointerId);
   $("stick").classList.add("active");
   placeStick();
@@ -100,7 +100,7 @@ function releaseStick() {
 }
 canvas.addEventListener("pointerup", e => {
   if (e.pointerId !== stick.id) return;
-  const time = performance.now() - stick.since, dx = e.clientX - stick.startX, dy = e.clientY - stick.startY;
+  const time = timeOf(e) - stick.since, dx = e.clientX - stick.startX, dy = e.clientY - stick.startY;
   if (!stick.moved && time < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
   else if (stick.moved && time < FLICK_TIME && Math.hypot(dx, dy) > FLICK_WAY) { const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); releaseStick(); startRoll(Math.round(Math.cos(angle)), Math.round(Math.sin(angle))); }
 });
@@ -115,9 +115,9 @@ noGhostClick(canvas);
 function holdButton(id, press, release) {
   const button = $(id);
   noGhostClick(button);
-  button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(); });
+  button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(e); });
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-    button.addEventListener(type, () => { if (button.classList.contains("down")) { button.classList.remove("down"); release(); } });
+    button.addEventListener(type, e => { if (button.classList.contains("down")) { button.classList.remove("down"); release(e); } });
 }
 holdButton("act", () => pressAction(), releaseAction);
 holdButton("sword", pressSword, releaseSword);

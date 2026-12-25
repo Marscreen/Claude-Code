@@ -196,9 +196,13 @@ function buildMixer(context) {
     rain: bed([noiseLoop], node("BiquadFilter", { type: "highpass", frequency: 1500 }), node("BiquadFilter", { type: "lowpass", frequency: 6800 })), roof: bed([noiseLoop], node("BiquadFilter", { type: "bandpass", frequency: 480, Q: 0.7 })) };
 }
 
+// Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
+
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
 const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
-let nextCall = 900, nextTune = 600, tune = [];
+let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
 function stepSound(x, y) {
   const { floor, ground, ruin } = tileAt(x, y);
   return floor || ground === "boards" ? "stepWood" : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
@@ -212,6 +216,7 @@ function updateKlang() {
   const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), inside = heroRoom ? 0.4 : 1, fear = dread(), rain = rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
   set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
   mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
+  if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
   if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
     nextCall = clock + 60 * (9 + Math.random() * 24);
     const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted([["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);

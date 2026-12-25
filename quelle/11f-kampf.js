@@ -127,7 +127,7 @@ Object.assign(MOVES, {
       if (foeSolid(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
       spawnFoe(move.foe, x, y, { level: foe.level, ruin: foe.ruin }); n++;
     }
-    sound("rise");
+    sound("rise", foe, 1.3);
   },
   hook(foe, move, t) { // Haken an der Kette: zieht dich heran
     const out = Math.min(move.reach, t * 9);

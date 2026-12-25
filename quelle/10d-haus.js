@@ -190,7 +190,7 @@ function drawPart(tile, x, y, left, bottom) {
   if (thing.id === "tuer") {
     const open = doorOpen(x, y);
     state = open ? "open" : "";
-    if (open !== (openDoors.has(thing))) { open ? openDoors.add(thing) : openDoors.delete(thing); sound("door"); }
+    if (open !== (openDoors.has(thing))) { open ? openDoors.add(thing) : openDoors.delete(thing); sound("door", { x: +x * TILE + 8, y: +y * TILE + 8 }, 1.2); }
     if (open && !tile.floor) ctx.drawImage(partImage("boden", thing.wood), left, bottom - 16); // Schwelle
   }
   if (thing.id === "fenster") {
