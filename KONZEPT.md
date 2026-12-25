@@ -4,15 +4,35 @@
 und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als iPhone-App.
 
 ## Entschieden
-- Welt: endlos und zufällig, dazu feste handgebaute Story-Orte (z. B. Taverne, Scheune)
+- Welt: endlos und zufällig, dazu feste handgebaute Story-Orte (z. B. Taverne, Scheune, Steinbruch)
 - Anfang: eingezäunter Weg mit Laternen und Blumen führt zum ersten Haus
 - Stimmung: unheimlicher Horror, von Anfang an gleich düster, gelegentlich Jumpscares
 - Tod: nur das Inventar geht verloren. Hardcore-Modus eventuell später
-- Bäume der Reihe nach: Lindrel, Eldgrey, Greyred, Aurgrey
-- Zuerst Stöcke sammeln, daraus eine Axt bauen. Höhere Bäume brauchen weitere Stationen
 - Bedienung: Spiel im Vollbild, Steuerstick zum Ziehen, Inventar und Hotbar
+- Bäume der Reihe nach: Lindrel, Eldgrey, Greyred, Aurgrey. Fällen durch Gedrückthalten, sie wachsen langsam nach
+- Erze der Reihe nach: Mooskupfer, Greyeisen, Blutstein, Aurit. Klumpen in vier Stufen, vom Stein bis zum reinen Erz
+- Äxte: Zweigbeißer, Kieselzahn, Eldspalter, Rotreißer, Aurbrecher, Seelenfäller
+- Spitzhacken: Kieselpicke, Grubenzahn, Greydorn, Blutdorn, Seelendorn
+- Schwerter: Dornstecher, Splitterzunge, Moosklaue, Greybiss, Bluttrinker, Seelenschnitter
+- Stationen: Werkbank, Schmelzofen, Harzofen, Ritualaltar
 
-## Vorschläge, noch offen
-- Stationen: Werkbank, Harzofen, Ritualaltar
-- Hunger, Ausdauer, Holzhacken lockt Gegner an
-- Name des Spiels, Story
+## Bauplan (von oben nach unten, nach jeder Etappe testen und hochladen)
+1. [ ] **In Arbeit:** Bäume fällen, alle Äxte und Spitzhacken, kleine Steine, größere Felsen, Erzklumpen,
+   Kohle (aus Bäumen und als Nebenprodukt vom Erz), Schmelzofen, Baumenü mit den Stationen
+2. [ ] Animationen: Bäume wackeln unregelmäßig, ab und zu fährt eine Windböe durch und alle wehen in eine Richtung.
+   Eigene Schlaganimation für Axt und Spitzhacke. Bäume wachsen Stück für Stück nach.
+   Mehr Varianten aller Naturgegenstände, damit nichts gleich aussieht
+3. [ ] Licht: Fackeln zum Aufstellen und für die Hand, Laterne, Kohle als Brennstoff
+4. [ ] Schwerter an einem Knopf: kurz tippen = Stoß, lang drücken = Wisch, halten = Rundumschlag.
+   Kombos aus dem Rhythmus wie beim Morsen. Übungspuppe neben der Hütte zeigt Treffer, Schaden und Kombo
+5. [ ] Hausbau über einen eigenen Knopf: über den Boden tippen oder ziehen, dazu ein Knopf für eine Wand direkt vor der Figur.
+   Sehr schnell, auch für den Kampf. Jedes Teil kostet 1 Holz, beim Abreißen kommt es zurück.
+   Geschlossene Räume bekommen automatisch ein Dach, das innen durchsichtig wird
+6. [ ] Ruinen: 15 verschiedene für jede Holzart und jede Steinart, später Startpunkte der Monster
+7. [ ] Danach, alles vom Nutzer gewünscht:
+   - Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an
+   - Kampf: geheime Morse-Kombos in Ruinen, Ausweichen und Blocken, Kampf-Bauteile (Stachelwand, Fallgrube), Bosse in Ruinen
+   - Überleben: Kiste und Bett, Leben und Hunger, Felder und Tiere
+   - Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler
+
+`werkstatt/` enthält unfertige Zwischenstände und die Tests. Gespielt wird nur `index.html`.
