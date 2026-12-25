@@ -24,7 +24,7 @@ const L = require("./lib");
     window.ring = (level, kind, sword = "greybiss") => { closePanel(); clearFoes(); shots = []; vitals = { ...freshVitals(), hearts: 10, life: 20, runes: { glut: 0, frost: 0, blut: 0 }, rune: kind }; if (kind) vitals.runes[kind] = level; slots.fill(null); wielded = {}; bot.give({ [sword]: 1 }); swing = null; sword_reset(); const [x, y] = spot; hero.x = x * 16; hero.y = (y + 3) * 16; hero.dir = "right"; freeHero(); };
     window.sword_reset = () => { Object.assign(window.eval("sword"), { since: 0, last: 0, beats: "", history: "", gaps: [], queue: [] }); };
     window.foeAt = (type, dx, dy = 0, more = {}) => { const foe = spawnFoe(type, hero.x + 8 + dx, hero.y + 11 + dy, { level: 3, state: "chase" }); foe.cool = 1e6; foe.hp = foe.max = 1e5; Object.assign(foe, more); return foe; };
-    window.hit = (foe, type = "stab") => hurtVictim(foe, 10, hero.x + 8, hero.y + 11, 1, { id: "greybiss", type, sword: true, bonus: 1 });
+    window.hit = (foe, type = "stab") => { const chance = Math.random; Math.random = () => 0.5; hurtVictim(foe, 10, hero.x + 8, hero.y + 11, 1, { id: "greybiss", type, sword: true, bonus: 1 }); Math.random = chance; }; // ohne Glückstreffer
   });
   const fire = await p.evaluate(() => {
     const out = {}, lose = (type, level) => { ring(level, "glut"); const foe = foeAt(type, 60); hit(foe); const after = foe.hp; bot.steps(260); return Math.round(after - foe.hp); };

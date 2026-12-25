@@ -59,12 +59,14 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
           Halle ihres Hüters auf der Karte
     - [x] Welt mit nur einem Leben, mit Bilanz und längstem Leben am Ende
     - [x] Hilfe im Buch in sechs Kapiteln, Meldungen in drei Zeilen, die aufeinander warten, letzter Durchgang durch das ganze Spiel
-11. [ ] Eigener Stil statt App-Fenstern (Bild 1 "Rucksack und Holz" ausgewählt, Muster in `werkstatt/stil/`), in Teilen:
-    - [ ] Selbst gezeichnete Pixelschrift "Rinde" im ganzen Spiel
-    - [ ] Jedes Fenster ist ein Ding aus Leder oder Holz: Rucksack, Gürtel statt Leiste, Brett, Werkbank, Buch aus Leder, Karte auf Haut
-    - [ ] Gespräche wie beim alten Zelda: Brett unten, großes Bild, Buchstabe für Buchstabe, Antworten mit kleiner Hand
-    - [ ] Alle Texte neu: Jeder redet auf seine Art, und nicht jeder Satz will gruselig sein
-    - [ ] Der Name: Rindenblut
+11. [x] Eigener Stil statt App-Fenstern (Bild 1 "Rucksack und Holz" ausgewählt, Muster in `werkstatt/stil/`), in Teilen:
+    - [x] Selbst gezeichnete Pixelschrift "Rinde" im ganzen Spiel
+    - [x] Jedes Fenster ist ein Ding aus Leder, Holz oder Stein: Rucksack mit Zettel und Handspiegel, Gürtel statt Leiste,
+          Truhe, Werkbank, Öfen und Altar, Buch aus Leder, Karte auf Haut, Tuch beim Händler, Zettel am Auftragsbrett
+    - [x] Gespräche wie beim alten Zelda: Brett unten, großes Bild, Buchstabe für Buchstabe mit gemurmelter Stimme, Antworten
+          mit kleiner Hand. Wer redet, blinzelt und bewegt den Mund
+    - [x] Alle Texte neu: Jeder redet auf seine Art, und nicht jeder Satz will gruselig sein
+    - [x] Der Name: Rindenblut, mit Schriftzug aus Ästen beim Start und eigenem App-Symbol
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
