@@ -5,11 +5,12 @@ PEOPLE.jona = { coat: ["m", "m", "D"], // dein Bruder, noch mit Laub im Haar
 RUIN_ART.jona = frame => paintPerson(PEOPLE.jona, frame);
 RUIN_PARTS.jona = person("jona", { pace: 38 });
 TALK.jona = { name: "Jona", lines: [
-  "„Du hast meinen Schal an“, sagt er und lacht. Dann hustet er ein Blatt aus. „Behalt ihn.“",
-  "„Ich habe dich gehört, weißt du? Jedes Mal, wenn du gefällt hast. Ich habe zurückgeklopft.“",
-  "„Nachts zähle ich noch. Bis viertausend. Dann bin ich müde genug.“",
-  "„Sag Bram, ich bin ihm nicht böse. Sag es ihm morgen. Heute bin ich es noch.“"],
-  more: () => clock > (story.said.supper ?? 0) ? ["„Hast du gekocht?“", () => { story.said.supper = clock + MINUTE * 10; give("eintopf", 1); calmMind(20); toast("Jona hat gekocht. Es schmeckt nach früher.", 3000); }] : null };
+  "Den Schal kannst du behalten. Dir steht er besser, und er kratzt.",
+  "Ich hab dich da draußen immer gehört, bei jedem Baum. Tock, tock, tock. Ich hab auch zurückgeklopft, aber du hast ja nie Zeit.",
+  "Die Nägel hab ich übrigens. Drei Pfund. Die hatte ich die ganze Zeit in der Tasche.",
+  "Ich schlaf nur ein, wenn ich bis viertausend zähle. Stört dich das? Sonst zähl ich leiser.",
+  "Meinen Deckel bei Bram hab ich bezahlt. Reden will ich mit dem noch nicht."],
+  more: () => clock > (story.said.supper ?? 0) ? ["Hast du gekocht?", () => { story.said.supper = clock + MINUTE * 10; give("eintopf", 1); calmMind(20); toast("Linsen mit Dornbeeren. Geht besser, als es klingt.", 3000); }] : null };
 
 // Bilder: fertige Sprites auf gemaltem Hintergrund
 const SCENE_W = 128, SCENE_H = 88;
@@ -62,25 +63,25 @@ function nextScene() {
 $("taleNext").addEventListener("click", nextScene);
 
 function askSeed(x, y) { // vor dem Ritualaltar, mit dem Samen in der Tasche
-  ask("Der goldene Same", ["Er wird heiß in deiner Tasche. Die Bäume ringsum beugen sich vor.", "Verbrennst du ihn, ist es vorbei. Für ihn, für die Bäume, für das, was in dir nachwächst."], ["Verbrennen", burnSeed], ["Noch nicht", () => openCraft("ritualaltar")]);
+  ask("Der goldene Same", ["Der Same wird so heiß, dass du ihn von einer Hand in die andere werfen musst.", "Verbrennst du ihn, ist Schluss mit dem Pflanzer und seinem Garten. Rückgängig machen geht nicht."], ["Verbrennen", burnSeed], ["Noch nicht", () => openCraft("ritualaltar")]);
 }
 function askPot() { // der Topf in deiner Hütte
-  if (story.step !== 8) { say({ use: story.ending === "gaertner" ? ["Er ist schon wieder gewachsen.", "Das Auge ist jetzt offen. Es ist deins."] : RUIN_PARTS.topf.use }, 3, 3); return; }
-  ask("Der Topf", ["Die Erde ist schon aufgelockert. Als hätte jemand gewusst, dass du kommst.", "Pflanzt du den Samen, gehört der Wald dir. Aber du gehörst dann auch dem Wald."], ["Einpflanzen", plantSeed], ["Lieber nicht"]);
+  if (story.step !== 8) { say({ use: story.ending === "gaertner" ? ["Schon wieder ein neues Blatt.", "Das Auge in der Mitte guckt dir beim Kochen zu."] : RUIN_PARTS.topf.use }, 3, 3); return; }
+  ask("Der Topf", ["Im Topf ist frische Erde. Jemand hat sogar schon ein Loch gemacht.", "Pflanzt du den Samen ein, gehört der Wald dir. Und du gehörst ihm. Rückgängig machen geht nicht."], ["Einpflanzen", plantSeed], ["Lieber nicht"]);
 }
 function burnSeed() {
   if (story.step !== 8) return; takeItems("goldsame", 1); sound("scream"); shakeScreen(10);
-  tell([["feuer", "Der Same schreit, als er brennt. Dann schreien die Bäume. Dann ist es so still, dass du dein eigenes Blut hörst."],
-    ["befreit", "Überall im Wald platzt Rinde auf. Menschen fallen heraus und holen Luft, als wäre es das erste Mal."],
-    ["morgen", ["Vor deiner Hütte steht jemand und blinzelt. „Du hast meinen Schal an“, sagt Jona.", "Für einen Augenblick wird es hell."]],
-    [null, ["Dann zieht der Nebel wieder zu. Was hier schon immer gehaust hat, bleibt. Aber der Wald zählt nicht mehr mit.", "Er rächt keinen Baum mehr, und das Dunkel zehrt nur noch halb so stark an dir. Jona wohnt jetzt in deiner Hütte."], "Weitergehen"]], () => finale("frei"));
+  tell([["feuer", "Der Same brennt wie trockenes Stroh und schreit dabei. Die Bäume auch. Dann ist endlich Ruhe."],
+    ["befreit", "Überall im Wald platzt die Rinde auf, und Leute fallen heraus. Die meisten fragen als Erstes, welcher Tag heute ist."],
+    ["morgen", ["Vor deiner Hütte sitzt Jona auf der Stufe und zieht sich Blätter aus dem Haar. „Du hast meinen Schal an“, sagt er.", "Und dann geht tatsächlich die Sonne auf. Nur kurz, aber immerhin."]],
+    [null, ["Danach kommt der Nebel zurück und mit ihm das ganze Viehzeug. Aber die Bäume lassen dich in Ruhe, so viele du auch fällst.", "Im Dunkeln verlierst du nur noch halb so schnell den Verstand. Und Jona wohnt jetzt bei dir. Er schnarcht."], "Weitergehen"]], () => finale("frei"));
 }
 function plantSeed() {
   if (story.step !== 8) return; takeItems("goldsame", 1); sound("root"); shakeScreen(8);
-  tell([["topf", "Die Erde ist warm. Der Same dreht sich einmal um sich selbst und schlägt Wurzeln. Bis in deine Hand."],
-    ["hut", "Am Haken neben der Tür hängt ein Hut, der kein Hut ist. Er passt dir. Er hat dir immer gepasst."],
-    ["reihen", "Draußen haben sich alle Bäume zu dir gedreht. Sie warten, dass du etwas sagst. Zähl sie. Sie zählen dich ja auch."],
-    [null, ["Du bist jetzt der Gärtner. Was aus Holz und Wurzeln ist, greift dich nicht mehr an.", "Jeder Baum gibt dir doppelt so viel. Und in der Taverne sind auf einmal viele Stühle frei."], "Weitergehen"]], () => finale("gaertner"));
+  tell([["topf", "Du drückst den Samen in die Erde. Er schlägt sofort Wurzeln, nach unten in den Topf und nach oben in deine Hand."],
+    ["hut", "An der Garderobe hängt ein Hut, den du nicht kennst. Er passt wie angegossen. Runter geht er auch nicht mehr."],
+    ["reihen", "Draußen stehen die Bäume in Reihen und warten, dass du etwas sagst. Dir fällt nichts ein. Sie nicken trotzdem."],
+    [null, ["Du bist jetzt der Gärtner. Was aus Holz und Wurzeln ist, tut dir nichts mehr, und jeder Baum gibt doppelt so viel Holz.", "In der Taverne sind jetzt immer Plätze frei. Bram deckt trotzdem jeden Abend alle Tische."], "Weitergehen"]], () => finale("gaertner"));
 }
 function finale(ending) {
   story.ending = ending; calmMind(100); vitals.life = maxLife(); wakeForest(); horror.grudge = 0; horror.wrath = 14;

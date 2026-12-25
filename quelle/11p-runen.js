@@ -1,16 +1,16 @@
 // RUNEN UND OPFER: Der Ritualaltar brennt dir Zeichen in die Hand. Jede Waffe trägt sie dann, auch nach deinem Tod.
 const RUNES = { // effect = was die Stufe bewirkt, words = was du beim Einbrennen spürst
   glut: { name: "Glutrune", crystal: "glutkristall", tint: "255, 160, 64", effect: ["Treffer setzen in Brand. Was aus Holz ist, brennt doppelt.", "Brennt heißer. Ein Rundumschlag zündet alles um dich an.", "Brennt am heißesten. Was brennend stirbt, steckt andere an."],
-    words: ["Es riecht verbrannt. Es riecht nach dir.", "Das Zeichen frisst sich tiefer. Unter der Haut leuchtet es weiter.", "Du spürst keinen Schmerz mehr. Nur noch Wärme. Und Hunger."] },
+    words: ["Au! Es riecht nach angesengten Haaren.", "Das Zeichen geht jetzt bis zum Handgelenk.", "Diesmal hat es gar nicht wehgetan. Das ist vermutlich kein gutes Zeichen."] },
   frost: { name: "Frostrune", crystal: "frostkristall", tint: "152, 220, 244", effect: ["Treffer machen langsam. Beim vierten friert es fest.", "Noch langsamer. Ein Rundumschlag lässt alles um dich erstarren.", "Fast reglos. Was gefroren stirbt, zerspringt und trifft andere."],
-    words: ["Dein Herz setzt einen Schlag aus. Dann noch einen.", "Deine Fingernägel werden blau. Sie bleiben es.", "Du atmest aus. Es kommt kein Atem. Nur Schnee."] },
+    words: ["Der Arm ist taub bis zum Ellbogen.", "Deine Fingernägel sind blau und bleiben es wohl auch.", "Dein Atem dampft jetzt immer, sogar vor dem Kamin."] },
   blut: { name: "Blutrune", crystal: "blutkristall", tint: "240, 80, 96", effect: ["Treffer geben dir Leben. Mit zwei Herzen oder weniger triffst du härter.", "Gibt mehr Leben. Ein Rundumschlag zieht es aus allen um dich.", "Gibt noch mehr. Was stirbt, schenkt dir ein ganzes Herz."],
-    words: ["Der Altar trinkt langsam. Er genießt es.", "Das Zeichen pocht. Einen Schlag nach deinem Herzen.", "Jetzt schlagen zwei Herzen in dir. Eins davon kennt deinen Namen nicht."] },
+    words: ["Der Stein saugt alles auf, kein Tropfen bleibt übrig.", "Das Zeichen pocht, immer kurz nach deinem Herzen.", "Du hast jetzt zwei Pulse. Man gewöhnt sich dran."] },
 };
 const RUNE_PRICE = [{ crystals: 3, trophies: 0, hearts: 1 }, { crystals: 6, trophies: 1, hearts: 2 }, { crystals: 10, trophies: 2, hearts: 3 }], ROMAN = ["", "I", "II", "III"];
 Object.defineProperty(GROUPS, "trophaee", { enumerable: true, get: () => TROPHIES.filter(id => id !== "goldsame" || story.step > 8) }); // der goldene Same wird noch gebraucht
 GROUP_NAMES.trophaee = "Trophäe eines Hüters";
-Object.assign(BUFFS, { rage: { name: "triffst härter", color: "#f05060", words: "Du schmeckst Eisen. Alles wird langsam und rot." } });
+Object.assign(BUFFS, { rage: { name: "triffst härter", color: "#f05060", words: "Du schmeckst Eisen, und dir ist furchtbar warm." } });
 const runeLevel = kind => vitals.runes[kind] ?? 0, activeRune = () => runeLevel(vitals.rune) ? vitals.rune : null, ownRunes = () => Object.keys(RUNES).filter(runeLevel);
 const runeColors = kind => RUNE_TONES[kind].slice(0, 3);
 const runeNeeds = kind => { const { crystals, trophies } = RUNE_PRICE[runeLevel(kind)]; return { [RUNES[kind].crystal]: crystals, ...(trophies ? { trophaee: trophies } : {}) }; };
@@ -19,11 +19,11 @@ const canBurn = kind => runeLevel(kind) < 3 && hasAll(runeNeeds(kind)) && canBle
 
 // Das Fenster am Altar
 const GIFTS = [ // kleine Opfer, die sofort wirken
-  { icon: "gabe", name: "Dem Wald zurückgeben", note: () => horror.grudge > 0 ? "Er vergisst, was du gefällt hast" : "Er ist dir gerade nicht böse", needs: { holz: 12 }, open: () => horror.grudge > 0,
-    run() { calmForest(99); calmMind(20); sound("root"); announce("Das Holz sinkt in den Stein. Draußen richten sich die Bäume wieder auf.", 4200); } },
-  { icon: "maske", name: "Den Maskierten rufen", note: () => trader.here ? "Er ist schon in der Nähe" : inside ? "Hier findet er dich nicht" : "Er kommt sofort", needs: { zahn: 4 }, open: () => !trader.here && !inside,
+  { icon: "gabe", name: "Holz zurückgeben", note: () => horror.grudge > 0 ? "Beruhigt den Wald" : "Gerade nicht nötig", needs: { holz: 12 }, open: () => horror.grudge > 0,
+    run() { calmForest(99); calmMind(20); sound("root"); announce("Das Holz ist einfach im Stein verschwunden. Der Wald lässt dich jetzt in Ruhe.", 4200); } },
+  { icon: "maske", name: "Händler rufen", note: () => trader.here ? "Er ist schon da" : inside ? "Geht nur draußen" : "Er kommt sofort", needs: { zahn: 4 }, open: () => !trader.here && !inside,
     run() { traderComes(); } },
-  { icon: "blut", name: "Blutrausch", note: () => buffed("rage") ? "Er wirkt noch" : "Drei Minuten lang triffst du härter", needs: {}, hearts: 2, open: () => !buffed("rage"),
+  { icon: "blut", name: "Blutrausch", note: () => buffed("rage") ? "Wirkt noch" : "Drei Minuten lang triffst du härter", needs: {}, hearts: 2, open: () => !buffed("rage"),
     run() { (vitals.buffs ??= {}).rage = clock + BUFF_TIME; sound("heartbeat"); announce(BUFFS.rage.words, 3600); } },
 ];
 function priceTags(needs, hearts) { // was es kostet, grün oder rot
@@ -52,7 +52,7 @@ function openAltar() {
     const row = altarRow(icon, name, note()), offer = element("button", "Opfern"); offer.disabled = !open() || !hasAll(needs) || (hearts && !canBleed(hearts)); offer.setAttribute("aria-label", `${name}: Opfern`); row.children[1].append(priceTags(needs, hearts));
     offer.addEventListener("click", () => { closePanel(); takeAll(needs); if (hearts) bleed(hearts); altarFlash("240, 80, 96"); run(); inventoryChanged(); writeSave(); }); row.append(offer); list.append(row);
   }
-  ask("Der Altar will etwas", [palmPicture(kind, kind ? runeLevel(kind) : 0), kind ? "Das Zeichen in deiner Hand wird warm, als du näher kommst." : "In der Mitte des Steins ist ein Abdruck. Er hat genau die Form deiner Hand.", element("p", `In dir sind noch ${String(Math.floor(vitals.life) / 2).replace(".", ",")} Herzen Blut.`, "purse"), list], ["Waffen schmieden", () => openCraft("ritualaltar")], ["Gehen"]);
+  ask("Runen", [palmPicture(kind, kind ? runeLevel(kind) : 0), kind ? "Deine Hand kribbelt schon, bevor du sie auflegst." : "Im Stein ist ein Handabdruck. Deine Hand passt genau hinein.", element("p", `Du hast ${String(Math.floor(vitals.life) / 2).replace(".", ",")} Herzen.`, "purse"), list], ["Waffen schmieden", () => openCraft("ritualaltar")], ["Gehen"]);
   $("askText").scrollTop = scroll;
 }
 const riteSpot = () => { const altar = nearThing(thing => thing.id === "ritualaltar", 90); return altar ? { x: altar.x * TILE + 8, y: altar.y * TILE + 4 } : { x: hero.x + 8, y: hero.y + 8 }; };
@@ -66,7 +66,7 @@ function burnRune(kind) {
   const level = runeLevel(kind), { hearts } = RUNE_PRICE[level], { x, y } = riteSpot();
   closePanel(); takeAll(runeNeeds(kind)); bleed(hearts); vitals.runes[kind] = level + 1; vitals.rune = kind; shockMind(10);
   omen = { kind, level: level + 1, at: clock }; altarFlash(RUNES[kind].tint); shakeScreen(5); sound("rite"); burst(x, y - 14, 10, runeColors(kind), 26, 1.6); announce(RUNES[kind].words[level], 4600); inventoryChanged(); writeSave();
-  cue(300, () => hint("runes", "Die Rune sitzt jetzt in deiner Hand und in jeder Waffe, die du hältst. Hast du mehrere, wechselst du sie im Inventar.", 6500));
+  cue(300, () => hint("runes", "Die Rune wirkt in jeder Waffe. Hast du mehrere, wechselst du sie im Rucksack.", 6500));
 }
 function chooseRune(kind) { if (!runeLevel(kind)) return; vitals.rune = kind; sound("runeturn"); omen = { kind, level: runeLevel(kind), at: clock }; bagDirty = true; save(); }
 function nextRune() { const list = ownRunes(); if (list.length) chooseRune(list[(list.indexOf(activeRune()) + 1) % list.length]); }

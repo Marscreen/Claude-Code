@@ -1,7 +1,7 @@
 // RÄTSEL SPIELEN: Hebel, Platten, Klopfstein, Gewichte, dazu Tafeln und klopfende Treppen
 const SEAL_TEXT = {
-  hebel: "Ketten und ein Siegel. Die Ketten laufen in die Wand, zu den Hebeln.", platten: "Das Siegel flackert im selben Takt wie die Platten im Boden.",
-  klopfstein: "Im Schloss klopft es leise. Es ist derselbe Takt wie im Stein.", gewichte: "Die Ketten hängen an Platten im Boden. Auf jeder muss etwas stehen, alle zur gleichen Zeit.",
+  hebel: "Ketten, dick wie dein Arm. Sie laufen in die Wand und rüber zu den Hebeln.", platten: "Das Siegel flackert genauso wie die Platten im Boden.",
+  klopfstein: "Im Schloss klopft es, genau wie in dem Stein da drüben.", gewichte: "Die Ketten hängen an Platten im Boden. Auf jeder muss gleichzeitig etwas stehen.",
 };
 Object.assign(RUIN_PARTS, {
   hebel: { art: "hebel", solid: true, variants: 1, state: leverDown, tap: pullLever }, tafel: { art: "tafel", solid: true, variants: 1, tap: readPlan },
@@ -19,7 +19,7 @@ function solvePuzzle(ruin) {
   const { chest: [x, y] } = puzzleOf(ruin); solved.add(ruin.id); stone = null;
   sound("solve", spotOf([x, y])); shakeScreen(5); calmMind(10); refreshTile(x, y);
   burst(x * TILE + 8, y * TILE + 8, 12, ["#fff0c0", "#ffc850", "#8c8c9c"], 26, 1.4); rings.push({ x: x * TILE + 8, y: y * TILE + 8, t: 0, size: 46, life: 30, slow: true, tint: "255, 200, 80" });
-  announce("Die Ketten fallen zu Boden. Das Siegel ist gebrochen.", 3200); save();
+  announce("Die Ketten fallen ab. Jetzt geht die Truhe auf.", 3200); save();
 }
 function wakeNests(cell, most) { // aus den nächsten Nestern kommt sofort jemand, gibt die Zahl zurück
   const near = cell.nests.map(([x, y]) => ({ x: x * TILE + 8, y: y * TILE + 9, key: x + "," + y })).filter(nest => heroFrom(nest) > 30 && heroFrom(nest) < 300).sort((a, b) => heroFrom(a) - heroFrom(b)).slice(0, most);
@@ -36,7 +36,7 @@ function pullLever(x, y) {
   sound("lever", spotOf([x, y])); shakeScreen(1); makeNoise(6);
   if (puzzle.levers.every(([i, j], n) => leverDown(i, j) === puzzle.code[n])) solvePuzzle(ruin); else save();
 }
-function readPlan(x, y) { const puzzle = puzzleOf(tileAt(x, y).ruin); sound("page"); ask("Eine Steintafel", [leverSlab(puzzle.code), "Jemand hat Hebel in den Stein geritzt, von links nach rechts."], ["Weiter"]); }
+function readPlan(x, y) { const puzzle = puzzleOf(tileAt(x, y).ruin); sound("page"); ask("Eine Steintafel", [leverSlab(puzzle.code), "Hier hat jemand eingeritzt, wie die Hebel stehen müssen, von links nach rechts."], ["Gemerkt"]); }
 
 // PLATTEN: sie leuchten in einer Reihenfolge auf, in der man darüberlaufen soll
 const plateIndex = (puzzle, x, y) => puzzle.plates.findIndex(([i, j]) => i === x && j === y);
@@ -60,7 +60,7 @@ function updatePlates(ruin, puzzle, x, y) {
   if (puzzle.code[play.step] === index) { play.step++; play.done = [index]; if (play.step === puzzle.code.length) solvePuzzle(ruin); return; }
   const late = play.step > 0; play.step = puzzle.code[0] === index ? 1 : 0; play.done = play.step ? [index] : [];
   if (!late) return; // der erste falsche Schritt kostet nichts
-  sound("wrong"); shakeScreen(4); shockMind(3); toast(wakeNests(ruin, 1) ? "Falsch. Unter dem Boden bewegt sich etwas." : "Falsch. Die Platten werden dunkel.", 2400); makeNoise(20);
+  sound("wrong"); shakeScreen(4); shockMind(3); toast(wakeNests(ruin, 1) ? "Falsch. Und davon ist jemand wach geworden." : "Falsch. Noch mal von vorn.", 2400); makeNoise(20);
 }
 
 // GEWICHTE: Figur, Wand, Kiste, Tier oder Monster, Hauptsache schwer
@@ -77,7 +77,7 @@ const chained = (x, y) => { const { ruin } = tileAt(x, y), puzzle = puzzleOf(rui
 function pullChain(x, y) { // in der Kammer der Waagen: der Hebel drückt eine Platte hinunter, aber nicht lange
   const { ruin } = tileAt(x, y), puzzle = puzzleOf(ruin), i = puzzle?.chains?.findIndex(([a, b]) => a === x && b === y) ?? -1;
   if (i < 0 || isSolved(ruin)) { toast("Der Hebel sitzt fest.", 1600); return; }
-  chains.set(puzzle.plates[i].join(), clock + 270); sound("lever", spotOf([x, y])); sound("chain", spotOf([x, y]), 0.7); makeNoise(6); toast("Eine Kette rasselt. Eine Platte senkt sich, aber nicht für lange.", 2600);
+  chains.set(puzzle.plates[i].join(), clock + 270); sound("lever", spotOf([x, y])); sound("chain", spotOf([x, y]), 0.7); makeNoise(6); toast("Eine Platte geht runter, aber nicht für lange. Beeil dich!", 2600);
 }
 
 // KLOPFSTEIN: er klopft einen Takt, man klopft ihn nach
@@ -88,8 +88,8 @@ function stoneLit(x, y) {
 function openStone(x, y) {
   const { ruin } = tileAt(x, y), puzzle = puzzleOf(ruin);
   if (isSolved(ruin)) { toast("Der Stein ist still.", 1600); return; }
-  const dark = knockSlab(false), lit = knockSlab(true), row = element("p", undefined, "knocks"), button = element("button", "Klopfen", "knock"), text = element("p", "Der Stein klopft. Klopf es genauso nach: kurz tippen oder etwas länger drücken.");
-  lit.hidden = true; button.type = "button"; ask("Der Klopfstein", [dark, lit, text, row, button], ["Weggehen"]);
+  const dark = knockSlab(false), lit = knockSlab(true), row = element("p", undefined, "knocks"), button = element("button", "Klopfen", "knock"), text = element("p", "Hör zu und klopf es genauso nach. Kurz tippen oder etwas länger drücken.");
+  lit.hidden = true; button.type = "button"; ask("Klopfstein", [dark, lit, text, row, button], ["Weggehen"]);
   stone = { ruin, puzzle, x, y, from: clock + 40, beats: "", since: 0, last: 0, show() { const on = !!stoneLit(x, y) || this.since > 0; if (lit.hidden === on) { lit.hidden = !on; dark.hidden = on; } }, row, text };
   const up = e => { if (!stone?.since) return; const now = timeOf(e), held = now - stone.since; stone.since = 0; button.classList.remove("on"); knockBeat(held < 230 ? "·" : "–", now); };
   button.addEventListener("pointerdown", e => { e.preventDefault(); if (!stone) return; button.setPointerCapture?.(e.pointerId); stone.since = timeOf(e); button.classList.add("on"); sound("tock"); });
@@ -100,14 +100,14 @@ function knockBeat(beat, now) {
   if (stone.beats && now - stone.last > 2200) stone.beats = ""; // zu lange gewartet: von vorne
   stone.beats += beat; stone.last = now; stone.from = clock + 130; stone.row.replaceChildren(beats(stone.beats)); makeNoise(2);
   if (stone.beats.length < puzzle.rhythm.length) return;
-  if (stone.beats === puzzle.rhythm) { const fresh = !clues.has(puzzle.rhythm) && !found.has(puzzle.rhythm); clues.add(puzzle.rhythm); solvePuzzle(ruin); closePanel(); if (fresh) cue(200, () => announce("Den Takt vergisst du nicht. Vielleicht versteht ihn auch eine Klinge.", 4200)); return; }
-  stone.beats = ""; stone.from = clock + 70; stone.text.textContent = "Das war es nicht. Hör noch einmal hin."; const { row } = stone; setTimeout(() => { if (stone && !stone.beats) row.replaceChildren(); }, 700); sound("wrong"); shakeScreen(3); makeNoise(12);
+  if (stone.beats === puzzle.rhythm) { const fresh = !clues.has(puzzle.rhythm) && !found.has(puzzle.rhythm); clues.add(puzzle.rhythm); solvePuzzle(ruin); closePanel(); if (fresh) cue(200, () => announce("Merk dir den Takt. Den kann man bestimmt auch mit dem Schwert schlagen.", 4200)); return; }
+  stone.beats = ""; stone.from = clock + 70; stone.text.textContent = "Nicht ganz. Hör noch mal hin."; const { row } = stone; setTimeout(() => { if (stone && !stone.beats) row.replaceChildren(); }, 700); sound("wrong"); shakeScreen(3); makeNoise(12);
 }
 
 // TAFELN mit geheimen Rhythmen
 function readTablet(x, y) {
   const rhythm = SECRETS[Math.floor(random(x, y, 887) * 4)], fresh = !clues.has(rhythm) && !found.has(rhythm);
-  clues.add(rhythm); save(); sound("page"); ask("Eine Steintafel", [rhythmSlab(rhythm), "Die Zeichen sind tief und oft nachgefahren. Darunter steht: „Nicht mit der Hand. Mit der Klinge.“", fresh ? "Du findest sie jetzt im Buch unter Kampf." : null], ["Weiter"]);
+  clues.add(rhythm); save(); sound("page"); ask("Eine Steintafel", [rhythmSlab(rhythm), "Punkte und Striche. Drunter steht: „Nicht klopfen, du Esel. Mit dem Schwert!“", fresh ? "Steht jetzt im Buch unter Kampf." : null], ["Gemerkt"]);
 }
 function knockFrom(x, y, rhythm, strength) { // es klopft, und bei jedem Schlag rieselt Staub
   morse(rhythm, spotOf([x, y]), "tock", strength); let t = 10;
@@ -123,7 +123,7 @@ function updatePuzzles() {
   if (puzzle && !isSolved(ruin, puzzle)) {
     if (puzzle.type === "platten") updatePlates(ruin, puzzle, x, y); else if (puzzle.type === "gewichte") updateWeights(ruin, puzzle);
     if (puzzle.rhythm && !stone && !panel) { let at = 0; const t = loop(clock, rhythmTime(puzzle.rhythm) + 300); for (const beat of puzzle.rhythm) { if (t === at) sound("tock", spotOf(puzzle.stone), 0.5); at += BEAT_ON[beat] + BEAT_OFF; } }
-    if (heroFrom(spotOf(puzzle.chest)) < 70) hint("raetsel", "Diese Truhe ist versiegelt. Sieh dich um, irgendetwas hier öffnet sie.", 5200);
+    if (heroFrom(spotOf(puzzle.chest)) < 70) hint("raetsel", "Die Truhe ist mit Ketten gesichert. Schau dich um, irgendwie geht sie auf.", 5200);
   }
   if (mouth && clock % 720 === 300 && heroFrom(spotOf(mouth)) < 110 && (tileAt(...mouth).part === "E" || random(...mouth, 888) < 0.3)) knockFrom(...mouth, "···–––···", 0.7); // jemand ist da unten
 }

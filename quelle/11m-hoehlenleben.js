@@ -4,7 +4,7 @@ Object.assign(RUIN_PARTS, {
   stufen: { art: "stufen", flat: true, variants: 1 }, strickleiter: piece("strickleiter", { light: "gleam" }),
   leuchtpilz: { art: "leuchtpilz", solid: true, variants: 3, breaks: "leuchtpilz", glow: "pilz", crumbs: ["#7ce8b0", "#d8ffd8", "#b8a888"] },
   kokon: { art: "kokon", solid: true, variants: 3, breaks: "kokon", crumbs: ["#f0ece0", "#b8a888", "#8c7c64"], after: hatch },
-  lore: { art: "lore", solid: true, variants: 1, loot: "lore", use: ["Leer. Die Räder drehen sich noch."] },
+  lore: { art: "lore", solid: true, variants: 1, loot: "lore", use: ["Leer. Nur noch Dreck drin."] },
   kristallaltar: { art: "kristallaltar", solid: true, variants: 3, opened: "altarLeer", tap: takeShard, glow: (x, y) => taken.has(x + "," + y) ? null : ["glut", "frost", "blut"][shardAt(x, y)] },
   stachel: { art: "stachel", flat: true, variants: 1, state: spikesUp }, riss: { art: "riss", flat: true, variants: 1, once: true }, faden: { art: "faden", flat: true, variants: 1, once: true, tap: cutThread },
 });
@@ -26,8 +26,8 @@ const KIND_LIGHT = { glutkristall: "glut", frostkristall: "frost", blutkristall:
 Object.assign(HARVEST, { tropfstein: { tool: "pick", level: 2, hits: 5, stones: 3 }, ...Object.fromEntries(Object.keys(KIND_LIGHT).map(kind => [kind, { tool: "pick", level: 2, hits: 10, gives: kind, sound: "chime" }])) });
 Object.assign(MAP_ORE, { tropfstein: "#5c5e6c", glutkristall: "#ff9840", frostkristall: "#98dcf4", blutkristall: "#f05060" });
 const shardArt = variant => icon16(p => { for (let y = 0; y < 13; y++) { const half = y < 4 ? y * 0.9 + 0.6 : 3.6 - (y - 4) * 0.12; for (let x = Math.round(8 - half + (y - 6) * -0.25); x < 8 + half - (y - 6) * 0.25; x++) p.put(x, y + 1, x < 7 - (y - 6) * 0.25 ? "M" : x < 9 - (y - 6) * 0.25 ? "c" : "C"); } p.line(9, 5, 7, 12, "p"); p.rect(3, 9, 3, 5, x => x ? "C" : "M"); p.put(4, 8, "M"); p.rect(11, 10, 3, 4, x => x > 1 ? "p" : "c"); p.put(12, 9, "M"); });
-for (const [id, name, text] of [["glutkristall", "Glutkristall", "Innen brennt etwas, das nie ausgeht."], ["frostkristall", "Frostkristall", "Er wird in der Hand nicht warm. Deine Hand wird kalt."], ["blutkristall", "Blutkristall", "Hält man ihn ans Ohr, hört man ein Herz."]])
-  newItem(id, { name, text: text + " Der Ritualaltar will so etwas haben.", art: shardArt(), tones: TONES[id] });
+for (const [id, name, text] of [["glutkristall", "Glutkristall", "Fühlt sich an wie ein frisches Brötchen, nur härter."], ["frostkristall", "Frostkristall", "Wird nie warm, egal wie lange du ihn festhältst."], ["blutkristall", "Blutkristall", "Dunkelrot und ein bisschen klebrig."]])
+  newItem(id, { name, text: text + " Für den Ritualaltar.", art: shardArt(), tones: TONES[id] });
 
 // FALLEN: Stacheln im Takt, Fäden mit Glöckchen, eine Decke, die bröckelt
 const SPIKE_TIME = 160, SPIKE_WARN = 84, SPIKE_UP = 104, spikeBeat = (x, y) => loop(clock + (inside?.beats?.get(x + "," + y) ?? 0), SPIKE_TIME);
@@ -37,9 +37,9 @@ function threadAt(x, y) { // alle Kacheln desselben Fadens, entfernt ihn
   while (tileAt(i, y).part === "faden") { list.push([i, y]); taken.add(i + "," + y); refreshTile(i, y); i++; }
   return list;
 }
-function cutThread(x, y) { threadAt(x, y); dropItem("fetzen", 1, x * TILE + 8, y * TILE + 8); sound("cut"); toast("Vorsichtig löst du den Faden. Das Glöckchen bleibt still.", 2600); save(); }
+function cutThread(x, y) { threadAt(x, y); dropItem("fetzen", 1, x * TILE + 8, y * TILE + 8); sound("cut"); toast("Faden durch, und das Glöckchen hat nicht geklingelt.", 2600); save(); }
 function ringThread(x, y) { // jetzt wissen alle, dass du da bist
-  threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); announce("Ein Glöckchen. Weit hinten antwortet etwas.", 3200);
+  threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); announce("Das Glöckchen! Jetzt wissen alle, dass du hier bist.", 3200);
   const [hx, hy] = feet();
   for (let n = wakeNests(inside, 2); n < 2; n++) { const spot = caveSpot(hx, hy, 90, 210); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
   for (const foe of foes) if (foe.kind.hears) { foe.heard = clock; foe.ear = [hx, hy]; if (foe.state === "idle") setFoe(foe, "chase"); }
@@ -63,9 +63,9 @@ function crumble(x, y) { // erst rieselt Staub, dann fällt der Zapfen
 }
 const shardAt = (x, y) => Math.floor(random(x, y, 844) * 3); // welcher Kristall über dem Altar schwebt
 function takeShard(x, y) { // drei Kristalle auf einmal, aber dann geht das Licht aus
-  if (taken.has(x + "," + y)) { toast("Der Sockel ist leer. Trotzdem ist er warm.", 2400); return; }
+  if (taken.has(x + "," + y)) { toast("Den Sockel hast du schon leer geräumt.", 2400); return; }
   taken.add(x + "," + y); refreshTile(x, y); dropItem(["glut", "frost", "blut"][shardAt(x, y)] + "kristall", 4, x * TILE + 8, y * TILE + 18, { vy: 0.5 });
-  blackout = clock + 60 * 5; sound("chime"); sound("roar", null, 0.6); shakeScreen(8); shockMind(8); announce("Alle Lichter gehen aus. Etwas steht auf.", 3400);
+  blackout = clock + 60 * 5; sound("chime"); sound("roar", null, 0.6); shakeScreen(8); shockMind(8); announce("Alle Lichter gehen aus, und irgendwo steht jemand auf.", 3400);
   for (let n = 0; n < 2 + (inside?.zone > 1 ? 1 : 0); n++) { const spot = caveSpot(x * TILE + 8, y * TILE + 8, 40, 100); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
   save();
 }
@@ -82,7 +82,7 @@ function listen(foe, far) { // true = sucht gerade die Stelle ab, an der er dich
   const loud = !!swing || (hero.moving && !guarding()) || !!roll, { kind } = foe;
   if (!vitals.dead && (far < 15 || (loud && far < kind.sight * (swing || roll ? 1.5 : 1)))) {
     foe.heard = clock; foe.ear = feet();
-    if (foe.state === "idle") { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.5); hint("horcher", "Er hat keine Augen, aber er hört dich. Schleich mit erhobener Deckung weg. Er sucht dort, wo es zuletzt laut war.", 6400); }
+    if (foe.state === "idle") { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.5); hint("horcher", "Der Horcher ist blind, hört aber alles. Halte beim Gehen den Schild gedrückt, dann schleichst du. Er sucht da, wo es zuletzt laut war.", 6400); }
     return false;
   }
   const quiet = clock - (foe.heard ?? -999);
@@ -116,7 +116,7 @@ function updateCave() { // läuft in jedem Schritt, solange du unten bist
 function lairFalls(foe) { // Wächter und Horcher kommen erst nach langer Zeit wieder
   nestRest.set(foe.lair, clock + NEST_REST * 2);
   if (!foe.elite) return;
-  dropItem(HERE.kristall[foe.level], 2 + Math.floor(Math.random() * 2), foe.x, foe.y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), foe.x, foe.y); sound("quiet"); announce("Was hier unten Wache hielt, hält jetzt still.", 3200);
+  dropItem(HERE.kristall[foe.level], 2 + Math.floor(Math.random() * 2), foe.x, foe.y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), foe.x, foe.y); sound("quiet"); announce("Der Horcher ist erledigt. Jetzt darfst du wieder laut sein.", 3200);
 }
 function caveMarks(cave) { // Zeichen auf der Karte
   const list = [];

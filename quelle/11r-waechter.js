@@ -1,21 +1,21 @@
 // WÄCHTERBÄUME: Wer das Herz eines Riesen einpflanzt, bekommt einen Baum, der auf ihn aufpasst
 const HEART_OF = { lindrel: "moosherz", eldgrey: "stillherz", greyred: "blutherz", aurgrey: "goldherz" }, KEEPER_TIME = MINUTE * 6, KEEPER_RING = [0, 56, 88]; // so lange wächst er, so weit reicht er je Stufe
 const KEEPERS = {
-  moosherz: { kind: "lindrel", name: "Moosherz", glow: [150, 235, 110], does: "heilt dich", text: "Pflanz es in die Erde. Es wächst ein Baum daraus, der dich heilt, solange du bei ihm bist.",
-    lines: ["Die Rinde ist warm. Darunter klopft es, ganz ruhig.", "Du lehnst dich an. Jemand summt.", "Sie hat aufgehört zu klopfen. Sie weiß jetzt, wo sie ist."] },
-  stillherz: { kind: "eldgrey", name: "Stillherz", glow: [150, 190, 255], does: "beruhigt dich und hält fern, was dir nachgeht", text: "Pflanz es in die Erde. Bei dem Baum, der daraus wächst, wird es still in deinem Kopf. Der Verfolger traut sich nicht heran.",
-    lines: ["Er zählt leise. Rückwärts. Solange er zählt, geschieht nichts.", "Du verstehst eine Zahl. Es ist dein Alter.", "Hier drüben flüstert niemand."] },
-  blutherz: { kind: "greyred", name: "Blutherz", glow: [255, 70, 80], does: "schlägt mit den Wurzeln nach Monstern", text: "Pflanz es in die Erde. Der Baum daraus schlägt mit seinen Wurzeln nach allem, was dir etwas tun will.",
-    lines: ["Er trinkt, was vor deinem Haus liegen bleibt.", "Das Herz schlägt schneller, wenn draußen etwas läuft.", "Leg die Hand lieber nicht auf die Dornen."] },
-  goldherz: { kind: "aurgrey", name: "Goldherz", glow: [255, 200, 90], does: "hält alle Monster von seinem Licht fern", text: "Pflanz es in die Erde. In das Licht des Baums, der daraus wächst, wagt sich kein Monster.",
-    lines: ["Er schaut an dir vorbei, zum Waldrand. Jemand muss es tun.", "Ein Gesicht in der Rinde schläft. Es sieht zufrieden aus.", "Die anderen Bäume neigen sich ein Stück von ihm weg."] },
+  moosherz: { kind: "lindrel", name: "Moosherz", glow: [150, 235, 110], does: "heilt dich", text: "Pflanz es draußen ein. Daraus wird ein Baum, der dich heilt, solange du in der Nähe bist.",
+    lines: ["Die Rinde ist warm, und drinnen klopft es ganz gemütlich.", "Jemand summt im Stamm, leise und ziemlich falsch.", "Sie klopft gar nicht mehr. Anscheinend gefällt es ihr hier."] },
+  stillherz: { kind: "eldgrey", name: "Stillherz", glow: [150, 190, 255], does: "beruhigt dich und hält den Verfolger fern", text: "Pflanz es draußen ein. Daraus wird ein Baum, der dich beruhigt und den Verfolger fernhält.",
+    lines: ["Er zählt leise vor sich hin.", "Er ist bei siebenhundertzwölf und hat keine Eile.", "Hier ist es schön ruhig."] },
+  blutherz: { kind: "greyred", name: "Blutherz", glow: [255, 70, 80], does: "schlägt mit den Wurzeln nach Monstern", text: "Pflanz es draußen ein. Daraus wird ein Baum, der mit den Wurzeln nach Monstern schlägt.",
+    lines: ["Zwischen den Wurzeln liegen ein paar Knochen. Er räumt selber auf.", "Das Herz klopft schneller, wenn draußen etwas herumläuft.", "Vorsicht, Dornen."] },
+  goldherz: { kind: "aurgrey", name: "Goldherz", glow: [255, 200, 90], does: "hält alle Monster von seinem Licht fern", text: "Pflanz es draußen ein. Daraus wird ein Baum, an den sich kein Monster herantraut.",
+    lines: ["Ein Gesicht hält Wache, die anderen schlafen.", "Er schaut die ganze Zeit zum Waldrand.", "Unter dem Baum ist es so hell, dass man lesen könnte."] },
 };
 const keeperStage = thing => (thing.grown ?? 0) >= KEEPER_TIME ? 2 : (thing.grown ?? 0) >= KEEPER_TIME / 3 ? 1 : 0;
 for (const [id, { kind, name, text, glow }] of Object.entries(KEEPERS)) {
   newItem(id, { name, text, art: heartIcon(kind), place: id });
   THINGS[id] = { name: "Wächterbaum", item: true, fits: (x, y) => {
-    const { ground, floor } = tileAt(x, y); if (floor || ["water", "boards", "flags"].includes(ground)) return "Ein Herz braucht Erde. Pflanz es in den Boden."; if (x > FAR || roomAt(x, y)) return "Er will den Himmel sehen. Pflanz ihn draußen ein.";
-    for (const [key, thing] of placed) if (thing.id === id) { const [px, py] = key.split(",").map(Number); if (Math.hypot(px - x, py - y) < 11) return "Hier schlägt schon so ein Herz. Zwei gleiche brauchen mehr Abstand."; } return true;
+    const { ground, floor } = tileAt(x, y); if (floor || ["water", "boards", "flags"].includes(ground)) return "Das Herz braucht Erde oder Gras."; if (x > FAR || roomAt(x, y)) return "Drinnen wächst es nicht. Pflanz es draußen ein.";
+    for (const [key, thing] of placed) if (thing.id === id) { const [px, py] = key.split(",").map(Number); if (Math.hypot(px - x, py - y) < 11) return "Hier steht schon so einer. Zwei gleiche brauchen mehr Abstand."; } return true;
   } };
   [30, 62, 96].forEach((radius, stage) => { LIGHTS[id + stage] = makeLight(radius, [0, 0, 0], 0.7 + stage * 0.1); LIGHTS[id + stage + "Glow"] = makeLight(radius, glow, 0.16 + stage * 0.02); });
 }
@@ -35,7 +35,7 @@ function growKeeper(key, thing, ticks) {
 function askKeeper(x, y) {
   const thing = placed.get(x + "," + y), { name, lines, does } = KEEPERS[thing.id], stage = keeperStage(thing), left = Math.ceil((KEEPER_TIME - (thing.grown ?? 0)) / MINUTE); thing.read = ((thing.read ?? -1) + 1) % lines.length; sound("heartbeat", { x: x * TILE + 8, y: y * TILE }, 1.2);
   ask(`Wächterbaum: ${name}`, [lines[thing.read], stage === 2 ? `Er ist ausgewachsen und ${does}.` : `Er wächst noch etwa ${left === 1 ? "eine Minute" : left + " Minuten"}. ${stage ? "Er wirkt schon ein Stück weit" : "Danach gilt: Er " + does}.`],
-    ["Stehen lassen"], ["Herz ausgraben", () => { if (placed.get(x + "," + y) !== thing) return; delete thing.grown; delete thing.read; burst(x * TILE + 8, y * TILE + 10, 14, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 16, 1.1); pickThing(x, y); toast("Das Herz schläft wieder ein. Pflanzt du es neu, wächst es von vorn.", 3400); }]);
+    ["Stehen lassen"], ["Herz ausgraben", () => { if (placed.get(x + "," + y) !== thing) return; delete thing.grown; delete thing.read; burst(x * TILE + 8, y * TILE + 10, 14, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 16, 1.1); pickThing(x, y); toast("Herz ausgegraben. Pflanzt du es neu, wächst es wieder von vorn.", 3400); }]);
 }
 
 function repelFoes(x, y, ring) { // niemand im Wald kommt diesem Licht zu nahe
