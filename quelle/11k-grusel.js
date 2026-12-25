@@ -6,7 +6,7 @@ let horror = null; // entsteht in startWorld oder load
 let murmurs = [], shades = [], flock = [];           // geflüsterte Wörter, Schatten am Rand, Krähen
 let racket = 0, storm = null, bolt = null, stalker = null, blackout = 0, wet = false, face = null, screamer = null;
 let nextMurmur = 0, nextShade = 0, nextPhantom = 0, nextBeat = 0;
-function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm = bolt = stalker = screamer = visit = null; blackout = 0; wet = false; hideFace(); } // nach Tod, Laden, neuer Welt
+function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm = bolt = stalker = screamer = visit = null; blackout = 0; wet = false; stepsBehind = null; hideFace(); } // nach Tod, Laden, neuer Welt
 
 // Wie hell ist es hier? 0 = stockdunkel, 1 = direkt an der Flamme. own = auch das Licht in deiner Hand zählt
 const CALM_LIGHT = { mushroom: 0.4, pilz: 0.6, blut: 0 }; // manches Licht beruhigt weniger, Blutkristalle gar nicht

@@ -19,7 +19,7 @@ function load() {
     const data = JSON.parse(text);
     if (!data || !Number.isFinite(data.seed + data.x + data.y)) return false;
     hushMessages(); newWorld(data.seed);
-    clock = data.clock ?? 0;
+    setClock(data.clock ?? 0);
     slots = Array.from({ length: SLOTS }, (_, i) => ITEMS[data.slots[i]?.id] ? data.slots[i] : null);
     selected = data.selected ?? 0;
     taken = new Set(data.taken); felled = new Map(data.felled); damage = new Map(data.damage);

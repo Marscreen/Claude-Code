@@ -37,6 +37,9 @@ function updateSiege() {
     }
     sound("howl"); shakeScreen(4); if (siege.t === 460) announce("Sie sind da.", 1800);
   }
+  if (siege.t % 240 === 0) for (const foe of foes) if (foe.siege && !foe.gone && !foe.kind.flies && !foe.kind.ghostly && offScreen(foe.x, foe.y, 40) && noWay(Math.floor(foe.x / TILE), Math.floor(foe.y / TILE))) { // wer keinen Weg findet, kommt von woanders
+    const spot = freeSpot(siege.x, siege.y, 150, 270); if (spot) [foe.x, foe.y] = spot;
+  }
   if (siege.t > 1520 && !foes.some(foe => foe.siege && !foe.gone)) endSiege(true);
   else if (heroFrom(siege) > 45 * TILE) endSiege(false);
 }

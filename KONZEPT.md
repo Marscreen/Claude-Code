@@ -7,7 +7,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 - Welt: endlos und zufällig, dazu feste handgebaute Story-Orte (z. B. Taverne, Scheune, Steinbruch)
 - Anfang: eingezäunter Weg mit Laternen und Blumen führt zum ersten Haus
 - Stimmung: unheimlicher Horror, von Anfang an gleich düster, gelegentlich Jumpscares
-- Tod: nur das Inventar geht verloren. Hardcore-Modus eventuell später
+- Tod: nur das Inventar geht verloren. Wer will, startet eine Welt mit nur einem Leben
 - Bedienung: Spiel im Vollbild, Steuerstick zum Ziehen, Inventar und Hotbar
 - Bäume der Reihe nach: Lindrel, Eldgrey, Greyred, Aurgrey. Fällen durch Gedrückthalten, sie wachsen langsam nach
 - Erze der Reihe nach: Mooskupfer, Greyeisen, Blutstein, Aurit. Klumpen in vier Stufen, vom Stein bis zum reinen Erz
@@ -42,7 +42,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
    sinkt im Dunkeln: Stimmen, Schatten, Trugbilder), Lärm lockt an, der Verfolger (kommt nur, wenn man wegsieht, Licht hält
    ihn auf), Gewitter mit Gestalten im Blitz, es klopft an der eigenen Tür (acht Besucher), wandernde Puppen, der Wald rächt
    sich (Bäume laufen, wenn niemand hinsieht), sechs Schreckmomente. Optionen im Buch: Ton und Schreckmomente
-10. [ ] Welt und Story, in Teilen:
+10. [x] Welt und Story, in Teilen:
     - [x] Räume zum Betreten: deine Hütte, die Taverne, die Scheune mit dem Keller
     - [x] Geschichte von Jona, dem Wirt Bram und dem Pflanzer, 16 Tagebuchseiten, Aufträge gegen Zähne, goldenes Licht zum
           Ziel, zwei Enden (Same verbrennen oder einpflanzen)
@@ -54,7 +54,12 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
     - [x] Runen und Opfer am Ritualaltar (Glut, Frost und Blut in je drei Stufen, kleine Gaben)
     - [x] Baumriesen: in jeder Gegend uralte Riesen mit Gesicht, sie wehren sich mit Wurzeln, aus dem Stumpf klettert jemand.
           Sein Herz wächst eingepflanzt zum Wächterbaum (heilt, beruhigt, schlägt nach Monstern oder hält sie fern)
-    - [ ] Hilfe im Buch nach Kapiteln, letzter Durchgang durch das ganze Spiel
+    - [x] Ruinenbuch: jede der 120 Ruinen mit Grundriss und Geschichte, sobald man dort war. Fünf einer Bauart zeigen die
+          Halle ihres Hüters auf der Karte
+    - [x] Welt mit nur einem Leben, mit Bilanz und längstem Leben am Ende
+    - [x] Hilfe im Buch in sechs Kapiteln, Meldungen in drei Zeilen, die aufeinander warten, letzter Durchgang durch das ganze Spiel
+11. [ ] Eigener Stil statt App-Fenstern: Pixelschrift, Inventar, Gespräche und die Sprache der Figuren. Ideen liegen vor, die
+    Auswahl steht noch aus
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.

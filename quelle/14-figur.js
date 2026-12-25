@@ -3,6 +3,10 @@ const SPEED = 1.25;                       // Pixel pro Schritt (60 Schritte pro 
 const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf darf überlappen
 const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 };
 let clock = 0, freeze = 0;
+function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was sich eine Uhrzeit gemerkt hat, fängt neu an
+  clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; nextTune = ticks + 600; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
+  fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
+}
 
 function blocked(x, y) {
   const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1;

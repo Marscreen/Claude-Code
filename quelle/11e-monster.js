@@ -349,13 +349,17 @@ function updateNests() {
     }
   }
 }
-function freeSpot(x, y, from, to, tries = 40) { // zufälliger freier Platz rund um einen Punkt (in Pixeln), außerhalb des Bildes
+const noWay = (tx, ty) => Math.max(Math.abs(tx - flow.x), Math.abs(ty - flow.y)) <= FLOW && flowAt(tx, ty) === Infinity; // ringsum zugewachsen, von hier führt kein Weg zum Helden
+function freeSpot(x, y, from, to, tries = 40) { // zufälliger freier Platz rund um einen Punkt (in Pixeln), außerhalb des Bildes, möglichst mit einem Weg zum Helden
+  let shut = null; updateFlow();
   for (let n = 0; n < tries; n++) {
     const a = Math.random() * 6.28, r = from + Math.random() * (to - from), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
     if (px > camera.x - 20 && px < camera.x + viewW + 20 && py > camera.y - 20 && py < camera.y + viewH + 60) continue;
-    if (!isSolid(tx, ty) && !tileAt(tx, ty).ruin && laneDistance(tx, ty) > 3) return [tx * TILE + 8, ty * TILE + 8];
+    if (isSolid(tx, ty) || tileAt(tx, ty).ruin || laneDistance(tx, ty) <= 3) continue;
+    const spot = [tx * TILE + 8, ty * TILE + 8]; if (!noWay(tx, ty)) return spot;
+    shut ??= spot;
   }
-  return null;
+  return shut;
 }
 function updateWild() { // ab und zu streift etwas durch den Wald
   if (vitals.dead || clock < nextWild) return;

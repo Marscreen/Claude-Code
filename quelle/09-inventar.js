@@ -220,7 +220,7 @@ function parkMessage() { // ein Fenster geht auf: Was noch nicht gelesen ist, ko
   const one = shown.tell; panelSince = clock; if (!one) return;
   if (clock < one.ready) unread.unshift(one); shown.tell = null; $("tell").className = "";
 }
-function hushMessages() { unread = []; for (const name in shown) { shown[name] = null; $(name).className = ""; } }
+function hushMessages() { unread = []; gained.clear(); gainedAt = panelSince = 0; for (const name in shown) { shown[name] = null; $(name).className = ""; } }
 function toastGain(id, count) {
   if (clock - gainedAt > 90) gained.clear();
   gainedAt = clock; gained.set(id, (gained.get(id) ?? 0) + count);
