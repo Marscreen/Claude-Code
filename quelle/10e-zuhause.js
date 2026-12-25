@@ -14,7 +14,7 @@ function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufs
 function openChest(x, y) {
   const thing = placed.get(x + "," + y);
   thing.items ??= Array(CHEST).fill(null);
-  closePanel(); openPanel("inventory", { thing, items: thing.items, x, y }); sound("chest");
+  closePanel(); openPanel("inventory", { thing, items: thing.items, x, y }); $("chestAway").hidden = !!thing.fixed; sound("chest");
 }
 function sendOver(i) { // aus dem Inventar in die Kiste oder zurück
   const slot = slotAt(i);
@@ -38,7 +38,7 @@ const DREAMS = ["Im Traum hast du an deine eigene Tür geklopft.", "Du wachst au
 function askBed(x, y) {
   const key = x + "," + y;
   ask("Bett", bed === key ? "Hier wachst du auf, wenn du stirbst. Schlafen heilt dich und lässt draußen die Zeit vergehen." : "Schläfst du hier, wachst du nach dem Tod auch hier auf.",
-    ["Schlafen", () => goToSleep(x, y)], ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
+    ["Schlafen", () => goToSleep(x, y)], !placed.get(key)?.fixed && ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
 }
 function goToSleep(x, y) {
   if (siege || clock - vitals.hurtAt < 300 || foes.some(foe => !foe.gone && !["still", "sleep"].includes(foe.state) && heroFrom(foe) < 280)) { toast("Du kannst nicht schlafen. Etwas ist in der Nähe.", 2600); return; }

@@ -11,13 +11,13 @@ const L = require("./lib");
   L.ok("Fackel in der Hand macht heller", seen.dark === "hero" && seen.held.startsWith("heldTorch") && seen.toast.includes("Aufstellen"), seen);
   const floor = await p.evaluate(() => [(hero.x + 24 - camera.x) * camera.zoom, (hero.y + 8 - camera.y) * camera.zoom]);
   await tap(floor);
-  const put = await p.evaluate(() => ({ n: countItem("fackel"), key: [...placed.keys()][0], solid: isSolid(Math.round(hero.x / 16) + 1, Math.round(hero.y / 16)) }));
+  const put = await p.evaluate(() => ({ n: countItem("fackel"), key: [...placed].find(([, thing]) => !thing.fixed)?.[0], solid: isSolid(Math.round(hero.x / 16) + 1, Math.round(hero.y / 16)) }));
   L.ok("Tippen auf den Boden stellt eine Fackel auf, man kann durchlaufen", put.n === 3 && put.key && !put.solid, put);
   await tap(floor);
-  L.ok("Nochmal tippen nimmt sie wieder mit", await p.evaluate(() => countItem("fackel") === 4 && !placed.size));
+  L.ok("Nochmal tippen nimmt sie wieder mit", await p.evaluate(() => countItem("fackel") === 4 && ![...placed.values()].some(thing => !thing.fixed)));
   await p.evaluate(() => { hero.dir = "right"; }); await wait(60);
   const act = await p.locator("#act").boundingBox(); await tap([act.x + 30, act.y + 30]);
-  L.ok("Aktionstaste stellt sie vor die Figur", await p.evaluate(() => placed.size === 1 && countItem("fackel") === 3));
+  L.ok("Aktionstaste stellt sie vor die Figur", await p.evaluate(() => [...placed.values()].filter(thing => !thing.fixed).length === 1 && countItem("fackel") === 3));
   const r = await p.evaluate(() => {
     const out = {}; // abbrennen
     torchLeft = 3; bot.steps(3); out.nach = countItem("fackel"); out.neu = torchLeft;

@@ -17,6 +17,7 @@ const woodFor = () => countItem(woodPick + "holz") ? woodPick : WOODS.filter(woo
 const inBuildReach = (x, y) => Math.max(Math.abs(x * TILE + 8 - hero.x - 8), Math.abs(y * TILE + 8 - hero.y - 11)) < BUILD_REACH * TILE + 8;
 
 function buildPart(part, x, y) { // true, wenn etwas gebaut wurde
+  if (inside && !inside.cave) { if (clock - noWoodAt > 90) toast("Hier drinnen kannst du nichts bauen.", 1200); noWoodAt = clock; return false; }
   const tile = tileAt(x, y), key = x + "," + y, bush = tile.object?.startsWith("bush"), wood = woodFor();
   if (part === "boden") {
     if (tile.floor || (tile.object && !tile.walk && !bush)) return false;
@@ -89,10 +90,12 @@ function findAllRooms() { // nach dem Laden
   for (const [key, thing] of placed) if (THINGS[thing.id].joins) { const [x, y] = key.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) findRoom(x + dx, y + dy, open); }
   for (const room of rooms) room.alpha = 1;
 }
-const roomAt = (x, y) => { const key = x + "," + y; return rooms.find(room => room.tiles.has(key) || (room.walls.has(key) && placed.get(key)?.id === "tuer")) ?? null; };
+const roomAt = (x, y) => { if (x > FAR) return cellAt(x, y)?.room ?? null; const key = x + "," + y; return rooms.find(room => room.tiles.has(key) || (room.walls.has(key) && placed.get(key)?.id === "tuer")) ?? null; };
 function updateHouse() {
   const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE);
-  if (rooms.length) {
+  inside = cellAt(x, y);
+  if (inside) heroRoom = inside.room;
+  else if (rooms.length) {
     heroRoom = roomAt(x, y);
     for (const room of rooms) {
       room.alpha += ((room === heroRoom ? 0 : 1) - room.alpha) * 0.14;

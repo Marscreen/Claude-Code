@@ -123,9 +123,9 @@ function takeOff(place) {
 }
 
 // Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
-function homeSpot() { return bedSpot() ?? [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
+function homeSpot() { return bedSpot() ?? [(halls[0].left + 1) * TILE, (halls[0].top + 3) * TILE]; } // hier wacht man auf: neben dem eigenen Bett, sonst in der Hütte
 function die() {
-  const [x, y] = feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
+  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
   Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
@@ -140,8 +140,8 @@ function respawn() {
   if (!vitals.dead) return;
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
-  clearFoes(); calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
-  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst vor deiner Hütte auf.", 5200);
+  settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
+  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergebracht.", 5200);
 }
 $("wake").addEventListener("click", respawn);
 
@@ -172,7 +172,8 @@ function showStatus() {
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich
-  for (const { x, y } of ghosts) {
+  for (const ghost of ghosts) {
+    const [x, y] = guideTo(ghost.x, ghost.y);
     const dx = x - hero.x - 8, dy = y - hero.y - 11, far = Math.hypot(dx, dy);
     if (Math.abs(dx) < viewW / 2 && Math.abs(dy) < viewH / 2) continue;
     const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;

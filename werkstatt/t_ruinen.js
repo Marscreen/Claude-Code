@@ -3,7 +3,7 @@ const L = require("./lib");
 (async () => {
   const { b, p, errs } = await L.open(L.iphone);
   const plans = await p.evaluate(() => {
-    const bad = [], names = new Set(), shapes = new Set(), known = " #%:DFTmnX.,~=" + Object.keys(RUIN_PARTS).join("");
+    const bad = [], names = new Set(), shapes = new Set(), known = " #%:DFTmnX.,~=" + Object.keys(RUIN_PARTS).filter(key => key.length === 1).join("");
     let count = 0, chests = 0;
     RUIN_PLANS.forEach((list, kind) => list.forEach((plan, index) => {
       const at = (x, y) => plan.rows[y]?.[x] ?? " ", text = plan.rows.join("/"), who = RUIN_KINDS[kind].name + " " + (index + 1) + " " + plan.name;
@@ -36,7 +36,7 @@ const L = require("./lib");
       const check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([kind.id, name, y, "Länge"]); for (const key of row) if (key !== "." && !kind.colors[key]) bad.push([kind.id, name, y, key]); });
       for (const [name, paint] of [...Object.entries(RUIN_ART), ...Object.entries(RUIN_FLAT)]) for (let v = 0; v < 6; v++) check(name, paint(v, kind.wooden));
       check("sigil", paintSigil());
-      RUIN_PLANS[k].forEach((plan, i) => { for (let row = 0; row < plan.height; row += 2) check(plan.name, paintRuinRow(plan.rows, row, k, i)); });
+      RUIN_PLANS[k]?.forEach((plan, i) => { for (let row = 0; row < plan.height; row += 2) check(plan.name, paintRuinRow(plan.rows, row, k, i)); });
       for (const part of Object.values(RUIN_PARTS)) if (part.art !== "lantern" && !RUIN_ART[partArt(part, k)] && !RUIN_FLAT[part.art]) bad.push([part.art, "fehlt"]);
     });
     for (const table of Object.values(LOOT)) for (const [id] of table.items) for (const zone of [0, 1, 2, 3]) if (!ITEMS[HERE[id]?.[zone] ?? id]) bad.push([id, zone, "Beute"]);

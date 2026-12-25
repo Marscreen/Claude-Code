@@ -29,7 +29,7 @@ function placeRuin(fx, fy, kind, index) { // sucht im Feld eine passende Stelle
 }
 function placeGuardians() { // je Bauart steht die Halle des Hüters sicher irgendwo in ihrer Gegend
   guardians = new Map(); ruinOrder = mixedOrder(GUARDIAN * 2, seed);
-  RUIN_KINDS.forEach(({ zone }, kind) => {
+  RUIN_KINDS.slice(0, ROOM_KIND).forEach(({ zone }, kind) => {
     const far = [46, 112, 212, 320][zone], from = random(kind >> 1, 3, 830) * Math.PI * 2 + kind % 2 * Math.PI;
     for (let n = 0; n < 40; n++) {
       const angle = from + n * 0.37, reach = far + (n % 4) * 6, fx = Math.floor(Math.cos(angle) * reach / RUIN_FIELD), fy = Math.floor(Math.sin(angle) * reach / RUIN_FIELD), id = fx + "," + fy;
@@ -40,6 +40,7 @@ function placeGuardians() { // je Bauart steht die Halle des Hüters sicher irge
   });
 }
 function ruinField(fx, fy) {
+  if (fx * RUIN_FIELD > FAR) return cellAt(fx * RUIN_FIELD, fy * RUIN_FIELD);
   const id = fx + "," + fy;
   if (ruinFields.has(id)) return ruinFields.get(id);
   let ruin = null;
@@ -166,7 +167,7 @@ const gonePart = (tile, x, y) => RUIN_PARTS[tile.part]?.breaks && taken.has(x + 
 const ruinRows = new Map();
 let ruinRound = 0; // zählt hoch, wenn der Speicher geleert wurde
 function prepareRuin() { // malt höchstens ein Stück einer nahen Ruine im Voraus, damit es beim Laufen nicht ruckelt
-  for (const ruin of visibleRuins(150)) if (ruin.ready !== ruinRound) {
+  for (const ruin of visibleRuins(150)) if (ruin.ready !== ruinRound && ruin.kind < ROOM_KIND) {
     const { rows } = ruin.plan, done = ruin.done ??= new Set();
     if (ruin.ready === undefined || ruin.ready < 0) ruin.ready = -1;
     for (let row = 0; row < rows.length; row++) if (!done.has(row)) { done.add(row); if (ruinRow(ruin, ruin.top + row)) return true; }
@@ -193,6 +194,7 @@ function ruinRow(ruin, y) { // Mauern einer Reihe als ein Bild
   return image;
 }
 function drawRuinRow(ruin, y) { // Mauern, hinter denen die Figur steht, werden rund um sie durchsichtig
+  if (ruin.kind >= ROOM_KIND) return;
   const image = ruinRow(ruin, y);
   if (!image) return;
   const left = ruin.left * TILE - 1 - camera.x, top = y * TILE - RUIN_HIGH - camera.y, row = ruin.plan.rows[y - ruin.top], back = ruin.plan.rows[y - ruin.top - 1], away = y * TILE - hero.y - 15;
@@ -212,15 +214,17 @@ function visibleRuins(margin = 40) {
   const list = [], x0 = camera.x - margin, y0 = camera.y - margin, x1 = camera.x + viewW + margin, y1 = camera.y + viewH + margin, size = RUIN_FIELD * TILE;
   for (let fy = Math.floor(y0 / size); fy * size < y1; fy++) for (let fx = Math.floor(x0 / size); fx * size < x1; fx++) {
     const ruin = ruinField(fx, fy);
-    if (ruin && ruin.left * TILE < x1 && (ruin.right + 1) * TILE > x0 && ruin.top * TILE < y1 && (ruin.bottom + 1) * TILE > y0) list.push(ruin);
+    if (ruin && !list.includes(ruin) && ruin.left * TILE < x1 && (ruin.right + 1) * TILE > x0 && ruin.top * TILE < y1 && (ruin.bottom + 1) * TILE > y0) list.push(ruin);
   }
   return list;
 }
 function drawPartFlat(tile, x, y, left, bottom) { // Knochen, Nester, Spinnweben
+  if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
   const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind);
   ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - 8 - (image.height >> 1));
 }
 function drawPartUp(tile, x, y, left, bottom) {
+  if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
   const part = RUIN_PARTS[tile.part], opened = part.opened && taken.has(x + "," + y), variant = Math.floor(random(x, y, 844) * part.variants);
   const image = part.art === "lantern" ? PROPS.lantern : ruinImage(opened ? part.opened : partArt(part, tile.ruin.kind), tile.ruin.kind, variant);
   const away = y * TILE - hero.y - 15, hides = away >= -2 && image.height > 20 && (y + 1) * TILE - image.height < hero.y + 10 && Math.abs(x * TILE - hero.x) < 14; // verdeckt die Figur

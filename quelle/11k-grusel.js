@@ -36,7 +36,8 @@ function updateMind() {
   if (clock % 10 === 0) {
     const near = lightAt(x, y, false), held = lightAt(x, y), zone = zoneHere();
     let change = 0;
-    if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
+    if (inside && !heroRoom.lit) change = near > 0.1 ? MIND_RISE * 0.7 : held > 0.3 ? -MIND_FALL * 0.35 : -MIND_FALL * 1.9; // Keller und Höhlen zehren an dir
+    else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
@@ -127,6 +128,7 @@ function updateStorm() {
   if (clock >= storm.next) strikeSky();
 }
 function strikeSky() {
+  if (inside) { storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.watchers = []; storm.thunder = [{ at: clock + 20 + Math.round(Math.random() * 90), loud: inside.cave ? 0.3 : 0.7 }]; storm.count++; return; }
   const far = Math.random(), n = ++storm.count, [x, y] = feet(), closer = Math.max(44, 138 - n * 11), center = heroRoom ? [(heroRoom.left + heroRoom.right + 1) * 8, (heroRoom.top + heroRoom.bottom + 1) * 8] : [x, y], keep = heroRoom ? Math.max(heroRoom.right - heroRoom.left, heroRoom.bottom - heroRoom.top) * 8 + 30 : 0;
   storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.thunder = [{ at: clock + 14 + Math.round(far * 110), loud: 1.1 - far * 0.6 }];
   storm.watchers = [];
@@ -294,7 +296,7 @@ function drawRain() {
     if (i % 3 === 0) { const sx = Math.floor(mix(i, clock >> 3, 72) * viewW), sy = Math.floor(mix(i, clock >> 3, 73) * viewH); if (!roof || sx < roof[0] || sx > roof[2] || sy < roof[1] || sy > roof[3]) { ctx.fillStyle = "rgba(190, 208, 232, 0.4)"; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1 - (clock >> 1) % 2, 1, 1); } }
   }
 }
-const nightNow = () => blackout > clock ? 0.975 / DARKNESS : (1 + rainNow() * 0.07) * (1 - flashNow() * 0.82); // Faktor auf die Dunkelheit
+const nightNow = () => blackout > clock ? 0.975 / DARKNESS : inside ? (inside.def?.dark ?? 1.22) * (1 - flashNow() * (inside.def?.lit ? 0.3 : 0)) : (1 + rainNow() * 0.07) * (1 - flashNow() * 0.82); // Faktor auf die Dunkelheit
 function drawHorrorLights() { // Augen, Worte und Blitze über der Dunkelheit
   drawRings(true);
   if (stalker) {

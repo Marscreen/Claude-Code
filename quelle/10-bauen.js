@@ -114,10 +114,10 @@ function showCraft() {
     const button = element("button", text);
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
   };
-  if (here) add("Abbauen", () => { dismantle(here); closePanel(); });
+  if (here && !here.thing.fixed) add("Abbauen", () => { dismantle(here); closePanel(); });
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
-  add(recipe.build ? "Aufstellen" : recipe.seconds ? craftTab === "lagerfeuer" ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
+  add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
   $("craftButtons").replaceChildren(...buttons);
   showOven();
 }
@@ -125,7 +125,7 @@ function showOven() { // Fortschritt des Ofens, wird laufend aufgefrischt
   const oven = THINGS[craftTab]?.oven && nearThing(thing => thing.id === craftTab)?.thing, job = oven?.queue?.[0];
   $("oven").hidden = !job;
   if (!job) return;
-  $("ovenText").textContent = `${craftTab === "lagerfeuer" ? "Auf dem Feuer" : "Im Ofen"}: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
+  $("ovenText").textContent = `${cooks(craftTab) ? "Auf dem Feuer" : "Im Ofen"}: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
   $("ovenBar").style.width = oven.done / ovenTime(oven) * 100 + "%";
 }
 function craft(recipe) {
@@ -180,7 +180,9 @@ function placeSpot() { // Kachel vor der Figur
 function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
   return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
 }
-const canPlace = (x, y, id = placing) => !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
+const cooks = id => id === "lagerfeuer" || id === "kamin";
+const mayPlace = (x, y) => { const cell = cellAt(x, y); return x < FAR || !!cell?.cave || (cell?.hall === 0 && !(cell.door[0] === x && cell.door[1] - y < 2)); }; // drinnen nur in der eigenen Hütte und nicht vor der Tür
+const canPlace = (x, y, id = placing) => mayPlace(x, y) && !wayAt(x, y) && !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
 function setThing(x, y, thing) {
   const key = x + "," + y;
   placed.set(key, thing);

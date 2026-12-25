@@ -56,7 +56,7 @@ const L = require("./lib");
     const x = hero.x; stick.x = 1; bot.steps(30); stick.x = 0; out.still = hero.x === x; draw(); return out;
   });
   L.ok("Tod: alles weg, Bildschirm erscheint", dead.dead && dead.empty && dead.ghosts === 1 && dead.items === 4 && dead.near < 1 && dead.shown && dead.still && dead.text.includes("Wurzling"), dead);
-  await p.waitForTimeout(1600); await p.tap("#wake"); const woke = await p.evaluate(() => ({ x: Math.round(hero.x / 16) - places[0].doorX, y: Math.round(hero.y / 16) - places[0].doorY, life: vitals.life, hidden: $("death").hidden, blocked: blocked(hero.x, hero.y) })); L.ok("Aufwachen vor der Hütte", Math.abs(woke.x) <= 1 && woke.y >= 0 && woke.y <= 2 && woke.life === 12 && woke.hidden && !woke.blocked, woke);
+  await p.waitForTimeout(1600); await p.tap("#wake"); const woke = await p.evaluate(() => ({ home: inside === halls[0], life: vitals.life, hidden: $("death").hidden, blocked: blocked(hero.x, hero.y) })); L.ok("Aufwachen in der Hütte", woke.home && woke.life === 12 && woke.hidden && !woke.blocked, woke);
   const own = await p.evaluate(() => {
     const g = ghosts[0]; hero.x = g.x - 60; hero.y = g.y - 11; freeHero(); draw(); bot.steps(60); const foe = foes.find(f => f.own); if (!foe) return "kein Geist"; const hp = foe.max; vitals.safe = 1e9; bot.steps(200); draw(); const states = foe.state;
     foe.hurt(999, 0, 0, {}); bot.steps(150); return { hp, states, ghosts: ghosts.length, sword: countItem("greybiss"), wood: countItem("lindrelholz"), fuel: slots.find(s => s?.id === "laterne")?.fuel > 0, head: vitals.worn.head, left: foes.length };

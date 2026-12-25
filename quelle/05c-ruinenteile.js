@@ -12,10 +12,12 @@ const RUIN_KINDS = [
 ];
 const RUIN_WOOD = [{ M: "#9a7450", c: "#76553a", C: "#573c2c", p: "#352520" }, { M: "#b4b0bc", c: "#84808c", C: "#605c6a", p: "#3c3a48" }, { M: "#a87270", c: "#7c4a50", C: "#5c323c", p: "#341a26" }, { M: "#6e6480", c: "#4c4258", C: "#352e42", p: "#1f1a28" }];
 const RUIN_STONE = [{ J: "#a8b2a0", q: "#7e887a", Q: "#5e685e", W: "#3a4442" }, { J: "#c0c6d4", q: "#8c92a4", Q: "#666c7e", W: "#404656" }, { J: "#b27a74", q: "#80525a", Q: "#5e3844", W: "#3a1e2c" }, { J: "#8a7f9c", q: "#5a516c", Q: "#403850", W: "#262032" }];
-for (const kind of RUIN_KINDS) {
+function finishKind(kind) {
   kind.colors = { ...COLORS, ...RUIN_WOOD[kind.zone], ...RUIN_STONE[kind.zone], m: kind.marks[0], d: kind.marks[1], r: COLORS.r, R: COLORS.R };
   kind.pixels = kind.floor.map(hex => { const v = parseInt(hex.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; });
+  return kind;
 }
+RUIN_KINDS.forEach(finishKind);
 
 // Einrichtung. Holzfarben: M c C p, Steinfarben: J q Q W, Spuren: m d
 const board = (x, y) => y === 0 ? "M" : (x * 3 + y * 5) % 11 === 0 ? "p" : mix(x >> 2, y >> 1, 3) < 0.4 ? "C" : "c";

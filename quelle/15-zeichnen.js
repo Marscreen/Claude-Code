@@ -77,7 +77,7 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   ctx.restore();
 }
 function drawThing(thing, x, y) { // Aufgestelltes
-  const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  const { frames, light, up, wide = 1 } = THINGS[thing.id], cx = x * TILE + 8 * wide, bottom = (y + 1) * TILE;
   const image = homeImage(thing, x, y) ?? PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
   if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
@@ -101,7 +101,7 @@ function drawBar(x, y, width, share, color) {
 function draw() {
   const shake = screenShake > 0 ? Math.round(Math.sin(clock * 2.1) * Math.min(2, screenShake / 2)) : 0;
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
-  const camX = camera.x = heroX + 8 - (viewW >> 1) + shake, camY = camera.y = heroY + 8 - (viewH >> 1);
+  const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1), heroY + 8 - (viewH >> 1)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
@@ -224,12 +224,12 @@ function draw() {
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
     else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawWind(); drawRain();
+  if (!inside) { drawWind(); drawRain(); }
 
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
   if (heroRoom) ctx.globalAlpha = 0.25 + heroRoom.alpha * 0.75; // drinnen kaum Nebel
-  for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
+  if (!inside || inside.cave) for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
   ctx.globalAlpha = 1;
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
@@ -287,7 +287,8 @@ function draw() {
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();
-  if (sleeping) { ctx.fillStyle = `rgba(5, 4, 11, ${sleepShade()})`; ctx.fillRect(0, 0, viewW, viewH); }
+  const away = Math.max(sleepShade(), travelShade()); // schlafen oder durch eine Tür gehen
+  if (away) { ctx.fillStyle = `rgba(5, 4, 11, ${away})`; ctx.fillRect(0, 0, viewW, viewH); }
   drawFace();
 }
 

@@ -2,6 +2,7 @@
 let visit = null; // { guest, door: [x, y], out: [x, y], t, asked, knocks }
 const doorOf = room => { // Tür des Raums und die Kachel davor
   if (!room) return null;
+  if (room.hall) { const { hall, door } = room.hall; return hall ? null : { at: door, out: [door[0], door[1] - 1] }; } // in der Hütte: die Tür unten
   for (const key of room.walls) if (placed.get(key)?.id === "tuer") { const [x, y] = key.split(",").map(Number); for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (!room.tiles.has(`${x + dx},${y + dy}`) && !room.walls.has(`${x + dx},${y + dy}`) && !isSolid(x + dx, y + dy)) return { at: [x, y], out: [x + dx, y + dy] }; }
   return null;
 };
@@ -34,7 +35,7 @@ const GUESTS = {
     open() { const [x, y] = feet(); shades.push({ x: x + 14, y: y - 6, kind: 1, t: 30, gone: 0, life: 150 }); sound("giggle"); shockMind(12); toast("Sie geht an dir vorbei ins Haus. Als du dich umdrehst, ist da niemand.", 4400); horror.behind = null; for (const n of [1, 2, 3]) setTimeout(() => { if (!vitals.dead && heroRoom) sound("giggle", null, 0.4); }, n * 9000); },
     wait() { sound("sob", { x: visit.at[0] * TILE, y: visit.at[1] * TILE }, 1.4); toast("Sie weint noch eine Weile. Dann lacht sie.", 3400); shockMind(3); } },
   du: { weight: 1.2, look: "Da stehst du. Du siehst müde aus.",
-    open() { const [x, y] = visit.out; blackout = clock + 120; sound("hiss"); if (!blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); toast("Die Tür fällt zu. Jetzt stehst du draußen. Drinnen geht jemand umher.", 4600); },
+    open() { const [x, y] = visit.out; if (inside) takeWay(wayAt(...inside.door)); blackout = clock + 120; sound("hiss"); if (!inside && !blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); toast("Die Tür fällt zu. Jetzt stehst du draußen. Drinnen geht jemand umher.", 4600); },
     wait() { murmur("ICH BIN ES DOCH", visit.at[0] * TILE + 8, visit.at[1] * TILE - 20); sound("knock", null, 0.6); toast("„Ich bin es doch“, sagt deine eigene Stimme.", 3400); shockMind(6); } },
   hund: { weight: 1.6, evil: 1, fits: () => theDog()?.tame && heroFrom(theDog()) < 130, look: "Asche sitzt vor der Tür und kratzt. Aber Asche liegt neben dir.",
     open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); toast("Es hatte nur sein Fell an.", 2600); shockMind(8); },
@@ -60,7 +61,7 @@ function endVisit(how) { if (!visit) return; const guest = GUESTS[visit.guest]; 
 function askVisit(looked = false) {
   const window = windowOf(heroRoom), guest = GUESTS[visit.guest]; let view = null; visit.asked = true;
   if (looked) { view = guestImage(visit.guest); view.className = "picture"; if (visit.guest === "pflanzer" || visit.guest === "maske") shockMind(3); }
-  ask(looked ? "Durch das Fenster" : "Es klopft an der Tür", looked ? [view, guest.look] : "Wer kommt hier heraus? Um diese Zeit?", ["Öffnen", () => endVisit("open")], !looked && window?.id === "fenster" && ["Durchs Fenster sehen", () => askVisit(true)], ["Warten", () => endVisit("wait")]);
+  ask(looked ? "Durch das Fenster" : "Es klopft an der Tür", looked ? [view, guest.look] : "Wer kommt hier heraus? Um diese Zeit?", ["Öffnen", () => endVisit("open")], !looked && (window?.id === "fenster" || heroRoom.hall) && ["Durchs Fenster sehen", () => askVisit(true)], ["Warten", () => endVisit("wait")]);
 }
 function updateVisit() {
   if (!visit) {
@@ -90,7 +91,8 @@ function updateDolls() {
   const room = homeRoom(), [hx, hy] = feet();
   if (clock > horror.nextDoll) {
     horror.nextDoll = clock + MINUTE * (9 + Math.random() * 6);
-    if (room && horror.dolls.length < 1 + Math.min(2, horror.dollRage ?? 0)) { const spot = freeSpot((room.left + room.right) * 8, (room.top + room.bottom) * 8, 210, 270); if (spot) addDoll(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)); }
+    const middle = room?.hall ? outsideOf(room.left, room.top).map(n => n * TILE) : room && [(room.left + room.right) * 8, (room.top + room.bottom) * 8];
+    if (room && !inside && horror.dolls.length < 1 + Math.min(2, horror.dollRage ?? 0)) { const spot = freeSpot(...middle, 210, 270); if (spot) addDoll(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)); }
   }
   for (const doll of horror.dolls) {
     const [x, y] = dollFeet(doll), dx = hx - x, dy = hy - y, near = Math.hypot(dx, dy);
@@ -101,7 +103,7 @@ function updateDolls() {
     }
     if (clock < doll.next || !room) continue;
     doll.next = clock + 60 * (22 + Math.random() * 38);
-    const door = doorOf(room), goal = door ? door.out : [Math.round((room.left + room.right) / 2), room.bottom + 1], far = Math.hypot(goal[0] - doll.x, goal[1] - doll.y);
+    const door = doorOf(room), goal = room.hall ? outsideOf(room.left, room.top) : door ? door.out : [Math.round((room.left + room.right) / 2), room.bottom + 1], far = Math.hypot(goal[0] - doll.x, goal[1] - doll.y);
     if (doll.inside) continue;
     if (far < 1.6) { // sie ist angekommen. Ist niemand da, geht sie hinein
       doll.smile = true; if (heroRoom === room || Math.random() < 0.4) continue;

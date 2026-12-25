@@ -64,7 +64,10 @@ function pickBerries(x, y) {
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
   if (home) return home;
-  if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
+  const way = usableWay(x, y, here); if (way) return way;
+  if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
+  if (tile.part && RUIN_PARTS[tile.part].inner) return usableInner(x, y, here, tile);
+  if (tile.thing && THINGS[tile.thing.id].station) return { ...here, wide: THINGS[tile.thing.id].wide ?? 1, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }

@@ -35,7 +35,7 @@ function noise(x, y, salt) { // weiches Rauschen 0..1
   const bottom = random(x0, y0 + 1, salt) * (1 - sx) + random(x0 + 1, y0 + 1, salt) * sx;
   return top * (1 - sy) + bottom * sy;
 }
-const depth = (x, y) => Math.max(0, Math.hypot(x, y) + (noise(x / 24, y / 24, 1) - 0.5) * 36);
+const depth = (x, y) => { if (x > FAR) [x, y] = outsideOf(x, y); return Math.max(0, Math.hypot(x, y) + (noise(x / 24, y / 24, 1) - 0.5) * 36); }; // drinnen zählt, wo die Tür liegt
 const zoneAt = value => ZONES.findLastIndex(zone => value >= zone.from);
 
 // Felsen und Erze als Kachelinhalt. "kind" ist die Sorte in HARVEST, "root" die Kachel unten links, an der ein großer Fels hängt.
@@ -86,6 +86,7 @@ function newWorld(newSeed) {
   const corner = { x: home.doorX - east * 7, y: home.doorY + 1 };
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
+  halls = HALLS.map(makeHall); inside = travel = pound = null; leftBehind.clear(); furnish();
   placeGuardians();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun
@@ -156,6 +157,7 @@ function wildOre(x, y, value) { // je weiter draußen, desto weniger Stein steck
   return oreAt(ZONES[z - older].ore, Math.min(3, Math.floor((progress + random(x, y, 54)) * 2)), x, y);
 }
 function generateTile(x, y) {
+  if (x > FAR) return insideTile(x, y);
   const value = depth(x, y);
   const tile = { zone: zoneAt(Math.max(0, value + (random(x, y, 2) - 0.5) * 6)), ground: "grass", object: null, item: null, decor: [] };
   const roll = random(x, y, 6), place = nearPlace(x, y);
@@ -287,6 +289,7 @@ const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.
 
 // Malt den Boden eines Weltstücks einmal als fertiges Bild
 function paintGround(chunk) {
+  if (chunk.cx * CHUNK > FAR) { paintInside(chunk); return; }
   const size = CHUNK * TILE, left = chunk.cx * CHUNK, top = chunk.cy * CHUNK, wide = CHUNK + 4;
   const local = [];
   for (let y = -2; y < CHUNK + 2; y++) for (let x = -2; x < CHUNK + 2; x++) local.push(tileAt(left + x, top + y));

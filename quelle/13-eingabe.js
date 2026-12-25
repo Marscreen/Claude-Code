@@ -33,7 +33,7 @@ function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch
   let behind = null;
   for (let down = 0; down < 3; down++) {
     const nx = Math.max(x * TILE, Math.min(fx, (x + 1) * TILE)) - fx, ny = Math.max((y + down) * TILE, Math.min(fy, (y + down + 1) * TILE)) - fy;
-    const { kind, thing } = tileAt(x, y + down), tall = kind in TREES || (down === 1 && thing && !THINGS[thing.id].part);
+    const { kind, thing } = tileAt(x, y + down), tall = kind in TREES || (down === 1 && ((thing && !THINGS[thing.id].part) || RUIN_PARTS[tileAt(x, y + down).part]?.inner));
     const found = Math.hypot(nx, ny) <= 15 && (!down || tall) && usableAt(x, y + down);
     if (found?.bush) behind ??= [x, y + down]; else if (found) return [x, y + down]; // ein Busch hinter der Krone zählt erst zuletzt
   }

@@ -16,7 +16,7 @@ function toImage(rows, { mirror = false, colors = COLORS } = {}) {
   const width = rows[0].length, image = newCanvas(width, rows.length), c = image.getContext("2d");
   rows.forEach((row, y) => { for (let x = 0; x < width; x++) {
     if (row[x] === ".") continue;
-    c.fillStyle = colors[row[x]];
+    c.fillStyle = colors[row[x]] ?? row[x]; // auch fertige Farbwerte sind erlaubt
     c.fillRect(mirror ? width - 1 - x : x, y, 1, 1);
   } });
   return image;
