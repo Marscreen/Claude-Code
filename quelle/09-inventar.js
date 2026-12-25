@@ -81,8 +81,8 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
-  $("hint").textContent = chest ? "Antippen legt etwas in die Kiste oder nimmt es heraus." : item ? `${item.name}: ${item.text}${item.eat ? ` ${effectOf(item)} Noch einmal antippen: benutzen.` : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
-  $("bagTitle").textContent = chest ? "Kiste" : "Inventar";
+  $("hint").replaceChildren(element("b", item ? item.name : "Rucksack"), item ? `${item.text}${item.eat ? ` ${effectOf(item)} Nochmal antippen: benutzen.` : item.wear ? " Nochmal antippen: anziehen." : ""}` : "Tipp etwas an oder zieh es woandershin. Was du nach draußen ziehst, wirfst du weg.");
+  $("bagTitle").textContent = chest ? "Kiste" : "Rucksack";
   showWorn();
 }
 const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätze für die Rüstung
@@ -104,7 +104,7 @@ function showWorn() {
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
   runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
-  $("armor").textContent = armorShare() ? `Deine Rüstung hält ${Math.round(armorShare() * 100)} % ab.` : "Keine Rüstung.";
+  $("armor").textContent = armorShare() ? `Schutz: ${Math.round(armorShare() * 100)} %` : "Nichts zum Schutz an";
 }
 let bagDirty = false;
 function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert
@@ -117,6 +117,9 @@ function refreshBag() {
 // Es ist immer höchstens ein Fenster offen
 const PANELS = ["inventory", "craft", "book", "ask", "figure", "map"];
 let panel = null;
+const STATION_SKINS = { schmelzofen: "steinofen", harzofen: "harzstein", ritualaltar: "altarstein", lagerfeuer: "feuerstelle" };
+const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte" };
+function dressPanel() { if (panel) { dress($(panel), skinOf[panel]()); paintDress($(panel)); } } // das offene Fenster sieht aus wie das Ding, das es ist
 function openPanel(id, box = null) { // box = offene Kiste
   if (panel === id && box === chest) return;
   if (id) parkMessage();
@@ -125,11 +128,16 @@ function openPanel(id, box = null) { // box = offene Kiste
   for (const name of PANELS) $(name).hidden = name !== id;
   document.body.classList.toggle("menu", id !== null); document.body.classList.toggle("bag", id === "inventory");
   picked = null; endDrag(); releaseAction();
-  showInventory();
+  if (id === "inventory") { fitWindows(); showMirror(); } showInventory();
   if (id === "craft") showCraft();
   if (id === "book") showBook();
   if (id === "figure") showFigure();
   if (id === "map") showMap();
+  dressPanel();
+}
+const mirrorFace = new Image(); mirrorFace.alt = ""; $("figureOpen").append(mirrorFace);
+function showMirror() { // im Handspiegel an der Rucksackklappe siehst du dich selbst
+  const face = newCanvas(14, 14), c = face.getContext("2d"); for (let y = 0; y < 14; y++) { const half = Math.floor(Math.sqrt(49 - (y - 6.5) ** 2) + 0.5); c.drawImage(images.downStand, 8 - half, y, half * 2, 1, 7 - half, y, half * 2, 1); } mirrorFace.src = face.toDataURL();
 }
 const closePanel = () => openPanel(null);
 function select(i) { // Platz in der Schnellleiste wählen

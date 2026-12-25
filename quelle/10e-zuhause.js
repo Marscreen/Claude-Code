@@ -1,7 +1,10 @@
 // ZUHAUSE: kleines Fenster für Fragen, Kiste, Bett, Lagerfeuer, Felder, Vogelscheuche
-function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufschrift, was dann passiert]
-  $("askTitle").textContent = title;
-  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)));
+let askSkin = "schild"; // woraus das Schild gerade ist
+function ask(title, lines, ...choices) { // Schild mit Text und Knöpfen: [Aufschrift, was dann passiert]
+  const parts = [].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)), face = parts.find(part => part.dataset?.who), letter = parts[0]?.classList.contains("paper"), box = $("ask");
+  askSkin = parts.some(part => part.classList.contains("wares")) ? face ? "tuch" : "altarstein" : letter ? "zettel" : face ? "gespraech" : "schild"; box.classList.toggle("talk", !!face); box.classList.toggle("letter", letter);
+  $("askTitle").textContent = title; $("askFace").replaceChildren(...face ? [face] : []);
+  $("askText").replaceChildren(...parts.filter(part => part !== face)); $("askText").scrollTop = 0;
   $("askButtons").classList.toggle("pairs", choices.filter(Boolean).length > 3);
   $("askButtons").replaceChildren(...choices.filter(Boolean).map(([text, run]) => {
     const button = element("button", text);

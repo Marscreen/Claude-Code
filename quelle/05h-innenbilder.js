@@ -213,7 +213,7 @@ function pictureFrame(p) { // Holzrahmen um ein großes Bild
   return p.rows;
 }
 const portraits = new Map();
-function portrait(kind) { if (!portraits.has(kind)) portraits.set(kind, toImage(paintPortrait(kind))); const copy = newCanvas(68, 56); copy.getContext("2d").drawImage(portraits.get(kind), 0, 0); copy.className = "picture"; return copy; }
+function portrait(kind) { if (!portraits.has(kind)) portraits.set(kind, toImage(paintPortrait(kind))); const copy = newCanvas(68, 56); copy.getContext("2d").drawImage(portraits.get(kind), 0, 0); copy.className = "picture"; copy.dataset.who = kind; return copy; }
 Object.assign(ICONS, {
   reden: ["................", "..kkkkkkkkkkkk..", ".kwwwwwwwwwwwek.", ".kwwwwwwwwwwwek.", ".kwkkwwkkwwkkek.", ".kwkkwwkkwwkkek.", ".kwwwwwwwwwwwek.", ".kwwwwwwwwwweek.", ".keeeeeeeeeeeek.", "..kkkkeekkkkkk..", ".....kek........", ".....kk.........", "................", "................", "................", "................"],
   tuer: ["................", "...kkkkkkkkkk...", "...kHttttttHk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kttUttUzTk...", "...kttUttUZTk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kttUttUtTk...", "...kTTUTTUTUk...", "...kkkkkkkkkk...", "................"],

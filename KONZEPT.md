@@ -15,6 +15,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 - Spitzhacken: Kieselpicke, Grubenzahn, Greydorn, Blutdorn, Seelendorn
 - Schwerter: Dornstecher, Splitterzunge, Moosklaue, Greybiss, Bluttrinker, Seelenschnitter
 - Stationen: Werkbank, Schmelzofen, Harzofen, Ritualaltar
+- Name des Spiels: Rindenblut
 
 ## Bauplan (von oben nach unten, nach jeder Etappe testen und hochladen)
 1. [x] Bäume fällen, alle Äxte und Spitzhacken, kleine Steine, größere Felsen, Erzklumpen,
@@ -58,8 +59,12 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
           Halle ihres Hüters auf der Karte
     - [x] Welt mit nur einem Leben, mit Bilanz und längstem Leben am Ende
     - [x] Hilfe im Buch in sechs Kapiteln, Meldungen in drei Zeilen, die aufeinander warten, letzter Durchgang durch das ganze Spiel
-11. [ ] Eigener Stil statt App-Fenstern: Pixelschrift, Inventar, Gespräche und die Sprache der Figuren. Ideen liegen vor, die
-    Auswahl steht noch aus
+11. [ ] Eigener Stil statt App-Fenstern (Bild 1 "Rucksack und Holz" ausgewählt, Muster in `werkstatt/stil/`), in Teilen:
+    - [ ] Selbst gezeichnete Pixelschrift "Rinde" im ganzen Spiel
+    - [ ] Jedes Fenster ist ein Ding aus Leder oder Holz: Rucksack, Gürtel statt Leiste, Brett, Werkbank, Buch aus Leder, Karte auf Haut
+    - [ ] Gespräche wie beim alten Zelda: Brett unten, großes Bild, Buchstabe für Buchstabe, Antworten mit kleiner Hand
+    - [ ] Alle Texte neu: Jeder redet auf seine Art, und nicht jeder Satz will gruselig sein
+    - [ ] Der Name: Rindenblut
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.

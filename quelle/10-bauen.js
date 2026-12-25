@@ -121,7 +121,7 @@ function showCraft() {
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
   add(recipe.build ? "Aufstellen" : recipe.seconds ? cooks(craftTab) ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
   $("craftButtons").replaceChildren(...buttons);
-  showOven();
+  showOven(); dressPanel();
 }
 function showOven() { // Fortschritt des Ofens, wird laufend aufgefrischt
   const oven = THINGS[craftTab]?.oven && nearThing(thing => thing.id === craftTab)?.thing, job = oven?.queue?.[0];

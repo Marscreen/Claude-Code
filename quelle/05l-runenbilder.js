@@ -34,3 +34,10 @@ function paintPalm(kind, level, skin) { // offene Hand über dem roten Tuch, das
 function palmPicture(kind, level) { // frisch gemalt, denn die Haut ist deine
   const copy = toImage(paintPalm(kind, level, [heroTone("s"), heroTone("s"), heroTone("S")])); copy.className = "picture"; return copy;
 }
+Object.assign(ICONS, { // Zeichen für die Seiten im Buch
+  feder: ["..........kkkk..", "........kkwwek..", ".......kwwwek...", "......kwwwek....", ".....kwwewek....", "....kwwewEk.....", "....kwewwek.....", "...kwewwEk......", "...kewwwek......", "...kwwEkk.......", "..kTkkk.........", "..kTk....kkkk...", ".kTk....kxxxk...", ".kk....kxkkkxk..", "........kxxxk...", ".........kkk...."],
+  ruine: ["................", "...kkkkk..kk....", "..kJJqqQkkqQk...", "..kJqqWqqqQQk...", ".kJqkkkkkkkQQk..", ".kqWk.....kqQk..", ".kJqk.....kkkk..", ".kqQk......kqk..", ".kWWk.....kqQQk.", ".kJqk.....kWWWk.", ".kqQk.....kJqQk.", ".kJQk.....kqQQk.", ".kWWkk.k..kWWWk.", ".kJqQkkqk.kJqQk.", "kkkkkkkkkkkkkkkk", "................"],
+  klingen: ["kk............kk", "kwk..........kwk", "kJwk........kwJk", ".kJwk......kwJk.", "..kJwk....kwJk..", "...kJwk..kwJk...", "....kJwkkwJk....", ".....kJwwJk.....", "......kwJk......", ".kk..kwJJwk..kk.", ".kzkkwJkkJwkkzk.", "..kzzJk..kJzzk..", "...kzk....kzk...", "..kTkzk..kzkTk..", ".kTk.kk..kk.kTk.", ".kk..........kk."],
+  kerze: [".......k........", "......kZk.......", "......kzZk......", ".....kZzzk......", ".....kzwzk......", "......kzk.......", ".......k........", ".....kkkkk......", ".....kwwek......", ".....kwwek......", ".....kweEk......", ".....kwwek......", "..kkkkwweEkkk...", "..kJqqqqqqQWkk..", "...kQQQQQQWkQk..", "....kkkkkkk.kk.."],
+  zahnrad: ["......kkkk......", "..kkk.kttk.kkk..", ".kttTkkttkkttTk.", ".kttttttttttTTk.", "..ktttTTTTttTk..", "..kttTkkkkTTTk..", "kkktTk....kTTkkk", "kttttk....kTTTTk", "ktttTk....kTTTUk", "kkktTk....kTTkkk", "..kttTkkkkTTUk..", "..ktTTTTTTTTUk..", ".kTTTTTTTTTTUUk.", ".kTTUkkTTkkTUUk.", "..kkk.kTUk.kkk..", "......kkkk......"],
+});

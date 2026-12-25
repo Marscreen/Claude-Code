@@ -1,5 +1,5 @@
 // Buch: Kampflehre, Hilfe und Einstellungen
-const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" };
+const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" }, BOOK_ICONS = { tagebuch: "feder", ruinen: "ruine", kampf: "klingen", hilfe: "kerze", optionen: "zahnrad" };
 let bookTab = "tagebuch";
 function openBook(tab = story.news ? "tagebuch" : bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
@@ -9,11 +9,11 @@ function beats(rhythm) { // Rhythmus als Punkte und Striche
 }
 function showBook() {
   $("bookTabs").replaceChildren(...Object.entries(BOOK).map(([tab, name]) => {
-    const button = element("button", name, tab === bookTab ? "selected" : "");
-    button.addEventListener("click", () => { bookTab = tab; showBook(); });
+    const button = element("button", undefined, tab === bookTab ? "selected" : "");
+    fillSlot(button, BOOK_ICONS[tab]); button.setAttribute("aria-label", name); button.addEventListener("click", () => { bookTab = tab; showBook(); });
     return button;
   }));
-  $("bookText").replaceChildren(...BOOK_PAGES[bookTab]().flat());
+  $("bookText").replaceChildren(element("h2", BOOK[bookTab]), ...BOOK_PAGES[bookTab]().flat());
   $("bookText").scrollTop = 0;
 }
 function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
@@ -113,6 +113,7 @@ const BOOK_PAGES = {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
     add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."));
     add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."));
+    const fresh = element("button", "Neue Welt anfangen"); fresh.id = "newWorld"; fresh.addEventListener("click", () => askNewWorld()); add(element("h3", "Neue Welt"), fresh);
     return [all];
   },
 };

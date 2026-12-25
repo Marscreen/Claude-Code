@@ -305,7 +305,7 @@ function resize() {
   canvas.width = shade.width = viewW; canvas.height = shade.height = viewH;
   canvas.style.width = viewW * scale / dpr + "px";
   canvas.style.height = viewH * scale / dpr + "px";
-  camera.zoom = scale / dpr;
+  camera.zoom = scale / dpr; fitWindows(width, height, scale, dpr);
   ctx.imageSmoothingEnabled = false;
   draw();
 }

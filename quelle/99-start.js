@@ -11,12 +11,12 @@ function startWorld(once = false) { // once = nur ein Leben
   writeSave();
 }
 function freshStart(once) { startWorld(once); askFigure(); if (once) cue(90, () => announce("Nur ein Leben. Diesmal wächst du nicht nach.", 4200)); }
-$("newWorld").addEventListener("click", () => ask("Neue Welt?", ["Deine Welt, dein Haus und alles, was du hast, sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]));
+const askNewWorld = () => ask("Neue Welt?", ["Deine Welt, dein Haus und alles, was du hast, sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]);
 function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
 if (!load()) { startWorld(); askFigure(); }
 showInventory(); showSword(); showParts();
 addEventListener("resize", resize);
-resize();
+dress($("itemBar"), "guertel"); dress($("partsBar"), "rolle"); resize();
 setInterval(writeSave, 5000);
 setInterval(() => { if (unsaved) writeSave(); }, 1000);
 try { // Offline-Betrieb, sobald das Spiel über einen Link läuft
