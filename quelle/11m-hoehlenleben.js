@@ -40,9 +40,8 @@ function threadAt(x, y) { // alle Kacheln desselben Fadens, entfernt ihn
 function cutThread(x, y) { threadAt(x, y); dropItem("fetzen", 1, x * TILE + 8, y * TILE + 8); sound("cut"); toast("Vorsichtig löst du den Faden. Das Glöckchen bleibt still.", 2600); save(); }
 function ringThread(x, y) { // jetzt wissen alle, dass du da bist
   threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); toast("Ein Glöckchen. Weit hinten antwortet etwas.", 3200);
-  const [hx, hy] = feet(), near = inside.nests.map(([nx, ny]) => ({ x: nx * TILE + 8, y: ny * TILE + 9, key: nx + "," + ny })).filter(nest => heroFrom(nest) > 40 && heroFrom(nest) < 300).sort((a, b) => heroFrom(a) - heroFrom(b)).slice(0, 2);
-  for (const { x: nx, y: ny, key } of near) { nestRest.delete(key); if (!nestLeft.has(key)) nestLeft.set(key, 1); spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), nx, ny, { level: inside.zone, ruin: inside, nest: key, hunt: true }); }
-  for (let n = near.length; n < 2; n++) { const spot = caveSpot(hx, hy, 90, 210); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
+  const [hx, hy] = feet();
+  for (let n = wakeNests(inside, 2); n < 2; n++) { const spot = caveSpot(hx, hy, 90, 210); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
   for (const foe of foes) if (foe.kind.hears) { foe.heard = clock; foe.ear = [hx, hy]; if (foe.state === "idle") setFoe(foe, "chase"); }
   save();
 }

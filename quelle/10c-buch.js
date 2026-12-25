@@ -33,6 +33,7 @@ const BOOK_PAGES = {
       head("Rundumschlag"), element("p", "Halten, bis die Klinge aufblitzt, dann loslassen."),
       page("Kombos", "Drücke im Rhythmus wie beim Morsen, ohne lange Pause. Je schneller der Rhythmus, desto härter die Kombo."),
       known.map(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)]),
+      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Du hast ihn irgendwo gesehen. Was geschieht, wenn du so zuschlägst?")]),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },
@@ -58,6 +59,7 @@ const BOOK_PAGES = {
     page("Höhlen", "Unter manchen Ruinen führt eine Treppe nach unten. Dort liegen reines Erz, leuchtende Kristalle und die besten Truhen. Nimm Fackeln mit, unten ist es stockdunkel. Es gibt immer zwei Leitern nach oben."),
     page("Fallen", "Löcher im Boden heißen Stacheln: Warte, bis sie einmal hochgekommen sind, und geh dann schnell. Tippe gespannte Fäden an, um sie zu lösen, sonst weckt das Glöckchen alles auf. Wo der Boden Risse hat, bröckelt die Decke. Alle Fallen treffen auch Monster."),
     page("Der Horcher", "Er lebt tief unter der Erde und hat keine Augen. Er hört dich laufen und zuschlagen. Halte beim Gehen die Taste mit dem Schild, dann schleichst du lautlos."),
+    page("Versiegelte Truhen", "Manche Truhen sind mit Ketten verschlossen. Sieh dich in der Ruine um: Hebel gehören zu einer Tafel, leuchtende Platten wollen in ihrer Reihenfolge betreten werden, ein Stein klopft einen Takt vor. Eiserne Platten brauchen Gewicht, auch eine schnelle Wand zählt. Der Inhalt lohnt sich."),
     page("Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Bist du satt, heilen die Herzen langsam von selbst. Hast du lange nichts gegessen, verlierst du Leben. Beeren wachsen an Büschen. Essen, Verband und Rüstung: Gegenstand wählen und noch einmal antippen."),
     page("Kämpfen", "Mit dem ersten Schwert oder dem ersten Monster erscheinen zwei Tasten: Schlagen und Blocken. Übe an der Strohpuppe neben deiner Hütte. Ohne Schwert schlägst du mit der Axt oder der Faust zu."),
     page("Ausweichen", "Wische kurz und schnell über den Bildschirm. Du rollst dich ab, und in dem Moment trifft dich nichts. Das kostet Ausdauer."),

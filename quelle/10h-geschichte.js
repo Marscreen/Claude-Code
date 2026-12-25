@@ -101,9 +101,9 @@ const letterText = () => [
   `Geh zur Taverne, sie liegt im ${wayTo(places[1])}. Frag Bram nach Jona. Und glaub ihm nicht alles.`];
 const letterRead = () => story.step > 0, trapdoorOpen = () => story.step > 1, cellarDone = () => story.step > 2;
 function readDesk() { sound("page"); ask("Ein Brief ohne Absender", paper(letterText(), "E."), ["Zurücklegen", () => { if (!letterRead()) { calmMind(5); advance(1); } }]); }
-function tryTrapdoor() { if (trapdoorOpen()) return; toast("Verschlossen. Von unten klopft es: dreimal kurz, dreimal lang, dreimal kurz.", 4200); morse("···–––···", hero, "knock"); }
+function tryTrapdoor() { if (trapdoorOpen()) return; toast("Verschlossen. Von unten klopft es: dreimal kurz, dreimal lang, dreimal kurz.", 4200); morse("···–––···", hero, "tock"); }
 function morse(rhythm, at, name, strength = 0.9) { // klopft oder läutet ein Zeichen, gibt die Dauer zurück
-  let t = 10; const { x, y } = at; for (const beat of rhythm) { cue(t, () => sound(name, { x, y }, strength)); if (beat === "–") cue(t + 7, () => sound(name, { x, y }, strength * 0.55)); t += beat === "–" ? 34 : 17; } return t;
+  let t = 10; const { x, y } = at; for (const beat of rhythm) { cue(t, () => sound(name, { x, y }, strength)); if (beat === "–") cue(t + 7, () => sound(name, { x, y }, strength * 0.45)); t += beat === "–" ? 34 : 17; } return t;
 }
 
 // UNTER DER SCHEUNE
@@ -143,7 +143,7 @@ const TALK = {
     "Auf allen Karten ist dasselbe Gesicht. Du kennst es aus dem Spiegel."], more: () => countItem("zahn") ? ["Eine Karte ziehen (1 Zahn)", () => drawCard()] : null },
   funker: { name: "Der Funker", lines: [
     "„Ruhe. Ich höre gerade jemanden.“ Aus dem Gerät kommt nur Rauschen. Dann klopft es.",
-    () => { morse("···–––···", hero, "knock", 0.7); const row = element("p"); row.append(beats("···–––···")); return ["„Kurz, kurz, kurz. Lang, lang, lang. Kurz, kurz, kurz. Das höre ich seit elf Jahren. Es kommt von unten.“", row]; },
+    () => { morse("···–––···", hero, "tock", 0.7); const row = element("p"); row.append(beats("···–––···")); return ["„Kurz, kurz, kurz. Lang, lang, lang. Kurz, kurz, kurz. Das höre ich seit elf Jahren. Es kommt von unten.“", row]; },
     "„Achte auf die Laternen in den Ruinen. Manche flackern nicht. Sie senden.“",
     "„Vier Zeichen hat mir der Wald beigebracht. Wer sie mit der Klinge schlägt, dem gehorcht etwas. Frag nicht, was.“",
     "„Gestern kam mein eigener Ruf zurück, mit meiner Stimme. Ich hatte gar nichts gesendet.“"] },

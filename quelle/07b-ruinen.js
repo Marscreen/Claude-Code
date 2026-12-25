@@ -102,6 +102,8 @@ function ruinTile(tile, x, y, ruin) { // legt fest, was auf dieser Kachel der Ru
   tile.ruin = ruin; tile.zone = Math.max(tile.zone, zone);
   const mouth = letter === "." && mouthOf(ruin); // hier geht es hinunter
   if (mouth && mouth[0] === x && mouth[1] === y) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; tile.part = "stufen"; return true; }
+  const extra = letter === "." && puzzlePart(ruin, x, y); // gehört zu einem Rätsel
+  if (extra) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; tile.part = extra; if (RUIN_PARTS[extra].solid) tile.object = "part"; return true; }
   if (letter === "=") { tile.ground = "water"; return true; }
   if (!wild && !hole) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; }
   if (WALLS.includes(letter)) { tile.wall = letter; if (letter !== ":" && letter !== "D") tile.object = "wall"; return true; }
@@ -146,10 +148,11 @@ function rollLoot(table, zone) { // gibt [[Gegenstand, Menge], …] zurück
   return out;
 }
 function searchPart(x, y) { // durchsuchen oder ansehen
-  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone;
+  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone, lock = part.loot === "chest" && sealedAt(x, y), freed = !lock && !tile.ruin.cave && puzzleOf(tile.ruin)?.chest.join() === key;
+  if (lock) { sound("chain"); toast(SEAL_TEXT[lock.type], 3400); return; }
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y); findPage(tile.ruin, part.loot); jobSearch(tile.ruin);
-    const found = rollLoot(part.loot === "chest" && tile.ruin.cave ? "hort" : part.loot, zone);
+    const found = rollLoot(part.loot === "chest" && tile.ruin.cave ? "hort" : freed ? "siegel" : part.loot, zone);
     sound(part.loot === "chest" ? "chest" : "cut");
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
@@ -227,12 +230,12 @@ function visibleRuins(margin = 40) {
 function drawPartFlat(tile, x, y, left, bottom) { // Knochen, Nester, Spinnweben
   if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
   const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind, part.state?.(x, y) ?? 0);
-  ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - 8 - (image.height >> 1));
+  ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - 8 - (image.height >> 1)); glowPart(part, x, y);
 }
 function drawPartUp(tile, x, y, left, bottom) {
   if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
   const part = RUIN_PARTS[tile.part], opened = part.opened && taken.has(x + "," + y), variant = Math.floor(random(x, y, 844) * part.variants);
-  const image = part.art === "lantern" ? PROPS.lantern : ruinImage(opened ? part.opened : partArt(part, tile.ruin.kind), tile.ruin.kind, variant);
+  const image = part.art === "lantern" ? PROPS.lantern : ruinImage(opened ? part.opened : part.skin?.(x, y) ?? partArt(part, tile.ruin.kind), tile.ruin.kind, part.state?.(x, y) ?? variant);
   const away = y * TILE - hero.y - 15, hides = away >= -2 && image.height > 20 && (y + 1) * TILE - image.height < hero.y + 10 && Math.abs(x * TILE - hero.x) < 14; // verdeckt die Figur
   if (hides) ctx.globalAlpha = 0.45;
   ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - image.height + 2);
@@ -243,6 +246,7 @@ function drawPartUp(tile, x, y, left, bottom) {
     addLight("candle", x * TILE + 8, y * TILE + 7);
     for (const [cx, h] of [[[3, 5], [6, 7], [9, 4]], [[2, 4], [5, 6], [8, 5], [11, 3]]][variant % 2]) { ctx.fillStyle = mix(clock >> 2, x + cx, y) < 0.3 ? "#e89838" : "#ffd866"; ctx.fillRect(left + 1 + cx, bottom - h - 4 - (mix(clock >> 3, cx, x) < 0.4 ? 1 : 0), 1, 2); }
   } else if (part.light && lanternLit(x, y)) addLight("lantern", x * TILE + 8, y * TILE - 6);
-  const glow = typeof part.glow === "function" ? part.glow(x, y) : part.glow; if (glow) addLight(glow, x * TILE + 8, y * TILE + 6);
+  glowPart(part, x, y);
 }
-const lanternLit = (x, y) => mix(clock >> 2, x, y) > 0.12 && mix(clock >> 6, x, y + 7) > 0.25; // flackert und fällt manchmal aus
+function glowPart({ glow }, x, y) { const kind = typeof glow === "function" ? glow(x, y) : glow; if (kind) addLight(kind, x * TILE + 8, y * TILE + 6); }
+const lanternLit = (x, y) => lanternSign(x, y) ? rhythmLit(lanternSign(x, y), loop(clock, rhythmTime(lanternSign(x, y)) + 130)) : mix(clock >> 2, x, y) > 0.12 && mix(clock >> 6, x, y + 7) > 0.25; // flackert und fällt manchmal aus

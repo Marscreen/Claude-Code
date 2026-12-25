@@ -12,26 +12,17 @@ function mouthOf(ruin) { // Kachel, an der es in dieser Ruine hinuntergeht, oder
   if (ruin.mouth !== undefined) return ruin.mouth;
   ruin.mouth = null;
   if (ruin.kind >= ROOM_KIND || ruin.guard) return null;
-  const { rows, width, height } = ruin.plan, [fx, fy] = ruin.id.split(",").map(Number), old = rows.findIndex(row => row.includes("E")), around = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const { rows } = ruin.plan, [fx, fy] = ruin.id.split(",").map(Number), old = rows.findIndex(row => row.includes("E"));
   if (old >= 0) return ruin.mouth = [ruin.left + rows[old].indexOf("E"), ruin.top + old]; // die Rote Treppe
   if (random(fx, fy, 870) > CAVE_SHARE) return null;
-  const at = (x, y) => rows[y]?.[x] ?? " ", free = (x, y) => { const letter = at(x, y); return !"#%=FT".includes(letter) && !RUIN_PARTS[letter]?.solid; };
-  const reach = skip => { // welche Kacheln erreicht man von außen, wenn eine davon fehlt?
-    const seen = new Set(["-1,-1"]), list = [[-1, -1]];
-    for (const [x, y] of list) for (const [dx, dy] of around) {
-      const nx = x + dx, ny = y + dy, key = nx + "," + ny;
-      if (nx < -1 || ny < -1 || nx > width || ny > height || seen.has(key) || key === skip || !free(nx, ny)) continue;
-      seen.add(key); list.push([nx, ny]);
-    }
-    return seen;
-  };
+  const { at, free, reach } = groundOf(ruin);
   const whole = reach(), spots = [];
   rows.forEach((row, y) => [...row].forEach((letter, x) => {
     if (letter !== "." || !whole.has(x + "," + y)) return;
-    const shut = around.filter(([dx, dy]) => !free(x + dx, y + dy)).length, busy = around.some(([dx, dy]) => "DnX".includes(at(x + dx, y + dy)));
+    const shut = NEXT.filter(([dx, dy]) => !free(x + dx, y + dy)).length, busy = NEXT.some(([dx, dy]) => "DnX".includes(at(x + dx, y + dy)));
     spots.push({ x, y, worth: shut + random(ruin.left + x, ruin.top + y, 872) * 1.4 - (busy ? 3 : 0) }); // am liebsten in einer Ecke
   }));
-  const spot = spots.sort((a, b) => b.worth - a.worth).find(({ x, y }) => reach(x + "," + y).size === whole.size - 1);
+  const spot = spots.sort((a, b) => b.worth - a.worth).find(({ x, y }) => reach(new Set([x + "," + y])).size === whole.size - 1);
   return ruin.mouth = spot ? [ruin.left + spot.x, ruin.top + spot.y] : null;
 }
 function caveAt(i, j) { // Höhle in dieser Zelle, nur jede zweite ist belegt

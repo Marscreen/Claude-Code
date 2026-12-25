@@ -48,7 +48,8 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
           Ziel, zwei Enden (Same verbrennen oder einpflanzen)
     - [x] Karte, die sich beim Laufen aufdeckt, mit eigenem Zeichen
     - [x] Höhlen unter Ruinen: reines Erz, leuchtende Kristalle, Fallen und der Horcher, der nur hört
-    - [ ] Rätsel in Ruinen und Hinweise auf die geheimen Morse-Kombos
+    - [x] Rätsel in Ruinen (Hebel, Platten, Klopfstein, Gewichte) und Hinweise auf die geheimen Morse-Kombos (Tafeln, Laternen,
+          Steine, klopfende Treppen)
     - [ ] Maskierter Händler am Wegrand
     - [ ] Runen und Opfer am Ritualaltar
     - [ ] Baumriesen
