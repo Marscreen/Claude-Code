@@ -8,7 +8,7 @@ function heldLight() { // "torch", "lamp" oder null
 }
 function updateLight() {
   const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();
-  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); announce("Der Regen löscht deine Fackel.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
+  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); announce("Der Regen hat deine Fackel gelöscht.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
   if (wet) return;
   if (slot?.id === "fackel") {
     if (--torchLeft <= 0) {

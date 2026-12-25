@@ -192,17 +192,17 @@ const TOOLS = {
   seelendorn: { name: "Seelendorn", text: "Spitzhacke aus Aurit. Bricht alles mit wenigen Schlägen.", tool: "pick", level: 6, power: 15,
     handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], eye: true, heads: [[[15.4, 0], [13.8, 2.6], [13.4, 4.6], [11, 6.6], [6.4, 7.6], [9.2, 4.6], [10.2, 1.6], [10.2, -1.6], [9.2, -4.6], [6.4, -7.6], [11, -6.6], [13.4, -4.6], [13.8, -2.6]]] },
   // Schwerter: kurzer Griff, lange Klinge. guard = Farben der Parierstange
-  dornstecher: { name: "Dornstecher", text: "Ein angespitzter Ast voller Dornen. Besser als bloße Hände.", tool: "sword", level: 1, power: 2,
+  dornstecher: { name: "Dornstecher", text: "Ein spitzer Ast voller Dornen. Immer noch besser als nichts.", tool: "sword", level: 1, power: 2,
     handle: "lindrel", tones: TONES.wood, wrap: ["l", "d"], guard: ["l", "d"], heads: [[[4, 1.2], [7, 1.4], [8, 3.2], [9, 1.3], [12, 1.2], [13, 2.7], [14, 1], [17.4, 0], [14, -1], [11.4, -1.2], [10.4, -3.1], [9.4, -1.3], [4, -1.2]]] },
-  splitterzunge: { name: "Splitterzunge", text: "Schwert aus Stein. Die Kante ist schartig und reißt.", tool: "sword", level: 2, power: 3.5,
+  splitterzunge: { name: "Splitterzunge", text: "Schwert aus Stein, krumm und schartig. Tut trotzdem weh.", tool: "sword", level: 2, power: 3.5,
     handle: "lindrel", tones: TONES.stone, wrap: ["y", "Y"], guard: ["y", "Y"], heads: [[[4, 1.7], [7, 2.6], [9, 1.8], [12, 2.4], [14.5, 1.3], [17.6, -0.4], [14, -1.5], [11, -2.3], [8.6, -1.6], [6, -2.4], [4, -1.5]]] },
   moosklaue: { name: "Moosklaue", text: "Schwert aus Mooskupfer, krumm wie eine Kralle.", tool: "sword", level: 3, power: 6,
     handle: "lindrel", tones: TONES.mooskupfer, wrap: ["m", "d"], guard: ["m", "d"], heads: [[[4, 1.6], [8, 2.9], [12, 2.9], [15.4, 1.2], [17.8, -3], [14.6, -1.6], [11, -0.7], [8, -0.9], [4, -1.6]], [[6, -0.8], [9.4, -4], [9.4, -0.8]]] },
-  greybiss: { name: "Greybiss", text: "Schwert aus Greyeisen. Eine Seite hat Zähne.", tool: "sword", level: 4, power: 10,
+  greybiss: { name: "Greybiss", text: "Schwert aus Greyeisen. Eine Seite ist gezackt wie eine Säge.", tool: "sword", level: 4, power: 10,
     handle: "eldgrey", tones: TONES.greyeisen, wrap: ["r", "R"], guard: ["4", "6"], heads: [[[4, 2.2], [14.6, 2.3], [18, 0], [15.4, -2.1], [14, -1.5], [13, -3.2], [12, -1.5], [11, -3.2], [10, -1.5], [9, -3.2], [8, -1.5], [7, -3.2], [6, -1.6], [4, -2.1]]] },
   bluttrinker: { name: "Bluttrinker", text: "Schwert aus Blutstein. Jeder Treffer gibt dir etwas Leben zurück.", tool: "sword", level: 5, power: 16,
     handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], guard: ["g", "G"], heads: [[[4, 2.3], [6, 3], [8, 1.9], [10, 3], [12, 1.9], [14, 2.6], [18.4, 0], [14, -2.6], [12, -1.9], [10, -3], [8, -1.9], [6, -3], [4, -2.3]]] },
-  seelenschnitter: { name: "Seelenschnitter", text: "Schwert aus Aurit. Es summt, wenn etwas Lebendiges in der Nähe ist.", tool: "sword", level: 6, power: 26,
+  seelenschnitter: { name: "Seelenschnitter", text: "Schwert aus Aurit. Ein besseres gibt es nicht.", tool: "sword", level: 6, power: 26,
     handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], guard: ["8", "9"], heads: [[[4, 1.9], [10, 2.2], [12.4, 3.4], [13.6, 5.8], [16.4, 3.9], [18.2, 0], [15.8, -2.4], [10, -2.2], [4, -1.9]]] },
 };
 function bladeTone(u, v, reach) { // Klinge: helle Schneide, dunkle Rille in der Mitte
@@ -292,29 +292,29 @@ function iconOf(rows) { // Bild mittig auf 16 x 16
 }
 
 const ITEMS = {
-  fackel: { name: "Fackel", text: "In der Hand macht sie hell, bis sie abgebrannt ist. Aufgestellt brennt sie immer. Tippe dafür auf den Boden.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
-  laterne: { name: "Laterne", text: "Leuchtet weiter als jede Fackel. Eine Kohle hält sie fünf Minuten am Brennen.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
-  stick: { name: "Stock", text: "Trocken und stabil. Daraus wird deine erste Axt.", art: [
+  fackel: { name: "Fackel", text: "Macht hell, bis sie abgebrannt ist. Tipp auf den Boden, um sie aufzustellen. Dort brennt sie für immer.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
+  laterne: { name: "Laterne", text: "Leuchtet weiter als eine Fackel und hält Regen aus. Ein Stück Kohle reicht für fünf Minuten.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
+  stick: { name: "Stock", text: "Damit fängt alles an. Aus fünf Stück wird deine erste Axt.", art: [
     "............kk..", "...........kttk.", "..........kttk..", ".....kk..kttTk..", "....kttkkttTk...", ".....kTtttTk....",
     "......kttTk.....", ".....kttTk......", "....kttTkkk.....", "...kttTk.ktk....", "..kttTk...kk....", ".kttTk..........",
     ".kTTk...........", "..kk............", "................", "................"] },
-  pebble: { name: "Stein", text: "Ein handlicher Stein mit scharfer Kante.", art: [
+  pebble: { name: "Stein", text: "Liegt gut in der Hand. Für Werkzeug und Öfen.", art: [
     "................", "................", "................", "......kkkk......", "....kkqqqqkk....", "...kqwqqqqqQk...",
     "..kqwqqqqqQQk...", "..kqqqqqqqQQWk..", ".kqqqqQqqqQQWk..", ".kqqqqqQQQQQWk..", ".kQqqqQQQQQWWk..", "..kQQQQQQWWWk...",
     "...kkkkkkkkk....", "................", "................", "................"] },
-  mushroom: { name: "Glimmpilz", text: "Er leuchtet schwach. Besser nicht roh essen.", art: [
+  mushroom: { name: "Glimmpilz", text: "Leuchtet ein bisschen. Roh liegt er schwer im Magen.", art: [
     "................", "................", ".....kkkkkk.....", "...kkzzZZZZkk...", "..kzzwzZZZZZZk..", "..kzzZZZwZZZfk..",
     ".kzZZZZZZZZZffk.", ".kZZwZZZZwZfffk.", "..kkkffffffkkk..", "....kkeeeEkk....", ".....keeeEk.....", ".....keeEEk.....",
     ".....keeeEk.....", "....keeeEEEk....", ".....kkkkkk.....", "................"] },
-  lindrelholz: { name: "Lindrelholz", text: "Frisches Holz. Es riecht nach Regen.", art: LOG_ART, tones: TONES.lindrel },
-  eldgreyholz: { name: "Eldgreyholz", text: "Grau, kalt und schwer wie Stein.", art: LOG_ART, tones: TONES.eldgrey },
-  greyredholz: { name: "Greyredholz", text: "Das Harz darin ist noch warm.", art: LOG_ART, tones: TONES.greyred },
-  aurgreyholz: { name: "Aurgreyholz", text: "Schwarz mit goldenem Kern. Manchmal klopft es von innen.", art: LOG_ART, tones: TONES.aurgrey },
+  lindrelholz: { name: "Lindrelholz", text: "Helles, weiches Holz. Gut für den Anfang.", art: LOG_ART, tones: TONES.lindrel },
+  eldgreyholz: { name: "Eldgreyholz", text: "Graues Holz, schwer wie Stein. Gibt feste Wände.", art: LOG_ART, tones: TONES.eldgrey },
+  greyredholz: { name: "Greyredholz", text: "Rotes Holz. Das Harz geht nie wieder aus der Hose raus.", art: LOG_ART, tones: TONES.greyred },
+  aurgreyholz: { name: "Aurgreyholz", text: "Schwarz mit goldenem Kern. Das beste Holz, das es gibt.", art: LOG_ART, tones: TONES.aurgrey },
   kohle: { name: "Kohle", text: "Brennstoff für Öfen, Fackeln und Laternen.", art: paintLump(5, 1), tones: TONES.coal },
-  mooskupfererz: { name: "Mooskupfererz", text: "Rötliches Erz mit grünem Belag. Es muss in den Ofen.", art: paintLump(13, 0.7), tones: TONES.mooskupfer },
-  greyeisenerz: { name: "Greyeisenerz", text: "Kalt und bläulich. Es muss in den Ofen.", art: paintLump(12, 0.7), tones: TONES.greyeisen },
-  blutsteinerz: { name: "Blutsteinerz", text: "Fühlt sich feucht an, ist aber trocken. Es muss in den Ofen.", art: paintLump(14, 0.7), tones: TONES.blutstein },
-  auriterz: { name: "Auriterz", text: "Es summt leise, wenn niemand hinsieht. Es muss in den Ofen.", art: paintLump(18, 0.7), tones: TONES.aurit },
+  mooskupfererz: { name: "Mooskupfererz", text: "Rot mit grünem Belag. Muss in den Ofen.", art: paintLump(13, 0.7), tones: TONES.mooskupfer },
+  greyeisenerz: { name: "Greyeisenerz", text: "Bläulich und ganz schön schwer. Muss in den Ofen.", art: paintLump(12, 0.7), tones: TONES.greyeisen },
+  blutsteinerz: { name: "Blutsteinerz", text: "Fühlt sich immer ein bisschen feucht an. Muss in den Ofen.", art: paintLump(14, 0.7), tones: TONES.blutstein },
+  auriterz: { name: "Auriterz", text: "Summt leise vor sich hin. Muss in den Ofen.", art: paintLump(18, 0.7), tones: TONES.aurit },
   mooskupferbarren: { name: "Mooskupferbarren", text: "Für Eldspalter und Grubenzahn.", art: BAR_ART, tones: TONES.mooskupfer },
   greyeisenbarren: { name: "Greyeisenbarren", text: "Für Rotreißer und Greydorn.", art: BAR_ART, tones: TONES.greyeisen },
   blutsteinbarren: { name: "Blutsteinbarren", text: "Für den Ritualaltar, Aurbrecher und Blutdorn.", art: BAR_ART, tones: TONES.blutstein },

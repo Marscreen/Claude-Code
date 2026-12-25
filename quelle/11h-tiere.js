@@ -72,7 +72,7 @@ function updateHen(hen, hx, hy, far) {
   else if (hen.plan === "peck") hen.pose = Math.floor(hen.t / 9) % 3 ? "peck" : "stand"; else hen.pose = hen.plan;
   if (hen.brood && clock > hen.brood) { // aus dem Zahnmais ist etwas geschlüpft
     hen.brood = 0;
-    if (animals.filter(one => one.type === "huhn").length < MAX_HENS) { const chick = addBeast("huhn", hen.x + 6, hen.y + 1, { tame: true, young: clock }); love(chick); announce("Ein Küken ist geschlüpft. Es hat schon alle Zähne.", 2600); save(); }
+    if (animals.filter(one => one.type === "huhn").length < MAX_HENS) { const chick = addBeast("huhn", hen.x + 6, hen.y + 1, { tame: true, young: clock }); love(chick); announce("Ein Küken ist geschlüpft. Zähne hat es auch schon.", 2600); save(); }
   }
   if (hen.tame && !small && clock - hen.laid > EGG_TIME) {
     hen.laid = clock;
@@ -82,13 +82,13 @@ function updateHen(hen, hx, hy, far) {
 
 // Der Hund folgt dir, warnt vor allem, was sich versteckt, und beißt ein wenig zu
 function updateDog(dog, hx, hy, far) {
-  if (!dog.tame) { dog.pose = "sit"; if (far < 170) { dog.dir = hx > dog.x ? 1 : -1; if (far < 60) hint("dog", "Ein schwarzer Hund. Er wartet auf jemanden. Vielleicht hat er Hunger.", 4200); } return; }
+  if (!dog.tame) { dog.pose = "sit"; if (far < 170) { dog.dir = hx > dog.x ? 1 : -1; if (far < 60) hint("dog", "Da sitzt ein schwarzer Hund und wartet. Vielleicht hast du was zu fressen für ihn.", 4200); } return; }
   if (vitals.dead) { dog.pose = "lie"; return; }
   if (clock % 20 === 0 && far < 260) sniff(dog, hx, hy);
   if (dog.warn > clock) { dog.pose = "growl"; dog.dir = dog.look > dog.x ? 1 : -1; dog.idle = 0; return; }
   if (dog.digging) { // hat etwas gewittert und gräbt es aus
     dog.pose = Math.floor(clock / 7) % 2 ? "growl" : "stand"; if (clock % 9 === 0) burst(dog.x + dog.dir * 9, dog.y, 1, ["#6c584a", "#45384a", "#988068"], 3, 0.8);
-    if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); announce("Asche hat etwas ausgegraben.", 1800); }
+    if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); announce("Asche hat was ausgebuddelt.", 1800); }
     return;
   }
   const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.phantom && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
@@ -123,32 +123,32 @@ function sniff(dog, hx, hy) { // warnt vor allem, was du noch nicht siehst
   const scent = foes.filter(foe => !foe.gone && !foe.phantom && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
   if (scent) { scent.sniffed = clock + 900; warnDog(dog, scent.x, scent.y); }
 }
-function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl", dog, 1.5); hint("dogWarn", text, 3600); }
+function warnDog(dog, x, y, text = "Asche knurrt. Da vorn ist irgendwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl", dog, 1.5); hint("dogWarn", text, 3600); }
 
 // Antippen: füttern, streicheln, Befehle geben
 function touchAnimal(animal) {
   const food = slots[selected]?.id, [hx] = feet();
   animal.dir = hx > animal.x ? 1 : -1;
   if (animal.type === "huhn") {
-    if (!HEN_FOOD.includes(food)) { toast(animal.tame ? ["Es ist warm. Viel zu warm.", "Es legt den Kopf schief. Etwas zu weit.", "Es zählt dich."][clock % 3] : "Es sieht dich an, ohne zu blinzeln.", 1800); return; }
+    if (!HEN_FOOD.includes(food)) { toast(animal.tame ? ["Es ist warm und riecht nach Stall.", "Es zupft an deinem Ärmel.", "Es guckt dich erst mit dem linken Auge an, dann mit dem rechten."][clock % 3] : "Es lässt dich nicht ran. Mit Futter ginge das besser.", 1800); return; }
     const tamed = !animal.tame; useUp(selected); inventoryChanged();
     Object.assign(animal, { tame: true, hx: animal.x, hy: animal.y, plan: "peck", t: 0, wait: 90 }); love(animal); sound("cluck");
-    if (tamed) { animal.laid = clock - EGG_TIME * 0.7; toast("Das Huhn gehört jetzt zu dir. Es legt dir Eier.", 2400); }
-    else if (food === "zahnmais" && !animal.brood && !(animal.young && clock - animal.young < GROW_UP)) { animal.brood = clock + BROOD_TIME; toast("Es scharrt sich ein Nest. Bald schlüpft etwas.", 2200); }
+    if (tamed) { animal.laid = clock - EGG_TIME * 0.7; toast("Das Huhn bleibt jetzt bei dir und legt Eier.", 2400); }
+    else if (food === "zahnmais" && !animal.brood && !(animal.young && clock - animal.young < GROW_UP)) { animal.brood = clock + BROOD_TIME; toast("Es baut sich ein Nest. Bald gibt es ein Küken.", 2200); }
     return;
   }
   if (DOG_FOOD.includes(food)) {
     useUp(selected); inventoryChanged(); love(animal); sound("eat");
-    if (!animal.tame) { animal.tame = true; animal.idle = 1; toast("Am Halsband steht ein Name: Asche. Er folgt dir jetzt.", 4200); }
+    if (!animal.tame) { animal.tame = true; animal.idle = 1; toast("Auf dem Halsband steht „Asche“. Er kommt ab jetzt mit dir mit.", 4200); }
     else { animal.digging = clock + 190; toast("Asche schnüffelt am Boden.", 1500); }
     save(); return;
   }
-  if (!animal.tame) { toast("Er knurrt leise und starrt auf deine Taschen.", 2200); return; }
-  ask("Asche", animal.stay ? "Er liegt da, aber ein Ohr hört immer in den Wald." : "Er weicht dir nicht von der Seite.",
+  if (!animal.tame) { toast("Er schnuppert an deinen Taschen. Der hat Hunger.", 2200); return; }
+  ask("Asche", animal.stay ? "Er liegt gemütlich da, ein Ohr steht hoch." : "Er wedelt. An der Nase klebt schon wieder Dreck.",
     ["Streicheln", () => petDog(animal)],
     animal.stay ? ["Komm mit", () => { animal.stay = false; animal.idle = 1; save(); }] : ["Bleib hier", () => { animal.stay = true; animal.hx = animal.x; animal.hy = animal.y; toast("Asche passt hier auf.", 1500); save(); }]);
 }
-function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); if (!(dog.petted > clock)) { calmMind(15); dog.petted = clock + 60 * 45; } toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
+function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); if (!(dog.petted > clock)) { calmMind(15); dog.petted = clock + 60 * 45; } toast(["Er macht die Augen zu und lehnt sich an dein Bein.", "Sein Fell riecht nach Rauch und nassem Hund.", "Hinter dem linken Ohr mag er es am liebsten."][clock % 3], 2200); }
 
 function animalAt(x, y) { // Tier unter dem Finger, nah genug zum Anfassen
   const px = x * TILE + 8, py = y * TILE + 8, [hx, hy] = feet();

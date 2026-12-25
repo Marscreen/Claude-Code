@@ -104,7 +104,7 @@ function showWorn() {
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
   runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
-  $("armor").textContent = armorShare() ? `Schutz: ${Math.round(armorShare() * 100)} %` : "Nichts zum Schutz an";
+  $("armor").textContent = armorShare() ? `Schutz: ${Math.round(armorShare() * 100)} %` : "Du hast keine Rüstung an";
 }
 let bagDirty = false;
 function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert

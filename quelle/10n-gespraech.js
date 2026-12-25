@@ -8,6 +8,7 @@ const FACES = {
   funker: { mouth: [[32, 33, 5]], glow: [50, 41, 7, 7], voice: ["square", 146, 880] },
   fremder: { eyes: [[25, 24, 9, 6], [35, 24, 9, 6]], lid: ["k", "k"], voice: ["sawtooth", 58, 320] },
   lene: { eyes: [[29, 28, 3, 2], [37, 28, 3, 2]], lid: ["s", "S"], mouth: [[33, 35, 4]], voice: ["triangle", 330, 1900] },
+  jona: { eyes: [[29, 24, 3, 2], [37, 24, 3, 2]], lid: ["s", "S"], mouth: [[32, 32, 5]], voice: ["triangle", 168, 1100] },
   haendler: { eyes: [[29, 23, 1, 1], [39, 23, 1, 1]], lid: ["k", "k"], glow: [53, 22, 7, 10], voice: ["hauch", 230, 0] },
   lenePflanze: { mouth: [[33, 34, 3]], voice: ["triangle", 300, 900] },
 };

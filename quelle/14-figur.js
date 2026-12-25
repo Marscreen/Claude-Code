@@ -35,7 +35,7 @@ function moveAxis(axis, amount, canSlide) {
 function pickUp() { // Fundstücke einsammeln, über die man läuft
   const x = Math.floor((hero.x + 8) / TILE), y = Math.floor((hero.y + BOX.y + BOX.h / 2) / TILE), id = itemAt(x, y);
   if (!id) return;
-  if (addItem(id)) { if (clock - fullAt > 120) toast("Inventar ist voll"); fullAt = clock; return; }
+  if (addItem(id)) { if (clock - fullAt > 120) toast("Rucksack ist voll"); fullAt = clock; return; }
   taken.add(x + "," + y);
   toastGain(id, 1); sound("pick");
   inventoryChanged();

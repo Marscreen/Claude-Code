@@ -31,7 +31,7 @@ const GUESTS = {
     open() { addDoll(...visit.out, true); announce("Vor der Tür sitzt eine Puppe. Sonst ist da keiner.", 3400); shockMind(4); },
     wait() { addDoll(...visit.out, true); announce("Es hört auf. Unten an der Tür schabt noch etwas Kleines.", 3200); } },
   maske: { weight: 2.2, evil: 1, look: "Ein Mann mit großem Rucksack. Er lächelt breit. Breiter, als das eigentlich geht.",
-    open() { const zone = zoneHere(), type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone], foe = spawnFoe(type, ...doorstep(), { level: zone, state: "chase", hunt: true }); foe.cool = 34; if (loudScares()) showFace("frau"); else sound("scream"); shockMind(8); announce("Das war kein Mensch.", 2200); },
+    open() { const zone = zoneHere(), type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone], foe = spawnFoe(type, ...doorstep(), { level: zone, state: "chase", hunt: true }); foe.cool = 34; if (loudScares()) showFace("frau"); else sound("scream"); shockMind(8); announce("Das war gar kein Wanderer!", 2200); },
     wait() { hammer(); } },
   kind: { weight: 1.6, look: "Ein kleines Mädchen im Nachthemd. Es winkt dir zu, obwohl es dich gar nicht sehen kann.",
     open() { const [x, y] = feet(); shades.push({ x: x + 14, y: y - 6, kind: 1, t: 30, gone: 0, life: 150 }); sound("giggle"); shockMind(12); announce("Sie läuft an dir vorbei ins Haus. Drinnen findest du sie nirgends.", 4400); horror.behind = null; for (const n of [1, 2, 3]) setTimeout(() => { if (!vitals.dead && heroRoom) sound("giggle", null, 0.4); }, n * 9000); },
@@ -40,7 +40,7 @@ const GUESTS = {
     open() { const [x, y] = visit.out; if (inside) takeWay(wayAt(...inside.door)); blackout = clock + 120; sound("hiss"); if (!inside && !blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); announce("Die Tür fällt zu, und du stehst draußen. Drinnen rückt jemand Stühle.", 4600); },
     wait() { murmur("ICH BIN ES DOCH", visit.at[0] * TILE + 8, visit.at[1] * TILE - 20); sound("knock", null, 0.6); announce("„Ich bin's doch nur!“, ruft es draußen. Das ist deine Stimme.", 3400); shockMind(6); } },
   hund: { weight: 1.6, evil: 1, fits: () => theDog()?.tame && heroFrom(theDog()) < 130, look: "Asche sitzt draußen und will rein. Nur liegt Asche hier neben dir.",
-    open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); announce("Es hatte nur sein Fell an.", 2600); shockMind(8); },
+    open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); announce("Das war gar nicht Asche!", 2600); shockMind(8); },
     wait() { sound("whine"); announce("Draußen winselt es genau wie Asche. Asche knurrt.", 3000); } },
   pflanzer: { weight: 1.4, evil: 1, fits: () => horror.stalks > 1 && !stalkerDead(), look: "Draußen ist alles schwarz. Dann blinzelt es.",
     open() { const [x, y] = doorstep(); stalker = { x, y, mode: "hunt", t: 0, alpha: 1, step: 0, lit: 0, dir: 1 }; stalkerCatches(); },
@@ -202,6 +202,6 @@ function fellWalker(key, x, y) { // er blutet, und manchmal war jemand darin
   if (walker.from !== key) { felled.set(walker.from, clock); refreshTile(...walker.from.split(",").map(Number)); } else felled.set(key, clock);
   refreshTile(x, y); burst(x * TILE + 8, y * TILE + 12, 12, ["#c8323f", "#8c1f34", "#581426"], 26, 1.3); sound("sob", { x: x * TILE, y: y * TILE }, 1.6); shockMind(4);
   dropItem(walker.kind + "holz", 2, x * TILE + 8, y * TILE + 12); dropItem(pickWeighted([["samen", 3], ["knochen", 3], ["fetzen", 2]]), 1, x * TILE + 8, y * TILE + 12);
-  if (Math.random() < 0.35) { spawnFoe("wurzling", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), state: "rise", hunt: true }); announce("Aus dem Stumpf kriecht etwas heraus.", 2200); } else hint("bleeds", "Aus dem Stamm kommt Blut statt Harz.", 3200);
+  if (Math.random() < 0.35) { spawnFoe("wurzling", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), state: "rise", hunt: true }); announce("Da kommt was aus dem Stumpf gekrochen!", 2200); } else hint("bleeds", "Aus dem Stamm kommt Blut statt Harz.", 3200);
   return true;
 }

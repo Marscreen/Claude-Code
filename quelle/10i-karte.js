@@ -99,7 +99,7 @@ function showMap() { // Zeile unter der Karte
   if (!marked) { text.textContent = "Zieh die Karte umher oder tipp auf eine Stelle."; button.hidden = drop.hidden = true; return; }
   const far = Math.round(Math.hypot(marked.x - hx, marked.y - hy)), shown = tracked(marked);
   text.textContent = `${marked.name}${far > 2 ? `, ${far} Schritte im ${directionOf(marked.x - hx, marked.y - hy)}` : ", du bist da"}`;
-  button.hidden = false; button.textContent = shown ? "Licht aus" : "Dorthin zeigen"; drop.hidden = !marked.pin;
+  button.hidden = false; button.textContent = shown ? "Licht aus" : "Weg zeigen"; drop.hidden = !marked.pin;
 }
 const tracked = mark => mark.quest ? story.track === "story" : story.track?.x === mark.x && story.track?.y === mark.y;
 $("mapGo").addEventListener("click", () => { if (!marked) return; story.track = tracked(marked) || marked.quest ? "story" : { x: marked.x, y: marked.y, name: marked.name }; save(); showMap(); sound("slot"); });

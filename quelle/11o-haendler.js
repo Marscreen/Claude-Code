@@ -89,7 +89,7 @@ function openTrade(way = "buy", line = traderLine()) {
   } else {
     if (!here.memory) list.append(ware("book", "Eine Erinnerung", "Kostet viel Verstand", 3, "Verkaufen", sellMemory, vitals.mind < 45));
     for (const [id, count, price] of BUYS) { const have = countItem(id); if (have >= count) list.append(ware(id, `${count > 1 ? count + " × " : ""}${ITEMS[id].name}`, `Du hast ${have}`, price, "Verkaufen", () => sellWare(id, count, price))); }
-    if (!list.children.length) list.append(element("p", "Er sieht in deinen Rucksack und macht ihn wieder zu."));
+    if (!list.children.length) list.append(element("p", "Er schaut in deinen Rucksack und macht ihn wieder zu.", "aside"));
   }
   ask("Der Maskierte", [portrait("haendler"), line, element("p", `Du hast ${teethText(teeth)}.`, "purse"), list], way === "buy" ? ["Etwas verkaufen", () => openTrade("sell", "Zeig her. Puppen, Fische, Knochen. Was sonst keiner will, nehm ich.")] : ["Etwas kaufen", () => openTrade("buy")], ["Gehen"]);
   $("askText").scrollTop = scroll;
@@ -115,7 +115,7 @@ function buyBackpack(own, price) { // dein altes Ich hat ihm alles verkauft
 }
 function strikeTrader() { // wer ihn schlägt, trifft nur Stoff
   const { here } = trader; if (!here || clock - (here.struckAt ?? -99) < 30) return; here.struckAt = clock; here.face = 3; const { x, y } = stallSpot(here);
-  if (!here.warned++) { sound("glare", { x, y }); shakeScreen(2); toast("Er hebt einen Finger. „Nicht.“", 2600); return; }
+  if (!here.warned++) { sound("glare", { x, y }); shakeScreen(2); toast("Er hebt nur den Finger. Lass das lieber.", 2600); return; }
   const lost = Math.min(6, countItem("zahn")); if (lost) { takeItems("zahn", lost); inventoryChanged(); } trader.grudge = 2; shockMind(14); sound("giggle"); if (loudScares()) sound("scare", null, 0.7);
   traderLeaves(lost ? "Du hast bloß ein Bündel Stoff getroffen. Er ist weg, und ein paar von deinen Zähnen auch." : "Du hast bloß ein Bündel Stoff getroffen. Er ist weg."); blackout = clock + 90;
 }

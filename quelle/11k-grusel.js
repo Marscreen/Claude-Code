@@ -30,7 +30,7 @@ const startleHens = () => { for (const hen of animals) if (hen.type === "huhn" &
 // VERSTAND: sinkt im Dunkeln, erholt sich an jedem Licht, das irgendwo steht, und im eigenen Haus
 const MIND_FALL = 100 / (MINUTE * 6.5), MIND_RISE = 100 / MINUTE;
 const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount); showDread(); };
-const WHISPERS = [["HÖRST DU?", "BLEIB", "HIER", "KOMM", "LEISE", "WARTE", "NICHT ALLEIN"], ["HINTER DIR", "ER SIEHT DICH", "ZÄHL DIE BÄUME", "MACH DAS LICHT AUS", "WIR KENNEN DICH", "DREH DICH UM"], ["GRAB", "DAS BIST NICHT DU", "ER PFLANZT DICH EIN", "DU SCHLÄFST NOCH", "DEINE HÄNDE SIND HOLZ", "BALD WURZELN"]];
+const WHISPERS = [["PSST", "HALLO?", "HIER DRÜBEN", "NA KOMM", "WARTE MAL", "BLEIB DOCH", "NICHT SO LAUT"], ["WAR DIE TÜR ZU?", "LICHT AUS", "DA STEHT EINER", "ZÄHL NOCH MAL NACH", "DU GEHST FALSCH", "DREH DICH UM"], ["NICHT DEINE SCHUHE", "HIER IST NOCH PLATZ", "TIEFER GRABEN", "DU SCHLÄFST NOCH", "MUND AUF", "DU WURZELST SCHON"]];
 const madness = () => vitals.mind >= 70 ? 0 : vitals.mind >= 45 ? 1 : vitals.mind >= 25 ? 2 : 3; // 0 = klar, 3 = fast verloren
 function updateMind() {
   const [x, y] = feet(), stage = madness();
@@ -45,10 +45,10 @@ function updateMind() {
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();
   }
-  if (vitals.mind < 70) hint("mind", "Etwas flüstert. Im Dunkeln verlierst du langsam den Verstand. Bleib an einem Licht oder geh ins Haus.", 6500);
+  if (vitals.mind < 70) hint("mind", "Du hörst schon Stimmen. Im Dunkeln verlierst du langsam den Verstand. Bleib am Licht oder geh ins Haus.", 6500);
   const danger = vitals.life <= 3 || vitals.mind < 20 || (stalker?.mode === "hunt" && heroFrom(stalker) < 150);
   if (danger && clock > nextBeat) { nextBeat = clock + (vitals.life <= 3 || heroFrom(stalker ?? { x: 1e6, y: 0 }) < 80 ? 48 : 66); sound("heartbeat", null, 0.8); }
-  if (vitals.mind <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("breath"); announce("Du weißt nicht mehr, wo du aufhörst und der Wald anfängt.", 2600); horror.nextStalk = Math.min(horror.nextStalk, clock + 600); }
+  if (vitals.mind <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("breath"); announce("Dir brummt der Schädel vor lauter Stimmen. Du brauchst Licht!", 2600); horror.nextStalk = Math.min(horror.nextStalk, clock + 600); }
   if (!stage || heroRoom?.lit) return;
   if (clock > nextMurmur) { // Flüstern, dazu ein Wort zwischen den Bäumen
     nextMurmur = clock + 60 * (5 + vitals.mind / 6 + Math.random() * 9);
@@ -79,14 +79,14 @@ function addPhantom() { // sieht aus wie ein Monster, ist aber nur in deinem Kop
 }
 function dissolve(foe) { // Trugbild getroffen
   foe.gone = true; fades.push({ image: foePose(foe).image, x: foe.x, y: foe.y - foe.z, t: 0 }); sound("ghost", foe, 0.7);
-  hint("phantom", "Da war gar nichts. Dein Kopf spielt dir Streiche.", 3600);
+  hint("phantom", "Da war ja gar nichts. Geh mal ans Licht, sonst siehst du noch mehr davon.", 3600);
 }
 let dreadShown = -1;
 function showDread() { // dunkler Rand am Bildschirm
   const share = vitals.dead ? 0 : Math.round(Math.max(0, (50 - vitals.mind) / 50) * 20) / 20;
   if (share !== dreadShown) { dreadShown = share; $("dread").style.opacity = share; }
 }
-const LOST = ["Nicht dein Zuhause", "Du warst schon hier", "Unter der Erde", "Dein Grab", "Wo bist du?", "Zu weit"];
+const LOST = ["Falsch abgebogen", "Schon wieder hier", "Irgendwo", "Hier warst du nie", "Links? Rechts?", "Zu weit"];
 const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, seed, 5) < 0.4 ? LOST[Math.floor(mix(clock >> 8, seed, 6) * LOST.length)] : text;
 
 // LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
@@ -96,13 +96,13 @@ function makeNoise(amount) {
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
-  if (share > 0.55) hint("noise", "Du bist laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand nachsehen.", 6000);
+  if (share > 0.55) hint("noise", "Das ist ganz schön laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand gucken.", 6000);
   if (share < 1 || clock < horror.nextVisitor || heroRoom || fighting()) return;
   const [x, y] = feet(), level = zoneHere(), spot = freeSpot(x, y, 190, 300), type = pickWeighted(WILD_FOES[level].filter(([one]) => !FOES[one].still));
   racket = 0; horror.nextVisitor = clock + 60 * (90 + Math.random() * 60);
   if (!spot) return;
   spawnFoe(type, ...spot, { level, state: "chase", hunt: true }); if (level && Math.random() < 0.35) spawnFoe(type, spot[0] + 14, spot[1] + 6, { level, state: "chase", hunt: true });
-  sound("howl", spot[0] > x ? { x: x + 120, y } : { x: x - 120, y }, 1.4); announce("Etwas hat dich gehört.", 2600); alarmDog(...spot);
+  sound("howl", spot[0] > x ? { x: x + 120, y } : { x: x - 120, y }, 1.4); announce("Das hat jemand gehört.", 2600); alarmDog(...spot);
 }
 function updateNoise() {
   racket = Math.max(0, racket - 0.02);
@@ -119,7 +119,7 @@ const flashNow = () => storm ? FLASH[clock - storm.flash] ?? 0 : 0;
 const inRain = () => rainNow() > 0.3 && !heroRoom;
 function startStorm(time = MINUTE * (2.4 + Math.random() * 1.6)) {
   storm = { at: clock, end: clock + time, flash: -99, next: clock + 500, thunder: [], count: 0, angles: Array.from({ length: 6 }, (_, i) => i * 1.047 + Math.random() * 0.8), watchers: [] };
-  horror.nextStorm = storm.end + MINUTE * (7 + Math.random() * 8); sound("rumble"); hint("storm", "Ein Gewitter zieht auf. Regen löscht Fackeln in der Hand, eine Laterne brennt weiter.", 5200);
+  horror.nextStorm = storm.end + MINUTE * (7 + Math.random() * 8); sound("rumble"); hint("storm", "Ein Gewitter! Regen löscht die Fackel in deiner Hand, eine Laterne brennt weiter.", 5200);
 }
 function updateStorm() {
   if (!storm) { if (clock > horror.nextStorm && !wakeful()) startStorm(); return; }
@@ -138,7 +138,7 @@ function strikeSky() {
     const r = Math.max(keep, closer + i % 3 * 12), wx = center[0] + Math.cos(a) * r, wy = center[1] + Math.sin(a) * r;
     if (!isSolid(Math.floor(wx / TILE), Math.floor(wy / TILE)) && lightAt(wx, wy) < 0.3) storm.watchers.push({ x: wx, y: wy, kind: (i * 2 + storm.count % 2) % SHADES });
   });
-  if (storm.watchers.length) { shockMind(3); hint("flash", "War da gerade jemand?", 2600); }
+  if (storm.watchers.length) { shockMind(3); hint("flash", "Da stand doch gerade jemand?", 2600); }
   if (far < 0.4) { const tree = lightningTree(); if (tree) strikeTree(...tree); }
 }
 function lightningTree() { // Baum im Bild, aber nicht direkt neben der Figur
@@ -169,7 +169,7 @@ function summonStalker(mode) {
     stalker = { x, y, mode, t: 0, alpha: 0, step: 0, lit: 0, dir: x > hx ? -1 : 1 };
   }
   if (!stalker) return null;
-  horror.stalks++; startleHens(); alarmDog(stalker.x, stalker.y, "Asche winselt. So hat er noch nie geklungen."); sound("ghost", { x: stalker.x, y: stalker.y }, 0.8);
+  horror.stalks++; startleHens(); alarmDog(stalker.x, stalker.y, "Asche winselt und drückt sich an dein Bein."); sound("ghost", { x: stalker.x, y: stalker.y }, 0.8);
   return stalker;
 }
 function stalkerLeaves(minutes = 4 + Math.random() * 4) { if (!stalker || stalker.mode === "leave") return; stalker.mode = "leave"; stalker.t = 0; horror.nextStalk = clock + MINUTE * minutes; }
@@ -187,14 +187,14 @@ function updateStalker() {
   if (fighting() && far > 60) { stalkerLeaves(2); return; }
   if (stalker.mode === "watch") { // steht nur da und sieht zu
     stalker.dir = hx < stalker.x ? -1 : 1;
-    if (seen && stalker.t > 40) hint("stalker", "Zwischen den Bäumen steht etwas Großes. Es sieht dich an.", 4200);
+    if (seen && stalker.t > 40) hint("stalker", "Da hinten steht einer zwischen den Bäumen. Ein ziemlich großer.", 4200);
     if (far < 64 || stalker.t > 720 || (lightAt(stalker.x, stalker.y) > 0.15 && stalker.t > 60)) { stalkerLeaves(3 + Math.random() * 2); sound("whisper", stalker, 1.4); }
     return;
   }
   if (stalker.mode === "window") { if (stalker.t === 120) { sound("scratch", stalker, 1.5); murmur("MACH AUF", stalker.x, stalker.y - 60); shockMind(8); } if (stalker.t > 640 || !heroRoom) stalkerLeaves(); return; }
   if (heroRoom) { stalkerLeaves(1.5); return; } // im eigenen Haus bist du sicher, aber er merkt sich das
   if (heldLight() === "torch" && far < 170) torchLeft = Math.max(1, torchLeft - 2); // seine Nähe frisst die Flamme
-  hint("hunted", "Etwas ist hinter dir. Es kommt nur näher, wenn du wegsiehst. Lauf ins Licht!", 6500, { now: true });
+  hint("hunted", "Der Große läuft dir nach! Er kommt nur näher, wenn du nicht hinguckst. Ab ins Licht!", 6500, { now: true });
   if (lightAt(hx, hy) > 0.2 && ++stalker.lit > 60 * 11) { stalkerLeaves(); sound("breath", stalker, 1.2); return; }
   if (stalker.t > MINUTE * 0.8 || far > 420) { stalkerLeaves(3); return; }
   if (far < 17 && lightAt(hx, hy) < 0.25 && !seen) { stalkerCatches(); return; }
@@ -212,7 +212,7 @@ function updateStalker() {
 function stalkerCatches() {
   const { x, y } = stalker; stalker = null; horror.nextStalk = clock + MINUTE * (6 + Math.random() * 4);
   showFace(STALKER); shockMind(35); vitals.safe = 0; hurtHero(4, x, y, { pierce: true, push: 5, cause: "Zwei gelbe Augen unter einem Hut" });
-  hint("caught", "Sieh ihn an, dann bleibt er stehen. Oder bleib am Licht.", 5200, { now: true });
+  hint("caught", "Guck ihn an, dann bleibt er stehen. Am Licht bist du auch sicher.", 5200, { now: true });
 }
 function windowOf(room) { // ein Fenster oder die Tür des Raums und die Kachel davor
   if (!room) return null;

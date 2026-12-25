@@ -26,23 +26,23 @@ function pullLine() {
   if (line.state === "bite") {
     line.pulls++; splash(line.x, line.y);
     if (line.pulls > line.need) landCatch();
-    else { Object.assign(line, { state: "fight", t: 0, wait: 26 + Math.random() * 40 }); sound("splash"); hint("fishFight", "Er wehrt sich. Zieh wieder, sobald er untertaucht.", 2600, { now: true }); }
+    else { Object.assign(line, { state: "fight", t: 0, wait: 26 + Math.random() * 40 }); sound("splash"); hint("fishFight", "Er zappelt! Tipp wieder, sobald der Schwimmer untertaucht.", 2600, { now: true }); }
     return;
   }
-  if (line.state === "fight") toast("Zu früh gezogen. Er ist weg.", 1300); else sound("reel");
+  if (line.state === "fight") toast("Zu früh gezogen, weg ist er.", 1300); else sound("reel");
   line = null;
 }
 function landCatch() {
   const { x, y, zone, prize } = line, [hx, hy] = feet(), toHero = id => { dropItem(id, 1, hx, hy); const drop = drops.at(-1); Object.assign(drop, { x, y, vx: (hx - x) / 24, vy: (hy - y) / 24, vz: 1.95, fly: 24 }); };
   line = null; casts++; sound("splash"); splash(x, y, 14);
   if (prize === "fish") toHero(HERE.fisch[zone > 0 && Math.random() < 0.25 ? zone - 1 : zone]);
-  else if (prize === "junk") { toHero(pickWeighted([["stick", 3], ["knochen", 3], ["fetzen", 3], ["pebble", 1]])); toast("Das ist kein Fisch.", 1200); }
-  else if (prize === "treasure") { toHero(pickWeighted([[HERE.barren[zone], 3], [HERE.erz[zone], 3], ["samen", 2], ["ei", 1]])); toast("Etwas Schweres hing am Grund.", 1500); }
+  else if (prize === "junk") { toHero(pickWeighted([["stick", 3], ["knochen", 3], ["fetzen", 3], ["pebble", 1]])); toast("Kein Fisch, aber immerhin.", 1200); }
+  else if (prize === "treasure") { toHero(pickWeighted([[HERE.barren[zone], 3], [HERE.erz[zone], 3], ["samen", 2], ["ei", 1]])); toast("Da hing was Schweres am Grund.", 1500); }
   else {
     const shore = prize === "foe" && shoreSpot(x, y);
     shakeScreen(7); sound(loudScares() ? "scare" : "bite");
-    if (shore) { spawnFoe("ertrunkener", ...shore, { level: zone, hunt: true }); splash(...shore, 16); toast("Am Haken hängt eine Hand. Der Rest kommt hinterher.", 3200); }
-    else { hurtHero(1.2, hx * 2 - x, hy * 2 - y, { cause: "Etwas im Wasser", push: 5, pierce: true }); toast("Etwas hat zurückgezogen.", 2600); }
+    if (shore) { spawnFoe("ertrunkener", ...shore, { level: zone, hunt: true }); splash(...shore, 16); toast("Am Haken hängt eine Hand, und der Rest kommt gleich mit.", 3200); }
+    else { hurtHero(1.2, hx * 2 - x, hy * 2 - y, { cause: "Etwas im Wasser", push: 5, pierce: true }); toast("Da hat was zurückgezogen!", 2600); }
   }
   save();
 }
@@ -56,7 +56,7 @@ function updateFishing(input) {
   if (!ITEMS[slots[selected]?.id]?.rod || input.x || input.y || vitals.dead || roll || panel || clock - vitals.hurtAt < 5) { line = null; return; }
   const { state } = line; line.t++;
   if (state === "fly") { if (line.t > 20) { waitForBite(); splash(line.x, line.y); sound("plop"); hint("fishing", "Warte, bis der Schwimmer untertaucht. Dann sofort tippen!", 4200); } }
-  else if (state === "bite") { if (line.t > BITE_TIME) { toast(line.pulls ? "Er hat sich losgerissen." : "Zu spät. Der Haken ist leer.", 1400); waitForBite(); } }
+  else if (state === "bite") { if (line.t > BITE_TIME) { toast(line.pulls ? "Losgerissen." : "Zu spät, der Haken ist leer.", 1400); waitForBite(); } }
   else {
     if (state === "fight") { line.x += Math.sin(clock / 5) * 0.5; if (line.t % 9 === 0) burst(line.x, line.y, 0, ["#a8c0e4", "#e4f0ff"], 2, 0.4); }
     else if (line.t % 53 === 0 && Math.random() < 0.5) line.nibble = clock; // nur ein Zupfen

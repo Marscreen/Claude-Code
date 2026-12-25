@@ -1,21 +1,21 @@
 // ESSEN, MATERIAL VON MONSTERN, RÜSTUNG UND ANDENKEN DER HÜTER
 Object.assign(ITEMS, {
-  beere: { name: "Dornbeeren", text: "Süß, mit einem Nachgeschmack von Eisen. Macht ein wenig satt.", eat: { hunger: 9 }, art: [
+  beere: { name: "Dornbeeren", text: "Süß, aber voller Kerne.", eat: { hunger: 9 }, art: [
     "................", "................", ".......kk.......", "......kjk.......", "....kkkljkkk....", "...k78kllk78k...", "..k7888kk7888k..", "..k8889kk8889k..",
     "...k99kkkk99k...", "....kkk78kkk....", ".....k7888k.....", ".....k8889k.....", "......k99k......", ".......kk.......", "................", "................"] },
-  fleisch: { name: "Dunkles Fleisch", text: "Es zuckt noch. Roh macht es satt, tut aber weh.", eat: { hunger: 16, life: -1 }, art: [
+  fleisch: { name: "Dunkles Fleisch", text: "Roh gibt das Bauchweh. Lieber erst übers Feuer damit.", eat: { hunger: 16, life: -1 }, art: [
     "................", "................", ".....kkkkkkk....", "...kk7788889k...", "..k7788888899k..", "..k7888e888899k.", ".k788eeee88899k.", ".k788eeee88899k.",
     ".k8888ee888899k.", ".k98888888899k..", "..k9988889999k..", "...kkR99999kk...", ".....kkkkkkk....", "................", "................", "................"] },
-  knochen: { name: "Knochen", text: "Zu lang für einen Menschen.", art: [
+  knochen: { name: "Knochen", text: "Guter Dünger.", art: [
     "...........kk...", "..........kwwk..", "..........kwwwkk", ".........kwwwwwk", "........kwwwwek.", ".......kwwekkk..", "......kwwek.....", ".....kwwek......",
     "....kwwek.......", "..kkwwek........", ".kwwwwek........", ".kwwwwwk........", "..kkwwwk........", "....kwek........", ".....kk.........", "................"] },
-  fetzen: { name: "Fetzen", text: "Ein Stück von dem, was sie anhatten.", art: [
+  fetzen: { name: "Fetzen", text: "Ein Stück Stoff, ziemlich dreckig. Für Verbände, Bett und Rüstung.", art: [
     "................", "................", "..kkkkkkkkkkk...", "..keeeEeeeeEk...", "..keEeeeeEeek...", "..keeeeEeeeEk...", "..kEeeeeeeeEk...", "..keeeEeekeEk...",
     "..keEeeek.kEk...", "..keeeeeekkEk...", "..kEeEeeeeeEk...", "..kekeekeekEk...", "..kk.kk.kk.kk...", "................", "................", "................"] },
-  verband: { name: "Verband", text: "Heilt vier Herzen, wenn du kurz in Ruhe gelassen wirst.", eat: { heal: 8 }, art: [
+  verband: { name: "Verband", text: "Leg ihn an, wenn gerade keiner nach dir haut.", eat: { heal: 8 }, art: [
     "................", "................", "....kkkkkkk.....", "...kwwwwwwwk....", "..kwekkkkeewk...", "..kwkwwwwkeek...", "..kwkw88wkeek...", "..kwk8888keek...",
     "..kwkw88wkeekkk.", "..kwkwwwwkeewwwk", "..kwekkkkeewwewk", "...kwweeeewwwkk.", "....kkkkkkkkk...", "................", "................", "................"] },
-  samen: { name: "Unruhiger Same", text: "Er dreht sich in deiner Hand immer nach Norden. Du kannst ihn einpflanzen.", art: [
+  samen: { name: "Unruhiger Same", text: "Zappelt in der Tasche.", art: [
     "................", "................", "................", ".......kk.......", "......kjlk......", ".....kkllk......", "....ktkkkkk.....", "...kttttTTTk....",
     "...ktttTTTUk....", "...kttkkTTUk....", "...ktkzgkTUk....", "...ktTkkTTUk....", "....kTTTUUk.....", ".....kkkkk......", "................", "................"] },
   funke: { name: "Lebensfunke", text: "", touch: () => healHero(2), art: iconOf([".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."]) },
@@ -61,12 +61,12 @@ function trophyArt(n) {
 }
 function ball2(p, cx, cy, rx, ry, tones) { p.poly(Array.from({ length: 12 }, (_, i) => [cx + Math.cos(i * 0.5236) * rx + 0.5, cy + Math.sin(i * 0.5236) * ry + 0.5]), (x, y) => (x - cx) * 0.6 + (y - cy) * 0.8 < -1.6 ? tones[0] : (x - cx) * 0.6 + (y - cy) * 0.8 < 1.6 ? tones[1] : tones[2]); }
 const TROPHIES = [
-  ["wurzelherz", "Wurzelherz", "Es schlägt. Langsamer als deins, aber im gleichen Takt."], ["mooskrone", "Mooskrone", "Zu schwer für einen lebenden Kopf."],
-  ["stummerfaden", "Stummer Faden", "Damit war ihr Mund zugenäht. Er lässt sich nicht zerreißen."], ["greyschluessel", "Greyer Schlüssel", "Er passt in kein Schloss, das du kennst."],
-  ["fleischhaken", "Haken des Schlächters", "Egal wie oft du ihn abwischst, er wird nicht sauber."], ["dornenkranz", "Dornenkranz", "Er blüht, wenn du blutest."],
-  ["goldsame", "Goldener Same", "Daraus wächst ein Baum. Oder jemand, den du kanntest."], ["sonnenscherbe", "Sonnenscherbe", "Das eine Auge sieht dich noch an."],
-].map(([id, name, text], n) => { ITEMS[id] = { name, text: text + " Der Ritualaltar will so etwas haben.", art: trophyArt(n) }; return id; });
-Object.assign(ITEMS.mushroom, { eat: { hunger: 8, life: -1 }, text: "Er leuchtet schwach. Besser nicht roh essen." });
+  ["wurzelherz", "Wurzelherz", "Klopft noch ganz langsam. So groß wie ein Kohlkopf."], ["mooskrone", "Mooskrone", "Schwer wie ein Amboss. Aufsetzen hast du schon probiert."],
+  ["stummerfaden", "Stummer Faden", "Damit war ihr Mund zugenäht. Reißt nicht, egal wie man zieht."], ["greyschluessel", "Greyer Schlüssel", "Passt nirgends. Du hast ihn an jeder Tür ausprobiert."],
+  ["fleischhaken", "Haken des Schlächters", "Den kriegt man nicht mehr sauber."], ["dornenkranz", "Dornenkranz", "Blüht das ganze Jahr. Nur mit Handschuhen anfassen."],
+  ["goldsame", "Goldener Same", "Warm wie ein frisches Ei, und drinnen zuckt etwas."], ["sonnenscherbe", "Sonnenscherbe", "Ein Stück Sonne mit einem halben Auge drauf."],
+].map(([id, name, text], n) => { ITEMS[id] = { name, text: text + " Für den Ritualaltar.", art: trophyArt(n) }; return id; });
+Object.assign(ITEMS.mushroom, { eat: { hunger: 8, life: -1 }, text: "Leuchtet ein bisschen. Roh liegt er schwer im Magen." });
 ITEMS.mooskupferbarren.text = "Für Eldspalter, Grubenzahn, Moosklaue und Moosrüstung."; ITEMS.greyeisenbarren.text = "Für Rotreißer, Greydorn, Greybiss und Greyrüstung.";
 ITEMS.blutsteinbarren.text = "Für den Ritualaltar und alles, was dort aus Blutstein entsteht."; ITEMS.auritbarren.text = "Für Waffen, Werkzeug und Rüstung aus Aurit.";
 

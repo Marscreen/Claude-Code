@@ -3,17 +3,17 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
   werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte, Spitzhacken und Schwerter.", needs: { lindrelholz: 6, stick: 2 }, station: true },
   schmelzofen: { name: "Schmelzofen", text: "Macht aus Erz Barren und aus Holz Kohle.", needs: { pebble: 12 }, station: true, oven: 1 },
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
-  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Und er brennt dir Runen in die Hand, wenn du ihm etwas opferst.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
+  ritualaltar: { name: "Ritualaltar", text: "Für Waffen aus Blutstein und Aurit. Wenn du etwas opferst, bekommst du hier auch Runen.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
 };
 // item = lässt sich aus der Hand hinstellen und wieder mitnehmen, walk = man kann darüberlaufen, light = Lichtart, frames = Bilder der Animation
 Object.assign(THINGS, {
   fackel: { name: "Fackel", item: true, walk: true, light: "torch", frames: 4, up: 18 },
   laterne: { name: "Laterne", item: true, walk: true, light: "lamp", up: 8 },
   // Zuhause: home = eigener Reiter im Baumenü
-  kiste: { name: "Kiste", text: "Was hier drin liegt, ist sicher. Auch wenn du stirbst.", needs: { holz: 8 }, home: true },
+  kiste: { name: "Kiste", text: "Was da drin liegt, bleibt dir, auch wenn du stirbst.", needs: { holz: 8 }, home: true },
   bett: { name: "Bett", text: "Schlafen heilt dich. Stirbst du, wachst du hier wieder auf.", needs: { holz: 6, fetzen: 3 }, home: true },
-  lagerfeuer: { name: "Lagerfeuer", text: "Es leuchtet, und du kannst darauf kochen.", needs: { pebble: 5, stick: 4 }, home: true, station: true, oven: 1, light: "fire", frames: 4, up: 8 },
-  vogelscheuche: { name: "Vogelscheuche", text: "Rund um sie wächst alles schneller. Dreh ihr nicht zu lange den Rücken zu.", needs: { holz: 2, stick: 4, fetzen: 2 }, home: true },
+  lagerfeuer: { name: "Lagerfeuer", text: "Macht hell, und du kannst drauf kochen.", needs: { pebble: 5, stick: 4 }, home: true, station: true, oven: 1, light: "fire", frames: 4, up: 8 },
+  vogelscheuche: { name: "Vogelscheuche", text: "Rundherum wächst alles schneller.", needs: { holz: 2, stick: 4, fetzen: 2 }, home: true },
   pflanze: { name: "Pflanze", walk: true }, grinser: { name: "Grinskürbis", item: true, gives: "blutkuerbis", walk: true, light: "lamp", up: 8 },
 });
 const FURNACES = ["schmelzofen", "harzofen"];

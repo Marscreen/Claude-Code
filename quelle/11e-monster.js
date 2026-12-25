@@ -316,7 +316,7 @@ function killFoe(foe, info) {
     nestLeft.set(foe.nest, left);
     if (left <= 0) { nestRest.set(foe.nest, clock + NEST_REST); nestLeft.delete(foe.nest); }
     const ruin = foe.ruin;
-    if (ruin && ruin.nests.every(([x, y]) => nestRest.get(x + "," + y) > clock) && !foes.some(other => !other.gone && other.ruin === ruin)) { announce(`${ruin.plan.name}: Es ist still geworden.`, 3200); sound("quiet"); }
+    if (ruin && ruin.nests.every(([x, y]) => nestRest.get(x + "," + y) > clock) && !foes.some(other => !other.gone && other.ruin === ruin)) { announce(`${ruin.plan.name}: Hier ist jetzt Ruhe.`, 3200); sound("quiet"); }
   }
   save();
 }
@@ -345,7 +345,7 @@ function updateNests() {
       const type = pickWeighted(RUIN_FOES[ruin.kind]), still = FOES[type].still;
       spawnFoe(type, x * TILE + 8, y * TILE + 9, { level: zone, ruin, nest: key, state: still ? "still" : "rise" });
       alive++; sound("rise", { x: x * TILE + 8, y: y * TILE + 9 }, 1.4);
-      hint("fight", "Etwas kommt aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true });
+      hint("fight", "Da kommt was aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true });
     }
   }
 }
@@ -368,7 +368,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
   if (siege || heroRoom || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
-  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Etwas streift durch den Wald. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
+  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }
 
 // Wände halten nur eine Weile. Stachelwände wehren sich.

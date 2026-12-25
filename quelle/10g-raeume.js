@@ -67,7 +67,7 @@ function wayAt(x, y) {
 }
 function takeWay(way) {
   if (travel || vitals.dead) return;
-  if (siege || wakeful()) { if (!wayRest) toast("Sie bewegt sich nicht. Etwas hält sie zu.", 2200); wayRest = true; return; }
+  if (siege || wakeful()) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
   closePanel(); swing = roll = null; sword.queue = []; sword.since = 0; action.held = false; guard.held = false;
@@ -89,11 +89,11 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   clearFoes(); shots = []; rings = []; floaters = []; fallers = []; particles = []; murmurs = []; shades = []; line = null; flow.ready = false; trail.length = 0;
   if (waiting && clock - waiting.at < 60 * 45) foes = waiting.foes;
   leftBehind.delete(regionOf(inside));
-  if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Etwas kratzt langsam an der Tür. Dann wird es still.", 3000); } }
-  if (visit) { visit = null; if (!inside) announce("Draußen steht niemand mehr.", 2200); }
+  if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Draußen kratzt es noch eine Weile an der Tür.", 3000); } }
+  if (visit) { visit = null; if (!inside) announce("Vor der Tür steht keiner mehr.", 2200); }
   pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
-  if (inside?.cave) hint("hoehle", "Hier unten hilft dir nur, was du mitgebracht hast. Halt dein Licht am Leben.", 4200); else if (inside?.door) hint("raum", "Hinaus kommst du durch die Tür unten. Lauf einfach darauf zu.", 4200);
+  if (inside?.cave) hint("hoehle", "Hier unten ist es stockdunkel. Nimm eine Fackel oder eine Laterne in die Hand.", 4200); else if (inside?.door) hint("raum", "Raus geht es unten durch die Tür. Lauf einfach drauf zu.", 4200);
   save();
 }
 function settle() { // wo ist die Figur gerade? Muss nach jedem Ortswechsel stimmen
@@ -124,33 +124,33 @@ function guideTo(x, y) {
 // act = was beim Benutzen geschieht, use = Sätze beim Ansehen, pick = welches Bild gerade gilt
 const piece = (art, more) => ({ inner: true, solid: true, art, variants: 1, ...more });
 const person = (art, more) => piece(art, { frames: 2, icon: "reden", act: () => talkTo(art), gone: () => gone(art), ...more });
-Object.assign(THINGS, { kamin: { name: "Kamin", text: "Er brennt schon, wenn du kommst.", station: true, oven: 1.5, light: "hearth", frames: 4, up: 8, wide: 2 } });
+Object.assign(THINGS, { kamin: { name: "Kamin", text: "Hier kannst du auch kochen.", station: true, oven: 1.5, light: "hearth", frames: 4, up: 8, wide: 2 } });
 for (const recipe of RECIPES) if (recipe.at.includes("lagerfeuer")) recipe.at.push("kamin"); // auf dem Kamin lässt sich auch kochen
 for (let i = 0; i < 4; i++) PROPS["kamin" + i] = ruinImage("kamin", ROOM_KIND + 1, i);
 Object.assign(LIGHTS, { hearth: makeLight(120, [0, 0, 0], 0.93), hearthGlow: makeLight(120, [255, 130, 50], 0.13), gleam: makeLight(38, [0, 0, 0], 0.85), gleamGlow: makeLight(38, [255, 170, 80], 0.13) });
 Object.assign(RUIN_PARTS, {
-  fenster: piece("fenster", { lift: 5, pick: windowView, use: ["Du siehst nur dich. Dahinter die Bäume.", "Die Scheibe ist von innen beschlagen.", "Da draußen hat sich etwas bewegt. Oder es war dein Spiegelbild."] }),
-  garderobe: piece("garderobe", { use: ["Der Mantel passt dir genau.", "In der Tasche liegt ein Same. Er ist warm.", "Eben hing der Hut noch andersherum."] }),
-  standuhr: piece("standuhr", { frames: 4, pace: 30, use: ["Sie läuft rückwärts.", "Es ist immer kurz vor Mitternacht.", "Sie tickt genau so schnell wie dein Herz."] }),
+  fenster: piece("fenster", { lift: 5, pick: windowView, use: ["Nebel, Bäume, noch mehr Nebel.", "Müsste mal geputzt werden. Aber nicht heute.", "Da draußen hat sich was bewegt. Vielleicht nur ein Ast."] }),
+  garderobe: piece("garderobe", { use: ["Dein Mantel. Das Futter ist an drei Stellen geflickt.", "In der Tasche sind ein warmer Same und zwei Bonbons. Die Bonbons kleben zusammen.", "Der Hut hing doch vorhin andersrum."] }),
+  standuhr: piece("standuhr", { frames: 4, pace: 30, use: ["Sie läuft rückwärts, aber sehr zuverlässig.", "Kurz vor zwölf. Das war es gestern auch schon.", "Sie tickt so laut, dass man irgendwann mitzählt."] }),
   schreibtisch: piece("schreibtisch", { wide: 2, pick: () => letterRead() ? 1 : 0, flames: [[5, 2]], act: () => readDesk(), icon: "book" }),
-  spiegel: piece("spiegel", { pick: mirrorView, act: () => { figureNew = false; if (vitals.mind < 35) toast("Dein Spiegelbild blinzelt zuerst.", 2600); openPanel("figure"); } }),
+  spiegel: piece("spiegel", { pick: mirrorView, act: () => { figureNew = false; if (vitals.mind < 35) toast("Dein Spiegelbild blinzelt ein bisschen früher als du.", 2600); openPanel("figure"); } }),
   hocker: piece("hocker", {}),
-  topf: piece("topf", { act: () => askPot(), use: ["Du gießt sie nie. Sie wächst trotzdem.", "In der Mitte der Pflanze ist ein Auge. Es schläft."] }),
+  topf: piece("topf", { act: () => askPot(), use: ["Du hast sie noch nie gegossen. Sie wächst wie verrückt.", "In der Mitte der Pflanze ist ein Auge. Zum Glück schläft es."] }),
   flaschen: piece("flaschen", { lift: 3, variants: 6 }), geweih: piece("geweih", { lift: 4, wide: 2 }),
   aushang: piece("aushang", { lift: 4, wide: 2, pick: () => boardNews() ? 1 : 0, act: () => openBoard(), icon: "reden" }),
   theke0: piece("theke", { act: () => talkTo("wirt"), icon: "reden" }), theke1: piece("theke", { variant: 1, act: () => talkTo("wirt"), icon: "reden" }), theke2: piece("theke", { variant: 2, flames: [[7, 2]], act: () => talkTo("wirt"), icon: "reden" }), theke5: piece("theke", { variant: 5, act: () => talkTo("wirt"), icon: "reden" }),
   klavier: piece("klavier", { wide: 2, flames: [[5, -2], [29, -1]], act: () => playPiano() }),
-  treppeHoch: piece("treppeHoch", { wide: 2, use: ["Ein Seil, ein Schild: Belegt.", "Oben schläft jemand. Seit Jahren.", "Über dir gehen Schritte. Zwölf hin, zwölf zurück."] }),
+  treppeHoch: piece("treppeHoch", { wide: 2, use: ["Quer davor hängt ein Seil mit einem Schild: Belegt.", "Oben schnarcht jemand, dass die Lampen wackeln.", "Da oben geht einer auf und ab. Zwölf Schritte hin, zwölf zurück."] }),
   tafel0: piece("tafel", { variant: 0, wide: 2, flames: [[24, 3]], act: () => talkTo("holzfaeller"), icon: "reden" }), tafel1: piece("tafel", { variant: 1, wide: 2, flames: [[27, 3]], act: () => talkTo("spieler"), icon: "reden" }),
   tafel2: piece("tafel", { variant: 2, wide: 2, flames: [[27, 3]], act: () => talkTo("funker"), icon: "reden" }), tafel3: piece("tafel", { variant: 3, wide: 2, flames: [[15, 2]], act: () => talkTo("witwe"), icon: "reden" }),
   wirt: person("wirt", { pace: 34, shift: () => Math.round(bram.x) }), funker: person("funker", { wide: 2 }), holzfaeller: person("holzfaeller", { wide: 2 }), witwe: person("witwe", { wide: 2, pace: 52 }), fremder: person("fremder", { pace: 70 }),
   spielerA: person("spielerA", { act: () => talkTo("spieler"), pace: 46 }), spielerB: person("spielerB", { act: () => talkTo("spieler"), pace: 46 }), lene: person("lene", { pace: 26 }),
-  haken: piece("haken", { lift: 0, use: ["Die Haken sind blank. Nur an den Spitzen nicht.", "Sie schwingen. Beide im selben Takt."] }), sense: piece("sense", { lift: 3, use: ["Frisch geschliffen."] }),
-  heuhaufen: piece("heuhaufen", { variants: 3, use: ["Im Heu ist eine Kuhle. Sie hat deine Größe.", "Etwas raschelt. Dann hält es den Atem an."] }),
-  verschlag: piece("verschlag", { variants: 2 }), trog: piece("trog", { wide: 2, use: ["Das ist kein Wasser.", "Hier hat lange kein Tier mehr getrunken."] }),
+  haken: piece("haken", { lift: 0, use: ["Da hing wohl mal Speck dran.", "Die Haken schwingen, dabei zieht es hier gar nicht."] }), sense: piece("sense", { lift: 3, use: ["Frisch geschliffen. Lieber nicht anfassen."] }),
+  heuhaufen: piece("heuhaufen", { variants: 3, use: ["Im Heu ist eine Kuhle. Hier hat wohl jemand geschlafen.", "Es raschelt. Mäuse, vermutlich."] }),
+  verschlag: piece("verschlag", { variants: 2 }), trog: piece("trog", { wide: 2, use: ["Das Wasser ist ganz rot. Sagen wir mal, das ist Rost.", "Daraus würde kein Tier trinken, und du auch nicht."] }),
   falltuer: { inner: true, flat: true, art: "falltuer", pick: () => trapdoorOpen() ? 1 : 0, act: () => tryTrapdoor() },
   leiter: piece("leiter", { light: "gleam" }), wurzelwerk: piece("wurzelwerk", { variants: 4 }),
-  pflanzling: piece("pflanzling", { variants: 4, gone: (x, y) => story.ending === "frei" || taken.has(x + "," + y), use: ["Er atmet.", "Unter der Erde klopft etwas. Kurz, kurz, kurz.", "Die Blätter drehen sich zu dir.", "Um den Hals hängt ein Schild: Bezahlt."] }),
+  pflanzling: piece("pflanzling", { variants: 4, gone: (x, y) => story.ending === "frei" || taken.has(x + "," + y), use: ["Der atmet ja! Man sieht es an den Blättern.", "Unter der Erde klopft es. Kurz, kurz, kurz.", "Die Blätter drehen sich nach deinem Licht.", "Um den Hals hängt ein Schild: Bezahlt."] }),
   laterneLene: piece("laterneLene", { light: "gleam", gone: () => cellarDone(), act: () => takeLantern() }), lieferbuch: piece("tafel", { variant: 3, wide: 2, flames: [[15, 2]], act: () => readLedger(), icon: "book" }),
 });
 const sayAt = new Map();
@@ -265,13 +265,13 @@ function updateInside() {
   }
   if (inside.hall === 0 && clock % 600 === 0 && !storm && Math.random() < 0.16) peeking = clock + 60 * 14 | 0;
   if (pound && !panel) {
-    if (clock > pound.until) { pound = null; announce("Es ist still geworden.", 1800); for (const { foes: list } of leftBehind.values()) for (const foe of list) if (["chase", "wind", "hit", "rest"].includes(foe.state)) { foe.hunt = false; setFoe(foe, "idle"); } }
-    else if (clock > pound.next) { const [x, y] = pound.at; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; announce(pound.at === inside.door ? "Etwas wirft sich gegen die Tür." : "Etwas stößt von unten gegen die Klappe.", 2400); } }
+    if (clock > pound.until) { pound = null; announce("Draußen ist jetzt Ruhe.", 1800); for (const { foes: list } of leftBehind.values()) for (const foe of list) if (["chase", "wind", "hit", "rest"].includes(foe.state)) { foe.hunt = false; setFoe(foe, "idle"); } }
+    else if (clock > pound.next) { const [x, y] = pound.at; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; announce(pound.at === inside.door ? "Da wirft sich was gegen die Tür!" : "Da drückt was von unten gegen die Klappe!", 2400); } }
   }
 }
 function playPiano() { // ein paar Takte, die du nie gelernt hast
   if (tune.length) return;
   const notes = [392, 330, 330, 392, 330, 330, 392, 440, 392, 330, 294, 262]; let at = clock + 6;
   notes.forEach((note, i) => { tune.push([at, note * (i > 8 && Math.random() < 0.6 ? 0.944 : 1), 0.16]); at += [18, 18, 34][i % 3]; });
-  toast(["Deine Finger kennen das Lied. Du nicht.", "Am Tisch hinter dir summt jemand mit.", "Eine Taste klemmt. Darunter liegt ein Zahn."][Math.floor(Math.random() * 3)], 3000); calmMind(6);
+  toast(["Deine Finger können das Lied. Du hast nie Klavier gelernt.", "Am Tisch hinter dir summt jemand mit, knapp daneben.", "Eine Taste klemmt. Darunter steckt ein Zahn."][Math.floor(Math.random() * 3)], 3000); calmMind(6);
 }

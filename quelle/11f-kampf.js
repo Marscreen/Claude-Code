@@ -8,7 +8,7 @@ function updateGhosts() { // steht dort auf, wo du gestorben bist
     if (heroFrom(own) > 11 * TILE || foes.some(foe => foe.own === own && !foe.gone)) continue;
     const foe = spawnFoe("altesich", own.x, own.y, { level: zoneAt(depth(own.x / TILE, own.y / TILE)) });
     foe.own = own; foe.hp = foe.max = 14 + own.level * 6; foe.power = 1.5 + own.level * 0.3; foe.alpha = 0.85;
-    announce("Dein altes Ich hat dich gesehen.", 2600); sound("ghost");
+    announce("Dein altes Ich hat dich entdeckt.", 2600); sound("ghost");
   }
 }
 function loseGhost({ own, x, y }) { // du bekommst alles zurück
@@ -16,7 +16,7 @@ function loseGhost({ own, x, y }) { // du bekommst alles zurück
   const back = [...own.items];
   for (const [place, id] of Object.entries(own.worn)) { const at = back.findIndex(item => item.id === id); if (id && !vitals.worn[place] && at >= 0) { vitals.worn[place] = id; back.splice(at, 1); } }
   for (const { id, count, ...extra } of back) if (ITEMS[id]) dropItem(id, count, x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 10, { extra: Object.keys(extra).length ? extra : undefined });
-  dressHero(); healHero(4); sound("release"); announce("Es sieht dich an und zerfällt. Deine Sachen gehören wieder dir.", 4200); inventoryChanged(); writeSave();
+  dressHero(); healHero(4); sound("release"); announce("Geschafft. Du hast deine Sachen wieder.", 4200); inventoryChanged(); writeSave();
 }
 
 // BELAGERUNG: Wer ein Haus hat, bekommt ab und zu Besuch
@@ -35,7 +35,7 @@ function updateSiege() {
       const spot = freeSpot(siege.x, siege.y, 150, 270), type = pickWeighted(list);
       if (spot) spawnFoe(type, ...spot, { level: siege.level, state: "chase", siege: true });
     }
-    sound("howl"); shakeScreen(4); if (siege.t === 460) announce("Sie sind da.", 1800);
+    sound("howl"); shakeScreen(4); if (siege.t === 460) announce("Da sind sie!", 1800);
   }
   if (siege.t % 240 === 0) for (const foe of foes) if (foe.siege && !foe.gone && !foe.kind.flies && !foe.kind.ghostly && offScreen(foe.x, foe.y, 40) && noWay(Math.floor(foe.x / TILE), Math.floor(foe.y / TILE))) { // wer keinen Weg findet, kommt von woanders
     const spot = freeSpot(siege.x, siege.y, 150, 270); if (spot) [foe.x, foe.y] = spot;
@@ -46,7 +46,7 @@ function updateSiege() {
 function startSiege(near) {
   const blade = TOOLS[swordFor()]?.level ?? 0;
   siege = { t: 0, x: near.x, y: near.y, count: 4 + Math.min(6, sieges), level: Math.max(zoneAt(depth(near.x / TILE, near.y / TILE)), Math.min(3, Math.floor((blade - 1) / 2))) };
-  announce("Es ist zu still. Etwas kommt zu deinem Haus.", 5000); sound("horn"); startGust(7);
+  announce("Da kommt eine ganze Horde auf dein Haus zu. Tür zu und Schwert raus!", 5000); sound("horn"); startGust(7);
 }
 function endSiege(won) {
   const { x, y, level } = siege;
@@ -56,51 +56,51 @@ function endSiege(won) {
   const [fx, fy] = feet(), near = heroFrom({ x, y }) < 220 ? [fx, fy + 14] : [x, y];
   for (const [id, count] of rollLoot("chest", level)) dropItem(id, count, ...near);
   dropItem("funke", 2, ...near);
-  announce("Sie ziehen ab. Für dieses Mal hat dein Haus gehalten.", 4600); save();
+  announce("Sie ziehen ab. Für heute hast du Ruhe.", 4600); save();
 }
 
 // HÜTER. Reihenfolge wie RUIN_KINDS. phase: 2 = erst ab der Hälfte ihres Lebens
 const BOSS_TONES = { wurzelvater: { ...TONES.lindrel, "*": "#ffe88c" }, moosgraf: { "*": "#b8f078" }, schweigende: { "*": "#ffffff" }, greyvogt: { "*": "#d8f0ff" }, schlaechter: { "*": "#ff5050" }, blutaebtissin: { "*": "#ff3040" }, pflanzer: { ...TONES.aurgrey, "*": "#ffd34c" }, letztesonne: { "*": "#fffbe8" } };
 const BOSSES = [
-  { id: "wurzelvater", name: "Der Wurzelvater", words: "Er hat hier gewurzelt, bevor es Menschen gab.", hp: 130, power: 2.4, speed: 0.24, r: 19, tall: 80, pause: 58, trophy: "wurzelherz", colors: ["#8a5c38", "#66412a", "#4f8a44"], moves: [
+  { id: "wurzelvater", name: "Der Wurzelvater", words: "Er stand schon hier, bevor es die Ruine gab, und umziehen will er nicht.", hp: 130, power: 2.4, speed: 0.24, r: 19, tall: 80, pause: 58, trophy: "wurzelherz", colors: ["#8a5c38", "#66412a", "#4f8a44"], moves: [
     { type: "swipe", from: 0, to: 62, wind: 40, time: 20, rest: 40, range: 64, angle: 90, push: 4.5 },
     { type: "marks", from: 30, to: 320, wind: 26, time: 92, rest: 40, kind: "root", count: 6, every: 15, delay: 46, pattern: "follow" },
     { type: "summon", from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "wurzling", count: 2, most: 3 },
     { type: "marks", phase: 2, from: 0, to: 320, wind: 40, time: 60, rest: 60, kind: "root", count: 6, every: 10, delay: 40, pattern: "star", arms: 6 }] },
-  { id: "moosgraf", name: "Der Moosgraf", words: "Unter dem Stein ist kein Mann. Nur mehr Stein.", hp: 170, power: 2.8, speed: 0.46, r: 14, tall: 74, pause: 46, trophy: "mooskrone", colors: ["#8c8c9c", "#64647a", "#5c7c44"], moves: [
+  { id: "moosgraf", name: "Der Moosgraf", words: "Dreihundert Jahre hat er gesessen. Jetzt knackt es in allen Gelenken.", hp: 170, power: 2.8, speed: 0.46, r: 14, tall: 74, pause: 46, trophy: "mooskrone", colors: ["#8c8c9c", "#64647a", "#5c7c44"], moves: [
     { type: "swipe", from: 0, to: 54, wind: 42, time: 20, rest: 40, range: 58, angle: 86, push: 4.5 },
     { type: "slam", from: 0, to: 80, wind: 46, time: 22, rest: 56, radius: 38, ahead: 30, after: (foe, x, y) => { for (let i = 0; i < 6; i++) addMark(foe, x + Math.cos(i * 1.05) * 62, y + Math.sin(i * 1.05) * 50, { kind: "stone", delay: 30 + i * 5 }); } },
     { type: "charge", from: 70, to: 220, wind: 38, time: 60, speed: 2.9, rest: 60, reach: 22 },
     { type: "marks", phase: 2, from: 0, to: 320, wind: 36, time: 80, rest: 40, kind: "stone", count: 12, every: 6, delay: 48, pattern: "rain" }] },
-  { id: "schweigende", name: "Die Schweigende", words: "Sag nichts. Sie hört dir zu.", hp: 330, power: 3.2, speed: 0.6, r: 11, tall: 80, ghostly: true, pause: 44, trophy: "stummerfaden", colors: ["#c8d0d8", "#626c7c", "#15121c"], moves: [
+  { id: "schweigende", name: "Die Schweigende", words: "Sie legt den Finger auf den Mund. Der Mund ist zugenäht.", hp: 330, power: 3.2, speed: 0.6, r: 11, tall: 80, ghostly: true, pause: 44, trophy: "stummerfaden", colors: ["#c8d0d8", "#626c7c", "#15121c"], moves: [
     { type: "swipe", from: 0, to: 48, wind: 30, time: 18, rest: 34, range: 54, angle: 80 },
     { type: "shriek", from: 0, to: 110, wind: 52, time: 34, rest: 60, radius: 104, stun: 44 },
     { type: "blink", from: 40, to: 320, wind: 26, time: 18, rest: 4 },
     { type: "cast", phase: 2, from: 30, to: 320, wind: 34, time: 48, rest: 40, count: 6, spread: 0.24, speed: 1.7, kind: "mist" },
     { type: "summon", phase: 2, from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "nebelfrau", count: 1, most: 2 }] },
-  { id: "greyvogt", name: "Der Greyvogt", words: "Er bewegt sich nur, wenn du wegsiehst.", hp: 420, power: 3.6, speed: 1.5, r: 14, tall: 80, stare: true, pause: 40, trophy: "greyschluessel", colors: ["#c8d0d8", "#97a2b0", "#626c7c"], moves: [
+  { id: "greyvogt", name: "Der Greyvogt", words: "Er bewegt sich nur, wenn du nicht hinguckst.", hp: 420, power: 3.6, speed: 1.5, r: 14, tall: 80, stare: true, pause: 40, trophy: "greyschluessel", colors: ["#c8d0d8", "#97a2b0", "#626c7c"], moves: [
     { type: "swipe", from: 0, to: 62, wind: 34, time: 20, rest: 40, range: 66, angle: 84, push: 5 },
     { type: "marks", from: 40, to: 320, wind: 30, time: 72, rest: 46, kind: "stone", count: 8, every: 8, delay: 52, pattern: "ring" },
     { type: "marks", phase: 2, from: 0, to: 320, wind: 34, time: 54, rest: 50, kind: "stone", count: 7, every: 7, delay: 34, pattern: "line" }] },
-  { id: "schlaechter", name: "Der Schlächter", words: "Er hat den Haken schon für dich sauber gemacht.", hp: 760, power: 5, speed: 0.72, r: 17, tall: 74, pause: 36, trophy: "fleischhaken", colors: ["#c48c68", "#8c1f34", "#b8a888"], moves: [
+  { id: "schlaechter", name: "Der Schlächter", words: "Er bindet sich die Schürze zu und pfeift dabei ein Kinderlied.", hp: 760, power: 5, speed: 0.72, r: 17, tall: 74, pause: 36, trophy: "fleischhaken", colors: ["#c48c68", "#8c1f34", "#b8a888"], moves: [
     { type: "swipe", from: 0, to: 58, wind: 34, time: 20, rest: 36, range: 62, angle: 86, push: 5 },
     { type: "slam", from: 0, to: 70, wind: 44, time: 20, rest: 50, radius: 40, ahead: 32 },
     { type: "charge", from: 60, to: 260, wind: 34, time: 70, speed: 3.5, rest: 40, reach: 24 },
     { type: "hook", from: 56, to: 190, wind: 34, time: 40, rest: 10, reach: 190 }] },
-  { id: "blutaebtissin", name: "Die Blutäbtissin", words: "Knie nieder. Es tut dann weniger weh.", hp: 700, power: 4.6, speed: 0.55, r: 12, tall: 82, keep: 92, pause: 34, trophy: "dornenkranz", colors: ["#c8323f", "#8c1f34", "#f0ece0"], moves: [
+  { id: "blutaebtissin", name: "Die Blutäbtissin", words: "„Zu spät zur Andacht! Das wird Folgen haben.“", hp: 700, power: 4.6, speed: 0.55, r: 12, tall: 82, keep: 92, pause: 34, trophy: "dornenkranz", colors: ["#c8323f", "#8c1f34", "#f0ece0"], moves: [
     { type: "cast", from: 20, to: 320, wind: 34, time: 50, rest: 34, count: 7, spread: 0.2, speed: 2, kind: "blood" },
     { type: "marks", from: 0, to: 320, wind: 34, time: 90, rest: 40, kind: "blood", count: 9, every: 10, delay: 42, pattern: "follow" },
     { type: "shriek", from: 0, to: 84, wind: 44, time: 26, rest: 44, radius: 80, stun: 20, heal: 0.05 },
     { type: "rays", phase: 2, from: 0, to: 320, wind: 40, time: 120, rest: 60, arms: 3, every: 9, turn: 0.21, speed: 1.6, kind: "blood" },
     { type: "summon", phase: 2, from: 0, to: 320, wind: 40, time: 24, rest: 30, foe: "egelbrut", count: 2, most: 3 }] },
-  { id: "pflanzer", name: "Der Pflanzer", words: "Er kennt jeden Baum hier beim Namen. Deinen auch.", hp: 1500, power: 6.4, speed: 0.72, r: 13, tall: 84, pause: 30, trophy: "goldsame", colors: ["#332d3c", "#e0a834", "#4f8a44"], moves: [
+  { id: "pflanzer", name: "Der Pflanzer", words: "„Da bist du ja wieder. Dein Platz im Beet ist noch frei.“", hp: 1500, power: 6.4, speed: 0.72, r: 13, tall: 84, pause: 30, trophy: "goldsame", colors: ["#332d3c", "#e0a834", "#4f8a44"], moves: [
     { type: "swipe", from: 0, to: 56, wind: 30, time: 18, rest: 32, range: 62, angle: 80, push: 5 },
     { type: "marks", from: 30, to: 320, wind: 26, time: 70, rest: 34, kind: "root", count: 9, every: 6, delay: 30, pattern: "line" },
     { type: "marks", from: 0, to: 320, wind: 34, time: 90, rest: 40, kind: "root", count: 14, every: 5, delay: 46, pattern: "rain" },
     { type: "summon", from: 0, to: 320, wind: 40, time: 24, rest: 24, foe: "astlaeufer", count: 1, most: 2 },
     { type: "cast", phase: 2, from: 20, to: 320, wind: 26, time: 40, rest: 30, count: 5, spread: 0.26, speed: 2.3 },
     { type: "charge", phase: 2, from: 60, to: 260, wind: 26, time: 60, speed: 3.8, rest: 34, reach: 20 }] },
-  { id: "letztesonne", name: "Die letzte Sonne", words: "Sieh nicht hin.", hp: 1700, power: 6.2, speed: 0.6, r: 18, tall: 70, flies: 12, keep: 76, pause: 28, trophy: "sonnenscherbe", colors: ["#ffe88c", "#e0a834", "#15121c"], moves: [
+  { id: "letztesonne", name: "Die letzte Sonne", words: "Guck bloß nicht direkt rein!", hp: 1700, power: 6.2, speed: 0.6, r: 18, tall: 70, flies: 12, keep: 76, pause: 28, trophy: "sonnenscherbe", colors: ["#ffe88c", "#e0a834", "#15121c"], moves: [
     { type: "rays", from: 0, to: 320, wind: 36, time: 130, rest: 40, arms: 4, every: 11, turn: 0.17, speed: 1.6 },
     { type: "cast", from: 0, to: 320, wind: 26, time: 44, rest: 30, count: 5, spread: 0.3, speed: 2.3 },
     { type: "slam", from: 0, to: 90, wind: 40, time: 20, rest: 40, radius: 46, ahead: 20 },
@@ -145,7 +145,7 @@ Object.assign(MOVES, {
     if (t !== 4) return;
     const [hx, hy] = feet(), [ax, ay] = FACING[hero.dir], n = Math.hypot(foe.x - hx, foe.y - hy) || 1;
     foe.glare = clock; sound("glare");
-    if (((foe.x - hx) * ax + (foe.y - hy) * ay) / n > 0.25) { hitHero(foe, foe.power * 0.8, { pierce: true, stun: move.stun, push: 0 }); toast("Du hast hingesehen.", 1500); }
+    if (((foe.x - hx) * ax + (foe.y - hy) * ay) / n > 0.25) { hitHero(foe, foe.power * 0.8, { pierce: true, stun: move.stun, push: 0 }); toast("Du hast reingeguckt!", 1500); }
   },
 });
 function watchGuardian(ruin) { // der Hüter wartet regungslos auf seinem Zeichen
@@ -183,5 +183,5 @@ function bossFalls(foe) {
   marks = []; bolts = []; freeze = 14; shakeScreen(14); sound("bossfall");
   for (let i = 0; i < 5; i++) burst(x + (Math.random() - 0.5) * 30, y - Math.random() * kind.tall * 0.8, 6, kind.colors, 14, 1.8);
   dropItem("hueterherz", first ? 1 : 0, x, y); drop(kind.trophy, 1); drop("barren", 5 + Math.floor(Math.random() * 4)); drop("erz", 4 + Math.floor(Math.random() * 5)); drop("holz", 4); drop("funke", 4);
-  announce(`${kind.name} ist gefallen.`, 5000); writeSave();
+  announce(`${kind.name} ist besiegt.`, 5000); writeSave();
 }

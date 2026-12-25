@@ -82,7 +82,7 @@ function findRoom(x, y, open = null) { // füllt von hier aus; kommt man nirgend
   }
   const wood = Object.keys(woods).sort((a, b) => woods[b] - woods[a])[0], covered = (cx, cy) => { const key = cx + "," + cy; return tiles.has(key) || walls.has(key); };
   rooms.push({ tiles, walls, left, top, right, bottom, alpha: 0, lit: false, image: paintRoof(left, top, right, bottom, covered, wood) });
-  if (clock > 30 && !hinted.has("roof")) hint("roof", "Der Raum ist geschlossen und hat jetzt ein Dach.");
+  if (clock > 30 && !hinted.has("roof")) hint("roof", "Rundherum zu. Jetzt hast du ein Dach über dem Kopf.");
 }
 function findAllRooms() { // nach dem Laden
   rooms = []; heroRoom = null;
@@ -150,8 +150,8 @@ function showParts() {
         if (owned.length > 1) { woodPick = owned[(owned.indexOf(wood) + 1) % owned.length]; toast(ITEMS[woodPick + "holz"].name, 900); }
       } else { building = part; toast(name, 700); }
       if (part === "stachel") hint("stachel", "Stachelwand: Wer daran rüttelt, sticht sich.", 3600);
-      if (part === "barrikade") hint("barrikade", "Barrikade: Du kletterst langsam darüber. Sie müssen sie erst einreißen.", 4200);
-      if (part === "grube") hint("grube", "Fallgrube: Du kennst sie und gehst einfach darüber. Sie nicht.", 4200);
+      if (part === "barrikade") hint("barrikade", "Barrikade: Du kletterst langsam drüber. Monster müssen sie erst einreißen.", 4200);
+      if (part === "grube") hint("grube", "Fallgrube: Du läufst einfach drüber. Monster fallen rein.", 4200);
       showParts();
     });
     return button;

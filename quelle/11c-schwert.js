@@ -25,13 +25,13 @@ const COMBOS = {
   "···": { name: "Stichregen", type: "flurry", text: "Fünf schnelle Stiche hintereinander." },
   "··–": { name: "Herzbrecher", type: "heavy", text: "Stich, Stich, dann ein Hieb von oben. Wirft weit zurück." },
   "–·–": { name: "Blutkreuz", type: "cross", text: "Hieb, Stich, Hieb: zwei gekreuzte Schnitte." },
-  "–––": { name: "Todeskreis", type: "doom", text: "Drei volle Drehungen. Für den Moment, in dem sie von allen Seiten kommen." },
+  "–––": { name: "Todeskreis", type: "doom", text: "Drei volle Drehungen. Gut, wenn sie von allen Seiten kommen." },
   // geheime Kombos haben vier Zeichen. Jede steht für einen Buchstaben im Morsealphabet.
-  "·––·": { name: "Schattenschritt", type: "dash", letter: "P wie Pfad", text: "Du gleitest durch sie hindurch. Solange kann dich nichts treffen.", secret: true },
-  "––··": { name: "Knochensaat", type: "grave", letter: "Z wie Zahn", text: "Die Klinge fährt in den Boden, Knochen brechen vor dir heraus.", secret: true },
-  "–···": { name: "Seelenernte", type: "reap", letter: "B wie Blut", text: "Zieht sie zu dir heran und gibt dir Leben.", secret: true },
-  "·–··": { name: "Nachtmond", type: "moon", letter: "L wie Licht", text: "Eine Klinge aus kaltem Licht fliegt davon.", secret: true },
-  "···–––···": { name: "Letzter Ruf", type: "last", text: "SOS. Jemand hat dich gehört.", secret: true },
+  "·––·": { name: "Schattenschritt", type: "dash", letter: "P wie Pfad", text: "Du rennst mitten durch die Gegner. Dabei trifft dich keiner.", secret: true },
+  "––··": { name: "Knochensaat", type: "grave", letter: "Z wie Zahn", text: "Das Schwert fährt in den Boden, und vor dir schießen Knochen heraus.", secret: true },
+  "–···": { name: "Seelenernte", type: "reap", letter: "B wie Blut", text: "Zieht Gegner zu dir heran und heilt dich.", secret: true },
+  "·–··": { name: "Nachtmond", type: "moon", letter: "L wie Licht", text: "Eine Klinge aus Licht fliegt geradeaus. Gut für alles, was weit weg steht.", secret: true },
+  "···–––···": { name: "Letzter Ruf", type: "last", text: "SOS. Ein Rundschlag über den halben Bildschirm, höchstens einmal pro Minute.", secret: true },
 };
 let found = new Set(); // entdeckte geheime Kombos
 const TAP_TIME = 200, CHARGE_TIME = 560, BEAT_GAP = 620; // Millisekunden
@@ -60,7 +60,7 @@ function beat(symbol, gap) { // ein Schlag im Rhythmus
   const rhythm = [sword.history, sword.beats.slice(-4), sword.beats.slice(-3)].find(part => COMBOS[part]), combo = COMBOS[rhythm]; // die längste zählt
   if (!combo) { queueStrike(symbol === "·" ? "stab" : "slash"); showBeats(); return; }
   const pause = (sword.gaps.at(-1) + sword.gaps.at(-2)) / 2, bonus = 1 + 0.5 * Math.max(0, Math.min(1, (420 - pause) / 300)); // schneller Rhythmus trifft härter
-  if (combo.type === "last" && clock - sword.lastCall < 60 * 60) { queueStrike("stab"); toast("Niemand antwortet. Noch nicht."); return; }
+  if (combo.type === "last" && clock - sword.lastCall < 60 * 60) { queueStrike("stab"); toast("Das ging gerade erst. Warte noch ein bisschen."); return; }
   if (combo.type === "last") sword.lastCall = clock;
   if (combo.secret && !found.has(rhythm)) { found.add(rhythm); announce(`Geheime Kombo entdeckt: ${combo.name}`, 3500); save(); }
   queueStrike(combo.type, { combo: combo.name, bonus });
@@ -84,7 +84,7 @@ function showSword() { // Taste erscheint mit dem ersten Schwert
   const id = armed() ? weaponFor() : null, rune = activeRune(), state = id && id + rune + runeLevel(rune);
   $("guard").hidden = !id;
   if (state === shownSword) return;
-  if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder halten.", 4200);
+  if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder gedrückt halten.", 4200);
   shownSword = state; $("sword").hidden = !id;
   if (id) fillSlot($("sword"), id); else sword.since = 0;
   if (id && rune) { const mark = new Image(); mark.src = icons["rune" + rune + runeLevel(rune)]; mark.alt = ""; mark.className = "mark"; $("sword").append(mark); }

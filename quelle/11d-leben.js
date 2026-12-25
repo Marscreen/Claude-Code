@@ -15,10 +15,10 @@ function healHero(amount) {
 }
 function newHeart() { // ein Hüterherz macht dauerhaft stärker
   if (vitals.hearts < 15) vitals.hearts++;
-  vitals.life = maxLife(); sound("heart"); announce("Dein Herz schlägt lauter. Du hast ein Herz mehr.", 4200); save();
+  vitals.life = maxLife(); sound("heart"); announce("Du hast jetzt ein Herz mehr.", 4200); save();
 }
 // Der Angreifer steht bei (fx, fy). Ergebnis: "safe" (ausgewichen), "parry", "block" oder "hit"
-function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Etwas im Wald", stun = 0 } = {}) {
+function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar", stun = 0 } = {}) {
   if (vitals.dead || clock < vitals.safe) return "safe";
   const [x, y] = feet(), dx = x - fx, dy = y - fy, distance = Math.hypot(dx, dy) || 1, [ax, ay] = FACING[hero.dir];
   if (guarding() && !pierce && (-dx * ax - dy * ay) / distance > -0.3) {
@@ -33,7 +33,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Etwas im
     for (let i = 0; i < 5; i++) spark(sx, sy, 6);
     sound("block"); vitals.safe = clock + 8;
     if (vitals.stamina > 0) return "block";
-    vitals.stamina = 0; vitals.stun = 46; guard.held = false; toast("Deine Deckung bricht.", 1100); // zu erschöpft: die Deckung bricht
+    vitals.stamina = 0; vitals.stun = 46; guard.held = false; toast("Deckung gebrochen!", 1100); // zu erschöpft: die Deckung bricht
     return "block";
   }
   vitals.life -= power * (1 - armorShare());
@@ -58,7 +58,7 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y)) return false;
-  if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Du bist außer Atem.", 700); return false; }
+  if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
   roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
@@ -88,8 +88,8 @@ function updateLife() {
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
   if (vitals.hunger > 30 && calm > 480 && clock % (vitals.hunger > 75 ? 300 : 480) === 0 && vitals.life < maxLife()) { vitals.life = Math.min(maxLife(), vitals.life + 0.5); vitals.hunger -= 0.7; }
-  if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); announce("Dein Magen krampft. Du musst etwas essen.", 2400); }
-  if (vitals.hunger < 40) hint("hunger", "Du bekommst Hunger. Pflück Beeren von den Büschen oder such Pilze.", 5000);
+  if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); announce("Du hast solchen Hunger, dass es wehtut. Iss was!", 2400); }
+  if (vitals.hunger < 40) hint("hunger", "Du kriegst Hunger. Beeren pflückst du von den Büschen, und Pilze stehen auch überall.", 5000);
   if (guarding()) { const foe = nearFoe(90); if (foe) faceTo(foe.x, foe.y); }
 }
 
@@ -101,13 +101,13 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   if (item.wear) { wear(i); return true; }
   if (!item.eat) return false;
   const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
-  if (!food && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
-  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife()) && !(mind && vitals.mind < 90)) { toast("Du bist satt.", 900); return true; }
+  if (!food && vitals.life >= maxLife()) { toast("Dir fehlt doch gar nichts.", 900); return true; }
+  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife()) && !(mind && vitals.mind < 90)) { toast("Du bist pappsatt.", 900); return true; }
   useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
   if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
-  toast(!food ? "Der Verband hält." : buff ? BUFFS[buff].words : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
+  toast(!food ? "Verband sitzt." : buff ? BUFFS[buff].words : life < 0 ? `${item.name}. Davon wird dir schlecht.` : `${item.name} gegessen.`, 1100);
   burst(hero.x + 8, hero.y + 11, 3, !food ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(food ? "eat" : "bandage"); inventoryChanged();
   return true;
 }
@@ -118,7 +118,7 @@ function wear(i) { // Rüstung anlegen, die alte kommt an ihren Platz
 }
 function takeOff(place) {
   const id = vitals.worn[place];
-  if (!id || !hasRoom(id)) { if (id) toast("Inventar ist voll"); return; }
+  if (!id || !hasRoom(id)) { if (id) toast("Rucksack ist voll"); return; }
   vitals.worn[place] = null; addItem(id); dressHero(); sound("wear"); inventoryChanged();
 }
 
@@ -138,8 +138,8 @@ const inWords = ticks => { const minutes = Math.max(1, Math.round(ticks / MINUTE
 function showDeath(lost) { // lost = du hattest etwas dabei
   const { once, cause, dead, tally: { trees, stones, foes: slainFoes } } = vitals, longest = vitals.best; if (once) vitals.best = Math.max(longest, dead);
   const did = [`${inWords(dead)} durchgehalten`, trees && `${trees} ${trees > 1 ? "Bäume" : "Baum"} gefällt`, stones && `${stones} Felsen zerschlagen`, slainFoes && `${slainFoes} Monster erschlagen`].filter(Boolean);
-  $("deathTitle").textContent = once ? "Das war dein Leben" : "Du bist gestorben"; $("deathCause").textContent = `Das Letzte, was du gesehen hast: ${cause}`;
-  $("deathText").textContent = once ? `Diesmal wächst du nicht nach. Du hast ${did.length > 1 ? did.slice(0, -1).join(", ") + " und " + did.at(-1) : did[0]}.${longest > dead ? ` Dein längstes Leben: ${inWords(longest)}.` : longest ? " So lange wie noch nie." : ""}` : lost ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal.";
+  $("deathTitle").textContent = once ? "Das war's" : "Du bist gestorben"; $("deathCause").textContent = `Todesursache: ${cause}`;
+  $("deathText").textContent = once ? `Du hattest nur ein Leben, und das ist jetzt vorbei. Du hast ${did.length > 1 ? did.slice(0, -1).join(", ") + " und " + did.at(-1) : did[0]}.${longest > dead ? ` Dein längstes Leben: ${inWords(longest)}.` : longest ? " Das ist dein Rekord." : ""}` : lost ? "Dein altes Ich läuft jetzt da draußen mit deinen Sachen herum. Hol sie dir zurück!" : "Du hattest nichts dabei, also ist auch nichts weg.";
   $("wake").textContent = once ? "Noch ein Leben" : "Aufwachen"; $("wakeEasy").hidden = !once; $("death").hidden = false; $("wake").disabled = $("wakeEasy").disabled = true;
   setTimeout(() => { $("wake").disabled = $("wakeEasy").disabled = false; }, 1500);
 }
@@ -148,7 +148,7 @@ function respawn() {
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
-  announce(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergebracht.", 5200);
+  announce(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich mit deinen Sachen ist." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergetragen und zugedeckt.", 5200);
 }
 $("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respawn()); $("wakeEasy").addEventListener("click", () => freshStart());
 

@@ -248,7 +248,7 @@ function updateDrops() {
         sound("pick"); inventoryChanged();
       }
     } else {
-      if (drop.t > 22 && !drop.away && distance < 14 && clock - fullAt > 240) { fullAt = clock; toast("Inventar ist voll"); }
+      if (drop.t > 22 && !drop.away && distance < 14 && clock - fullAt > 240) { fullAt = clock; toast("Rucksack ist voll"); }
       if (!isSolid(Math.floor((drop.x + drop.vx) / TILE), Math.floor(drop.y / TILE))) drop.x += drop.vx;
       if (!isSolid(Math.floor(drop.x / TILE), Math.floor((drop.y + drop.vy) / TILE))) drop.y += drop.vy;
     }

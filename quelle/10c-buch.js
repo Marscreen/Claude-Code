@@ -24,7 +24,7 @@ function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
 const openChapter = { hilfe: "Erste Schritte" }; // aufgeklapptes Kapitel je Seite
 function chapter(name, note, content) { // Kapitel zum Aufklappen
   const open = openChapter[bookTab] === name, button = element("button", undefined, "chapter" + (open ? " open" : ""));
-  button.type = "button"; button.setAttribute("aria-expanded", open); button.append(element("span", name), element("small", note));
+  button.type = "button"; button.setAttribute("aria-expanded", open); button.append(element("span", name)); if (note) button.append(element("small", note));
   button.addEventListener("click", () => { openChapter[bookTab] = open ? null : name; sound("page"); turnPage(() => [...$("bookText").querySelectorAll(".chapter")].find(one => one.firstChild.textContent === name), true); });
   return open ? [button, ...[].concat(content())] : [button];
 }
@@ -38,59 +38,59 @@ const page = (title, ...lines) => [element("h3", title), ...lines.map(line => el
 // Hilfe, nach Kapiteln geordnet: [Thema, Text, Text …]
 const HELP = {
   "Erste Schritte": [
-    ["Laufen", "Zieh irgendwo auf dem Bildschirm."],
-    ["Die Geschichte", "Ein goldenes Licht am Bildschirmrand führt dich zum nächsten Ziel. Die Zahl daneben sagt, wie viele Schritte es noch sind. Was zu tun ist, steht vorne im Buch unter Tagebuch. Dort sammelst du auch die Seiten, die du beim Durchsuchen der Ruinen findest."],
-    ["Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."],
-    ["Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."],
-    ["Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."],
-    ["Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Bist du satt, heilen die Herzen langsam von selbst. Hast du lange nichts gegessen, verlierst du Leben. Beeren wachsen an Büschen. Essen, Verband und Rüstung: Gegenstand wählen und noch einmal antippen."],
-    ["Karte", "Die Karte oben rechts deckt sich beim Laufen auf. Zieh sie mit dem Finger, mit zwei Fingern wird sie größer oder kleiner. Tippe ein Zeichen an, dann führt dich das goldene Licht dorthin. Tippst du auf eine freie Stelle, setzt du dir selbst ein Ziel."],
-    ["Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir.", "Willst du es härter: Im Inventar unter Neue Welt kannst du mit nur einem Leben spielen."],
-    ["Deine Figur", "Haare, Gesicht und Kleidung änderst du im Inventar mit dem Knopf Figur."],
-    ["Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. M: Karte. 1 bis 5: Leiste."],
+    ["Laufen", "Zieh mit dem Finger irgendwo auf dem Bildschirm."],
+    ["Die Geschichte", "Das goldene Licht am Bildschirmrand zeigt zum nächsten Ziel, die Zahl daneben sind die Schritte bis dahin. Was gerade dran ist, steht vorne im Buch unter Tagebuch. Da landen auch die Seiten, die du in den Ruinen findest."],
+    ["Fällen und Abbauen", "Stell dich vor einen Baum oder Felsen und halte die große Taste. Den Finger auf den Baum legen geht auch. Das passende Werkzeug nimmst du von allein in die Hand."],
+    ["Baumenü", "Der Hammer oben rechts. Hier baust du Werkzeug und stellst Werkbank und Öfen auf."],
+    ["Licht", "Wähl unten in der Leiste eine Fackel, dann hältst du sie in der Hand. Tipp auf den Boden, um sie hinzustellen, und auf die Fackel, um sie wieder mitzunehmen."],
+    ["Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Wer satt ist, heilt langsam von allein. Wer lange nichts isst, verliert Leben. Beeren wachsen an Büschen.", "Essen, Verband und Rüstung benutzt du, indem du sie im Rucksack zweimal antippst."],
+    ["Karte", "Sie deckt sich beim Laufen auf. Mit einem Finger verschiebst du sie, mit zwei Fingern wird sie größer oder kleiner. Tipp ein Zeichen an, dann zeigt dir das goldene Licht den Weg dorthin. Auf einer freien Stelle setzt du dein eigenes Zeichen."],
+    ["Tod", "Was du bei dir hast, ist erst mal weg. Dein altes Ich läuft damit herum, und das blaue Licht am Bildschirmrand zeigt dir, wo. Besieg es, dann hast du alles wieder.", "Wem das zu leicht ist: Unter Optionen kannst du eine neue Welt mit nur einem Leben anfangen."],
+    ["Deine Figur", "Haare, Gesicht und Kleidung änderst du im Rucksack mit dem kleinen Spiegel an der Klappe."],
+    ["Tastatur am Computer", "Laufen mit den Pfeilen oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Rucksack. B: Baumenü. M: Karte. 1 bis 5: Leiste."],
   ],
   "Bauen und Zuhause": [
-    ["Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."],
-    ["Kiste und Bett", "Beides baust du im Baumenü unter Zuhause. Was in der Kiste liegt, bleibt dir auch nach dem Tod. Ein Tipp schiebt einen Stapel hinein oder heraus. Schläfst du im Bett, wachst du nach dem Tod dort auf. Schlaf heilt und lässt Zeit vergehen. Schlafe besser unter einem Dach."],
-    ["Kochen", "Stell ein Lagerfeuer auf und wähle ein Gericht. Manche Gerichte wirken noch eine Weile nach, dann siehst du unter der Ausdauer einen bunten Balken."],
-    ["Felder", "Wähle Samen und tippe auf Gras oder Erde. Was daraus wird, siehst du erst, wenn es groß ist. Das dauert etwa acht Minuten. Eine Vogelscheuche in der Nähe hilft, Knochen sind Dünger. Tippe auf die reife Pflanze, um zu ernten."],
-    ["Tiere", "Hühner laufen dir nach, wenn du Samen, Beeren oder Zahnmais in der Hand hast. Füttere sie, dann legen sie Eier. Frisst ein Huhn Zahnmais, schlüpft ein Küken. Ein Zaun hält sie zusammen.", "Auf dem Weg zum Steinbruch sitzt ein Hund. Gib ihm Fleisch, Fisch oder einen Knochen. Knurrt er, ist etwas in der Nähe."],
-    ["Angeln", "Die Angel baust du unter Zuhause. Wähle sie und tippe auf das Wasser. Warte, bis der Schwimmer untergeht, und tippe sofort. Große Fische musst du mehrmals ziehen. Nicht alles, was anbeißt, ist ein Fisch."],
-    ["Belagerung", "Hast du ein Haus mit Dach, kommen sie ab und zu, um es einzureißen. Stachelwände stechen zurück, Barrikaden halten sie auf, in Fallgruben bleiben sie stecken. Dickeres Holz hält länger."],
+    ["Hausbau", "Tipp oben rechts auf das Haus und zieh mit dem Finger über den Boden, schon stehen Wände. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz, und beim Abreißen kriegst du es zurück. Tipp ein gewähltes Teil noch einmal an, um die Holzart zu wechseln.", "Sobald ein Raum rundherum zu ist, hat er ein Dach. Boden hält auch auf Wasser."],
+    ["Kiste und Bett", "Beides gibt es im Baumenü unter Zuhause. Was in der Kiste liegt, behältst du auch nach dem Tod. Ein Tipp schiebt einen Stapel rein oder raus.", "Im Bett heilst du, und draußen vergeht die Zeit schneller. Nach dem Tod wachst du dort wieder auf. Stell es lieber unter ein Dach."],
+    ["Kochen", "Lagerfeuer aufstellen, antippen, Gericht aussuchen. Manches wirkt noch eine Weile nach, das zeigt dir ein bunter Balken unter der Ausdauer."],
+    ["Felder", "Wähl einen Samen und tipp auf Gras oder Erde. Nach etwa acht Minuten siehst du, was es geworden ist. Mit einer Vogelscheuche und mit Knochen geht es schneller. Zum Ernten einfach antippen."],
+    ["Tiere", "Hühner laufen dir nach, wenn du Samen, Beeren oder Zahnmais in der Hand hast. Einmal gefüttert, legen sie Eier. Von Zahnmais gibt es Küken. Mit einem Zaun drumherum bleiben alle da.", "Auf dem Weg zum Steinbruch sitzt ein Hund. Er mag Fleisch, Fisch und Knochen. Wenn er knurrt, ist etwas in der Nähe."],
+    ["Angeln", "Die Angel gibt es im Baumenü unter Zuhause. Wähl sie und tipp aufs Wasser. Taucht der Schwimmer unter, tipp sofort noch mal. Bei großen Fischen musst du das ein paarmal machen."],
+    ["Belagerung", "Wer ein Haus mit Dach hat, bekommt ab und zu Besuch von einer ganzen Horde. Stachelwände stechen, Barrikaden halten auf, in Fallgruben bleiben sie stecken. Gutes Holz hält länger."],
   ],
   "Kämpfen": [
-    ["Kämpfen", "Mit dem ersten Schwert oder dem ersten Monster erscheinen zwei Tasten: Schlagen und Blocken. Übe an der Strohpuppe neben deiner Hütte. Ohne Schwert schlägst du mit der Axt oder der Faust zu."],
-    ["Ausweichen", "Wische kurz und schnell über den Bildschirm. Du rollst dich ab, und in dem Moment trifft dich nichts. Das kostet Ausdauer."],
-    ["Blocken", "Halte die Taste mit dem Schild. Der Treffer kostet dann nur Ausdauer. Drückst du sie genau, kurz bevor es einschlägt, taumelt der Gegner und du triffst ihn härter. Vor jedem Schlag blitzt es kurz auf. Rote Kreise am Boden kannst du nicht blocken, geh heraus."],
-    ["Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."],
-    ["Rüstung", "Helm, Panzer und Stiefel baust du aus Barren an denselben Stationen wie die Waffen. Im Inventar siehst du, was du trägst. Antippen legt es wieder ab."],
-    ["Runen", "Stell einen Ritualaltar auf und tippe auf Runen. Für Kristalle, Trophäen der Hüter und dein eigenes Blut brennt er dir Zeichen in die Hand. Glut setzt in Brand, Frost macht langsam, Blut gibt dir Leben. Jede hat drei Stufen und wirkt in jeder Waffe, auch nach deinem Tod.", "Hast du mehrere, tippe im Inventar auf das Zeichen neben deiner Rüstung, um sie zu wechseln. Ab der zweiten Stufe entlädt sich die Rune, wenn du den Rundumschlag machst. Der Altar nimmt auch kleine Opfer: Holz besänftigt den Wald, Zähne rufen den Maskierten."],
-    ["Monster", "Sie kriechen aus den dunklen Löchern in den Ruinen und streifen manchmal durch den Wald. Hast du ein Nest geleert, ist dort für eine Weile Ruhe."],
-    ["Hüter", "In den acht größten Hallen steht jemand auf dem Zeichen im Boden. Er wacht auf, wenn du zu nahe kommst. Wer ihn besiegt, bekommt ein Herz mehr."],
+    ["Schlagen", "Mit dem ersten Schwert oder dem ersten Monster kommen zwei neue Tasten dazu: Schlagen und Blocken. Üben kannst du an der Strohpuppe neben deiner Hütte. Ohne Schwert nimmst du die Axt oder die Faust."],
+    ["Ausweichen", "Wisch kurz und schnell über den Bildschirm, dann rollst du dich weg. Dabei trifft dich nichts, es kostet aber Ausdauer."],
+    ["Blocken", "Halte die Taste mit dem Schild, dann kostet ein Treffer nur Ausdauer. Drückst du genau im richtigen Moment, taumelt der Gegner, und du triffst ihn härter. Vor jedem Schlag blitzt es kurz auf. Rote Kreise am Boden kann man nicht blocken, da musst du raus."],
+    ["Schnelle Wand", "Die Taste mit der Wand stellt sofort eine vor dich hin, noch mal drücken nimmt sie weg. Halten stellt drei nebeneinander."],
+    ["Rüstung", "Helm, Panzer und Stiefel baust du aus Barren, und zwar da, wo du auch die Waffen baust. Was du anhast, siehst du im Rucksack. Antippen zieht es wieder aus."],
+    ["Runen", "Die gibt es am Ritualaltar, für Kristalle, Trophäen der Hüter und ein bisschen Blut von dir. Glut setzt in Brand, Frost macht langsam, Blut heilt dich. Jede hat drei Stufen und wirkt in jeder Waffe, auch nach dem Tod.", "Hast du mehrere, wechselst du sie im Rucksack neben deiner Rüstung. Ab Stufe zwei macht der Rundumschlag noch mehr. Der Altar nimmt auch kleine Opfer: Holz beruhigt den Wald, Zähne rufen den Händler."],
+    ["Monster", "Sie kommen aus den dunklen Löchern in den Ruinen, manche laufen auch einfach so im Wald herum. Ist ein Nest leer, hast du dort eine Weile Ruhe."],
+    ["Hüter", "In den acht größten Hallen steht einer auf dem Zeichen im Boden und wacht auf, wenn du zu nahe kommst. Für jeden besiegten Hüter bekommst du ein Herz mehr."],
   ],
   "Unterwegs": [
-    ["Türen", "Deine Hütte, die Taverne und die Scheune kannst du betreten. Geh einfach in die Tür hinein. Was dich verfolgt, bleibt draußen und wartet."],
-    ["Aufträge und Zähne", "In der Taverne hängt ein Brett mit Aufträgen. Drei davon kannst du gleichzeitig annehmen. Bezahlt wird mit Zähnen. Bram verkauft dir dafür Eintopf, der Maskierte fast alles andere. Gerüchte gibt es umsonst."],
-    ["Der Maskierte", "Ab und zu bimmelt irgendwo ein Glöckchen. Dann steht für ein paar Minuten ein Karren am Weg, auf der Karte siehst du ihn als weiße Maske. Er verkauft für Zähne und kauft Puppen, Fische, Knochen, Barren und Herzen. In sein Licht traut sich kein Monster. Schlag ihn lieber nicht."],
-    ["Ruinen", "Überall im Wald stehen verlassene Bauten. Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle zerschlägst du, manchmal steckt etwas darin. In den größten Hallen ist ein Zeichen in den Boden geritzt.", "Gehst du in eine Ruine hinein, kommt ihr Grundriss ins Buch. Fünf Ruinen einer Bauart verraten dir, wo die Halle ihres Hüters steht."],
-    ["Versiegelte Truhen", "Manche Truhen sind mit Ketten verschlossen. Sieh dich in der Ruine um: Hebel gehören zu einer Tafel, leuchtende Platten wollen in ihrer Reihenfolge betreten werden, ein Stein klopft einen Takt vor. Eiserne Platten brauchen Gewicht, auch eine schnelle Wand zählt. Der Inhalt lohnt sich."],
-    ["Vergrabene Kisten", "Kartenstücke gibt es beim Maskierten und in Truhen. Hast du drei davon, tippe sie im Inventar zweimal an. Dann erscheint auf der Karte ein Kreuz. Grab dort mit der großen Taste, bis die Kiste offen ist."],
-    ["Baumriesen", "In jeder Gegend stehen ein paar uralte Riesen mit einem Gesicht im Holz. Du fällst sie wie andere Bäume, nur dauert es viel länger. Sie wehren sich mit Wurzeln: Zieht sich ein Kreis um dich, roll weg. Liegt der Riese, klettert jemand aus dem Stumpf. Fliehst du, wartet er dort auf dich."],
-    ["Wächterbäume", "Wer aus einem Riesen kam, hinterlässt ein Herz. Pflanz es draußen in Erde oder Gras, dann wächst in sechs Minuten ein Wächterbaum. Das Moosherz heilt dich, das Stillherz beruhigt dich und hält den Verfolger fern, das Blutherz schlägt nach Monstern, und in das Licht des Goldherzens wagt sich keins."],
+    ["Türen", "In deine Hütte, die Taverne und die Scheune kannst du rein, lauf einfach in die Tür. Wer hinter dir her ist, muss draußen warten."],
+    ["Aufträge und Zähne", "In der Taverne hängt ein Brett mit Aufträgen, drei gehen gleichzeitig. Bezahlt wird mit Zähnen. Dafür gibt es bei Bram Eintopf und beim Händler fast alles andere. Gerüchte sind umsonst."],
+    ["Der Händler", "Wenn es irgendwo bimmelt, steht für ein paar Minuten ein Karren am Weg. Auf der Karte ist das die weiße Maske. Er kauft auch Puppen, Fische, Knochen, Barren und Herzen. An seinem Karren lassen dich die Monster in Ruhe. Hau ihn lieber nicht, das nimmt er übel."],
+    ["Ruinen", "Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle schlägst du kaputt, manchmal ist etwas drin.", "Jede Ruine, in der du warst, steht danach im Buch. Hast du fünf aus demselben Holz oder Stein, siehst du auf der Karte, wo ihr Hüter wohnt."],
+    ["Versiegelte Truhen", "Das sind die mit den Ketten. Schau dich in der Ruine um: Für die Hebel gibt es irgendwo eine Tafel, leuchtende Platten betrittst du in der richtigen Reihenfolge, und ein Stein klopft dir einen Takt vor. Eiserne Platten brauchen Gewicht, da reicht auch eine schnelle Wand."],
+    ["Vergrabene Kisten", "Kartenstücke gibt es beim Händler und in Truhen. Hast du drei, tipp sie im Rucksack zweimal an. Auf der Karte erscheint dann ein Kreuz. Dort gräbst du mit der großen Taste."],
+    ["Baumriesen", "In jeder Gegend stehen ein paar Riesen mit einem Gesicht im Holz. Fällen geht wie bei anderen Bäumen, dauert nur ewig. Sie schlagen mit den Wurzeln: Siehst du einen Kreis um dich, roll weg. Liegt der Riese, kommt jemand aus dem Stumpf. Läufst du weg, wartet er dort auf dich."],
+    ["Wächterbäume", "Wer aus dem Riesen kam, lässt ein Herz fallen. Pflanz es draußen ein, nach sechs Minuten ist der Baum groß.", "Das Moosherz heilt dich. Das Stillherz beruhigt dich und hält den Verfolger fern. Das Blutherz schlägt nach Monstern. Und an den Baum aus dem Goldherz traut sich keins heran."],
   ],
   "Unter der Erde": [
-    ["Höhlen", "Unter manchen Ruinen führt eine Treppe nach unten. Dort liegen reines Erz, leuchtende Kristalle und die besten Truhen. Nimm Fackeln mit, unten ist es stockdunkel. Es gibt immer zwei Leitern nach oben."],
-    ["Fallen", "Löcher im Boden heißen Stacheln: Warte, bis sie einmal hochgekommen sind, und geh dann schnell. Tippe gespannte Fäden an, um sie zu lösen, sonst weckt das Glöckchen alles auf. Wo der Boden Risse hat, bröckelt die Decke. Alle Fallen treffen auch Monster."],
-    ["Der Horcher", "Er lebt tief unter der Erde und hat keine Augen. Er hört dich laufen und zuschlagen. Halte beim Gehen die Taste mit dem Schild, dann schleichst du lautlos."],
+    ["Höhlen", "Unter manchen Ruinen geht eine Treppe nach unten. Da gibt es reines Erz, Kristalle und die besten Truhen. Nimm Fackeln mit, es ist stockdunkel. Raus kommst du über zwei Leitern."],
+    ["Fallen", "Löcher im Boden heißen Stacheln. Warte, bis sie einmal oben waren, und lauf dann schnell drüber. Gespannte Fäden tippst du an, um sie zu lösen, sonst klingelt es, und alle sind wach. Wo der Boden Risse hat, fallen Steine von der Decke. Monster tappen in dieselben Fallen."],
+    ["Der Horcher", "Er wohnt ganz unten, ist blind und hört dafür alles. Halte beim Laufen die Taste mit dem Schild, dann schleichst du, und er merkt nichts."],
   ],
-  "Was im Wald umgeht": [
-    ["Verstand", "Der violette Balken mit dem Auge. Im Dunkeln sinkt er langsam. An jedem Licht, das irgendwo steht, und in deinem beleuchteten Haus steigt er wieder. Eine Fackel in der Hand hält ihn nur auf. Ruhe geben auch Schlaf, Beruhigungstee und der Hund.", "Ist er niedrig, hörst und siehst du Dinge, die nicht da sind. Ganz unten verlierst du Leben."],
-    ["Lärm", "Fällen und Abbauen hört man weit. Orangefarbene Kreise um dich heißen: Du bist laut. Machst du weiter, kommt jemand nachsehen. Regen übertönt viel."],
-    ["Der Verfolger", "Manchmal geht etwas hinter dir. Es bewegt sich nur, solange du wegsiehst. Klingen gehen hindurch, aber ins Licht folgt es dir nicht."],
-    ["Gewitter", "Regen löscht Fackeln in der Hand, die Laterne nicht. Pflanzen wachsen schneller. Schau dich im Blitz lieber nicht zu genau um."],
-    ["Es klopft", "Bist du in deinem Haus, klopft manchmal jemand. Durch ein Fenster siehst du, wer es ist. Nicht jeder, der wie ein Mensch aussieht, ist einer."],
-    ["Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Verbrenne sie an einem Lagerfeuer oder verkaufe sie dem Maskierten."],
-    ["Der Wald", "Er zählt mit, wie viele Bäume du fällst. Lass dir Zeit oder pflanze Samen, sonst rücken andere Bäume nach. Sie gehen nur, wenn du nicht hinsiehst."],
+  "Im dunklen Wald": [
+    ["Verstand", "Der violette Balken mit dem Auge. Im Dunkeln geht er langsam runter. An jedem Licht, das irgendwo steht, und in deinem beleuchteten Haus geht er wieder hoch. Eine Fackel in der Hand hält ihn nur auf. Schlaf, Flüstertee und der Hund helfen auch.", "Ist er niedrig, siehst und hörst du Sachen, die es nicht gibt. Ganz unten kostet es dich Leben."],
+    ["Lärm", "Fällen und Abbauen hört man weit. Die orangen Kreise zeigen dir, wie weit. Machst du ohne Pause weiter, kommt jemand nachsehen. Bei Regen hört man dich schlechter."],
+    ["Der Verfolger", "Manchmal läuft dir ein ziemlich Großer nach. Er bewegt sich nur, wenn du nicht hinguckst. Das Schwert hilft nicht gegen ihn, Licht schon."],
+    ["Gewitter", "Regen löscht die Fackel in deiner Hand, die Laterne nicht. Dafür wachsen die Pflanzen schneller."],
+    ["Es klopft", "Bist du in deinem Haus, klopft manchmal jemand. Guck erst durchs Fenster, bevor du aufmachst. Nicht jeder ist der, für den er sich ausgibt."],
+    ["Puppen", "Sie laufen nur, wenn keiner hinguckt, und zwar immer in Richtung deines Hauses. Verbrenn sie an einem Lagerfeuer oder verkauf sie dem Händler."],
+    ["Der Wald", "Fällst du zu viele Bäume auf einmal, wird er sauer, und andere Bäume rücken nach. Auch die laufen nur, wenn du nicht hinguckst. Mach Pausen oder pflanz Samen, dann beruhigt er sich."],
   ],
 };
 const BOOK_PAGES = {
@@ -102,17 +102,17 @@ const BOOK_PAGES = {
       head("Stoß", "·"), element("p", "Kurz tippen. Schnell und weit nach vorne."),
       head("Wisch", "–"), element("p", "Etwas länger drücken. Trifft alles vor dir."),
       head("Rundumschlag"), element("p", "Halten, bis die Klinge aufblitzt, dann loslassen."),
-      page("Kombos", "Drücke im Rhythmus wie beim Morsen, ohne lange Pause. Je schneller der Rhythmus, desto härter die Kombo."),
+      page("Kombos", "Drück im Takt wie beim Morsen, ohne lange Pause. Je schneller du bist, desto härter wird die Kombo."),
       known.map(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)]),
-      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Du hast ihn irgendwo gesehen. Was geschieht, wenn du so zuschlägst?")]),
+      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit dem Schwert aus.")]),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },
-  hilfe: () => Object.entries(HELP).flatMap(([name, themes]) => chapter(name, themes.length === 1 ? "" : `${themes.length} Themen`, () => themes.flatMap(theme => page(...theme)))),
+  hilfe: () => Object.entries(HELP).flatMap(([name, themes]) => chapter(name, "", () => themes.flatMap(theme => page(...theme)))),
   optionen: () => {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
-    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Hörst du nichts, prüfe den Stummschalter an der Seite deines iPhones. Am besten spielst du mit Kopfhörern."));
-    add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich den Bildschirm füllen, kein lautes Kreischen und schwächere Blitze. Unheimlich bleibt es trotzdem."));
+    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
+    add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich auftauchen, kein Kreischen und schwächere Blitze."));
     const fresh = element("button", "Neue Welt anfangen"); fresh.id = "newWorld"; fresh.addEventListener("click", () => askNewWorld()); add(element("h3", "Neue Welt"), fresh);
     return [all];
   },
