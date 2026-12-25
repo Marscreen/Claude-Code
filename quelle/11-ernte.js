@@ -85,7 +85,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return !best || best.minor ? animalAhead() ?? best : best;
+  return dollAhead() ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -178,11 +178,11 @@ function hitTarget({ target: aim, id }) {
   save();
 }
 let fallers = []; // Bäume, die gerade umfallen
-function fellTree({ kind, young, tile, left, top, key }, cx, cy) {
+function fellTree({ kind, young, tile, left, top, key, struck }, cx, cy) { // struck = vom Blitz getroffen
   const image = young ? images["growing" + kind][young] : PROPS[tile.object], away = hero.x + 8 < cx - 2 ? 1 : hero.x + 8 > cx + 2 ? -1 : random(left, top, 15) < 0.5 ? 1 : -1;
-  damage.delete(key); felled.set(key, clock); refreshTile(left, top);
+  if (!fellWalker(key, left, top)) { damage.delete(key); felled.set(key, clock); refreshTile(left, top); if (!struck) angerForest(); }
   fallers.push({ image, x: cx + (young ? 0 : treeShift(left, top)), y: (top + 1) * TILE, away, t: 0, kind, young });
-  sound("fall"); makeNoise(20);
+  sound("fall", { x: cx, y: cy }, 1.3); if (!struck) makeNoise(20);
 }
 function treeLands({ x, y, away, kind, young, image }) {
   const wood = young ? 1 : 3 + (Math.random() < 0.4 ? 1 : 0), length = image.height * 0.7;

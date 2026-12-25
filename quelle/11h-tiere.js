@@ -91,7 +91,7 @@ function updateDog(dog, hx, hy, far) {
     if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); toast("Asche hat etwas ausgegraben.", 1800); }
     return;
   }
-  const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
+  const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.phantom && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
   if (prey) {
     dog.idle = 0;
     const near = Math.hypot(prey.x - dog.x, prey.y - dog.y);
@@ -120,7 +120,7 @@ function updateDog(dog, hx, hy, far) {
   }
 }
 function sniff(dog, hx, hy) { // warnt vor allem, was du noch nicht siehst
-  const scent = foes.filter(foe => !foe.gone && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
+  const scent = foes.filter(foe => !foe.gone && !foe.phantom && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
   if (scent) { scent.sniffed = clock + 900; warnDog(dog, scent.x, scent.y); }
 }
 function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl"); hint("dogWarn", text, 3600); }
@@ -148,7 +148,7 @@ function touchAnimal(animal) {
     ["Streicheln", () => petDog(animal)],
     animal.stay ? ["Komm mit", () => { animal.stay = false; animal.idle = 1; save(); }] : ["Bleib hier", () => { animal.stay = true; animal.hx = animal.x; animal.hy = animal.y; toast("Asche passt hier auf.", 1500); save(); }]);
 }
-function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
+function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); if (!(dog.petted > clock)) { calmMind(15); dog.petted = clock + 60 * 45; } toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
 
 function animalAt(x, y) { // Tier unter dem Finger, nah genug zum Anfassen
   const px = x * TILE + 8, py = y * TILE + 8, [hx, hy] = feet();

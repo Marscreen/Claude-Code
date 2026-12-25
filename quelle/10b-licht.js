@@ -4,10 +4,12 @@ let torchLeft = BURN_TIME.fackel; // Rest der Fackel, die gerade in der Hand bre
 const fuelShare = (slot, i) => slot.id === "laterne" ? (slot.fuel ?? 0) / BURN_TIME.laterne : slot.id === "fackel" && (i === selected || torchLeft < BURN_TIME.fackel) && i === slots.findIndex(s => s?.id === "fackel") ? torchLeft / BURN_TIME.fackel : undefined;
 function heldLight() { // "torch", "lamp" oder null
   const slot = slots[selected];
-  return slot?.id === "fackel" ? "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
+  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
 }
 function updateLight() {
-  const slot = slots[selected];
+  const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();
+  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); toast("Der Regen löscht deine Fackel.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
+  if (wet) return;
   if (slot?.id === "fackel") {
     if (--torchLeft <= 0) {
       torchLeft = BURN_TIME.fackel; useUp(selected); sound("hiss");
@@ -33,7 +35,7 @@ function drawHeldLight(x, y) {
   const slot = slots[selected];
   if (slot?.id !== "fackel" && slot?.id !== "laterne") return;
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
-  if (slot.id === "fackel") ctx.drawImage(images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
+  if (slot.id === "fackel") ctx.drawImage(wet ? images.handTorchOut : images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
   else ctx.drawImage(slot.fuel > 0 ? images.handLamp : images.handLampOut, x + hx - 5 + Math.round(Math.sin(clock / 13) * (hero.moving ? 1 : 0.4)), y + hy - 2 + bob);
   ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
 }

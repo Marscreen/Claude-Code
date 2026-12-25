@@ -1,7 +1,7 @@
 // ZUHAUSE: kleines Fenster für Fragen, Kiste, Bett, Lagerfeuer, Felder, Vogelscheuche
 function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufschrift, was dann passiert]
   $("askTitle").textContent = title;
-  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => element("p", line)));
+  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)));
   $("askButtons").replaceChildren(...choices.filter(Boolean).map(([text, run]) => {
     const button = element("button", text);
     button.addEventListener("click", () => { closePanel(); run?.(); });
@@ -52,13 +52,13 @@ function updateSleep() {
     if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
     return;
   }
-  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; }
+  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
   if (sleeping.t < SLEEP_STEPS) return;
-  sleeping = null; toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
+  sleeping = null; if (!nightmare()) toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
 }
 const sleepShade = () => sleeping ? Math.min(1, Math.min(sleeping.t, SLEEP_STEPS - sleeping.t) / 45) : 0;
 function passTime(ticks) { // die Welt läuft weiter, während du schläfst
-  clock += ticks; gust = null; nextGust = clock + 900;
+  clock += ticks; gust = storm = null; nextGust = clock + 900; calmForest(Math.floor(ticks / MINUTE));
   growPlants(ticks);
   for (const [key, thing] of placed) if (thing.queue?.length) {
     let left = thing.done + ticks;

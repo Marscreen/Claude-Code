@@ -45,7 +45,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = [];
+  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -247,6 +247,9 @@ function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
   tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
+  const walker = walkers.get(key);
+  if (walker) { if (walker.from === key || (tile.object === null && tile.ground !== "water")) Object.assign(tile, { kind: walker.kind, object: walker.kind + walker.look, walker: true }); } // ein Baum, der nicht hierher gehört
+  else if (walkedOff.has(key)) tile.object = tile.kind = null;
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }

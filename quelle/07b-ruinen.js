@@ -143,10 +143,10 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y);
     const found = rollLoot(part.loot, zone);
-    sound(part.loot === "chest" ? "chest" : "search");
+    sound(part.loot === "chest" ? "chest" : "cut");
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
-      if (part.loot === "chest") burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8);
+      if (part.loot === "chest") { burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8); chestHand(x, y); }
       save(); return;
     }
   }

@@ -60,7 +60,7 @@ function walk(input) {
 function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (freeze > 0) { freeze--; updateParticles(); return; } // kurzer Halt bei harten Treffern
   clock++;
-  if (sleeping) { updateSleep(); updateParticles(); return; }
+  if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
@@ -68,5 +68,5 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     if (roll) updateRoll(); else { const { dir } = hero; walk(swing || vitals.dead ? still : input); if (guarding() && nearFoe(90)) hero.dir = dir; } // mit Deckung bleibt der Blick beim Gegner
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateHome();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateHome(); updateGrusel(); updateKlang();
 }

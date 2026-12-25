@@ -133,6 +133,7 @@ const turnTo = (foe, x) => { if (Math.abs(x - foe.x) > 3) foe.dir = x > foe.x ? 
 // Angriffe. Jede Funktion läuft in jedem Schritt des Schlags, t zählt ab 1.
 const struck = result => result !== "safe";
 function hitHero(foe, power = foe.power, options = {}) { // trifft den Helden und verrechnet Blocken
+  if (foe.phantom) { if (clock < vitals.safe) return "safe"; vitals.safe = clock + 46; shockMind(8); sound("hurt", null, 0.5); shakeScreen(3); dissolve(foe); return "block"; }
   const result = hurtHero(power, foe.x, foe.y, { cause: foe.kind.cause ?? foe.kind.name, ...options });
   if (result === "parry" && !options.far) { stunFoe(foe, foe.boss ? 80 : 110); foe.vx = foe.vx - foe.dir * 2; }
   return result;
@@ -276,6 +277,7 @@ function circle(foe, speed) {
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden) return;
+  if (foe.phantom) { dissolve(foe); return; }
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type);
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }
@@ -360,7 +362,7 @@ const PART_STRENGTH = { lindrel: 14, eldgrey: 28, greyred: 50, aurgrey: 90 }, PA
 const partStrength = thing => PART_STRENGTH[thing.wood] * (PART_TOUGH[thing.id] ?? 1);
 function hurtPart(x, y, power, foe) {
   const thing = placed.get(x + "," + y);
-  if (!thing) return;
+  if (!thing || foe?.phantom) return;
   thing.hurt = (thing.hurt ?? 0) + power; thing.hitAt = clock;
   const tones = HOUSE_TONES[thing.wood];
   burst(x * TILE + 8, y * TILE + 12, 8, [tones.M, tones.C, tones.p], 5, 0.9); sound("wallhit");
@@ -371,7 +373,7 @@ function hurtPart(x, y, power, foe) {
 }
 function updateTraps() { // Fallgruben schnappen zu
   for (const foe of foes) {
-    if (foe.gone || foe.boss || foe.hidden || foe.kind.flies || foe.kind.ghostly || foe.z > 2 || ["rise", "trapped", "still"].includes(foe.state)) continue;
+    if (foe.gone || foe.boss || foe.phantom || foe.hidden || foe.kind.flies || foe.kind.ghostly || foe.z > 2 || ["rise", "trapped", "still"].includes(foe.state)) continue;
     const x = Math.floor(foe.x / TILE), y = Math.floor(foe.y / TILE), { thing } = tileAt(x, y);
     if (!thing || !THINGS[thing.id].pit || thing.full > clock) continue;
     thing.full = clock + 420; foe.x = x * TILE + 8; foe.y = y * TILE + 10; foe.stun = foe.kind.weight > 2.5 ? 170 : 260; setFoe(foe, "trapped");
