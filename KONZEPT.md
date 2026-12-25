@@ -29,10 +29,13 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
    Sehr schnell, auch für den Kampf. Jedes Teil kostet 1 Holz, beim Abreißen kommt es zurück.
    Geschlossene Räume bekommen automatisch ein Dach, das innen durchsichtig wird
 6. [ ] Ruinen: 15 verschiedene für jede Holzart und jede Steinart, später Startpunkte der Monster
-7. [ ] Danach, alles vom Nutzer gewünscht:
-   - Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an
-   - Kampf: geheime Morse-Kombos in Ruinen, Ausweichen und Blocken, Kampf-Bauteile (Stachelwand, Fallgrube), Bosse in Ruinen
-   - Überleben: Kiste und Bett, Leben und Hunger, Felder und Tiere
-   - Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler
+7. [ ] **Danach zuerst: Monster und Überleben.** Leben, Hunger, erste Monster aus den Ruinen, Ausweichen und Blocken,
+   Kampf-Bauteile (Stachelwand, Fallgrube), Rüstung, Bosse in den größten Ruinen, Belagerung des eigenen Hauses.
+   Tod: Inventar weg, aber der eigene Geist trägt es an der Stelle herum und kann besiegt werden
+8. [ ] Zuhause: Kiste und Bett, Kochen, Felder und Tiere, Angeln, eigene Figur wählen
+9. [ ] Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an, es klopft an der Tür, Gewitter,
+   wandernde Puppen, der Wald rächt sich (Bäume rücken näher)
+10. [ ] Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler,
+    geheime Morse-Kombos und Morse-Rätsel in Ruinen, Runen und Opfer am Ritualaltar, Baumriesen
 
 `werkstatt/` enthält unfertige Zwischenstände und die Tests. Gespielt wird nur `index.html`.
