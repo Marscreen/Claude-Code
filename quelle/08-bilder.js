@@ -55,6 +55,7 @@ const LIGHTS = {
   torch: makeLight(62, [0, 0, 0], 0.93), torchGlow: makeLight(62, [255, 130, 45], 0.24), torchLow: makeLight(58, [0, 0, 0], 0.91), torchLowGlow: makeLight(58, [255, 130, 45], 0.2),
   lamp: makeLight(76, [0, 0, 0], 0.93), lampGlow: makeLight(76, [255, 180, 90], 0.17),
   lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),
+  candle: makeLight(24, [0, 0, 0], 0.8), candleGlow: makeLight(24, [255, 170, 70], 0.22),
   mushroom: makeLight(16, [0, 0, 0], 0.7), mushroomGlow: makeLight(16, [255, 190, 80], 0.22),
   fire: makeLight(56, [0, 0, 0], 0.92), fireGlow: makeLight(56, [255, 120, 40], 0.26),
   altar: makeLight(40, [0, 0, 0], 0.85), altarGlow: makeLight(40, [255, 200, 70], 0.2),

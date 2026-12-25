@@ -38,6 +38,7 @@ const BOOK_PAGES = {
     page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
     page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
+    page("Ruinen", "Überall im Wald stehen verlassene Bauten. Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle zerschlägst du, manchmal steckt etwas darin. In den größten Hallen ist ein Zeichen in den Boden geritzt."),
     page("Kämpfen", "Sobald du ein Schwert hast, erscheint die Schwerttaste. Übe an der Strohpuppe neben deiner Hütte."),
     page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),

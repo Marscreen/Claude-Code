@@ -56,6 +56,8 @@ function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
+  if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
+  if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };

@@ -113,6 +113,7 @@ function victims(range = 48) {
   for (let y = cy - reach; y <= cy + reach; y++) for (let x = cx - reach; x <= cx + reach; x++) {
     const { object } = tileAt(x, y);
     if (object === "puppe") list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 6, hurt: (damage, dx, dy, info) => hitDummy(x, y, damage, dx, info) });
+    else if (object === "part" && RUIN_PARTS[tileAt(x, y).part].breaks) list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 6, plant: true, hurt: () => breakPart(x, y) });
     else if (object?.startsWith("bush")) list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 5, plant: true, hurt: () => cutBush(x, y) });
   }
   return list;

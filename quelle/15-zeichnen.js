@@ -124,6 +124,9 @@ function draw() {
   const y0 = Math.floor(camY / TILE) - 3, y1 = Math.floor((camY + viewH) / TILE) + 4;
   const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE), eyes = [], glints = [];
   let covered = false;
+  const ruins = visibleRuins();
+  for (const ruin of ruins) if (ruin.guard) { const image = ruinImage("sigil", ruin.kind); ctx.drawImage(image, ruin.guard[0] * TILE + 8 - (image.width >> 1) - camX, ruin.guard[1] * TILE + 8 - (image.height >> 1) - camY); }
+  if (ruins.length) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const tile = tileAt(x, y); if (tile.part && RUIN_PARTS[tile.part].flat) drawPartFlat(tile, x, y, x * TILE - camX, (y + 1) * TILE - camY); }
   if (floors.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // Dielen
     const { floor, ground } = tileAt(x, y);
     if (!floor) continue;
@@ -138,6 +141,7 @@ function draw() {
       ctx.drawImage(image, left - camX, top - camY);
       for (const at of p.building.windows) addLight("lantern", left + 4 + at * TILE + 8, p.doorY * TILE - 12);
     }
+    for (const ruin of ruins) if (y >= ruin.top && y <= ruin.bottom) drawRuinRow(ruin, y);
     for (let x = x0; x <= x1; x++) {
       const tile = tileAt(x, y), left = x * TILE - camX, bottom = (y + 1) * TILE - camY;
       if (tile.ground === "water" && !tile.floor) { // wandernde Lichtreflexe
@@ -158,7 +162,8 @@ function draw() {
         const image = images["growing" + tile.growing][growth];
         drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
-      if (!tile.object || tile.object === "building") continue;
+      if (tile.part && !RUIN_PARTS[tile.part].flat) drawPartUp(tile, x, y, left, bottom);
+      if (!tile.object || tile.object === "building" || tile.object === "wall" || tile.object === "part") continue;
       if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else drawThing(tile.thing, x, y); continue; }
       if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
@@ -249,7 +254,7 @@ function draw() {
   }
 
   const tx = hero.x / TILE, ty = hero.y / TILE;
-  const text = places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ZONES[zoneAt(depth(tx, ty))].name;
+  const text = places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction();
 }

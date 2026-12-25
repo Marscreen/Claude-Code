@@ -44,7 +44,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 
 function newWorld(newSeed) {
   seed = newSeed;
-  chunks = new Map(); bigRocks = new Map(); fixed = new Map();
+  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set();
   taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = [];
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
@@ -86,6 +86,7 @@ function newWorld(newSeed) {
   const corner = { x: home.doorX - east * 7, y: home.doorY + 1 };
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
+  placeGuardians();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun
   let best = Infinity;
@@ -143,7 +144,7 @@ function bigRock(x, y) {
     const left = cx * 5 + Math.floor(random(cx, cy, 62) * (5 - wide)), top = cy * 4 + Math.floor(random(cx, cy, 63) * (4 - high));
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
-      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
+      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && groundHeight(left + i, top + j) >= 0.33;
     bigRocks.set(id, fits ? { left, top, wide, high, content: rockAt(size, left, top + high - 1) } : null);
   }
   const rock = bigRocks.get(id);
@@ -190,6 +191,8 @@ function generateTile(x, y) {
     return tile;
   }
 
+  const ruin = ruinAt(x, y);
+  if (ruin && ruinTile(tile, x, y, ruin)) return tile;
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";
@@ -219,7 +222,7 @@ function generateTile(x, y) {
   // Höchstens gut 30 % Bäume, damit immer Wege offen bleiben. An Wegen steht der Wald dicht.
   const forest = noise(x / 11, y / 11, 5);
   const treeChance = Math.max(0.05 + Math.max(0, forest - 0.35) * 0.42, distance < 7 ? 0.27 : 0);
-  const hidesFence = laneDistance(x, y - 2) < 4 || laneDistance(x, y - 3) < 4; // Baumkronen sollen den Startweg nicht verdecken
+  const hidesFence = laneDistance(x, y - 2) < 4 || laneDistance(x, y - 3) < 4 || !!ruin || !!ruinAt(x, y, 1) || !!ruinAt(x, y - 3); // Baumkronen sollen Startweg und Ruinen nicht verdecken
   if (forest > 0.6 && distance > 5) tile.ground = "soil"; // dichter Wald: Laub statt Gras
   if (roll < treeChance) {
     if (!hidesFence) {
@@ -243,7 +246,8 @@ function generateTile(x, y) {
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
   tile.floor = floors.get(key) ?? null;
-  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
+  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
+  if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
   return tile;
@@ -303,7 +307,7 @@ function paintGround(chunk) {
       } else if (above === "grass") level = 0;                       // Schatten unter dem Gras
       else if (above2 === "grass") level = 1;
     }
-    out[py * size + px] = ZONES[tile.zone].pixels[material][level];
+    out[py * size + px] = tile.kindOf !== undefined && (material === "boards" || material === "flags") ? RUIN_KINDS[tile.kindOf].pixels[level] : ZONES[tile.zone].pixels[material][level];
   }
   c.putImageData(data, 0, 0);
   chunk.tiles.forEach((tile, i) => {
@@ -323,4 +327,5 @@ function prepareAhead() {
   for (const [margin, ready, prepare] of [[1, (x, y) => chunks.has(x + "," + y), chunkAt], [0, (x, y) => chunkAt(x, y).image, (x, y) => paintGround(chunkAt(x, y))]])
     for (let y = cy - ry - margin; y <= cy + ry + margin; y++) for (let x = cx - rx - margin; x <= cx + rx + margin; x++)
       if (!ready(x, y)) { prepare(x, y); return; }
+  prepareRuin();
 }

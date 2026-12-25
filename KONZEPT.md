@@ -28,7 +28,9 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 5. [x] Hausbau über einen eigenen Knopf: über den Boden tippen oder ziehen, dazu ein Knopf für eine Wand direkt vor der Figur.
    Sehr schnell, auch für den Kampf. Jedes Teil kostet 1 Holz, beim Abreißen kommt es zurück.
    Geschlossene Räume bekommen automatisch ein Dach, das innen durchsichtig wird
-6. [ ] Ruinen: 15 verschiedene für jede Holzart und jede Steinart, später Startpunkte der Monster
+6. [x] Ruinen: 15 verschiedene für jede Holzart und jede Steinart (Moosstein, Greystein, Blutstein, Aurstein), jede mit
+   eigenem Namen, Einrichtung und Beute. Die schwarzen Löcher im Boden sind die Startpunkte der Monster,
+   die 15. Ruine jeder Art ist die Halle eines Hüters (Boss)
 7. [ ] **Danach zuerst: Monster und Überleben.** Leben, Hunger, erste Monster aus den Ruinen, Ausweichen und Blocken,
    Kampf-Bauteile (Stachelwand, Fallgrube), Rüstung, Bosse in den größten Ruinen, Belagerung des eigenen Hauses.
    Tod: Inventar weg, aber der eigene Geist trägt es an der Stelle herum und kann besiegt werden

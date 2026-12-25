@@ -40,6 +40,23 @@ const TEXTURES = {
     else { put(x, y, 1); put(x + 1, y, 0); put(x + 2, y + 1, 1); }
   }),
   sand: makeTexture(300, 0.8, 34, (put, x, y, r) => { for (let i = 0; i < 3 + r * 4; i++) put(x + i, y + (i > 2 ? 1 : 0), r < 0.5 ? 1 : 3); }),
+  boards: (() => { // alte Dielen, manche fehlen
+    const out = new Uint8Array(TEX * TEX);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const row = y >> 3, joint = Math.floor(mix(row, 7, 700) * 32), at = (x + joint) & 63, board = at >> 5, r = mix(row, board, 701), line = y & 7;
+      out[y * TEX + x] = r < 0.1 && at % 32 > 4 && at % 32 < 22 ? line === 0 ? 0 : 1 : line === 7 || at % 32 === 0 ? 0 : (at % 32 === 2 || at % 32 === 30) && (line === 2 || line === 5) ? 4 : mix(x >> 3, y, 702) < 0.16 ? 1 : r < 0.45 ? 2 : line === 0 ? 3 : mix(x >> 2, row, 703) < 0.3 ? 3 : 2;
+    }
+    return out;
+  })(),
+  flags: (() => { // Steinplatten mit Rissen
+    const out = new Uint8Array(TEX * TEX);
+    for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) {
+      const row = y >> 4, shift = row % 2 * 8, column = ((x + shift) & 63) >> 4, i = (x + shift) & 15, j = y & 15, r = mix(row, column, 710), split = r < 0.4 ? i === 8 : r < 0.6 ? j === 8 : false;
+      const crack = r > 0.75 && Math.abs(i - 8 - Math.round(Math.sin(j * 0.8 + r * 30) * 3)) < 1;
+      out[y * TEX + x] = i === 0 || j === 0 || split ? 0 : crack ? 1 : i === 1 || j === 1 ? 3 : mix(x >> 1, y >> 1, 711) < 0.08 ? 1 : r > 0.93 ? 4 : r < 0.3 || (r > 0.6 && r < 0.7) ? 3 : 2;
+    }
+    return out;
+  })(),
   water: makeTexture(400, 1, 26, (put, x, y, r) => { for (let i = 0; i < 4 + r * 5; i++) put(x + i, y, 3); }),
 };
 // Verschiebt Materialgrenzen um ein paar Pixel, damit Wege und Ufer natürlich aussehen
