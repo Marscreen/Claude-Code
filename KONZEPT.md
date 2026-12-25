@@ -35,7 +35,9 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
    Ausweichen (schneller Wisch) und Blocken (im richtigen Moment taumelt der Gegner), Rüstung aus jedem Erz,
    Stachelwand, Barrikade und Fallgrube, acht Hüter in den größten Ruinen mit eigenen Angriffen und eigener Beute,
    Belagerung des eigenen Hauses. Tod: Inventar weg, das alte Ich trägt es herum und kann besiegt werden
-8. [ ] Zuhause: Kiste und Bett, Kochen, Felder und Tiere, Angeln, eigene Figur wählen
+8. [x] Zuhause: Kiste (20 Plätze, übersteht den Tod), Bett (schlafen, dort aufwachen), Lagerfeuer mit elf Gerichten, manche
+   wirken nach (Glut, Weitblick, Atem). Felder mit fünf unheimlichen Pflanzen, Vogelscheuche, Hühner mit Eiern und Küken,
+   der Hund Asche (warnt, beißt mit, gräbt), Angeln mit vier Fischen und dem Ertrunkenen, eigene Figur
 9. [ ] Grusel: Geräusche, der Verfolger, Verstand, Lärm lockt an, es klopft an der Tür, Gewitter,
    wandernde Puppen, der Wald rächt sich (Bäume rücken näher)
 10. [ ] Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler,

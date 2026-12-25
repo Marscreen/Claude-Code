@@ -53,7 +53,7 @@
   button:focus-visible { outline: 2px solid #ffd866; }
   button:disabled { opacity: .45; }
   .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; background: #2a2534; border: 2px solid #453e54; }
-  .bar .slot, #grid .slot { touch-action: none; }
+  .bar .slot, #grid .slot, #chestGrid .slot { touch-action: none; }
   .slot.selected, .tab.selected { border-color: #ffd866; }
   .slot.picked { background: #5a4a2c; border-color: #ffd866; }
   .slot.missing img { opacity: .4; }
@@ -88,7 +88,21 @@
   .panel h3 { font-size: 15px; color: #ffd866; }
   .panel header button, .panel footer button { min-height: 40px; padding: 0 14px; }
   #inventory { width: min-content; bottom: calc(var(--bottom) + var(--slot) + 22px); }
-  #grid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: 5px; margin: 10px 0; }
+  #grid, #chestGrid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: 5px; margin: 10px 0; }
+  /* offene Kiste: oben ihr Inhalt, darunter das Inventar */
+  body:not(.chest) :is(#chestGrid, #chestButtons) { display: none; }
+  body.chest :is(#wornRow, #newWorld, #figureOpen, #hint) { display: none; }
+  body.chest { --slot: clamp(40px, calc((100dvh - 236px) / 9), min(48px, calc((100vw - 62px) / 6))); }
+  body.chest #chestGrid { padding-bottom: 10px; border-bottom: 2px solid #453e54; } body.chest #chestGrid .slot { background: #3a2c26; border-color: #66412a; }
+  body.chest #inventory { bottom: calc(var(--bottom) + var(--slot) + 14px); padding: 8px 12px; } body.chest :is(#chestGrid, #grid) { margin: 8px 0; }
+  #chestButtons { display: flex; flex: 1; gap: 8px; } #chestButtons button { flex: 1; padding: 0 6px; }
+  #ask { width: min(calc(100vw - 32px), 380px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; } #askText p + p { margin-top: 6px; }
+  #askButtons { display: grid; gap: 8px; } #askButtons button { min-height: 46px; padding: 0 14px; white-space: normal; } #askButtons button:first-child { background: #8c5836; }
+  /* eigene Figur */
+  #figure { width: min(calc(100vw - 16px), 420px); display: grid; gap: 10px; }
+  #figureView { position: static; width: 112px; height: 112px; image-rendering: pixelated; background: #2a2534; border: 2px solid #453e54; border-radius: 6px; } #figureTop { display: flex; align-items: center; gap: 12px; } #figureTop p { flex: 1; font-size: 13px; color: #b8a888; } #figureRandom { min-height: 46px; padding: 0 14px; }
+  #looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; } #looks > :last-child { grid-column: 1 / -1; }
+  .look { display: flex; align-items: center; background: #2a2534; border-radius: 4px; } .look button { width: 42px; height: 46px; padding: 0; font-size: 22px; flex: none; } .look span { flex: 1; min-width: 0; text-align: center; font-size: 13px; line-height: 1.25; } .look small { display: block; color: #b8a888; font-size: 11px; } .look b { display: inline-block; max-width: 100%; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; vertical-align: bottom; }
   #inventory footer { flex-wrap: wrap; justify-content: flex-end; }
   #wornRow { display: flex; align-items: center; gap: 5px; margin-top: 10px; } #wornRow p { flex: 1; font-size: 13px; padding-left: 6px; color: #b8a888; }
   #worn { display: flex; gap: 5px; } #worn .slot { border-style: dashed; } #worn .slot.full { border-style: solid; border-color: #8c7c64; } #worn .slot:not(.full) img { opacity: .22; filter: grayscale(1); }
@@ -100,8 +114,8 @@
   #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
   #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  #tabs { display: flex; gap: 5px; }
-  .tab { flex: 1; height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
+  #tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(41px, 1fr)); gap: 5px; }
+  .tab { height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
   .tab.selected { background: #453e54; }
   .tab span { display: none; }
   #recipes { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; min-height: calc(var(--slot) * 2 + 5px); }
@@ -113,7 +127,9 @@
   #oven div { height: 6px; background: #0b0a12; margin-top: 4px; } #ovenBar { display: block; height: 100%; background: #e89838; }
   #craftButtons { display: flex; gap: 8px; justify-content: flex-end; }
   #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; }
-  @media (orientation: landscape) and (max-height: 340px) { :root { --slot: 40px; } }
+  @media (orientation: portrait) and (max-height: 620px) { #craft { padding: 8px 10px; gap: 7px; } #recipe { font-size: 13px; line-height: 1.25; min-height: 9.6em; } #recipes { --slot: 42px; } }
+  @media (max-width: 360px) { .look button { width: 40px; } .look small { font-size: 9.5px; } .look b { font-size: 11px; } #looks { gap: 6px; } }
+  @media (orientation: landscape) and (max-height: 340px) { :root { --slot: 40px; } #craft { padding: 8px 12px; } #recipe { font-size: 13px; min-height: 0; } }
   @media (orientation: landscape) and (max-height: 480px) {
     #grid { grid-template-columns: repeat(10, var(--slot)); }
     #inventory footer { flex-wrap: nowrap; }
@@ -121,13 +137,17 @@
     #stick:not(.active) { left: calc(env(safe-area-inset-left) + 84px) !important; bottom: calc(var(--bottom) + 70px); }
     #place, #toast, #boss { left: calc(env(safe-area-inset-left) + 130px); right: calc(env(safe-area-inset-right) + 180px); }
     #toast { top: calc(var(--top) + 40px); }
+    #chestGrid { grid-template-columns: repeat(10, var(--slot)); }
+    #figure { width: min(calc(100vw - 16px), 640px); grid-template: "head head" auto "top looks" 1fr / 150px minmax(0, 1fr); gap: 8px 14px; } #figure header { grid-area: head; } #figureTop { grid-area: top; flex-direction: column; justify-content: center; } #figureTop p { display: none; } #looks { grid-area: looks; }
+    body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
+    body.chest #inventory header { display: contents; } body.chest #inventory .close { grid-area: close; } body.chest #inventory footer { grid-area: foot; } body.chest #chestGrid { grid-area: chest; padding-bottom: 6px; } body.chest #grid { grid-area: grid; } body.chest :is(#chestGrid, #grid) { margin: 2px 0; }
     #inventory { width: calc(10 * var(--slot) + 73px); display: grid; grid-template: "worn head" "grid grid" "foot foot" / 1fr auto; gap: 6px; } #inventory header { grid-area: head; } #inventory h2 { display: none; } #wornRow { grid-area: worn; margin: 0; } #grid { grid-area: grid; margin: 0; } #inventory footer { grid-area: foot; }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
     #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
-    #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "head head" "tabs info" "list info" "oven info" "none foot" / minmax(0, 1fr) minmax(0, 1fr); }
+    #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "tabs tabs tabs head" "list list info info" "oven oven info info" "foot foot foot foot" / 1fr 1fr 1fr auto; } #craft h2 { display: none; }
     #craft .slot { width: 44px; height: 44px; }
-    #craft header { grid-area: head; } #tabs { grid-area: tabs; } #recipes { grid-area: list; min-height: var(--slot); } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
+    #craft header { grid-area: head; } #tabs { grid-area: tabs; align-self: center; } #recipes { grid-area: list; min-height: var(--slot); } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
   }
 </style>
 </head>
@@ -142,10 +162,19 @@
 <div id="pad"><button id="wall" type="button" aria-label="Wand" hidden></button><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="guard" type="button" aria-label="Blocken" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
 <div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button></div>
 <section id="inventory" class="panel" aria-label="Inventar" hidden>
-  <header><h2>Inventar</h2><button class="close" type="button">Schließen</button></header>
+  <header><h2 id="bagTitle">Inventar</h2><button class="close" type="button">Schließen</button></header>
+  <div id="chestGrid"></div>
   <div id="wornRow"><div id="worn"></div><p id="armor"></p></div>
   <div id="grid"></div>
-  <footer><p id="hint"></p><button id="newWorld" type="button">Neue Welt</button></footer>
+  <footer><p id="hint"></p><div id="chestButtons"><button id="chestAway" type="button">Abbauen</button><button id="sortIn" type="button">Gleiches hinein</button></div><button id="figureOpen" type="button">Figur</button><button id="newWorld" type="button">Neue Welt</button></footer>
+</section>
+<section id="ask" class="panel" aria-label="Frage" hidden>
+  <h2 id="askTitle"></h2><div id="askText"></div><div id="askButtons"></div>
+</section>
+<section id="figure" class="panel" aria-label="Deine Figur" hidden>
+  <header><h2 id="figureTitle"></h2><button class="close" type="button">Fertig</button></header>
+  <div id="figureTop"><canvas id="figureView" width="20" height="20"></canvas><p>Du kannst das später im Inventar ändern.</p><button id="figureRandom" type="button">Zufall</button></div>
+  <div id="looks"></div>
 </section>
 <section id="craft" class="panel" aria-label="Baumenü" hidden>
   <header><h2 id="craftTitle"></h2><button class="close" type="button">Schließen</button></header>

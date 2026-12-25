@@ -8,7 +8,7 @@ const L = require("./lib");
   L.ok("1 Stock und 1 Kohle geben 4 Fackeln", await p.evaluate(() => countItem("fackel") === 4 && !countItem("stick") && !countItem("kohle")));
   await wait(60);
   const seen = await p.evaluate(() => { selected = 4; draw(); const dark = lights[0][0]; select(0); draw(); return { dark, held: lights[0][0], toast: $("toast").textContent }; });
-  L.ok("Fackel in der Hand macht heller", seen.dark === "hero" && seen.held.startsWith("heldTorch") && seen.toast.includes("aufzustellen"), seen);
+  L.ok("Fackel in der Hand macht heller", seen.dark === "hero" && seen.held.startsWith("heldTorch") && seen.toast.includes("Aufstellen"), seen);
   const floor = await p.evaluate(() => [(hero.x + 24 - camera.x) * camera.zoom, (hero.y + 8 - camera.y) * camera.zoom]);
   await tap(floor);
   const put = await p.evaluate(() => ({ n: countItem("fackel"), key: [...placed.keys()][0], solid: isSolid(Math.round(hero.x / 16) + 1, Math.round(hero.y / 16)) }));

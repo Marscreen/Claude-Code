@@ -16,7 +16,7 @@ const L = require("./lib");
     }
     return out;
   });
-  L.ok("Alle neun greifen mit Ankündigung an", Object.keys(each).length === 9 && Object.values(each).every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", Object.values(each).every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
+  L.ok("Alle zehn greifen mit Ankündigung an", Object.keys(each).length === 10 && Object.values(each).every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", Object.values(each).every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
   const fight = await p.evaluate(() => { // jedes Schwert gegen das Monster seiner Gegend
     const out = {}; for (const [sword, type, level] of [["dornstecher", "wurzling", 0], ["splitterzunge", "moosling", 0], ["moosklaue", "verlorener", 1], ["greybiss", "nebelfrau", 1], ["bluttrinker", "genaehter", 2], ["seelenschnitter", "maskentraeger", 3]]) { slots.fill(null); addItem(sword); wielded = {}; const foe = arena(type, 26, { level }); let n = 0; vitals.safe = 1e9; for (; n < 60 && !foe.gone; n++) { hero.x = foe.x - 26; hero.y = foe.y - 11; faceTo(foe.x, foe.y); queueStrike("slash"); bot.steps(20); } out[sword] = n; } return out;
   });

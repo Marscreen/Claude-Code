@@ -2,7 +2,7 @@
 const WORN_KEYS = { head: "αβγδ", chest: "εζηθ", feet: "ικλμ" }; // je vier Töne: Glanz, hell, mittel, dunkel
 let heroColors = {}; // eigene Farben der Figur
 function heroRows(id, worn) {
-  const rows = shadeHero(HERO_ART[id]), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
+  const rows = styleHero(shadeHero(HERO_ART[id]), id, !!worn.head), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
   const recolor = (place, from, to, map) => { if (ore(place)) for (let y = from; y <= to; y++) rows[y].forEach((key, x) => { const next = map(key, x, y); if (next) rows[y][x] = next; }); };
   const [M, c, C, p] = WORN_KEYS.head, [M2, c2, C2, p2] = WORN_KEYS.chest, [, c3, C3] = WORN_KEYS.feet;
   recolor("head", 1, 5, (key, x, y) => y === 5 ? "hHi".includes(key) ? p : null : { h: c, H: M, i: C }[key]);

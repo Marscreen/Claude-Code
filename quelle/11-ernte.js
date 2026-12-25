@@ -58,10 +58,12 @@ const berriesAt = (x, y) => { const { object } = tileAt(x, y); return !!object?.
 function pickBerries(x, y) {
   gathered.set(x + "," + y, clock + 60 * 60 * 8);
   dropItem("beere", 1 + Math.floor(Math.random() * 3), x * TILE + 8, y * TILE + 12, { vy: 0.4 });
+  if (Math.random() < 0.2) dropItem("samen", 1, x * TILE + 8, y * TILE + 12, { vy: 0.4 });
   burst(x * TILE + 8, y * TILE + 8, 6, ["#4f8a44", "#336638"], 5, 0.7); sound("cut"); save();
 }
 function usableAt(x, y) {
-  const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
+  const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
+  if (home) return home;
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
@@ -83,7 +85,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return best;
+  return !best || best.minor ? animalAhead() ?? best : best;
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -137,7 +139,9 @@ function updateAction(input) {
   if (!swing) {
     target = findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
-    if (placing && action.pressed) placeThing();
+    if (line) { if (action.pressed) pullLine(); }
+    else if (placing && action.pressed) placeThing();
+    else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
     else if (action.pressed && !target && !placeSelected(action.spot ?? undefined) && !(ITEMS[slots[selected]?.id]?.eat && useSlot(selected))) toast("Hier gibt es nichts zu tun.", 900);
@@ -222,7 +226,8 @@ function updateDrops() {
     drop.t++;
     const dx = fx - drop.x, dy = fy - drop.y, distance = Math.hypot(dx, dy) || 1;
     if (drop.away && distance > 46) drop.away = false; // Weggeworfenes erst wieder aufheben, wenn man zurückkommt
-    if (drop.t > 22 && !drop.away && distance < 44 && !vitals.dead && (ITEMS[drop.id].touch || hasRoom(drop.id))) {
+    if (drop.fly > 0) { drop.fly--; drop.x += drop.vx; drop.y += drop.vy; } // vom Haken im Bogen an Land
+    else if (drop.t > 22 && !drop.away && distance < 44 && !vitals.dead && (ITEMS[drop.id].touch || hasRoom(drop.id))) {
       const speed = 1 + (44 - distance) / 16;
       drop.x += dx / distance * speed; drop.y += dy / distance * speed; drop.vx = drop.vy = 0;
       if (distance < 9 && ITEMS[drop.id].touch) { for (let n = 0; n < drop.count; n++) ITEMS[drop.id].touch(); drop.count = 0; sound("pick"); }

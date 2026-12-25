@@ -8,7 +8,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), look, casts, nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -29,11 +29,12 @@ function load() {
     vitals = { ...freshVitals(), ...data.vitals, worn: { ...freshVitals().worn, ...data.vitals?.worn } }; ghosts = data.ghosts ?? [];
     nestRest = new Map(data.nestRest); nestLeft = new Map(data.nestLeft); slain = new Map(data.slain); defeated = new Set(data.defeated); gathered = new Map(data.gathered);
     nextSiege = data.nextSiege ?? clock + 60 * 60 * 12; sieges = data.sieges ?? 0; nextWild = data.nextWild ?? 0;
-    clearFoes(); roll = null; dressHero();
+    clearFoes(); roll = null; sleeping = line = null; bed = data.bed ?? null; casts = data.casts ?? 0; setLook(data.look);
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     ruinFields.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
+    if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
     freeHero(); if (vitals.dead) respawn();
     return true;
   } catch (error) {

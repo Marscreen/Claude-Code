@@ -65,7 +65,7 @@ function ruinAt(x, y, margin = 0) { // Ruine an dieser Kachel, margin = so viele
 const RUIN_PARTS = {
   t: { art: "table", solid: true, variants: 1, use: ["Der Teller ist noch warm.", "In die Platte ist ein Name geritzt. Es ist deiner.", "Vier Löffel. Drei Stühle."], breaks: "wood" },
   c: { art: "chair", solid: true, variants: 1, use: ["Jemand hat den Stuhl zur Tür gedreht."], breaks: "wood" },
-  b: { art: "bed", solid: true, variants: 1, use: ["Das Laken hat die Form eines Menschen.", "Unter dem Kissen liegt ein Zahn.", "Das Bett ist frisch gemacht."] },
+  b: { art: "bed", solid: true, variants: 1, loot: "bed", use: ["Das Laken hat die Form eines Menschen.", "Unter dem Kissen liegt ein Zahn.", "Das Bett ist frisch gemacht."] },
   s: { art: "shelf", solid: true, variants: 6, loot: "shelf", use: ["Nur noch Staub.", "Alle Bücher sind leer. Bis auf das letzte Wort."] },
   f: { art: "hearth", solid: true, variants: 1, loot: "hearth", use: ["Die Asche ist kalt. Etwas hat darin gegraben."] },
   k: { art: "crate", solid: true, variants: 1, breaks: "crate" },
@@ -116,15 +116,16 @@ const partArt = (part, kind) => RUIN_KINDS[kind].wooden && part.woodArt || part.
 
 // Beute: [Gegenstand, kleinste und größte Menge, Gewicht]. Reicht ein Eintrag über vier Gegenden, gilt der passende.
 const byZone = (...ids) => ids;
-const HERE = { holz: byZone("lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"), erz: byZone("mooskupfererz", "greyeisenerz", "blutsteinerz", "auriterz"), barren: byZone("mooskupferbarren", "greyeisenbarren", "blutsteinbarren", "auritbarren") };
+const HERE = { holz: byZone("lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"), erz: byZone("mooskupfererz", "greyeisenerz", "blutsteinerz", "auriterz"), barren: byZone("mooskupferbarren", "greyeisenbarren", "blutsteinbarren", "auritbarren"), fisch: byZone(...Object.keys(FISH)) };
 const LOOT = { // rolls = so oft wird gezogen, none = Gewicht für nichts
-  chest: { rolls: 4, items: [["barren", 1, 3, 5], ["erz", 2, 5, 4], ["fackel", 2, 5, 4], ["kohle", 2, 6, 4], ["holz", 3, 8, 2]] },
-  coffin: { rolls: 1, none: 4, items: [["barren", 1, 1, 2], ["erz", 1, 2, 3], ["fackel", 1, 2, 2]] },
+  chest: { rolls: 4, items: [["barren", 1, 3, 5], ["erz", 2, 5, 4], ["fackel", 2, 5, 4], ["kohle", 2, 6, 4], ["holz", 3, 8, 2], ["samen", 1, 3, 2]] },
+  bed: { rolls: 1, none: 2, items: [["fetzen", 1, 2, 6], ["knochen", 1, 1, 2]] },
+  coffin: { rolls: 1, none: 4, items: [["barren", 1, 1, 2], ["erz", 1, 2, 3], ["fackel", 1, 2, 2], ["fetzen", 1, 2, 3], ["knochen", 1, 2, 2]] },
   shelf: { rolls: 1, none: 5, items: [["fackel", 1, 2, 3], ["mushroom", 1, 2, 2], ["kohle", 1, 2, 2]] },
   hearth: { rolls: 1, none: 1, items: [["kohle", 1, 3, 5]] },
-  skeleton: { rolls: 1, none: 3, items: [["fackel", 1, 2, 3], ["barren", 1, 1, 1], ["erz", 1, 2, 2]] },
-  crate: { rolls: 1, items: [["holz", 1, 3, 5], ["kohle", 1, 2, 3], ["fackel", 1, 2, 2], ["stick", 1, 3, 3], ["pebble", 2, 4, 2]] },
-  urn: { rolls: 1, none: 3, items: [["kohle", 1, 1, 3], ["erz", 1, 1, 2], ["mushroom", 1, 1, 2], ["barren", 1, 1, 0.5]] },
+  skeleton: { rolls: 1, none: 3, items: [["fackel", 1, 2, 3], ["barren", 1, 1, 1], ["erz", 1, 2, 2], ["fetzen", 1, 2, 3], ["knochen", 1, 1, 2]] },
+  crate: { rolls: 1, items: [["holz", 1, 3, 5], ["kohle", 1, 2, 3], ["fackel", 1, 2, 2], ["stick", 1, 3, 3], ["pebble", 2, 4, 2], ["samen", 1, 2, 2]] },
+  urn: { rolls: 1, none: 3, items: [["kohle", 1, 1, 3], ["erz", 1, 1, 2], ["mushroom", 1, 1, 2], ["barren", 1, 1, 0.5], ["samen", 1, 1, 1.5]] },
   wood: { rolls: 1, items: [["stick", 1, 2, 5], ["holz", 1, 1, 3]] },
 };
 function rollLoot(table, zone) { // gibt [[Gegenstand, Menge], …] zurück

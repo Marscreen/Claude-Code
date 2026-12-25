@@ -62,7 +62,7 @@ function startRoll(x, y) {
   const n = Math.hypot(x, y);
   roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
-  vitals.stamina -= ROLL_COST; vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
+  vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
   return true;
 }
@@ -83,7 +83,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -99,14 +99,15 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   if (!item || vitals.dead) return false;
   if (item.wear) { wear(i); return true; }
   if (!item.eat) return false;
-  const { hunger = 0, life = 0, heal = 0 } = item.eat;
-  if (heal && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
-  if (!heal && vitals.hunger > 97) { toast("Du bist satt.", 900); return true; }
+  const { hunger = 0, life = 0, heal = 0, buff, food = !heal } = item.eat;
+  if (!food && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
+  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife())) { toast("Du bist satt.", 900); return true; }
   useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
-  toast(heal ? "Der Verband hält." : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
-  burst(hero.x + 8, hero.y + 11, 3, heal ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(heal ? "bandage" : "eat"); inventoryChanged();
+  if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
+  toast(!food ? "Der Verband hält." : buff ? BUFFS[buff].words : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
+  burst(hero.x + 8, hero.y + 11, 3, !food ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(food ? "eat" : "bandage"); inventoryChanged();
   return true;
 }
 function wear(i) { // Rüstung anlegen, die alte kommt an ihren Platz
@@ -121,10 +122,10 @@ function takeOff(place) {
 }
 
 // Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
-function homeSpot() { return [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
+function homeSpot() { return bedSpot() ?? [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
 function die() {
   const [x, y] = feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
-  Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0 }); vitals.deaths++;
+  Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
@@ -139,7 +140,7 @@ function respawn() {
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   clearFoes(); freeHero(); $("death").hidden = true; writeSave();
-  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : "Du wachst vor deiner Hütte auf.", 5200);
+  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst vor deiner Hütte auf.", 5200);
 }
 $("wake").addEventListener("click", respawn);
 
@@ -150,11 +151,11 @@ const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom].join();
+  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
-  sheet.width = 43; sheet.height = rows * 8 + 16; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", sheet.height * camera.zoom + "px");
+  sheet.width = 43; sheet.height = rows * 8 + 24; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
@@ -162,6 +163,10 @@ function showStatus() {
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
+  Object.entries(BUFFS).filter(([id]) => buffed(id)).forEach(([id, { color }], i) => { // was gerade noch wirkt
+    const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
+    c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 17, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 18, 1 + share, 3);
+  });
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich

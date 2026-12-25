@@ -53,7 +53,7 @@
   button:focus-visible { outline: 2px solid #ffd866; }
   button:disabled { opacity: .45; }
   .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; background: #2a2534; border: 2px solid #453e54; }
-  .bar .slot, #grid .slot { touch-action: none; }
+  .bar .slot, #grid .slot, #chestGrid .slot { touch-action: none; }
   .slot.selected, .tab.selected { border-color: #ffd866; }
   .slot.picked { background: #5a4a2c; border-color: #ffd866; }
   .slot.missing img { opacity: .4; }
@@ -88,7 +88,21 @@
   .panel h3 { font-size: 15px; color: #ffd866; }
   .panel header button, .panel footer button { min-height: 40px; padding: 0 14px; }
   #inventory { width: min-content; bottom: calc(var(--bottom) + var(--slot) + 22px); }
-  #grid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: 5px; margin: 10px 0; }
+  #grid, #chestGrid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: 5px; margin: 10px 0; }
+  /* offene Kiste: oben ihr Inhalt, darunter das Inventar */
+  body:not(.chest) :is(#chestGrid, #chestButtons) { display: none; }
+  body.chest :is(#wornRow, #newWorld, #figureOpen, #hint) { display: none; }
+  body.chest { --slot: clamp(40px, calc((100dvh - 236px) / 9), min(48px, calc((100vw - 62px) / 6))); }
+  body.chest #chestGrid { padding-bottom: 10px; border-bottom: 2px solid #453e54; } body.chest #chestGrid .slot { background: #3a2c26; border-color: #66412a; }
+  body.chest #inventory { bottom: calc(var(--bottom) + var(--slot) + 14px); padding: 8px 12px; } body.chest :is(#chestGrid, #grid) { margin: 8px 0; }
+  #chestButtons { display: flex; flex: 1; gap: 8px; } #chestButtons button { flex: 1; padding: 0 6px; }
+  #ask { width: min(calc(100vw - 32px), 380px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; } #askText p + p { margin-top: 6px; }
+  #askButtons { display: grid; gap: 8px; } #askButtons button { min-height: 46px; padding: 0 14px; white-space: normal; } #askButtons button:first-child { background: #8c5836; }
+  /* eigene Figur */
+  #figure { width: min(calc(100vw - 16px), 420px); display: grid; gap: 10px; }
+  #figureView { position: static; width: 112px; height: 112px; image-rendering: pixelated; background: #2a2534; border: 2px solid #453e54; border-radius: 6px; } #figureTop { display: flex; align-items: center; gap: 12px; } #figureTop p { flex: 1; font-size: 13px; color: #b8a888; } #figureRandom { min-height: 46px; padding: 0 14px; }
+  #looks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; } #looks > :last-child { grid-column: 1 / -1; }
+  .look { display: flex; align-items: center; background: #2a2534; border-radius: 4px; } .look button { width: 42px; height: 46px; padding: 0; font-size: 22px; flex: none; } .look span { flex: 1; min-width: 0; text-align: center; font-size: 13px; line-height: 1.25; } .look small { display: block; color: #b8a888; font-size: 11px; } .look b { display: inline-block; max-width: 100%; font-size: 12px; line-height: 1.15; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; vertical-align: bottom; }
   #inventory footer { flex-wrap: wrap; justify-content: flex-end; }
   #wornRow { display: flex; align-items: center; gap: 5px; margin-top: 10px; } #wornRow p { flex: 1; font-size: 13px; padding-left: 6px; color: #b8a888; }
   #worn { display: flex; gap: 5px; } #worn .slot { border-style: dashed; } #worn .slot.full { border-style: solid; border-color: #8c7c64; } #worn .slot:not(.full) img { opacity: .22; filter: grayscale(1); }
@@ -100,8 +114,8 @@
   #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
   #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  #tabs { display: flex; gap: 5px; }
-  .tab { flex: 1; height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
+  #tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(41px, 1fr)); gap: 5px; }
+  .tab { height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
   .tab.selected { background: #453e54; }
   .tab span { display: none; }
   #recipes { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; min-height: calc(var(--slot) * 2 + 5px); }
@@ -113,7 +127,9 @@
   #oven div { height: 6px; background: #0b0a12; margin-top: 4px; } #ovenBar { display: block; height: 100%; background: #e89838; }
   #craftButtons { display: flex; gap: 8px; justify-content: flex-end; }
   #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; }
-  @media (orientation: landscape) and (max-height: 340px) { :root { --slot: 40px; } }
+  @media (orientation: portrait) and (max-height: 620px) { #craft { padding: 8px 10px; gap: 7px; } #recipe { font-size: 13px; line-height: 1.25; min-height: 9.6em; } #recipes { --slot: 42px; } }
+  @media (max-width: 360px) { .look button { width: 40px; } .look small { font-size: 9.5px; } .look b { font-size: 11px; } #looks { gap: 6px; } }
+  @media (orientation: landscape) and (max-height: 340px) { :root { --slot: 40px; } #craft { padding: 8px 12px; } #recipe { font-size: 13px; min-height: 0; } }
   @media (orientation: landscape) and (max-height: 480px) {
     #grid { grid-template-columns: repeat(10, var(--slot)); }
     #inventory footer { flex-wrap: nowrap; }
@@ -121,13 +137,17 @@
     #stick:not(.active) { left: calc(env(safe-area-inset-left) + 84px) !important; bottom: calc(var(--bottom) + 70px); }
     #place, #toast, #boss { left: calc(env(safe-area-inset-left) + 130px); right: calc(env(safe-area-inset-right) + 180px); }
     #toast { top: calc(var(--top) + 40px); }
+    #chestGrid { grid-template-columns: repeat(10, var(--slot)); }
+    #figure { width: min(calc(100vw - 16px), 640px); grid-template: "head head" auto "top looks" 1fr / 150px minmax(0, 1fr); gap: 8px 14px; } #figure header { grid-area: head; } #figureTop { grid-area: top; flex-direction: column; justify-content: center; } #figureTop p { display: none; } #looks { grid-area: looks; }
+    body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
+    body.chest #inventory header { display: contents; } body.chest #inventory .close { grid-area: close; } body.chest #inventory footer { grid-area: foot; } body.chest #chestGrid { grid-area: chest; padding-bottom: 6px; } body.chest #grid { grid-area: grid; } body.chest :is(#chestGrid, #grid) { margin: 2px 0; }
     #inventory { width: calc(10 * var(--slot) + 73px); display: grid; grid-template: "worn head" "grid grid" "foot foot" / 1fr auto; gap: 6px; } #inventory header { grid-area: head; } #inventory h2 { display: none; } #wornRow { grid-area: worn; margin: 0; } #grid { grid-area: grid; margin: 0; } #inventory footer { grid-area: foot; }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
     #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
-    #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "head head" "tabs info" "list info" "oven info" "none foot" / minmax(0, 1fr) minmax(0, 1fr); }
+    #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "tabs tabs tabs head" "list list info info" "oven oven info info" "foot foot foot foot" / 1fr 1fr 1fr auto; } #craft h2 { display: none; }
     #craft .slot { width: 44px; height: 44px; }
-    #craft header { grid-area: head; } #tabs { grid-area: tabs; } #recipes { grid-area: list; min-height: var(--slot); } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
+    #craft header { grid-area: head; } #tabs { grid-area: tabs; align-self: center; } #recipes { grid-area: list; min-height: var(--slot); } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
   }
 </style>
 </head>
@@ -142,10 +162,19 @@
 <div id="pad"><button id="wall" type="button" aria-label="Wand" hidden></button><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="guard" type="button" aria-label="Blocken" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
 <div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button></div>
 <section id="inventory" class="panel" aria-label="Inventar" hidden>
-  <header><h2>Inventar</h2><button class="close" type="button">Schließen</button></header>
+  <header><h2 id="bagTitle">Inventar</h2><button class="close" type="button">Schließen</button></header>
+  <div id="chestGrid"></div>
   <div id="wornRow"><div id="worn"></div><p id="armor"></p></div>
   <div id="grid"></div>
-  <footer><p id="hint"></p><button id="newWorld" type="button">Neue Welt</button></footer>
+  <footer><p id="hint"></p><div id="chestButtons"><button id="chestAway" type="button">Abbauen</button><button id="sortIn" type="button">Gleiches hinein</button></div><button id="figureOpen" type="button">Figur</button><button id="newWorld" type="button">Neue Welt</button></footer>
+</section>
+<section id="ask" class="panel" aria-label="Frage" hidden>
+  <h2 id="askTitle"></h2><div id="askText"></div><div id="askButtons"></div>
+</section>
+<section id="figure" class="panel" aria-label="Deine Figur" hidden>
+  <header><h2 id="figureTitle"></h2><button class="close" type="button">Fertig</button></header>
+  <div id="figureTop"><canvas id="figureView" width="20" height="20"></canvas><p>Du kannst das später im Inventar ändern.</p><button id="figureRandom" type="button">Zufall</button></div>
+  <div id="looks"></div>
 </section>
 <section id="craft" class="panel" aria-label="Baumenü" hidden>
   <header><h2 id="craftTitle"></h2><button class="close" type="button">Schließen</button></header>
@@ -808,6 +837,59 @@ ICONS.guard = ["................", "..kkkkkkkkkkkk..", ".kJJJJJkkQQQQQk.", ".kJq
   ".kJqqqqzZQQQQWk.", "..kqqqqzZQQQWk..", "..kqqqqzZQQQWk..", "...kqqqzZQQWk...", "....kqqzZQWk....", ".....kkzZkk.....", ".......kk.......", "................"];
 ICONS.faust = ["................", "................", "....kkkkkkkk....", "...ksskssksSk...", "..kssksskssSSk..", "..kssksskssSSk..", ".kkkkkkkkksSSk..", ".kssssssskSSSk..",
   ".kssssssskSSSk..", "..kkkkkkksSSSk..", "...kssssssSSk...", "....kssssSSk....", "....krrrrRRk....", "....krrrrRRk....", ".....kkkkkk.....", "................"];
+
+// ===== 03C-VORRAT =====
+// VORRAT: was auf dem Feld wächst, was man angelt und was am Lagerfeuer daraus wird
+function icon16(paint, steam = []) { const p = new Painter(16, 16, 1); paint(p); p.outline(); for (const x of steam) for (const [dx, y, key] of [[0, 4, "J"], [1, 3, "J"], [1, 2, "q"], [0, 1, "q"], [0, 0, "Q"]]) p.put(x + dx, y, key); return p.rows; } // steam = Dampf an diesen Stellen
+const EYE = (p, x, y, iris = "8") => { p.rect(x - 1, y - 1, 4, 3, "w"); p.put(x - 1, y - 1, "e"); p.put(x + 2, y + 1, "e"); p.rect(x, y - 1, 2, 3, iris); p.rect(x, y, 2, 1, "k"); };
+function bowl(p, fill, top) { // Schüssel mit Inhalt
+  p.poly([[1.5, 8], [14.5, 8], [12.5, 13.5], [3.5, 13.5]], (x, y) => y > 11.5 ? "U" : x < 5 ? "t" : x > 10 ? "U" : "T"); p.rect(2, 7, 12, 2, (x, y) => y ? fill[1] : (x * 7) % 5 < 2 ? fill[1] : fill[0]); p.rect(3, 6, 10, 1, fill[0]); p.rect(4, 13, 8, 1, "U"); top?.(p);
+}
+const CROP_ART = {
+  augenruebe: p => { p.line(8, 5, 5, 1, "l"); p.line(8, 5, 8, 0, "j"); p.line(8, 5, 11, 1, "l"); p.put(4, 1, "j"); p.put(12, 1, "d"); ball(p, 8, 9, 5.2, 4.6, ["w", "e", "E"], 0.1); p.rect(5, 5, 7, 2, x => x % 3 ? "7" : "8"); p.line(8, 13, 8, 15, "E"); EYE(p, 7, 9, "l"); },
+  fingerwurz: p => { bone(p, 5, 11, 3, 3, 3, 2.4, ["w", "s", "S"]); bone(p, 8, 11, 8, 1.5, 3, 2.4, ["w", "s", "S"]); bone(p, 11, 11, 13, 4, 3, 2.4, ["s", "S", "S"]); for (const [x, y] of [[2, 2], [8, 1], [13, 3]]) p.put(x, y, "7"); for (const [x, y] of [[4, 7], [8, 6], [12, 8]]) p.rect(x - 1, y, 3, 1, "S"); ball(p, 8, 12, 5, 2.6, ["t", "T", "U"]); p.put(3, 14, "U"); p.put(12, 14, "U"); },
+  zahnmais: p => { p.poly([[5, 2], [9, 1], [11.5, 5], [11, 12], [8, 14], [4.5, 11]], "9"); for (let y = 2; y < 13; y += 2) for (let x = 5 + (y >> 1) % 2; x < 11; x += 2) { p.put(x, y, "w"); p.put(x, y + 1, "e"); } p.poly([[1, 6], [4, 8], [6, 14], [8, 15.5], [4, 15], [1.5, 11]], (x, y) => x < 3 ? "j" : "l"); p.poly([[15, 5], [12, 8], [10, 14], [8, 15.5], [12, 15], [14.5, 11]], (x, y) => x > 12 ? "D" : "d"); },
+  blutkuerbis: p => { p.rect(7, 1, 2, 3, "l"); p.put(9, 1, "d"); ball(p, 8, 9, 7, 5.4, ["Z", "a", "A"], 0.1); for (const x of [4, 8, 12]) p.line(x, 5, x, 13, "A"); p.poly([[3, 7], [5, 5.6], [7, 8]], "z"); p.poly([[9, 8], [11, 5.6], [13, 7]], "z"); p.rect(3, 10, 10, 2, "z"); for (const x of [4, 7, 10]) p.put(x, 10, "V"); for (const x of [5, 9, 12]) p.put(x, 11, "V"); },
+  fluesterkohl: p => { ball(p, 8, 9, 7, 6, ["j", "l", "d"], 0.5); p.line(8, 3, 8, 6, "0"); p.line(3, 6, 6, 8, "0"); p.line(13, 6, 10, 8, "0"); p.line(2, 11, 5, 11, "1"); p.line(14, 11, 11, 11, "1"); p.rect(5, 9, 6, 3, "9"); p.rect(6, 10, 4, 1, "k"); p.put(6, 9, "w"); p.put(9, 9, "w"); p.put(7, 11, "7"); p.put(8, 11, "7"); },
+  ei: p => { p.poly([[8, 1.5], [11, 5], [12.2, 9.5], [10.5, 13], [8, 14], [5.5, 13], [3.8, 9.5], [5, 5]], (x, y) => x + y * 0.4 < 8 ? "3" : x + y * 0.3 > 13 ? "k" : "W"); for (const [x, y] of [[6, 9], [9, 6], [10, 10], [7, 12], [8, 9]]) p.put(x, y, "2"); p.put(6, 5, "J"); p.put(6, 6, "J"); },
+};
+function fishArt(p, [light, mid, dark], { eye = "w", teeth = false, long = false, blind = false }) {
+  const h = long ? 2.4 : 3.8; ball(p, 7, 8, 6, h, [light, mid, dark], 0.3); p.poly([[11, 8], [15.5, 4], [14, 8], [15.5, 12]], (x, y) => y < 8 ? mid : dark); p.poly([[6, 8 - h], [9, 8 - h - 2], [10, 8 - h + 1]], mid); p.poly([[6, 8 + h - 1], [8, 8 + h + 1.6], [9, 8 + h - 1]], dark);
+  if (!blind) { p.rect(2, 7, 2, 2, eye); p.put(2, 7, "k"); } else p.put(3, 7, dark); p.line(5, 6, 5, 9, dark); for (const x of [7, 9]) p.put(x, 8, light); if (teeth) for (const x of [1, 2, 3, 4]) p.put(x, 10, "w");
+}
+const FISH = { // je Gegend ein Fisch
+  blindling: { name: "Blindling", text: "Er hat keine Augen. Er hat dich trotzdem gefunden.", paint: p => fishArt(p, ["w", "7", "S"], { blind: true }) },
+  greyhecht: { name: "Greyhecht", text: "Die Zähne sehen aus wie deine.", paint: p => fishArt(p, ["1", "2", "3"], { teeth: true, long: true, eye: "z" }) },
+  blutaal: { name: "Blutaal", text: "Er windet sich noch, obwohl er schon tot ist.", paint: p => { for (let t = 0; t < 1; t += 0.02) { const x = 1 + t * 13, y = 8.4 - Math.sin(t * 7.4) * 2.6 * (0.6 + t * 0.6); p.rect(x, y - 1, 1, t > 0.86 ? 2 : 3, (i, j) => j === 0 ? "7" : j === 1 ? "8" : "9"); } p.rect(1, 6, 3, 4, (x, y) => y ? "8" : "7"); p.put(2, 7, "w"); p.put(1, 9, "k"); p.put(2, 9, "w"); } },
+  goldauge: { name: "Goldauge", text: "Das Auge ist aus echtem Gold. Es blinzelt.", paint: p => { fishArt(p, ["u", "v", "X"], {}); p.rect(2, 5, 5, 5, (x, y) => (x === 0 || x === 4) && (y === 0 || y === 4) ? "v" : x === 2 && y > 0 && y < 4 ? "k" : x + y < 4 ? "g" : "G"); } },
+};
+const stick16 = p => p.line(3, 14, 12, 2, "T"), plateArt = p => p.poly([[1.5, 10], [14.5, 10], [12, 13.8], [4, 13.8]], (x, y) => y > 12 ? "Q" : "J");
+const MEALS = { // Gekochtes: eat = Wirkung, needs = Zutaten, seconds = Dauer am Feuer
+  braten: { name: "Gebratenes Fleisch", text: "Es riecht vertraut. Du willst nicht wissen, warum.", eat: { hunger: 34, life: 1 }, needs: { fleisch: 1 }, seconds: 4, paint: p => { bone(p, 10, 6, 14, 2, 2, 2, ["w", "e", "E"]); p.put(14, 1, "w"); p.put(15, 2, "e"); ball(p, 7, 9, 5.6, 4.6, ["H", "h", "i"], 0.4); p.line(4, 7, 7, 6, "Z"); p.line(4, 10, 9, 8, "U"); p.line(6, 12, 11, 10, "U"); } },
+  mus: { name: "Dornenmus", text: "Dunkelrot und zäh. Süß genug, um den Rest zu vergessen.", eat: { hunger: 32 }, needs: { beere: 4 }, seconds: 3, steam: [5, 9], paint: p => bowl(p, ["8", "9"], q => { ball(q, 8, 6, 4, 2, ["7", "8", "9"]); }) },
+  spiess: { name: "Glimmspieß", text: "Wer ihn isst, leuchtet eine Weile von innen.", eat: { hunger: 28, buff: "glow" }, needs: { mushroom: 3, stick: 1 }, seconds: 3, paint: p => { p.line(2, 14, 14, 2, "t"); for (const [x, y] of [[4, 11], [8, 7], [12, 4]]) { ball(p, x, y, 2.6, 2, ["w", "z", "Z"]); p.put(x + 1, y + 2, "f"); } } },
+  bratfisch: { name: "Gebratener Fisch", text: "Die Haut ist knusprig. Der Blick ist geblieben.", eat: { hunger: 38, life: 1 }, needs: { fisch: 1 }, seconds: 4, paint: p => { plateArt(p); ball(p, 7, 8, 5.4, 3, ["Z", "H", "i"], 0.3); p.poly([[11, 8], [15, 5], [14, 8], [15, 11]], "h"); p.put(3, 7, "w"); for (const x of [6, 8, 10]) p.line(x, 6, x - 1, 10, "U"); } },
+  spiegelei: { name: "Schwarzes Spiegelei", text: "Das Gelbe folgt dir, wenn du den Kopf bewegst.", eat: { hunger: 34, life: 1 }, needs: { ei: 2 }, seconds: 3, paint: p => { p.poly([[2, 7], [6, 4], [11, 4], [14, 8], [12, 12], [7, 13], [3, 11]], (x, y) => x + y > 19 ? "1" : "w"); ball(p, 8, 8, 2.8, 2.6, ["g", "z", "Z"], 0); p.rect(8, 7, 1, 3, "k"); } },
+  augensuppe: { name: "Augensuppe", text: "Danach siehst du besser im Dunkeln. Und das Dunkel dich.", eat: { hunger: 38, buff: "sight" }, needs: { augenruebe: 2 }, seconds: 5, steam: [5, 9], paint: p => bowl(p, ["j", "l"], q => { for (const x of [4, 8, 11]) { q.rect(x, 5, 3, 3, "w"); q.put(x + 1, 6, "8"); } }) },
+  fingerfood: { name: "Geröstete Finger", text: "Sie zucken nur noch ein wenig. Du kommst nicht mehr so leicht außer Atem.", eat: { hunger: 36, buff: "breath" }, needs: { fingerwurz: 2 }, seconds: 4, paint: p => { plateArt(p); for (const [x, y] of [[2, 3], [6, 2], [10, 3]]) { bone(p, x + 3, 11, x + 1, y + 2, 3, 2.6, ["Z", "H", "h"]); p.put(x + 1, y + 1, "7"); p.rect(x + 1, 7, 3, 1, "i"); } } },
+  kolben: { name: "Knirschkolben", text: "Beim Kauen weißt du nie, wessen Zähne gerade knirschen.", eat: { hunger: 40 }, needs: { zahnmais: 1 }, seconds: 4, paint: p => { p.line(1, 14, 5, 10, "T"); bone(p, 5, 11, 12, 4, 6.4, 5, ["Z", "Z", "H"]); for (let i = 0; i < 9; i++) for (const s of [-1.6, 0, 1.6]) if ((i + s) % 2) p.put(5 + i * 0.85 + s * 0.8, 11 - i * 0.85 + s * 0.8, i % 3 ? "w" : "i"); } },
+  kuchen: { name: "Grinskuchen", text: "Er grinst auch noch, wenn ein Stück fehlt.", eat: { hunger: 58, life: 4 }, needs: { blutkuerbis: 1, ei: 1 }, seconds: 6, paint: p => { p.poly([[1.5, 7], [14.5, 7], [13, 13], [3, 13]], (x, y) => (x % 3) ? "Y" : "f"); ball(p, 8, 7, 6.6, 2.8, ["Z", "a", "A"], 0.1); p.put(5, 6, "k"); p.put(10, 6, "k"); p.line(5, 8, 10, 8, "k"); p.put(6, 7, "z"); p.put(9, 7, "z"); } },
+  eintopf: { name: "Totengräbereintopf", text: "Alles, was der Boden hergibt. Macht richtig satt.", eat: { hunger: 75, heal: 6, food: true }, needs: { fleisch: 1, augenruebe: 1, mushroom: 1 }, seconds: 7, steam: [5, 9], paint: p => bowl(p, ["Z", "H"], q => { q.rect(4, 5, 3, 3, "w"); q.put(5, 6, "8"); ball(q, 10, 6, 2.2, 1.8, ["7", "8", "9"]); q.put(8, 5, "z"); q.put(8, 6, "Z"); }) },
+  tee: { name: "Flüstertee", text: "Er sagt dir, dass alles gut wird. Mit deiner eigenen Stimme.", eat: { hunger: 10, heal: 4, food: true, mind: 45 }, needs: { fluesterkohl: 1, beere: 1 }, seconds: 4, steam: [5, 8], paint: p => { p.rect(3, 7, 8, 7, (x, y) => x < 2 ? "0" : x > 5 ? "2" : "1"); p.frame(11, 8, 3, 4, "2"); p.rect(4, 7, 6, 1, "l"); p.rect(5, 10, 3, 1, "9"); } },
+};
+Object.assign(ITEMS, {
+  augenruebe: { name: "Augenrübe", text: "Sie blinzelt, wenn du sie schälst. Gekocht ist sie besser.", eat: { hunger: 12 }, art: icon16(CROP_ART.augenruebe) },
+  fingerwurz: { name: "Fingerwurz", text: "Fühlt sich an wie eine Hand, die loslässt. Roh ist sie zäh.", eat: { hunger: 10, life: -1 }, art: icon16(CROP_ART.fingerwurz) },
+  zahnmais: { name: "Zahnmais", text: "Die Körner sind Zähne. Sie sind alle verschieden. Hühner lieben ihn.", eat: { hunger: 12, life: -1 }, art: icon16(CROP_ART.zahnmais) },
+  blutkuerbis: { name: "Grinskürbis", text: "Er leuchtet von innen. Du kannst ihn aufstellen oder kochen.", eat: { hunger: 14 }, art: icon16(CROP_ART.blutkuerbis), place: "grinser" },
+  fluesterkohl: { name: "Flüsterkohl", text: "Halt ihn ans Ohr. Oder lieber nicht. Als Tee macht er ruhig.", eat: { hunger: 12 }, art: icon16(CROP_ART.fluesterkohl) },
+  ei: { name: "Schwarzes Ei", text: "Etwas kratzt von innen. Es hat noch keine Eile.", eat: { hunger: 10, life: -1 }, art: icon16(CROP_ART.ei) },
+  angel: { name: "Angel", text: "Tippe auf Wasser, um sie auszuwerfen. Taucht der Schwimmer unter, zieh.", stack: 1, rod: true, art: icon16(p => { p.line(2, 14, 12, 2, "t"); p.line(3, 14, 13, 2, "T"); p.rect(1, 13, 3, 2, "8"); p.line(13, 2, 13, 10, "1"); p.put(13, 11, "J"); p.put(13, 12, "J"); p.put(12, 13, "J"); p.put(11, 12, "J"); p.put(13, 7, "8"); p.put(13, 6, "w"); }) },
+});
+for (const [id, { paint, ...fish }] of Object.entries(FISH)) ITEMS[id] = { ...fish, eat: { hunger: 14, life: -1 }, art: icon16(paint) };
+for (const [id, { paint, steam, needs, seconds, ...meal }] of Object.entries(MEALS)) ITEMS[id] = { ...meal, art: icon16(paint, steam) };
+Object.assign(ITEMS.samen, { place: "pflanze", text: "Er dreht sich in deiner Hand immer nach Norden. Tippe auf Gras oder Erde, um ihn einzupflanzen." });
+ITEMS.knochen.text = "Zu lang für einen Menschen. Zerrieben lässt er Pflanzen schneller wachsen.";
 
 // ===== BLUMEN =====
 // BLUMEN UND KLEINKRAM AM BODEN
@@ -1829,6 +1911,110 @@ const BOSS_ART = {
   },
 };
 
+// ===== 05F-HEIM =====
+// ZUHAUSE MALEN: Kiste, Bett, Lagerfeuer, Vogelscheuche, Pflanzen, Hühner und der Hund
+function paintChest(open) {
+  const p = new Painter(18, 22, 4), y = 9, wood = (i, j) => j % 4 === 3 ? "U" : i < 5 ? "t" : i > 11 ? "U" : "T";
+  p.rect(1, y + 2, 16, 10, wood); for (const x of [2, 14]) p.rect(x, y + 2, 2, 10, i => i ? "Q" : "q");
+  if (open) { p.rect(1, 1, 16, 7, (i, j) => j === 0 ? "t" : j < 5 ? "U" : "T"); p.rect(2, y - 1, 14, 3, "k"); for (const x of [2, 14]) p.rect(x, 1, 2, 7, i => i ? "Q" : "q"); }
+  else { p.rect(1, y - 3, 16, 5, (i, j) => j === 0 ? "H" : j === 4 ? "U" : i > 12 ? "T" : "t"); p.put(1, y - 3, "."); p.put(16, y - 3, "."); for (const x of [2, 14]) p.rect(x, y - 3, 2, 5, i => i ? "q" : "J"); p.rect(8, y, 3, 4, (i, j) => j === 0 ? "z" : i === 1 && j === 2 ? "k" : "G"); }
+  return p.outline().shadow(9, 20, 8, 1).rows;
+}
+function paintBed(used) { // used = jemand liegt darin
+  const p = new Painter(18, 31, 6);
+  p.rect(1, 1, 16, 6, (x, y) => y === 0 ? "H" : x === 0 || x === 15 ? "T" : x % 5 === 4 ? "U" : "t"); p.rect(1, 7, 16, 21, x => x < 1 || x > 14 ? "U" : "T");
+  p.rect(2, 7, 14, 6, (x, y) => y === 0 ? "w" : y > 4 ? "E" : (x + y) % 7 === 0 ? "e" : "w"); p.rect(4, 8, 10, 4, (x, y) => y === 3 ? "e" : "0");
+  p.rect(2, 13, 14, 12, (x, y) => y < 2 ? y ? "7" : "e" : x > 11 || (x + (y >> 1)) % 6 === 5 ? "R" : "r"); p.line(5, 17, 6, 23, "R"); p.rect(1, 25, 16, 4, (x, y) => y === 0 ? "H" : y === 3 ? "U" : x % 5 === 4 ? "U" : "T");
+  if (used) { p.rect(5, 5, 8, 7, (x, y) => y < 3 ? "h" : x === 0 || x === 7 ? "h" : "s"); p.rect(6, 9, 2, 1, "i"); p.rect(10, 9, 2, 1, "i"); }
+  return p.outline().rows;
+}
+function paintCampfire(frame) {
+  const p = new Painter(24, 27, 7), sway = [0, 1, 0, -1][frame], tip = [2, 4, 1, 3][frame];
+  p.shadow(12, 23, 11, 3);
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + 0.3, x = 12 + Math.cos(a) * 9, y = 21 + Math.sin(a) * 3.6; if (Math.sin(a) < 0.2) ball(p, x, y, 2.3, 1.9, ["J", "q", "Q"]); }
+  bone(p, 5, 22, 17, 18, 3, 3, ["t", "T", "U"]); bone(p, 19, 22, 8, 18, 3, 3, ["T", "U", "U"]); p.put(17, 17, "e"); p.put(8, 17, "e");
+  p.poly([[6, 20], [7.5, 13], [9.5 + sway, 15], [11 + sway * 2, tip + 1], [13.5 + sway, 11], [15.5 - sway, 8 + tip], [17, 14], [18, 20], [12, 22]], "r");
+  p.poly([[7.5, 20], [9, 15], [10.5 + sway, 16], [12 + sway, tip + 5], [14, 13], [16, 15], [16.5, 20], [12, 22]], "Z"); p.poly([[9.5, 20], [11, 15.5], [12 + sway, tip + 10], [14, 16], [15, 20], [12, 21.5]], "z"); p.rect(11, 18, 3, 3, "w");
+  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + 0.3, x = 12 + Math.cos(a) * 9, y = 21 + Math.sin(a) * 3.6; if (Math.sin(a) >= 0.2) ball(p, x, y, 2.3, 1.9, ["J", "q", "Q"]); }
+  return p.outline().rows;
+}
+function paintScarecrow(look) { // look 0 bis 3: Sie steht jedes Mal ein wenig anders da
+  const p = new Painter(28, 38, look + 3), tilt = [0, 1, -1, 0][look], arms = [[2, 13, 26, 13], [2, 10, 26, 15], [2, 16, 25, 10], [5, 21, 26, 12]][look];
+  p.shadow(14, 36, 6, 1); bone(p, 14, 10, 14, 36, 2.4, 2.4, ["t", "T", "U"]); bone(p, 14, 14, arms[0], arms[1], 2.4, 2, ["t", "T", "U"]); bone(p, 14, 14, arms[2], arms[3], 2.4, 2, ["t", "T", "U"]);
+  p.poly([[9, 13], [19, 13], [21, 28], [18, 26], [16, 30], [13, 27], [10, 30], [7, 27]], (x, y) => x < 11 ? "B" : (x + y * 3) % 11 === 0 ? "e" : y > 24 && (x + y) % 3 === 0 ? "n" : x > 17 ? "k" : "B"); p.line(14, 14, 14, 26, "k"); p.rect(10, 20, 3, 3, "R"); p.put(11, 21, "e");
+  for (const [ax, ay, s] of [[arms[0], arms[1], -1], [arms[2], arms[3], 1]]) { bone(p, 14 + s * 4, 14, ax - s * 4, ay, 5, 4.4, ["B", "B", "k"]); for (const d of [-2, 0, 2]) p.line(ax - s * 3, ay, ax + s * (d ? 1 : 2), ay + d + 1, "y"); }
+  const hx = 14 + tilt * 1.5; ball(p, hx, 8, 4.6, 5, ["y", "e", "E"], 0.4); p.rect(hx - 6, 4, 13, 1, "T"); p.poly([[hx - 4, 4], [hx - 2 + tilt, 0], [hx + 3 + tilt, 0.5], [hx + 4.5, 4]], x => x < hx ? "t" : "T"); p.rect(hx - 4, 3, 9, 1, "R");
+  if (look === 1) { p.rect(hx - 1, 7, 2, 2, "k"); p.rect(hx + 3, 7, 1, 2, "k"); p.line(hx - 1, 11, hx + 3, 10, "k"); } else if (look === 2) { p.rect(hx - 4, 7, 1, 2, "k"); p.rect(hx, 7, 2, 2, "k"); p.line(hx - 3, 10, hx + 1, 11, "k"); } else { p.rect(hx - 3, 7, 2, 2, "k"); p.rect(hx + 1, 7, 2, 2, "k"); p.line(hx - 3, look === 3 ? 10 : 11, hx + 2, 11, "k"); for (const d of [-2, 0, 2]) p.put(hx + d, 10, "k"); if (look === 3) { p.put(hx - 2, 8, "8"); p.put(hx + 2, 8, "8"); } }
+  return p.outline().rows;
+}
+function paintGrinser() { // Grinskürbis zum Aufstellen
+  const p = new Painter(20, 19, 2);
+  p.rect(9, 1, 2, 4, "l"); p.put(11, 1, "d"); ball(p, 10, 11, 8.4, 6, ["Z", "a", "A"], 0.1); for (const x of [5, 10, 15]) p.line(x, 7, x, 15, "A");
+  p.poly([[4, 10], [6.5, 7.5], [8.5, 10.5]], "w"); p.poly([[12, 10.5], [14, 7.5], [16.5, 10]], "w"); p.rect(4, 12, 13, 3, (x, y) => y === 1 ? "w" : "z"); for (const x of [6, 10, 14]) { p.rect(x, 12, 1, 2, "V"); p.rect(x + 1, 14, 1, 1, "V"); }
+  return p.outline().shadow(10, 17, 8, 1).rows;
+}
+
+// Pflanzen: fünf Sorten in fünf Stufen, die reife bewegt sich (frame)
+const PLANTS = {
+  auge: { crop: "augenruebe", grown: "Sie schaut dir nach." }, finger: { crop: "fingerwurz", grown: "Sie winkt." }, zahn: { crop: "zahnmais", grown: "Sie klappert leise." },
+  kuerbis: { crop: "blutkuerbis", grown: "Er grinst." }, kohl: { crop: "fluesterkohl", grown: "Er sagt deinen Namen." },
+};
+function paintPlant(kind, stage, frame = 0) {
+  const p = new Painter(20, 30, stage + 5), y = 25, s = frame ? 1 : 0;
+  ball(p, 10, 26.5, stage ? 7 : 5.5, 2.4, ["n", "i", "U"], 0.8); for (const [x, j] of [[5, 26], [8, 27], [13, 26], [11, 28]]) p.put(x, j, "H");
+  const leaf = (x0, y0, x1, y1, tone = "l") => { p.line(x0, y0, x1, y1, tone); p.put(x1, y1, "j"); };
+  if (stage === 0) { p.rect(9, 23, 2, 2, "t"); return p.outline().rows; }
+  if (stage === 1) { leaf(10, y, 10, 21); leaf(10, 22, 7, 20); leaf(10, 22, 13, 19); return p.outline().rows; }
+  if (kind === "auge") {
+    const big = stage - 1; for (const [dx, up] of [[-5, 9], [-2, 13], [2, 14], [5, 9]]) leaf(10, y - 2, 10 + dx * big / 3 + s, y - up * big / 3);
+    if (stage > 2) { ball(p, 10, y - 2, stage === 3 ? 3.6 : 5.4, stage === 3 ? 3 : 4.4, ["w", "e", "E"], 0.1); p.rect(stage === 3 ? 7 : 5, y - (stage === 3 ? 5 : 7), stage === 3 ? 7 : 11, 1, "7"); }
+    if (stage === 4) { p.rect(8, y - 4, 5, 4, "w"); p.rect(7, y - 5, 7, 1, "8"); }
+  } else if (kind === "finger") {
+    for (const [i, x, up] of [[0, 5, 9], [1, 8, 14], [2, 12, 13], [3, 15, 8]]) if (stage > 2 || i % 3) { const h = up * (stage - 1) / 3, bend = stage === 4 ? (i % 2 ? s : -s) * 2 : 0; bone(p, x, y, x + bend * 0.4 + (x - 10) * 0.15, y - h * 0.55, 3.2, 3, ["s", "S", "h"]); bone(p, x + bend * 0.4 + (x - 10) * 0.15, y - h * 0.55, x + bend + (x - 10) * 0.2, y - h, 3, 2.4, ["s", "S", "h"]); p.put(x + bend + (x - 10) * 0.2, y - h - 0.6, "7"); }
+  } else if (kind === "zahn") {
+    const h = [0, 0, 9, 16, 22][stage]; bone(p, 10, y, 10 + s, y - h, 2.4, 1.6, ["j", "l", "d"]); for (let n = 1; n < h / 5; n++) { const side = n % 2 ? 1 : -1; p.line(10, y - n * 5, 10 + side * 5, y - n * 5 - 3 + s, "l"); p.line(10 + side * 5, y - n * 5 - 3 + s, 10 + side * 7, y - n * 5, "d"); }
+    if (stage > 2) for (const [dx, up] of stage === 3 ? [[2, 11]] : [[3, 15], [-3, 11]]) { ball(p, 10 + dx, y - up, 2.6, 4, ["l", "l", "d"]); if (stage === 4) { p.rect(9 + dx, y - up - 3, 3, 6, "9"); p.rect(9 + dx, y - up - 3 + s, 3, 2, "w"); p.rect(9 + dx, y - up + s, 3, 2, "e"); p.put(10 + dx, y - up - 2 + s, "J"); } }
+  } else if (kind === "kuerbis") {
+    p.line(4, y, 9, y - 3, "l"); p.line(16, y, 11, y - 4, "l"); leaf(4, y, 2, y - 4, "d"); leaf(16, y, 18, y - 5, "d"); p.rect(2, y - 5, 3, 2, "l"); p.rect(16, y - 6, 3, 2, "l");
+    if (stage === 2) p.rect(9, y - 5, 2, 2, "z"); if (stage > 2) { const r = stage === 3 ? 4 : 7; ball(p, 10, y - r * 0.6, r, r * 0.78, ["Z", "a", "A"], 0.1); p.rect(9, y - r * 1.5, 2, 2, "l"); for (const dx of [-0.5, 0.5]) p.line(10 + dx * r, y - r, 10 + dx * r, y - 1, "A"); }
+    if (stage === 4) { p.poly([[5, y - 5], [7, y - 7], [8.6, y - 4.6]], s ? "w" : "z"); p.poly([[12, y - 4.6], [13.4, y - 7], [15.4, y - 5]], s ? "w" : "z"); p.rect(6, y - 3, 9, 2, s ? "w" : "z"); for (const x of [7, 10, 13]) p.put(x, y - 3, "V"); }
+  } else {
+    const r = [0, 0, 3.4, 5.4, 7.4][stage] + (stage === 4 ? s * 0.5 : 0); ball(p, 10, y - r * 0.5, r, r * 0.8, ["j", "l", "d"], 0.7); p.line(10, y - r * 1.2, 10, y - r * 0.7, "0");
+    if (stage > 2) { p.line(10 - r * 0.8, y - r * 0.8, 10 - r * 0.4, y - r * 0.5, "0"); p.line(10 + r * 0.8, y - r * 0.8, 10 + r * 0.4, y - r * 0.5, "1"); }
+    if (stage === 4) { p.rect(7, y - 5, 6, 3 + s, "9"); p.rect(8, y - 4, 4, 1 + s, "k"); p.put(8, y - 5, "w"); p.put(11, y - 5, "w"); }
+  }
+  return p.outline().rows;
+}
+
+// Tiere, alle mit Blick nach rechts. "*" leuchtet im Dunkeln.
+const HEN_ART = {
+  stand: ["..........rr...", ".........krrk..", ".........kCCCk.", "k........kC*Cyy", "Ck......kcCCCk.", "CCkkkkkkcCCCk..", "kCCCCCCCCCCCk..", ".kCcCCcCCCCk...", ".kCCccCCcCCk...", "..kCCCCCCCk....", "...kkkkkkk.....", ".....y..y......", "....yy.yy......"],
+  walk: ["..........rr...", ".........krrk..", ".........kCCCk.", "k........kC*Cyy", "Ck......kcCCCk.", "CCkkkkkkcCCCk..", "kCCCCCCCCCCCk..", ".kCcCCcCCCCk...", ".kCCccCCcCCk...", "..kCCCCCCCk....", "...kkkkkkk.....", "....y....y.....", "...yy....yy...."],
+  peck: ["...............", "...............", "k..............", "Ck.............", "CCkkkkkkk......", "kCCCCCCCCkk....", ".kCcCCcCCCck...", ".kCCccCCcCCCrr.", "..kCCCCCCkCCCr.", "...kkkkkk.kC*k.", ".....y..y..kyk.", ".....y..y...y..", "....yy.yy......"],
+  sit: ["...............", "..........rr...", ".........krrk..", ".........kCCCk.", "k........kC*Cyy", "Ck......kcCCCk.", "CCkkkkkkcCCCk..", "kCCCCCCCCCCCk..", "kCcCCcCCCCCCk..", "kCCccCCcCCCCk..", ".kCCCCCCCCCk...", "..kkkkkkkkk....", "..............."],
+  stare: ["......rr.......", ".....krrk......", ".....kCCk......", "....k*CC*k.....", "....kCyyCk.....", "...kkCyyCkk....", "..kCCCCCCCCk...", ".kCcCCCCCCcCk..", ".kCCcCCCCcCCk..", "..kCCCCCCCCk...", "...kkkkkkkk....", ".....y..y......", "....yy..yy....."],
+};
+const CHICK_ART = {
+  stand: [".....kkk.", "....kccCk", "....kc*Cy", "k..kccCk.", "ckkccccCk", ".kccCccCk", "..kCCCCk.", "...ykyk.."],
+  walk: [".....kkk.", "....kccCk", "....kc*Cy", "k..kccCk.", "ckkccccCk", ".kccCccCk", "..kCCCCk.", "..y..ky.."],
+  peck: [".........", ".........", "k........", "ckkkkkkk.", "kccccccCk", ".kccCc*Ck", "..kCCCCy.", "...ykyk.."],
+};
+const DOG_ART = {
+  stand: ["...............kk..kk..", "...............kCkkCk..", "k..............kCCCCkk.", "Ck.............kC*CCCCk", "kCk...........kCCCCCCkk", ".kCk.........kcCCCCCk..", ".kCCkkkkkkkkkcCCrrkk...", "..kCCccCCCCCCCrrzrk....", "..kCCCCcccCCCCCrrCk....", "..kCCCCCCCCCCCCCCCk....", "..kCCCCCCCCCcCCCCCk....", "..kCCkkkkkkkkkCCCCk....", "..kCCk.......kCkkCk....", "..kCk........kCk.kCk...", "..kCk........kCk.kCk...", "..kCCk.......kCCkkCCk..", "...kk.........kk..kk..."],
+  walkA: ["...............kk..kk..", "...............kCkkCk..", ".k.............kCCCCkk.", ".Ck............kC*CCCCk", ".kCk..........kCCCCCCkk", ".kCk.........kcCCCCCk..", ".kCCkkkkkkkkkcCCrrkk...", "..kCCccCCCCCCCrrzrk....", "..kCCCCcccCCCCCrrCk....", "..kCCCCCCCCCCCCCCCk....", "..kCCCCCCCCCcCCCCCk....", "..kCCkkkkkkkkkCCCCk....", ".kCCCk......kCkkCCk....", ".kCkkCk....kCk..kCCk...", "kCk..kCk..kCk....kkCk..", "kCCk.kCCk.kCCk....kCCk.", ".kk...kk...kk......kk.."],
+  walkB: ["...............kk..kk..", "k..............kCkkCk..", "Ck.............kCCCCkk.", "kCk............kC*CCCCk", ".kCk..........kCCCCCCkk", ".kCk.........kcCCCCCk..", ".kCCkkkkkkkkkcCCrrkk...", "..kCCccCCCCCCCrrzrk....", "..kCCCCcccCCCCCrrCk....", "..kCCCCCCCCCCCCCCCk....", "..kCCCCCCCCCcCCCCCk....", "..kCCkkkkkkkkkCCCCk....", "..kCCCk......kCCCk.....", "...kCkCk......kCCk.....", "...kCkkCk.....kCkCk....", "...kCCkCCk....kCCkCk...", "....kk.kk......kk.k...."],
+  sit: ["..........kk..kk.......", "..........kCkkCk.......", "..........kCCCCkk......", "..........kC*CCCCk.....", ".........kCCCCCCkk.....", ".........kcCCCCk.......", "........kcCCrrk........", ".......kcCCrrzk........", "......kcCCCCrrk........", ".....kcCCCCCCCk........", "....kcCCCCCCCCk........", "....kCCCcCCCCCk........", "...kCCCCCcCCkCk........", "...kCCCCCCkCkCk........", "k..kCCCCCCkCkCk........", "CkkCCCCCCCkCCkCk.......", ".kkkkkkkkkkkkkkk......."],
+  growl: ["k......................", "Ck.....................", "kCk............kk.kk...", ".kCk..........kCkkCk...", ".kCCkkkkkkkkkkcCCCCkk..", "..kCCccCCCCCCCC*CCCCCk.", "..kCCCCcccCCCrrCCCCwkk.", "..kCCCCCCCCCCrrCCkwkwk.", "..kCCCCCCCCCCCrzCCCCk..", "..kCCkkkkkkkCCCCCkkk...", "..kCCk......kCkkCCk....", "..kCk.......kCk.kCk....", "..kCk.......kCk..kCk...", "..kCCk......kCCk.kCCk..", "...kk........kk...kk...", ".......................", "......................."],
+  lie: [".......................", ".......................", ".......................", ".......................", ".......................", ".......................", ".......................", "...............kk.kk...", "..kkkkkkkkk...kCkkCk...", ".kCCccCCCCCkkkcCCCCkk..", "kCCCCCcccCCCCrrCkkCCCk.", "kCCCCCCCCCCCCrzCCCCCkk.", "kCCCCCCCCCCCCrCCCCCk...", "CkCCkkCCCCkkCCCCCkk....", "kCCCCkkkkkkCCCCCCk.....", ".kkkkk....kkkkkkk......", "......................."],
+};
+const BEAST_TONES = { huhn: { c: "#4a4458", C: "#2c2836", y: "#d8a050", "*": "#ff8060" }, hund: { c: "#4c4c60", C: "#2c2c3a", "*": "#ffe8a0" }, kueken: { c: "#5c5468", C: "#3c364a", y: "#d8a050", "*": "#ff8060" } };
+Object.assign(ICONS, { // kleine Bilder fürs Baumenü
+  kiste: icon16(p => { p.rect(2, 3, 12, 4, (x, y) => y === 0 ? "H" : x > 9 ? "T" : "t"); p.rect(1, 7, 14, 7, (x, y) => y % 3 === 2 ? "U" : x > 9 ? "U" : "T"); for (const x of [3, 11]) p.rect(x, 3, 2, 11, i => i ? "q" : "J"); p.rect(7, 6, 2, 3, "z"); p.put(7, 8, "G"); p.put(8, 8, "G"); }),
+  bett: icon16(p => { p.rect(1, 2, 3, 12, x => x ? "T" : "t"); p.rect(3, 6, 12, 6, (x, y) => y === 0 ? "w" : x < 4 ? "w" : x > 9 ? "R" : "r"); p.rect(4, 5, 3, 2, "0"); p.rect(3, 11, 12, 2, "U"); p.rect(13, 7, 2, 7, "T"); }),
+  lagerfeuer: icon16(p => { p.poly([[4, 11], [4.5, 6], [6.5, 8], [8, 1], [10.5, 6], [12, 5], [12, 11]], "r"); p.poly([[5.5, 11], [6.5, 8], [8, 4.5], [10, 8], [11, 11]], "Z"); p.poly([[7, 11], [8.4, 7.5], [9.8, 11]], "z"); p.line(3, 11, 13, 13, "t"); p.line(13, 11, 3, 13, "T"); for (const x of [1, 5, 9, 13]) p.rect(x, 13, 2, 2, "J"); }),
+  vogelscheuche: icon16(p => { p.rect(7, 8, 2, 7, "T"); p.rect(1, 8, 14, 2, "t"); p.rect(5, 8, 6, 5, x => x > 3 ? "k" : "B"); p.rect(5, 3, 6, 5, x => x > 3 ? "E" : "y"); p.put(6, 5, "k"); p.put(9, 5, "k"); p.line(6, 7, 9, 7, "k"); p.rect(3, 2, 10, 1, "T"); p.rect(5, 0, 6, 2, "t"); p.put(1, 10, "y"); p.put(14, 10, "y"); }),
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -2451,7 +2637,7 @@ function ruinAt(x, y, margin = 0) { // Ruine an dieser Kachel, margin = so viele
 const RUIN_PARTS = {
   t: { art: "table", solid: true, variants: 1, use: ["Der Teller ist noch warm.", "In die Platte ist ein Name geritzt. Es ist deiner.", "Vier Löffel. Drei Stühle."], breaks: "wood" },
   c: { art: "chair", solid: true, variants: 1, use: ["Jemand hat den Stuhl zur Tür gedreht."], breaks: "wood" },
-  b: { art: "bed", solid: true, variants: 1, use: ["Das Laken hat die Form eines Menschen.", "Unter dem Kissen liegt ein Zahn.", "Das Bett ist frisch gemacht."] },
+  b: { art: "bed", solid: true, variants: 1, loot: "bed", use: ["Das Laken hat die Form eines Menschen.", "Unter dem Kissen liegt ein Zahn.", "Das Bett ist frisch gemacht."] },
   s: { art: "shelf", solid: true, variants: 6, loot: "shelf", use: ["Nur noch Staub.", "Alle Bücher sind leer. Bis auf das letzte Wort."] },
   f: { art: "hearth", solid: true, variants: 1, loot: "hearth", use: ["Die Asche ist kalt. Etwas hat darin gegraben."] },
   k: { art: "crate", solid: true, variants: 1, breaks: "crate" },
@@ -2502,15 +2688,16 @@ const partArt = (part, kind) => RUIN_KINDS[kind].wooden && part.woodArt || part.
 
 // Beute: [Gegenstand, kleinste und größte Menge, Gewicht]. Reicht ein Eintrag über vier Gegenden, gilt der passende.
 const byZone = (...ids) => ids;
-const HERE = { holz: byZone("lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"), erz: byZone("mooskupfererz", "greyeisenerz", "blutsteinerz", "auriterz"), barren: byZone("mooskupferbarren", "greyeisenbarren", "blutsteinbarren", "auritbarren") };
+const HERE = { holz: byZone("lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"), erz: byZone("mooskupfererz", "greyeisenerz", "blutsteinerz", "auriterz"), barren: byZone("mooskupferbarren", "greyeisenbarren", "blutsteinbarren", "auritbarren"), fisch: byZone(...Object.keys(FISH)) };
 const LOOT = { // rolls = so oft wird gezogen, none = Gewicht für nichts
-  chest: { rolls: 4, items: [["barren", 1, 3, 5], ["erz", 2, 5, 4], ["fackel", 2, 5, 4], ["kohle", 2, 6, 4], ["holz", 3, 8, 2]] },
-  coffin: { rolls: 1, none: 4, items: [["barren", 1, 1, 2], ["erz", 1, 2, 3], ["fackel", 1, 2, 2]] },
+  chest: { rolls: 4, items: [["barren", 1, 3, 5], ["erz", 2, 5, 4], ["fackel", 2, 5, 4], ["kohle", 2, 6, 4], ["holz", 3, 8, 2], ["samen", 1, 3, 2]] },
+  bed: { rolls: 1, none: 2, items: [["fetzen", 1, 2, 6], ["knochen", 1, 1, 2]] },
+  coffin: { rolls: 1, none: 4, items: [["barren", 1, 1, 2], ["erz", 1, 2, 3], ["fackel", 1, 2, 2], ["fetzen", 1, 2, 3], ["knochen", 1, 2, 2]] },
   shelf: { rolls: 1, none: 5, items: [["fackel", 1, 2, 3], ["mushroom", 1, 2, 2], ["kohle", 1, 2, 2]] },
   hearth: { rolls: 1, none: 1, items: [["kohle", 1, 3, 5]] },
-  skeleton: { rolls: 1, none: 3, items: [["fackel", 1, 2, 3], ["barren", 1, 1, 1], ["erz", 1, 2, 2]] },
-  crate: { rolls: 1, items: [["holz", 1, 3, 5], ["kohle", 1, 2, 3], ["fackel", 1, 2, 2], ["stick", 1, 3, 3], ["pebble", 2, 4, 2]] },
-  urn: { rolls: 1, none: 3, items: [["kohle", 1, 1, 3], ["erz", 1, 1, 2], ["mushroom", 1, 1, 2], ["barren", 1, 1, 0.5]] },
+  skeleton: { rolls: 1, none: 3, items: [["fackel", 1, 2, 3], ["barren", 1, 1, 1], ["erz", 1, 2, 2], ["fetzen", 1, 2, 3], ["knochen", 1, 1, 2]] },
+  crate: { rolls: 1, items: [["holz", 1, 3, 5], ["kohle", 1, 2, 3], ["fackel", 1, 2, 2], ["stick", 1, 3, 3], ["pebble", 2, 4, 2], ["samen", 1, 2, 2]] },
+  urn: { rolls: 1, none: 3, items: [["kohle", 1, 1, 3], ["erz", 1, 1, 2], ["mushroom", 1, 1, 2], ["barren", 1, 1, 0.5], ["samen", 1, 1, 1.5]] },
   wood: { rolls: 1, items: [["stick", 1, 2, 5], ["holz", 1, 1, 3]] },
 };
 function rollLoot(table, zone) { // gibt [[Gegenstand, Menge], …] zurück
@@ -2694,13 +2881,22 @@ const fog = (() => {
   }
   return image;
 })();
+// Alles rund ums Zuhause
+Object.assign(PROPS, { kiste: toImage(paintChest(false)), kisteOpen: toImage(paintChest(true)), bett: toImage(paintBed(false)), bettUsed: toImage(paintBed(true)), grinser: toImage(paintGrinser()) });
+for (let i = 0; i < 4; i++) { PROPS["lagerfeuer" + i] = toImage(paintCampfire(i)); PROPS["vogelscheuche" + i] = toImage(paintScarecrow(i)); }
+for (const kind of Object.keys(PLANTS)) for (let stage = 0; stage < 5; stage++) for (let f = 0; f < (stage === 4 ? 2 : 1); f++) PROPS["pflanze" + kind + stage + f] = toImage(paintPlant(kind, stage, f));
+const beasts = {}; // Tiere: Bild und Lage der leuchtenden Augen, beide Richtungen
+for (const [type, arts] of [["huhn", HEN_ART], ["hund", DOG_ART], ["kueken", CHICK_ART]]) for (const [pose, rows] of Object.entries(arts)) for (const mirror of [false, true]) {
+  const eyes = []; rows.forEach((row, y) => [...row].forEach((key, x) => { if (key === "*") eyes.push([mirror ? row.length - 1 - x : x, y]); }));
+  beasts[type + pose + (mirror ? "Mirror" : "")] = { image: toImage(rows, { mirror, ...withTones(BEAST_TONES[type]) }), eyes };
+}
 
 // ===== 08B-KLEIDUNG =====
 // DIE FIGUR ANZIEHEN: Rüstung färbt Haare, Kleidung und Stiefel um und setzt Hörner oder Zacken auf
 const WORN_KEYS = { head: "αβγδ", chest: "εζηθ", feet: "ικλμ" }; // je vier Töne: Glanz, hell, mittel, dunkel
 let heroColors = {}; // eigene Farben der Figur
 function heroRows(id, worn) {
-  const rows = shadeHero(HERO_ART[id]), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
+  const rows = styleHero(shadeHero(HERO_ART[id]), id, !!worn.head), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
   const recolor = (place, from, to, map) => { if (ore(place)) for (let y = from; y <= to; y++) rows[y].forEach((key, x) => { const next = map(key, x, y); if (next) rows[y][x] = next; }); };
   const [M, c, C, p] = WORN_KEYS.head, [M2, c2, C2, p2] = WORN_KEYS.chest, [, c3, C3] = WORN_KEYS.feet;
   recolor("head", 1, 5, (key, x, y) => y === 5 ? "hHi".includes(key) ? p : null : { h: c, H: M, i: C }[key]);
@@ -2743,26 +2939,31 @@ function ghostLook(worn) { // Bilder für das alte Ich: gleiche Rüstung, aber b
 // ===== INVENTAR =====
 // Inventar: die ersten 5 Plätze sind die Schnellleiste
 const HOTBAR = 5, SLOTS = 25;
+const CHEST = 20; // Plätze einer Kiste, sie zählen hinter dem Inventar weiter
 let slots = Array(SLOTS).fill(null), selected = 0, picked = null, drag = null;
+let chest = null; // offene Kiste: { thing, items, x, y }
 const $ = id => document.getElementById(id);
 
-const GROUPS = { holz: ["lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"] }; // Rezepte, bei denen die Sorte egal ist
-const GROUP_NAMES = { holz: "Holz, egal welches" };
+const GROUPS = { holz: ["lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"], fisch: Object.keys(FISH) }; // Rezepte, bei denen die Sorte egal ist
+const GROUP_NAMES = { holz: "Holz, egal welches", fisch: "Fisch, egal welcher" };
 const nameOf = id => GROUP_NAMES[id] ?? ITEMS[id].name;
 const stackSize = id => ITEMS[id].stack ?? 99;
 
-function addItem(id, count = 1, extra) { // gibt zurück, wie viele nicht mehr hineingepasst haben
+const slotAt = i => (i < SLOTS ? slots[i] : chest?.items[i - SLOTS]) ?? null;
+function putSlot(i, slot) { if (i < SLOTS) slots[i] = slot; else if (chest) chest.items[i - SLOTS] = slot; }
+function addTo(list, id, count = 1, extra) { // gibt zurück, wie viele nicht mehr hineingepasst haben
   const size = stackSize(id);
-  if (size > 1) for (const slot of slots) if (slot?.id === id && slot.count < size) {
+  if (size > 1) for (const slot of list) if (slot?.id === id && slot.count < size) {
     const moved = Math.min(count, size - slot.count);
     slot.count += moved; count -= moved;
   }
-  for (let i = slots.indexOf(null); count > 0 && i >= 0; i = slots.indexOf(null)) {
-    slots[i] = { id, count: Math.min(count, size), ...extra };
-    count -= slots[i].count;
+  for (let i = list.indexOf(null); count > 0 && i >= 0; i = list.indexOf(null)) {
+    list[i] = { id, count: Math.min(count, size), ...extra };
+    count -= list[i].count;
   }
   return count;
 }
+function addItem(id, count = 1, extra) { return addTo(slots, id, count, extra); }
 const hasRoom = id => slots.some(slot => !slot || (slot.id === id && slot.count < stackSize(id)));
 const countItem = id => (GROUPS[id] ?? [id]).reduce((sum, one) => sum + slots.reduce((n, slot) => n + (slot?.id === one ? slot.count : 0), 0), 0);
 function takeItems(id, count) {
@@ -2776,25 +2977,25 @@ function takeItems(id, count) {
 const hasAll = needs => Object.entries(needs).every(([id, count]) => countItem(id) >= count);
 const takeAll = needs => { for (const [id, count] of Object.entries(needs)) takeItems(id, count); };
 function moveItem(from, to) { // stapeln oder tauschen
-  const a = slots[from], b = slots[to];
+  const a = slotAt(from), b = slotAt(to);
   if (!a || from === to) return;
   if (b?.id === a.id && stackSize(a.id) > 1) {
     const moved = Math.min(a.count, stackSize(a.id) - b.count);
     b.count += moved; a.count -= moved;
-    if (!a.count) slots[from] = null;
-  } else { slots[to] = a; slots[from] = b; }
+    if (!a.count) putSlot(from, null);
+  } else { putSlot(to, a); putSlot(from, b); }
 }
 function throwAway(from) { // Gegenstand aus dem Inventar auf den Boden werfen
-  const slot = slots[from];
+  const slot = slotAt(from);
   if (!slot) return;
   const { id, count, ...extra } = slot, [dx, dy] = FACING[hero.dir];
-  slots[from] = null;
+  putSlot(from, null);
   dropItem(id, count, hero.x + 8, hero.y + 12, { vx: dx * 1.1, vy: dy * 1.1, away: true, extra });
 }
-const slotButtons = slots.map((_, i) => {
+const slotButtons = Array.from({ length: SLOTS + CHEST }, (_, i) => {
   const button = document.createElement("button");
   button.type = "button"; button.className = "slot"; button.dataset.slot = i;
-  $(i < HOTBAR ? "hotbar" : "grid").append(button);
+  $(i < HOTBAR ? "hotbar" : i < SLOTS ? "grid" : "chestGrid").append(button);
   return button;
 });
 function useUp(i) { // ein Stück aus einem Platz verbrauchen
@@ -2810,7 +3011,7 @@ function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Kno
 const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu aufgebaut wird
 function showInventory() {
   slotButtons.forEach((button, i) => {
-    const slot = slots[i], share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
+    const slot = slotAt(i), share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
     if (slotShown[i] === state) return;
@@ -2819,7 +3020,8 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
-  $("hint").textContent = item ? `${item.name}: ${item.text}${item.eat ? " Noch einmal antippen: benutzen." : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  $("hint").textContent = chest ? "Antippen legt etwas in die Kiste oder nimmt es heraus." : item ? `${item.name}: ${item.text}${item.eat ? ` ${effectOf(item)} Noch einmal antippen: benutzen.` : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  $("bagTitle").textContent = chest ? "Kiste" : "Inventar";
   showWorn();
 }
 const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätze für die Rüstung
@@ -2849,17 +3051,19 @@ function refreshBag() {
 }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft", "book"];
+const PANELS = ["inventory", "craft", "book", "ask", "figure"];
 let panel = null;
-function openPanel(id) {
-  if (panel === id) return;
-  panel = id;
+function openPanel(id, box = null) { // box = offene Kiste
+  if (panel === id && box === chest) return;
+  panel = id; chest = id === "inventory" ? box : null;
+  document.body.classList.toggle("chest", !!chest);
   for (const name of PANELS) $(name).hidden = name !== id;
   document.body.classList.toggle("menu", id !== null); document.body.classList.toggle("bag", id === "inventory");
   picked = null; endDrag(); resetNewWorldButton(); releaseAction();
   showInventory();
   if (id === "craft") showCraft();
   if (id === "book") showBook();
+  if (id === "figure") showFigure();
 }
 const closePanel = () => openPanel(null);
 function select(i) { // Platz in der Schnellleiste wählen
@@ -2867,8 +3071,10 @@ function select(i) { // Platz in der Schnellleiste wählen
   const id = slots[i]?.id;
   if (TOOLS[id]) { wielded[TOOLS[id].tool] = id; toast(ITEMS[id].name, 900); }
   showSword();
-  if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
+  if (ITEMS[id]?.place && id !== "samen") hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe zum Aufstellen auf den Boden.`);
   if (ITEMS[id]?.eat) hint("eat", "Noch einmal antippen: essen oder benutzen.");
+  if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tippe darauf.");
+  if (id === "samen") hint("plant", "Tippe auf Gras oder Erde, um den Samen einzupflanzen.");
   if (ITEMS[id]?.wear) hint("wear", "Noch einmal antippen: anlegen.");
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
@@ -2876,7 +3082,8 @@ function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
-  if (!inventoryOpen()) { if (i !== selected || !useSlot(i)) select(i); }
+  if (chest) sendOver(i);
+  else if (!inventoryOpen()) { if (i !== selected || !useSlot(i)) select(i); }
   else if (picked === null) picked = slots[i] ? i : null;
   else if (picked === i) { picked = null; useSlot(i); } // zweimal antippen: essen, verbinden, anlegen
   else { moveItem(picked, i); picked = null; }
@@ -2889,9 +3096,9 @@ addEventListener("pointerdown", e => {
 });
 addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
-  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8 && inventoryOpen() && slots[drag.from]) {
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8 && inventoryOpen() && slotAt(drag.from)) {
     drag.moved = true;
-    $("ghost").src = ITEMS[slots[drag.from].id].icon; $("ghost").hidden = false;
+    $("ghost").src = ITEMS[slotAt(drag.from).id].icon; $("ghost").hidden = false;
   }
   if (drag.moved) { $("ghost").style.left = e.clientX + "px"; $("ghost").style.top = e.clientY + "px"; }
 });
@@ -2944,6 +3151,12 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
 Object.assign(THINGS, {
   fackel: { name: "Fackel", item: true, walk: true, light: "torch", frames: 4, up: 18 },
   laterne: { name: "Laterne", item: true, walk: true, light: "lamp", up: 8 },
+  // Zuhause: home = eigener Reiter im Baumenü
+  kiste: { name: "Kiste", text: "Was hier drin liegt, ist sicher. Auch wenn du stirbst.", needs: { holz: 8 }, home: true },
+  bett: { name: "Bett", text: "Schlafen heilt dich. Stirbst du, wachst du hier wieder auf.", needs: { holz: 6, fetzen: 3 }, home: true },
+  lagerfeuer: { name: "Lagerfeuer", text: "Es leuchtet, und du kannst darauf kochen.", needs: { pebble: 5, stick: 4 }, home: true, station: true, oven: 1, light: "fire", frames: 4, up: 8 },
+  vogelscheuche: { name: "Vogelscheuche", text: "Rund um sie wächst alles schneller. Dreh ihr nicht zu lange den Rücken zu.", needs: { holz: 2, stick: 4, fetzen: 2 }, home: true },
+  pflanze: { name: "Pflanze", walk: true }, grinser: { name: "Grinskürbis", item: true, gives: "blutkuerbis", walk: true, light: "lamp", up: 8 },
 });
 const FURNACES = ["schmelzofen", "harzofen"];
 // at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
@@ -2976,12 +3189,13 @@ const RECIPES = [
 ];
 for (const [ore, at, extra] of [["mooskupfer", "werkbank", "fetzen"], ["greyeisen", "harzofen", "fetzen"], ["blutstein", "ritualaltar", "knochen"], ["aurit", "ritualaltar", "knochen"]]) // Rüstung
   for (const [place, bars, count] of [["head", 3, 1], ["chest", 5, 2], ["feet", 2, 1]]) RECIPES.push({ id: armorId(place, ore), at: [at], needs: { [ore + "barren"]: bars, [extra]: count } });
+RECIPES.push({ id: "angel", at: [], needs: { stick: 4, fetzen: 1 }, home: true }, ...Object.entries(MEALS).map(([id, { needs, seconds }]) => ({ id, at: ["lagerfeuer"], needs, seconds })));
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
-const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
-const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
-const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
+const buildables = Object.entries(THINGS).filter(([, thing]) => thing.needs).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true, home: thing.home }));
+const TABS = [["bauen", "hammer"], ["zuhause", "kiste"], ...buildables.filter(({ id }) => THINGS[id].station).map(({ id }) => [id, id])], TAB_NAMES = { bauen: "Baumenü", zuhause: "Zuhause" };
+const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause")) : RECIPES.filter(r => r.at.includes(tab));
 const infoOf = id => ITEMS[id] ?? THINGS[id];
-const PLURAL = { verband: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
+const PLURAL = { verband: "", angel: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
 
 let craftTab = "bauen", craftPick = 0;
 let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
@@ -3018,10 +3232,10 @@ function element(tag, text, className) {
   return e;
 }
 function showCraft() {
-  $("craftTitle").textContent = craftTab === "bauen" ? "Baumenü" : THINGS[craftTab].name;
+  $("craftTitle").textContent = TAB_NAMES[craftTab] ?? THINGS[craftTab].name;
   $("tabs").replaceChildren(...TABS.map(([tab, icon]) => {
     const button = element("button", undefined, "tab" + (tab === craftTab ? " selected" : ""));
-    fillSlot(button, icon); button.setAttribute("aria-label", tab === "bauen" ? "Bauen" : THINGS[tab].name);
+    fillSlot(button, icon); button.setAttribute("aria-label", TAB_NAMES[tab] ?? THINGS[tab].name);
     button.addEventListener("click", () => { craftTab = tab; craftPick = 0; showCraft(); });
     return button;
   }));
@@ -3033,11 +3247,11 @@ function showCraft() {
     return button;
   }));
   const station = recipe.at.length ? stationFor(recipe) : null, away = recipe.at.length > 0 && !station;
-  const here = craftTab === "bauen" ? null : nearThing(thing => thing.id === craftTab);
+  const here = craftTab in TAB_NAMES ? null : nearThing(thing => thing.id === craftTab);
   const needs = element("ul");
   for (const [id, count] of Object.entries(recipe.needs)) needs.append(element("li", `${nameOf(id)} ${Math.min(countItem(id), 999)}/${count}`, countItem(id) >= count ? "enough" : "lacking"));
   const note = away ? `Stell dich dafür an: ${recipe.at.map(id => THINGS[id].name).join(" oder ")}.` : recipe.seconds ? `Dauert ${Math.ceil(recipe.seconds / THINGS[station.thing.id].oven)} Sekunden.` : "";
-  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), needs, element("p", note, "note"));
+  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), element("p", effectOf(infoOf(recipe.id)), "note"), needs, element("p", note, "note"));
   const buttons = [], add = (text, run, disabled) => {
     const button = element("button", text);
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
@@ -3045,7 +3259,7 @@ function showCraft() {
   if (here) add("Abbauen", () => { dismantle(here); closePanel(); });
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
-  add(recipe.build ? "Aufstellen" : recipe.seconds ? "Schmelzen" : "Herstellen", () => craft(recipe), short);
+  add(recipe.build ? "Aufstellen" : recipe.seconds ? craftTab === "lagerfeuer" ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
   $("craftButtons").replaceChildren(...buttons);
   showOven();
 }
@@ -3053,7 +3267,7 @@ function showOven() { // Fortschritt des Ofens, wird laufend aufgefrischt
   const oven = THINGS[craftTab]?.oven && nearThing(thing => thing.id === craftTab)?.thing, job = oven?.queue?.[0];
   $("oven").hidden = !job;
   if (!job) return;
-  $("ovenText").textContent = `Im Ofen: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
+  $("ovenText").textContent = `${craftTab === "lagerfeuer" ? "Auf dem Feuer" : "Im Ofen"}: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
   $("ovenBar").style.width = oven.done / ovenTime(oven) * 100 + "%";
 }
 function craft(recipe) {
@@ -3080,13 +3294,15 @@ function smelt(recipe, oven) {
   (oven.queue ??= []).push(recipe.id); oven.done ??= 0;
   sound("fire");
 }
+function finishJob(key, thing) {
+  const [x, y] = key.split(",").map(Number);
+  dropItem(thing.queue.shift(), 1, x * TILE + 8, y * TILE + 19, { vy: 0.4 });
+  thing.done = 0; save();
+}
 function updateOvens() {
   for (const [key, thing] of placed) {
     if (!thing.queue?.length || ++thing.done < ovenTime(thing)) continue;
-    const [x, y] = key.split(",").map(Number);
-    dropItem(thing.queue.shift(), 1, x * TILE + 8, y * TILE + 19, { vy: 0.4 });
-    thing.done = 0;
-    sound("pop"); save();
+    finishJob(key, thing); sound("pop");
     if (panel === "craft") showCraft();
   }
   if (panel === "craft" && clock % 10 === 0) showOven();
@@ -3119,6 +3335,7 @@ function placeThing([x, y] = placeSpot()) {
   if (!hasAll(needs)) { stopPlacing(); return; }
   takeAll(needs);
   setThing(x, y, { id: placing });
+  if (placing === "bett") bed = x + "," + y;
   burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
   toast(name + " aufgestellt"); sound("place");
   stopPlacing(); inventoryChanged();
@@ -3127,14 +3344,16 @@ function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Ha
   const slot = slots[selected], id = ITEMS[slot?.id]?.place;
   if (!id) return false;
   if (!canPlace(x, y, id)) { toast("Hier ist kein Platz.", 900); return true; }
+  const fits = THINGS[id].fits?.(x, y) ?? true;
+  if (fits !== true) { toast(fits, 1500); return true; }
   const { count, id: item, ...extra } = slot;
-  useUp(selected); setThing(x, y, { ...extra, id });
+  useUp(selected); setThing(x, y, { ...extra, ...THINGS[id].fresh?.(), id });
   burst(x * TILE + 8, y * TILE + 12, 2, ["#b8a888", "#7c6c5c"], 5, 0.7);
   sound("place"); inventoryChanged();
   return true;
 }
 function pickThing(x, y) { // Aufgestelltes wieder mitnehmen
-  const key = x + "," + y, { id, ...extra } = placed.get(key);
+  const key = x + "," + y, { id: thing, ...extra } = placed.get(key), id = THINGS[thing].gives ?? thing;
   placed.delete(key); refreshTile(x, y);
   if (addItem(id, 1, extra)) dropItem(id, 1, x * TILE + 8, y * TILE + 10, { extra });
   else toastGain(id, 1);
@@ -3145,6 +3364,8 @@ function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch
   for (const job of thing.queue ?? []) for (const [id, count] of Object.entries(RECIPES.find(r => r.id === job && r.seconds).needs)) back[id] = (back[id] ?? 0) + count;
   placed.delete(key); refreshTile(x, y);
   for (const [id, count] of Object.entries(back)) dropItem(GROUPS[id]?.[0] ?? id, count, x * TILE + 8, y * TILE + 10);
+  for (const slot of thing.items ?? []) if (slot) { const { id, count, ...extra } = slot; dropItem(id, count, x * TILE + 8, y * TILE + 10, { extra: Object.keys(extra).length ? extra : undefined }); } // Inhalt einer Kiste
+  if (key === bed) bed = null;
   burst(x * TILE + 8, y * TILE + 10, 6, ["#b8a888", "#7c6c5c"], 12);
   sound("break"); inventoryChanged();
 }
@@ -3187,7 +3408,7 @@ function drawHeldLight(x, y) {
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
   if (slot.id === "fackel") ctx.drawImage(images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
   else ctx.drawImage(slot.fuel > 0 ? images.handLamp : images.handLampOut, x + hx - 5 + Math.round(Math.sin(clock / 13) * (hero.moving ? 1 : 0.4)), y + hy - 2 + bob);
-  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = COLORS.s; ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
+  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
 }
 // Feuer flackert: jede Flamme in ihrem eigenen Takt
 const flares = (kind, x, y) => LIGHTS[kind + "Low"] && mix(clock >> 3, Math.round(x), Math.round(y)) < 0.35 ? kind + "Low" : kind;
@@ -3231,6 +3452,12 @@ const BOOK_PAGES = {
     page("Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."),
     page("Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."),
     page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
+    page("Kiste und Bett", "Beides baust du im Baumenü unter Zuhause. Was in der Kiste liegt, bleibt dir auch nach dem Tod. Ein Tipp schiebt einen Stapel hinein oder heraus. Schläfst du im Bett, wachst du nach dem Tod dort auf. Schlaf heilt und lässt Zeit vergehen. Schlafe besser unter einem Dach."),
+    page("Kochen", "Stell ein Lagerfeuer auf und wähle ein Gericht. Manche Gerichte wirken noch eine Weile nach, dann siehst du unter der Ausdauer einen bunten Balken."),
+    page("Felder", "Wähle Samen und tippe auf Gras oder Erde. Was daraus wird, siehst du erst, wenn es groß ist. Das dauert etwa acht Minuten. Eine Vogelscheuche in der Nähe hilft, Knochen sind Dünger. Tippe auf die reife Pflanze, um zu ernten."),
+    page("Tiere", "Hühner laufen dir nach, wenn du Samen, Beeren oder Zahnmais in der Hand hast. Füttere sie, dann legen sie Eier. Frisst ein Huhn Zahnmais, schlüpft ein Küken. Ein Zaun hält sie zusammen.", "Auf dem Weg zum Steinbruch sitzt ein Hund. Gib ihm Fleisch, Fisch oder einen Knochen. Knurrt er, ist etwas in der Nähe."),
+    page("Angeln", "Die Angel baust du unter Zuhause. Wähle sie und tippe auf das Wasser. Warte, bis der Schwimmer untergeht, und tippe sofort. Große Fische musst du mehrmals ziehen. Nicht alles, was anbeißt, ist ein Fisch."),
+    page("Deine Figur", "Haare, Gesicht und Kleidung änderst du im Inventar mit dem Knopf Figur."),
     page("Rüstung", "Helm, Panzer und Stiefel baust du aus Barren an denselben Stationen wie die Waffen. Im Inventar siehst du, was du trägst. Antippen legt es wieder ab."),
     page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
@@ -3468,6 +3695,236 @@ function drawBuildGrid(camX, camY) { // zeigt im Baumodus die Kacheln in Reichwe
   if (brush) drawBrackets({ left: brush.x, top: brush.y, wide: 1, high: 1, weak: brush.remove }, "#7fb458");
 }
 
+// ===== 10E-ZUHAUSE =====
+// ZUHAUSE: kleines Fenster für Fragen, Kiste, Bett, Lagerfeuer, Felder, Vogelscheuche
+function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufschrift, was dann passiert]
+  $("askTitle").textContent = title;
+  $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => element("p", line)));
+  $("askButtons").replaceChildren(...choices.filter(Boolean).map(([text, run]) => {
+    const button = element("button", text);
+    button.addEventListener("click", () => { closePanel(); run?.(); });
+    return button;
+  }));
+  openPanel("ask");
+}
+
+// Kiste: antippen schiebt einen Stapel hinüber, ziehen legt ihn an einen bestimmten Platz
+function openChest(x, y) {
+  const thing = placed.get(x + "," + y);
+  thing.items ??= Array(CHEST).fill(null);
+  closePanel(); openPanel("inventory", { thing, items: thing.items, x, y }); sound("chest");
+}
+function sendOver(i) { // aus dem Inventar in die Kiste oder zurück
+  const slot = slotAt(i);
+  if (!slot) return;
+  const { id, count, ...extra } = slot, rest = addTo(i < SLOTS ? chest.items : slots, id, count, Object.keys(extra).length ? extra : undefined);
+  if (rest) { slot.count = rest; toast(i < SLOTS ? "Die Kiste ist voll" : "Inventar ist voll", 1000); } else putSlot(i, null);
+  sound("slot"); inventoryChanged();
+}
+$("sortIn").addEventListener("click", () => { // alles, wovon schon etwas in der Kiste liegt
+  let moved = 0;
+  for (let i = 0; i < SLOTS; i++) if (slots[i] && chest.items.some(slot => slot?.id === slots[i].id)) { sendOver(i); moved++; }
+  if (!moved) toast("Von deinen Sachen liegt noch nichts in der Kiste.", 1600);
+});
+$("chestAway").addEventListener("click", () => { const { x, y, thing } = chest; closePanel(); dismantle({ x, y, key: x + "," + y, thing }); });
+
+// Bett: schlafen heilt und lässt vier Minuten vergehen. Hier wacht man nach dem Tod wieder auf.
+const SLEEP_TIME = 60 * 60 * 4, SLEEP_STEPS = 170;
+let bed = null, sleeping = null; // "x,y" des eigenen Bettes, laufender Schlaf
+const DREAMS = ["Im Traum hast du an deine eigene Tür geklopft.", "Du wachst auf. Jemand hat dich zugedeckt.", "Du wachst auf. Deine Schuhe sind nass.", "Im Traum hat ein Baum deinen Namen gesagt.", "Du hast tief geschlafen. Neben dem Bett sind Fußspuren.",
+  "Du wachst auf, weil es zu still ist.", "Im Traum hattest du Rinde statt Haut.", "Du wachst auf. Das Kissen riecht nach Erde."];
+function askBed(x, y) {
+  const key = x + "," + y;
+  ask("Bett", bed === key ? "Hier wachst du auf, wenn du stirbst. Schlafen heilt dich und lässt draußen die Zeit vergehen." : "Schläfst du hier, wachst du nach dem Tod auch hier auf.",
+    ["Schlafen", () => goToSleep(x, y)], ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
+}
+function goToSleep(x, y) {
+  if (siege || clock - vitals.hurtAt < 300 || foes.some(foe => !foe.gone && !["still", "sleep"].includes(foe.state) && heroFrom(foe) < 280)) { toast("Du kannst nicht schlafen. Etwas ist in der Nähe.", 2600); return; }
+  if (vitals.hunger < 15) { toast("Mit leerem Magen schläfst du nicht ein.", 2400); return; }
+  bed = x + "," + y; sleeping = { t: 0, x, y, visit: !roomAt(x, y) && Math.random() < 0.3 }; swing = null; action.held = false; stopBuilding(); sound("sleep");
+}
+function updateSleep() {
+  if (sleeping.visit && sleeping.t === 70) { // draußen schläft niemand sicher
+    const spot = freeSpot(hero.x + 8, hero.y + 11, 60, 110), level = zoneAt(depth(hero.x / TILE, hero.y / TILE));
+    sleeping = null; toast("Etwas hat an deiner Decke gezogen. Schlaf lieber unter einem Dach.", 4200);
+    if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
+    return;
+  }
+  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; }
+  if (sleeping.t < SLEEP_STEPS) return;
+  sleeping = null; toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
+}
+const sleepShade = () => sleeping ? Math.min(1, Math.min(sleeping.t, SLEEP_STEPS - sleeping.t) / 45) : 0;
+function passTime(ticks) { // die Welt läuft weiter, während du schläfst
+  clock += ticks; gust = null; nextGust = clock + 900;
+  growPlants(ticks);
+  for (const [key, thing] of placed) if (thing.queue?.length) {
+    let left = thing.done + ticks;
+    while (thing.queue.length && left >= ovenTime(thing)) { left -= ovenTime(thing); finishJob(key, thing); }
+    thing.done = thing.queue.length ? left : 0;
+  }
+}
+function bedSpot() { // freier Platz neben dem eigenen Bett
+  if (!bed || placed.get(bed)?.id !== "bett") { bed = null; return null; }
+  const [x, y] = bed.split(",").map(Number);
+  for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [1, 1], [-1, 1], [0, -1]]) if (!blocked((x + dx) * TILE, (y + dy) * TILE)) return [(x + dx) * TILE, (y + dy) * TILE];
+  return [x * TILE, (y + 1) * TILE];
+}
+
+// Felder: Ein Same wird zu irgendeiner der fünf Pflanzen. In der Nähe einer Vogelscheuche wächst alles schneller.
+const PLANT_TIME = 60 * 60 * 8, PLANT_MIX = [["auge", 0.26], ["zahn", 0.24], ["kohl", 0.2], ["finger", 0.17], ["kuerbis", 0.13]];
+const plantStage = thing => Math.min(4, Math.floor((thing.grown ?? 0) / PLANT_TIME * 4));
+Object.assign(THINGS.pflanze, { fresh: () => ({ kind: pickWeighted(PLANT_MIX), grown: 0 }), fits: (x, y) => { const { ground, floor } = tileAt(x, y); return !floor && ["grass", "soil", "path"].includes(ground) ? true : "Hier wächst nichts. Such dir Gras oder Erde."; } });
+function growPlants(ticks) {
+  const guards = [...placed].filter(([, thing]) => thing.id === "vogelscheuche").map(([key]) => key.split(",").map(Number));
+  for (const [key, thing] of placed) if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
+    const [x, y] = key.split(",").map(Number), watched = guards.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= 5);
+    thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1));
+  }
+}
+function tendPlant(x, y) { // ernten, düngen oder nur ansehen
+  const thing = placed.get(x + "," + y), { crop, grown } = PLANTS[thing.kind], name = ITEMS[crop].name;
+  if (plantStage(thing) < 4) {
+    if (slots[selected]?.id !== "knochen") { toast(plantStage(thing) < 2 ? "Etwas wächst hier." : `${name}, noch nicht reif.`, 1300); return; }
+    useUp(selected); thing.grown = Math.min(PLANT_TIME, thing.grown + PLANT_TIME / 4);
+    burst(x * TILE + 8, y * TILE + 11, 4, ["#f0ece0", "#b8a888"], 9, 0.6); sound("plant"); toast(plantStage(thing) < 4 ? "Die Erde schluckt den Knochen." : `${name}: reif. ${grown}`, 1500); inventoryChanged();
+    return;
+  }
+  placed.delete(x + "," + y); refreshTile(x, y);
+  dropItem(crop, thing.kind === "kuerbis" ? 1 : 1 + Math.round(Math.random() * 1.4), x * TILE + 8, y * TILE + 9, { vy: 0.5 });
+  dropItem("samen", Math.random() < 0.45 ? 2 : 1, x * TILE + 8, y * TILE + 9);
+  burst(x * TILE + 8, y * TILE + 11, 3, ["#4a3228", "#4a2a1e", "#4f8a44"], 12); sound("harvest"); hint("harvest" + thing.kind, `${name}. ${grown}`, 2600); save();
+}
+const scareSeen = new WeakMap(); // wann eine Vogelscheuche zuletzt im Bild war
+function updateHome() {
+  if (clock % 60 === 0) {
+    growPlants(60);
+    for (const [, thing] of placed) if (thing.id === "vogelscheuche" && scareSeen.has(thing) && clock - scareSeen.get(thing) > 90) { thing.look = ((thing.look ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4; scareSeen.delete(thing); } // sie bewegt sich nur, wenn niemand hinsieht
+  }
+  if (clock % 16 === 0) for (const [key, thing] of placed) if (thing.id === "lagerfeuer") { const [x, y] = key.split(",").map(Number); if (Math.abs(x * TILE - hero.x) < 200 && Math.abs(y * TILE - hero.y) < 200) spark(x * TILE + 8 + (Math.random() - 0.5) * 8, y * TILE + 8, 6); }
+}
+const SCARE_WORDS = ["Sie stand vorhin anders. Oder?", "Im Sack ist etwas Schweres.", "Das Stroh ist an den Händen feucht.", "Du hast ihr diese Knöpfe nicht angenäht."];
+function usableHome(x, y, here, { id, kind }) { // was man mit den Sachen zu Hause tun kann
+  if (id === "kiste") return { ...here, use: () => openChest(x, y), icon: "hand" };
+  if (id === "bett") return { ...here, use: () => askBed(x, y), icon: "hand" };
+  if (id === "pflanze") { const ripe = plantStage(placed.get(x + "," + y)) === 4; return { ...here, use: () => tendPlant(x, y), icon: ripe ? PLANTS[kind].crop : slots[selected]?.id === "knochen" ? "knochen" : "hand", minor: !ripe }; }
+  if (id === "vogelscheuche") return { ...here, use: () => ask("Vogelscheuche", SCARE_WORDS[Math.floor(Math.random() * SCARE_WORDS.length)], ["Stehen lassen"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]), icon: "hand", minor: true };
+  return null;
+}
+function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche
+  if (thing.id === "kiste") return PROPS[chest?.thing === thing ? "kisteOpen" : "kiste"];
+  if (thing.id === "bett") return PROPS[sleeping?.x === x && sleeping.y === y ? "bettUsed" : "bett"];
+  if (thing.id === "vogelscheuche") { scareSeen.set(thing, clock); return PROPS["vogelscheuche" + (thing.look ?? 0)]; }
+  if (thing.id === "pflanze") { const stage = plantStage(thing); return PROPS["pflanze" + thing.kind + stage + (stage === 4 ? mix(clock >> 5, x, y) < 0.4 ? 1 : 0 : 0)]; }
+  return null;
+}
+function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kürbis leuchtet
+  if (thing.id !== "pflanze" || plantStage(thing) < 4) return;
+  const cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  if (thing.kind === "kuerbis") addLight("candle", cx, bottom - 6);
+  if (thing.kind !== "auge" || (clock + x * 37) % 260 < 9) return;
+  const dx = Math.max(-1.6, Math.min(1.6, (hero.x + 8 - cx) / 24)), dy = Math.max(-1, Math.min(1, (hero.y + 8 - bottom + 6) / 24)), px = Math.round(cx - 1.5 + dx) - camera.x + 1, py = Math.round(bottom - 6 + dy) - camera.y;
+  ctx.fillStyle = COLORS.l; ctx.fillRect(px - 1, py - 1, 3, 3); ctx.fillStyle = COLORS.k; ctx.fillRect(px, py - 1, 1, 2);
+}
+
+// Wirkung von Essen in Worten, und was eine Weile anhält
+const BUFFS = { glow: { name: "leuchtet von innen", color: "#ffd866", words: "Du leuchtest von innen." }, sight: { name: "sieht besser im Dunkeln", color: "#7fb458", words: "Die Dunkelheit weicht ein Stück zurück." }, breath: { name: "außer Atem kommst du langsamer", color: "#a8c0e4", words: "Dein Atem wird ruhig und tief." } };
+const BUFF_TIME = 60 * 60 * 3, buffed = id => (vitals.buffs?.[id] ?? 0) > clock;
+function effectOf({ eat }) {
+  if (!eat) return "";
+  const { hunger = 0, life = 0, heal = 0, buff, mind } = eat, hearts = n => n === 1 ? "ein halbes Herz" : n === 2 ? "ein Herz" : `${String(n / 2).replace(".", ",")} Herzen`;
+  return [hunger && `Sättigt ${hunger} %`, life > 0 && `heilt ${hearts(life)}`, life < 0 && `kostet ${hearts(-life)}`, heal && `heilt nach und nach ${hearts(heal)}`, buff && { glow: "du leuchtest 3 Minuten", sight: "du siehst 3 Minuten besser", breath: "du rollst 3 Minuten leichter" }[buff], mind && "beruhigt"].filter(Boolean).join(", ") + ".";
+}
+
+// ===== 10F-FIGUR =====
+// EIGENE FIGUR: Haare, Gesicht, Kleidung und Farben aussuchen
+const HAIR_TONES = [["Braun", "#6b3f28", "#8c5836", "#4a2a1e"], ["Schwarz", "#2e2836", "#454054", "#1e1a26"], ["Hellbraun", "#9a6a40", "#bc8c58", "#6e4a2c"], ["Blond", "#d0a858", "#ecd084", "#a07c3c"], ["Rot", "#a8482c", "#cc6c40", "#7a3020"], ["Grau", "#84848f", "#a8a8b4", "#5e5e6c"], ["Weiß", "#d4d6dc", "#f2f2f4", "#a0a4b0"], ["Moosgrün", "#5c7c44", "#7fa05c", "#3f5834"], ["Nachtblau", "#3c4c84", "#5a6eac", "#28345e"]];
+const SKIN_TONES = [["Hell", "#eab98c", "#c48c68"], ["Blass", "#f4d8c0", "#d0a890"], ["Olive", "#cfa070", "#a67a50"], ["Gebräunt", "#b87c50", "#8f5c3a"], ["Dunkel", "#8a583a", "#683f2a"], ["Sehr dunkel", "#5e3a2c", "#442820"], ["Leichenblass", "#b4c0a8", "#8a9a84"]];
+const CLOTH_TONES = [["Blau", "#40589c", "#2c3c74"], ["Rot", "#98323c", "#6c2030"], ["Grün", "#466e48", "#305038"], ["Grau", "#6c6c7c", "#4e4e5e"], ["Schwarz", "#34303e", "#24202c"], ["Braun", "#7c5438", "#5a3c2a"], ["Violett", "#6c4684", "#4c3060"], ["Senf", "#b08838", "#84642c"], ["Knochenweiß", "#c8bca0", "#9c9078"]];
+const SCARF_TONES = [["Rot", "#c8323f", "#8c1f30"], ["Weiß", "#e4e0d4", "#b0aca0"], ["Gelb", "#e0b040", "#a87c28"], ["Grün", "#5c9450", "#3e6a3c"], ["Blau", "#4a78c0", "#345490"], ["Violett", "#8c58a8", "#643c7c"], ["Schwarz", "#2c2834", "#1e1a24"], ["Orange", "#dc7834", "#a45424"]];
+const LOOKS = { hair: ["Kurz", "Lang", "Zopf", "Locken", "Glatze", "Kapuze", "Hut"], hairTone: HAIR_TONES, face: ["Glatt", "Bart", "Narbe", "Augenklappe"], skin: SKIN_TONES, coat: ["Jacke", "Mantel", "Kleid", "Latzhose"], cloth: CLOTH_TONES, scarf: SCARF_TONES };
+const LOOK_NAMES = { hair: "Haare", hairTone: "Haarfarbe", face: "Gesicht", skin: "Haut", coat: "Kleidung", cloth: "Stoff", scarf: "Schal" };
+const freshLook = () => Object.fromEntries(Object.keys(LOOKS).map(key => [key, 0]));
+let look = freshLook();
+
+function setLook(next) { // ungültige Werte aus alten Spielständen werden 0
+  look = freshLook();
+  for (const key of Object.keys(LOOKS)) if (Number.isInteger(next?.[key])) look[key] = loop(next[key], LOOKS[key].length);
+  const [, h, H, i] = HAIR_TONES[look.hairTone], [, s, S] = SKIN_TONES[look.skin], [, b, B] = CLOTH_TONES[look.cloth], [, r, R] = SCARF_TONES[look.scarf];
+  heroColors = { h, H, i, s, S, b, B, r, R };
+  ghostLooks.clear(); dressHero();
+}
+// Schneidet Haare, Gesicht und Kleidung in die Vorlage. helmet = Kopf ist bedeckt
+function styleHero(rows, id, helmet) {
+  const view = id.startsWith("down") ? "down" : id.startsWith("up") ? "up" : "side", fresh = [], at = (x, y) => rows[y]?.[x];
+  const put = (x, y, key) => { if (y >= 0 && y < 16 && x >= 0 && x < 16) { rows[y][x] = key; fresh.push([x, y]); } };
+  const fill = (x0, y0, x1, y1, key) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(x, y, typeof key === "function" ? key(x, y) : key); };
+  const swap = (from, to, map) => { for (let y = from; y <= to; y++) rows[y].forEach((key, x) => { if (map[key]) rows[y][x] = map[key]; }); };
+  const { coat, face } = look, hair = helmet && look.hair > 2 ? 0 : look.hair;
+  // Kleidung
+  if (coat === 1) { fill(3, 12, 12, 13, x => x > 9 ? "B" : "b"); fill(4, 14, 11, 14, "B"); if (view === "down") for (let y = 11; y < 15; y++) put(8, y, y % 2 ? "k" : "B"); }
+  if (coat === 2) { fill(3, 12, 12, 12, x => x > 9 ? "B" : "b"); fill(2, 13, 13, 13, x => x % 3 && x < 11 ? "b" : "B"); fill(2, 14, 13, 14, x => x % 3 === 1 ? "b" : "B"); }
+  if (coat === 3) { for (const y of [10, 11]) rows[y].forEach((key, x) => { if ((key === "b" || key === "B") && (y === 10 || x < 5 || x > 10)) rows[y][x] = x > 9 ? "E" : "e"; }); if (view !== "side") for (const x of [5, 10]) if ("eE".includes(at(x, 10))) put(x, 10, "b"); else put(x, 11, "b"); }
+  // Gesicht
+  if (face === 1 && view === "down") { fill(5, 8, 10, 8, x => x > 8 ? "i" : "h"); put(4, 7, "h"); put(11, 7, "i"); put(7, 8, "S"); }
+  if (face === 1 && view === "side") { fill(7, 8, 10, 8, "h"); put(11, 7, "h"); put(6, 7, "h"); }
+  if (face === 2 && view !== "up") { rows[5][10] = "8"; rows[8][10] = "8"; rows[7][view === "down" ? 11 : 9] = "7"; }
+  if (face === 3 && view !== "up") { fill(9, 6, 11, 7, "k"); if (view === "down") fill(4, 5, 8, 5, x => x % 2 ? "k" : at(x, 5)); else fill(4, 6, 8, 6, "k"); }
+  // Haare
+  if (hair === 1) {
+    if (view === "down") for (let y = 5; y < 11; y++) { put(3, y, y > 9 ? "i" : "h"); put(12, y, "i"); }
+    if (view === "up") fill(4, 8, 11, 12, (x, y) => (x + (y >> 1)) % 4 === 0 || x > 9 ? "i" : y === 12 && x % 3 === 0 ? at(x, y) : "h");
+    if (view === "side") { fill(2, 6, 3, 10, (x, y) => y > 9 ? "i" : "h"); fill(4, 8, 5, 11, (x, y) => x > 4 || y > 10 ? "i" : "h"); }
+  }
+  if (hair === 2) {
+    if (view === "down") { put(4, 9, "h"); put(4, 10, "i"); put(4, 11, "h"); put(4, 12, "r"); }
+    if (view === "up") { for (let y = 8; y < 13; y++) { put(7, y, y % 2 ? "i" : "h"); put(8, y, y % 2 ? "h" : "i"); } put(7, 13, "r"); put(8, 13, "R"); }
+    if (view === "side") { for (const [x, y, key] of [[2, 4, "h"], [1, 5, "h"], [2, 5, "H"], [1, 6, "h"], [2, 6, "i"], [1, 7, "i"], [2, 7, "h"], [1, 8, "h"], [2, 8, "i"], [2, 9, "r"]]) put(x, y, key); }
+  }
+  if (hair === 3) { // Locken
+    const curl = (x, y) => (x * 2 + y) % 5 === 0 ? "i" : (x + y * 2) % 5 === 1 ? "H" : x > 10 ? "i" : "h", low = view === "side" ? 4 : 6;
+    fill(5, 0, 10, 0, "h"); fill(4, 1, 11, 4, curl); fill(3, 2, 3, 7, curl); for (const y of [3, 4, 6]) put(2, y, "h");
+    for (let y = 2; y <= low; y++) put(12, y, "i"); for (const y of view === "side" ? [3] : [3, 4, 6]) put(13, y, "i");
+    if (view === "up") fill(4, 5, 11, 8, curl); if (view === "side") fill(4, 5, 6, 8, curl);
+  }
+  if (hair === 4) { swap(1, 8, { h: "s", H: "s", i: "S" }); if (view !== "up" && face !== 1) { rows[2][6] = "w"; } }
+  if (hair === 5) { // Kapuze
+    swap(1, view === "down" ? 5 : 8, { h: "b", H: "b", i: "B" }); fill(6, 1, 9, 1, "b"); put(7, 0, "b"); put(8, 0, "B");
+    if (view === "down") for (let y = 5; y < 9; y++) { put(4, y, "B"); put(11, y, "B"); }
+    if (view === "side") { put(8, 5, "B"); put(8, 4, "B"); }
+  }
+  if (hair === 6) { // Hut
+    fill(5, 0, 10, 0, "t"); fill(4, 1, 11, 2, x => x > 8 ? "U" : "T"); fill(4, 3, 11, 3, "r"); fill(1, 4, 14, 4, x => x > 10 ? "U" : x < 5 ? "t" : "T");
+  }
+  for (const [x, y] of fresh) if (rows[y][x] !== "k") for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (rows[y + j]?.[x + i] === ".") rows[y + j][x + i] = "k"; // Umriss
+  return rows;
+}
+const heroTone = key => heroColors[key] ?? COLORS[key];
+
+// Fenster
+let figureNew = false; // wird am Anfang einer neuen Welt gefragt
+function showFigure() {
+  $("figureTitle").textContent = figureNew ? "Wer bist du?" : "Deine Figur";
+  $("looks").replaceChildren(...Object.keys(LOOKS).map(key => {
+    const row = element("div", undefined, "look"), choice = LOOKS[key][look[key]], name = element("span"), step = (text, way) => {
+      const button = element("button", text); button.setAttribute("aria-label", `${LOOK_NAMES[key]} ${way < 0 ? "zurück" : "weiter"}`);
+      button.addEventListener("click", () => { setLook({ ...look, [key]: look[key] + way }); showFigure(); save(); });
+      return button;
+    };
+    name.append(element("small", LOOK_NAMES[key]), element("b", Array.isArray(choice) ? choice[0] : choice));
+    if (Array.isArray(choice)) name.lastChild.style.borderBottom = `4px solid ${choice[1]}`;
+    row.append(step("‹", -1), name, step("›", 1));
+    return row;
+  }));
+}
+function drawFigure() { // dreht sich langsam im Kreis und läuft
+  const c = $("figureView").getContext("2d"), dir = ["down", "right", "up", "left"][Math.floor(clock / 130) % 4], view = { down: "down", up: "up", left: "side", right: "side" }[dir], phase = Math.floor(clock / 9) % 4;
+  c.clearRect(0, 0, 20, 20); c.fillStyle = "rgba(8, 6, 16, 0.5)"; c.fillRect(5, 17, 10, 2);
+  c.drawImage(images[view + (phase % 2 ? "Walk" : "Stand") + ((view === "side" ? dir === "left" : phase === 3) ? "Mirror" : "")], 2, 2);
+}
+$("figureRandom").addEventListener("click", () => { setLook(Object.fromEntries(Object.entries(LOOKS).map(([key, list]) => [key, Math.floor(Math.random() * list.length)]))); showFigure(); save(); });
+$("figureOpen").addEventListener("click", () => { figureNew = false; openPanel("figure"); });
+
 // ===== ERNTE =====
 // Bäume fällen, Felsen und Erz abbauen, lose Gegenstände
 const FACING = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
@@ -3529,10 +3986,12 @@ const berriesAt = (x, y) => { const { object } = tileAt(x, y); return !!object?.
 function pickBerries(x, y) {
   gathered.set(x + "," + y, clock + 60 * 60 * 8);
   dropItem("beere", 1 + Math.floor(Math.random() * 3), x * TILE + 8, y * TILE + 12, { vy: 0.4 });
+  if (Math.random() < 0.2) dropItem("samen", 1, x * TILE + 8, y * TILE + 12, { vy: 0.4 });
   burst(x * TILE + 8, y * TILE + 8, 6, ["#4f8a44", "#336638"], 5, 0.7); sound("cut"); save();
 }
 function usableAt(x, y) {
-  const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
+  const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
+  if (home) return home;
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
@@ -3554,7 +4013,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return best;
+  return !best || best.minor ? animalAhead() ?? best : best;
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -3608,7 +4067,9 @@ function updateAction(input) {
   if (!swing) {
     target = findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
-    if (placing && action.pressed) placeThing();
+    if (line) { if (action.pressed) pullLine(); }
+    else if (placing && action.pressed) placeThing();
+    else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
     else if (action.pressed && !target && !placeSelected(action.spot ?? undefined) && !(ITEMS[slots[selected]?.id]?.eat && useSlot(selected))) toast("Hier gibt es nichts zu tun.", 900);
@@ -3693,7 +4154,8 @@ function updateDrops() {
     drop.t++;
     const dx = fx - drop.x, dy = fy - drop.y, distance = Math.hypot(dx, dy) || 1;
     if (drop.away && distance > 46) drop.away = false; // Weggeworfenes erst wieder aufheben, wenn man zurückkommt
-    if (drop.t > 22 && !drop.away && distance < 44 && !vitals.dead && (ITEMS[drop.id].touch || hasRoom(drop.id))) {
+    if (drop.fly > 0) { drop.fly--; drop.x += drop.vx; drop.y += drop.vy; } // vom Haken im Bogen an Land
+    else if (drop.t > 22 && !drop.away && distance < 44 && !vitals.dead && (ITEMS[drop.id].touch || hasRoom(drop.id))) {
       const speed = 1 + (44 - distance) / 16;
       drop.x += dx / distance * speed; drop.y += dy / distance * speed; drop.vx = drop.vy = 0;
       if (distance < 9 && ITEMS[drop.id].touch) { for (let n = 0; n < drop.count; n++) ITEMS[drop.id].touch(); drop.count = 0; sound("pick"); }
@@ -4126,7 +4588,7 @@ function startRoll(x, y) {
   const n = Math.hypot(x, y);
   roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
-  vitals.stamina -= ROLL_COST; vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
+  vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
   return true;
 }
@@ -4147,7 +4609,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -4163,14 +4625,15 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   if (!item || vitals.dead) return false;
   if (item.wear) { wear(i); return true; }
   if (!item.eat) return false;
-  const { hunger = 0, life = 0, heal = 0 } = item.eat;
-  if (heal && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
-  if (!heal && vitals.hunger > 97) { toast("Du bist satt.", 900); return true; }
+  const { hunger = 0, life = 0, heal = 0, buff, food = !heal } = item.eat;
+  if (!food && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
+  if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife())) { toast("Du bist satt.", 900); return true; }
   useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
-  toast(heal ? "Der Verband hält." : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
-  burst(hero.x + 8, hero.y + 11, 3, heal ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(heal ? "bandage" : "eat"); inventoryChanged();
+  if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
+  toast(!food ? "Der Verband hält." : buff ? BUFFS[buff].words : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
+  burst(hero.x + 8, hero.y + 11, 3, !food ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(food ? "eat" : "bandage"); inventoryChanged();
   return true;
 }
 function wear(i) { // Rüstung anlegen, die alte kommt an ihren Platz
@@ -4185,10 +4648,10 @@ function takeOff(place) {
 }
 
 // Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
-function homeSpot() { return [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
+function homeSpot() { return bedSpot() ?? [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
 function die() {
   const [x, y] = feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
-  Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0 }); vitals.deaths++;
+  Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
@@ -4203,7 +4666,7 @@ function respawn() {
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   clearFoes(); freeHero(); $("death").hidden = true; writeSave();
-  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : "Du wachst vor deiner Hütte auf.", 5200);
+  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst vor deiner Hütte auf.", 5200);
 }
 $("wake").addEventListener("click", respawn);
 
@@ -4214,11 +4677,11 @@ const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom].join();
+  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
-  sheet.width = 43; sheet.height = rows * 8 + 16; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", sheet.height * camera.zoom + "px");
+  sheet.width = 43; sheet.height = rows * 8 + 24; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
@@ -4226,6 +4689,10 @@ function showStatus() {
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
+  Object.entries(BUFFS).filter(([id]) => buffed(id)).forEach(([id, { color }], i) => { // was gerade noch wirkt
+    const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
+    c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 17, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 18, 1 + share, 3);
+  });
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich
@@ -4983,6 +5450,293 @@ function drawFade({ image, x, y, t }) {
   ctx.globalAlpha = 1;
 }
 
+// ===== 11H-TIERE =====
+// TIERE: schwarze Hühner und der Hund Asche
+const BEASTS = { huhn: "Schwarzes Huhn", hund: "Asche" };
+const EGG_TIME = 60 * 60 * 5, BROOD_TIME = 60 * 60 * 3, GROW_UP = 60 * 60 * 6, MAX_HENS = 12;
+const HEN_FOOD = ["samen", "zahnmais", "beere", "kolben"], DOG_FOOD = ["knochen", "fleisch", "braten", "bratfisch", ...Object.keys(FISH)];
+let animals = []; // { type, x, y, hx, hy (Zuhause), tame, stay, laid, brood, young }
+const trail = []; // die letzten Schritte der Figur, ihnen folgt der Hund
+const packAnimal = ({ type, x, y, hx, hy, tame, stay, laid, brood, young }) => ({ type, x: Math.round(x), y: Math.round(y), hx: Math.round(hx), hy: Math.round(hy), tame, stay, laid, brood, young });
+const wakeAnimal = data => ({ ...data, dir: 1, pose: data.type === "hund" ? "sit" : "stand", t: 0, walk: 0, cool: 0, stuck: 0, warn: 0, plan: "stand", wait: 40 });
+function addBeast(type, x, y, extra = {}) { const animal = wakeAnimal({ type, x, y, hx: x, hy: y, tame: false, stay: false, laid: clock, ...extra }); animals.push(animal); return animal; }
+function openTile(x, y) { // nächste freie Kachel rund um eine Stelle
+  for (let r = 0; r < 14; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r && !isSolid(x + i, y + j) && tileAt(x + i, y + j).object === null) return [(x + i) * TILE + 8, (y + j) * TILE + 11];
+  return [x * TILE + 8, y * TILE + 11];
+}
+function seedAnimals() { // drei Hühner bei der Hütte, vier an der Scheune, der Hund wartet am Weg zum Steinbruch
+  animals = []; trail.length = 0;
+  const [home, , barn] = places, { a, b } = roads.at(-1);
+  for (const [dx, dy] of [[-4, 4], [4, 3], [5, 6]]) addBeast("huhn", ...openTile(home.doorX + dx, home.doorY + dy));
+  for (const [dx, dy] of [[-5, 3], [-3, 5], [4, 4], [2, 6]]) addBeast("huhn", ...openTile(barn.doorX + dx, barn.doorY + dy));
+  addBeast("hund", ...openTile(Math.round((a.x + b.x) / 2) + 2, Math.round((a.y + b.y) / 2)));
+}
+const theDog = () => animals.find(animal => animal.type === "hund");
+
+function beastSolid(x, y, animal) { // Türen gehen für Hühner nur auf, wenn du davor stehst
+  const tile = tileAt(x, y), id = tile.thing?.id;
+  if (id === "tuer") return animal.type !== "hund" && !(animal.following && doorOpen(x, y));
+  return isSolid(x, y) || id === "barrikade";
+}
+function beastBlocked(animal, x, y) { for (const dx of [-4, 4]) for (const dy of [-3, 2]) if (beastSolid(Math.floor((x + dx) / TILE), Math.floor((y + dy) / TILE), animal)) return true; return false; }
+function stepBeast(animal, dx, dy) { // true, wenn es voranging
+  const inside = beastBlocked(animal, animal.x, animal.y), { x, y } = animal;
+  if (inside || !beastBlocked(animal, x + dx, y)) animal.x += dx;
+  if (inside || !beastBlocked(animal, animal.x, y + dy)) animal.y += dy;
+  if (Math.abs(dx) > 0.12) animal.dir = dx > 0 ? 1 : -1;
+  const moved = Math.hypot(animal.x - x, animal.y - y);
+  animal.walk += moved; animal.stuck = moved > 0.1 ? 0 : animal.stuck + 1;
+  return moved > 0.1;
+}
+function goTo(animal, x, y, speed) { const dx = x - animal.x, dy = y - animal.y, far = Math.hypot(dx, dy) || 1; return stepBeast(animal, dx / far * Math.min(speed, far), dy / far * Math.min(speed, far)); }
+function clearFor(animal, x, y) { // gerade Strecke frei?
+  const steps = Math.ceil(Math.hypot(x - animal.x, y - animal.y) / 6);
+  for (let n = 1; n <= steps; n++) if (beastBlocked(animal, animal.x + (x - animal.x) * n / steps, animal.y + (y - animal.y) * n / steps)) return false;
+  return true;
+}
+const love = ({ x, y }) => { for (let i = 0; i < 5; i++) particles.push({ x: x - 5 + Math.random() * 10, y, z: 10 + Math.random() * 6, vx: 0, vy: 0, vz: 0.3 + Math.random() * 0.2, fall: 0, life: 30, color: i % 2 ? "#f07078" : "#c8323f", size: 2, glow: true }); };
+
+function updateAnimals() {
+  const [hx, hy] = feet();
+  if (clock % 8 === 0 && (!trail.length || Math.hypot(trail.at(-1)[0] - hx, trail.at(-1)[1] - hy) > 7)) { trail.push([hx, hy]); if (trail.length > 70) trail.shift(); }
+  for (const animal of animals) {
+    animal.t++; if (animal.cool > 0) animal.cool--;
+    const far = Math.hypot(hx - animal.x, hy - animal.y);
+    if (animal.type === "hund") updateDog(animal, hx, hy, far);
+    else if (far < 420) updateHen(animal, hx, hy, far);
+  }
+}
+function updateHen(hen, hx, hy, far) {
+  const small = hen.young && clock - hen.young < GROW_UP;
+  hen.following = HEN_FOOD.includes(slots[selected]?.id) && far < 116 && !vitals.dead;
+  if (hen.following) {
+    hen.hx = hen.x; hen.hy = hen.y;
+    if (far > 26) { goTo(hen, hx, hy, 0.86); hen.pose = Math.floor(hen.walk / 5) % 2 ? "walk" : "stand"; } else { hen.pose = Math.floor((clock + hen.hx) / 16) % 3 ? "stand" : "peck"; hen.dir = hx > hen.x ? 1 : -1; }
+    return;
+  }
+  if (!hen.tame && far < 36 && hero.moving) { stepBeast(hen, (hen.x - hx) / far * 1.3, (hen.y - hy) / far * 1.3); hen.pose = Math.floor(hen.walk / 5) % 2 ? "walk" : "stand"; hen.plan = "stand"; hen.t = 0; return; }
+  if (hen.stare > clock) { hen.pose = "stare"; return; } // etwas hat sie erschreckt
+  if (hen.t > hen.wait) {
+    const back = Math.hypot(hen.hx - hen.x, hen.hy - hen.y) > (hen.tame ? 46 : 70), roll = Math.random();
+    hen.t = 0; hen.wait = 50 + Math.random() * 130; hen.plan = back || roll < 0.36 ? "walk" : roll < 0.66 ? "peck" : roll < 0.9 ? "stand" : roll < 0.96 ? "sit" : "stare";
+    const angle = back ? Math.atan2(hen.hy - hen.y, hen.hx - hen.x) : Math.random() * 6.28; hen.wx = Math.cos(angle) * 0.42; hen.wy = Math.sin(angle) * 0.42;
+  }
+  if (hen.plan === "walk") { if (!stepBeast(hen, hen.wx, hen.wy)) hen.t = hen.wait; hen.pose = Math.floor(hen.walk / 4) % 2 ? "walk" : "stand"; }
+  else if (hen.plan === "peck") hen.pose = Math.floor(hen.t / 9) % 3 ? "peck" : "stand"; else hen.pose = hen.plan;
+  if (hen.brood && clock > hen.brood) { // aus dem Zahnmais ist etwas geschlüpft
+    hen.brood = 0;
+    if (animals.filter(one => one.type === "huhn").length < MAX_HENS) { const chick = addBeast("huhn", hen.x + 6, hen.y + 1, { tame: true, young: clock }); love(chick); toast("Ein Küken ist geschlüpft. Es hat schon alle Zähne.", 2600); save(); }
+  }
+  if (hen.tame && !small && clock - hen.laid > EGG_TIME) {
+    hen.laid = clock;
+    if (drops.filter(drop => drop.id === "ei" && Math.hypot(drop.x - hen.x, drop.y - hen.y) < 90).reduce((sum, drop) => sum + drop.count, 0) < 4) { dropItem("ei", 1, hen.x, hen.y + 2); sound("cluck"); }
+  }
+}
+
+// Der Hund folgt dir, warnt vor allem, was sich versteckt, und beißt ein wenig zu
+function updateDog(dog, hx, hy, far) {
+  if (!dog.tame) { dog.pose = "sit"; if (far < 170) { dog.dir = hx > dog.x ? 1 : -1; if (far < 60) hint("dog", "Ein schwarzer Hund. Er wartet auf jemanden. Vielleicht hat er Hunger.", 4200); } return; }
+  if (vitals.dead) { dog.pose = "lie"; return; }
+  if (clock % 20 === 0 && far < 260) sniff(dog, hx, hy);
+  if (dog.warn > clock) { dog.pose = "growl"; dog.dir = dog.look > dog.x ? 1 : -1; dog.idle = 0; return; }
+  if (dog.digging) { // hat etwas gewittert und gräbt es aus
+    dog.pose = Math.floor(clock / 7) % 2 ? "growl" : "stand"; if (clock % 9 === 0) burst(dog.x + dog.dir * 9, dog.y, 1, ["#6c584a", "#45384a", "#988068"], 3, 0.8);
+    if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); toast("Asche hat etwas ausgegraben.", 1800); }
+    return;
+  }
+  const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);
+  if (prey) {
+    dog.idle = 0;
+    const near = Math.hypot(prey.x - dog.x, prey.y - dog.y);
+    if (dog.cool <= 0 && near < 17) { const { x, y } = dog; dog.cool = 80; dog.dir = prey.x > x ? 1 : -1; prey.hurt(Math.max(1.5, TOOLS[weaponFor()].power * 0.45), (prey.x - x) / near, (prey.y - y) / near); sound("bite"); }
+    else if (dog.cool > 45) stepBeast(dog, (dog.x - prey.x) / (near || 1) * 1.1, (dog.y - prey.y) / (near || 1) * 1.1);
+    else if (dog.cool <= 0) goTo(dog, prey.x, prey.y, 1.8);
+    dog.pose = dog.cool > 60 ? "growl" : Math.floor(dog.walk / 7) % 2 ? "walkA" : "walkB";
+    return;
+  }
+  if (!dog.stay && (far > 330 || dog.stuck > 130)) { // verloren gegangen: taucht außerhalb des Bildes wieder auf
+    dog.stuck = 0;
+    const spot = trail.find(([x, y]) => (Math.abs(x - hx) > viewW / 2 + 16 || Math.abs(y - hy) > viewH / 2 + 16) && !beastBlocked(dog, x, y)) ?? freeSpot(hx, hy, 150, 230);
+    if (spot) { dog.x = spot[0]; dog.y = spot[1]; }
+    return;
+  }
+  if (!dog.stay && far > (dog.idle > 0 ? 52 : 28)) {
+    dog.idle = 0;
+    if (!dog.goal || clock % 12 === 0) dog.goal = clearFor(dog, hx, hy) ? [hx, hy] : trail.findLast(([x, y]) => clearFor(dog, x, y)) ?? trail.reduce((best, crumb) => Math.hypot(crumb[0] - dog.x, crumb[1] - dog.y) < Math.hypot(best[0] - dog.x, best[1] - dog.y) ? crumb : best, [hx, hy]);
+    goTo(dog, ...dog.goal, Math.min(1.75, 0.55 + far / 85));
+    dog.pose = ["walkA", "stand", "walkB", "stand"][Math.floor(dog.walk / 7) % 4];
+  } else {
+    dog.idle = (dog.idle ?? 0) + 1; dog.stuck = 0;
+    dog.pose = dog.stay || dog.idle > 700 ? "lie" : dog.idle > 80 ? "sit" : "stand";
+    if (dog.idle === 1) dog.dir = hx > dog.x ? 1 : -1;
+    if (!dog.stay && dog.idle % 5400 === 5399) dog.digging = clock + 150; // ihm wird langweilig
+  }
+}
+function sniff(dog, hx, hy) { // warnt vor allem, was du noch nicht siehst
+  const scent = foes.filter(foe => !foe.gone && !(foe.sniffed > clock) && foe.state !== "sleep" && (foe.state === "still" || foe.hidden || Math.abs(foe.x - hx) > viewW / 2 - 6 || Math.abs(foe.y - hy) > viewH / 2 - 6) && Math.hypot(foe.x - hx, foe.y - hy) < 210)[0];
+  if (scent) { scent.sniffed = clock + 900; warnDog(dog, scent.x, scent.y); }
+}
+function warnDog(dog, x, y, text = "Asche knurrt. Irgendwo da ist etwas.") { dog.warn = clock + 110; dog.look = x; sound("dogGrowl"); hint("dogWarn", text, 3600); }
+
+// Antippen: füttern, streicheln, Befehle geben
+function touchAnimal(animal) {
+  const food = slots[selected]?.id, [hx] = feet();
+  animal.dir = hx > animal.x ? 1 : -1;
+  if (animal.type === "huhn") {
+    if (!HEN_FOOD.includes(food)) { toast(animal.tame ? ["Es ist warm. Viel zu warm.", "Es legt den Kopf schief. Etwas zu weit.", "Es zählt dich."][clock % 3] : "Es sieht dich an, ohne zu blinzeln.", 1800); return; }
+    const tamed = !animal.tame; useUp(selected); inventoryChanged();
+    Object.assign(animal, { tame: true, hx: animal.x, hy: animal.y, plan: "peck", t: 0, wait: 90 }); love(animal); sound("cluck");
+    if (tamed) { animal.laid = clock - EGG_TIME * 0.7; toast("Das Huhn gehört jetzt zu dir. Es legt dir Eier.", 2400); }
+    else if (food === "zahnmais" && !animal.brood && !(animal.young && clock - animal.young < GROW_UP)) { animal.brood = clock + BROOD_TIME; toast("Es scharrt sich ein Nest. Bald schlüpft etwas.", 2200); }
+    return;
+  }
+  if (DOG_FOOD.includes(food)) {
+    useUp(selected); inventoryChanged(); love(animal); sound("eat");
+    if (!animal.tame) { animal.tame = true; animal.idle = 1; toast("Am Halsband steht ein Name: Asche. Er folgt dir jetzt.", 4200); }
+    else { animal.digging = clock + 190; toast("Asche schnüffelt am Boden.", 1500); }
+    save(); return;
+  }
+  if (!animal.tame) { toast("Er knurrt leise und starrt auf deine Taschen.", 2200); return; }
+  ask("Asche", animal.stay ? "Er liegt da, aber ein Ohr hört immer in den Wald." : "Er weicht dir nicht von der Seite.",
+    ["Streicheln", () => petDog(animal)],
+    animal.stay ? ["Komm mit", () => { animal.stay = false; animal.idle = 1; save(); }] : ["Bleib hier", () => { animal.stay = true; animal.hx = animal.x; animal.hy = animal.y; toast("Asche passt hier auf.", 1500); save(); }]);
+}
+function petDog(dog) { love(dog); dog.warn = 0; sound("pant"); toast(["Er schließt die Augen. Nur kurz.", "Sein Fell riecht nach Rauch.", "Für einen Moment ist es fast still."][clock % 3], 2200); }
+
+function animalAt(x, y) { // Tier unter dem Finger, nah genug zum Anfassen
+  const px = x * TILE + 8, py = y * TILE + 8, [hx, hy] = feet();
+  return animals.find(animal => Math.abs(animal.x - px) < 15 && py > animal.y - 24 && py < animal.y + 12 && Math.hypot(animal.x - hx, animal.y - hy) < 44) ?? null;
+}
+function animalAhead() { // Ziel der Aktionstaste
+  if (foes.some(foe => !foe.gone && foe.state === "chase" && heroFrom(foe) < 90)) return null; // im Kampf nicht streicheln
+  const [hx, hy] = feet(), [dx, dy] = FACING[hero.dir];
+  const animal = animals.find(({ x, y }) => { const ax = x - hx, ay = y - hy, far = Math.hypot(ax, ay); return far < 27 && (far < 8 || (ax * dx + ay * dy) / far > 0.5); });
+  if (!animal) return null;
+  const food = slots[selected]?.id, likes = (animal.type === "hund" ? DOG_FOOD : HEN_FOOD).includes(food), wide = animal.type === "hund" ? 1.3 : 0.9;
+  return { x: Math.floor(animal.x / TILE), y: Math.floor(animal.y / TILE), left: animal.x / TILE - wide / 2, top: animal.y / TILE - 0.85, wide, high: 1, use: () => touchAnimal(animal), icon: likes ? food : "hand", minor: !likes };
+}
+
+const beastImage = ({ type, pose, dir, young }) => beasts[(type === "huhn" && young && clock - young < GROW_UP ? "kueken" + (pose === "walk" || pose === "peck" ? pose : "stand") : type + pose) + (dir < 0 ? "Mirror" : "")];
+function beastPlace(animal) { const { image } = beastImage(animal); return [Math.round(animal.x) - camera.x - (image.width >> 1), Math.round(animal.y) - camera.y + 2 - image.height]; }
+function drawAnimal(animal) {
+  if (Math.abs(animal.x - hero.x) > viewW / 2 + 30 || Math.abs(animal.y - hero.y) > viewH / 2 + 40) return;
+  const { image } = beastImage(animal), [x, y] = beastPlace(animal), wide = Math.round(image.width * 0.7);
+  ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; ctx.fillRect(x + (image.width - wide >> 1), y + image.height - 2, wide, 3);
+  ctx.drawImage(image, x, y);
+  if (animal.brood) { ctx.fillStyle = COLORS.y; ctx.fillRect(x + 2, y + image.height - 2, image.width - 5, 2); ctx.fillStyle = COLORS.Y; ctx.fillRect(x + 3, y + image.height - 1, image.width - 7, 1); }
+}
+function drawAnimalLights() { // Augen im Dunkeln
+  for (const animal of animals) {
+    if (Math.abs(animal.x - hero.x) > viewW / 2 + 20 || Math.abs(animal.y - hero.y) > viewH / 2 + 20) continue;
+    const [x, y] = beastPlace(animal);
+    if ((clock + Math.round(animal.hx) * 7) % 210 > 7) { ctx.fillStyle = BEAST_TONES[animal.type]["*"]; for (const [ex, ey] of beastImage(animal).eyes) ctx.fillRect(x + ex, y + ey, 1, 1); }
+    if (animal.warn > clock) writeText("!", x + 12, y - 9 - (clock >> 3) % 2, "#ffd866");
+  }
+}
+
+// ===== 11I-ANGELN =====
+// ANGELN: auf Wasser tippen, warten, bis der Schwimmer untertaucht, dann ziehen. Manchmal zieht etwas zurück.
+const BITE_TIME = 44, LINE_REACH = 108;
+let line = null, casts = 0; // ausgeworfene Schnur, Zahl der Fänge
+const openWater = (x, y) => { const tile = tileAt(x, y); return tile.ground === "water" && !tile.floor && !tile.object; };
+function waterAhead() { // Wasser in Blickrichtung, am liebsten drei Kacheln weit draußen
+  const [dx, dy] = FACING[hero.dir], [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE);
+  for (const n of [3, 4, 2, 1]) if (openWater(x + dx * n, y + dy * n)) return [x + dx * n, y + dy * n];
+  return null;
+}
+function castLine(tile = waterAhead()) { // true, wenn die Schnur fliegt
+  if (!tile || line || swing) return false;
+  const [x, y] = tile, [hx, hy] = feet(), px = x * TILE + 5 + Math.random() * 6, py = y * TILE + 6 + Math.random() * 6;
+  if (Math.hypot(px - hx, py - hy) > LINE_REACH) { toast("So weit reicht die Schnur nicht.", 1200); return true; }
+  faceTo(px, py);
+  line = { x: px, y: py, t: 0, state: "fly", wait: 0, pulls: 0, need: 0, zone: tileAt(x, y).zone, prize: "" };
+  action.held = false; sound("cast"); return true;
+}
+function waitForBite() { Object.assign(line, { state: "wait", t: 0, wait: 120 + Math.random() * 290, pulls: 0 }); }
+function pickPrize(zone) { // erst nach ein paar Fängen beißt auch etwas anderes
+  const roll = Math.random(), other = casts < 2 ? 0 : 0.11 + zone * 0.035;
+  return roll < other ? Math.random() < 0.5 ? "hand" : "foe" : roll < other + 0.07 ? "treasure" : roll < other + 0.22 ? "junk" : "fish";
+}
+const splash = (x, y, count = 6) => { burst(x, y, 1, ["#a8c0e4", "#5c80a0", "#e4f0ff"], count, 0.8); rings.push({ x, y: y + 1, t: 0, size: 9, life: 18, slow: true, tint: "200, 220, 240" }); };
+function pullLine() {
+  if (!line || line.state === "fly") return;
+  if (line.state === "bite") {
+    line.pulls++; splash(line.x, line.y);
+    if (line.pulls > line.need) landCatch();
+    else { Object.assign(line, { state: "fight", t: 0, wait: 26 + Math.random() * 40 }); sound("splash"); hint("fishFight", "Er wehrt sich. Zieh wieder, sobald er untertaucht.", 2600); }
+    return;
+  }
+  if (line.state === "fight") toast("Zu früh gezogen. Er ist weg.", 1300); else sound("reel");
+  line = null;
+}
+function landCatch() {
+  const { x, y, zone, prize } = line, [hx, hy] = feet(), toHero = id => { dropItem(id, 1, hx, hy); const drop = drops.at(-1); Object.assign(drop, { x, y, vx: (hx - x) / 24, vy: (hy - y) / 24, vz: 1.95, fly: 24 }); };
+  line = null; casts++; sound("splash"); splash(x, y, 14);
+  if (prize === "fish") toHero(HERE.fisch[zone > 0 && Math.random() < 0.25 ? zone - 1 : zone]);
+  else if (prize === "junk") { toHero(pickWeighted([["stick", 3], ["knochen", 3], ["fetzen", 3], ["pebble", 1]])); toast("Das ist kein Fisch.", 1200); }
+  else if (prize === "treasure") { toHero(pickWeighted([[HERE.barren[zone], 3], [HERE.erz[zone], 3], ["samen", 2], ["ei", 1]])); toast("Etwas Schweres hing am Grund.", 1500); }
+  else {
+    const shore = prize === "foe" && shoreSpot(x, y);
+    shakeScreen(7); sound("scare");
+    if (shore) { spawnFoe("ertrunkener", ...shore, { level: zone, hunt: true }); splash(...shore, 16); toast("Am Haken hängt eine Hand. Der Rest kommt hinterher.", 3200); }
+    else { hurtHero(1.2, hx * 2 - x, hy * 2 - y, { cause: "Etwas im Wasser", push: 5, pierce: true }); toast("Etwas hat zurückgezogen.", 2600); }
+  }
+  save();
+}
+function shoreSpot(x, y) { // erste trockene Stelle auf dem Weg vom Wasser zur Figur
+  const [hx, hy] = feet(), far = Math.hypot(hx - x, hy - y), steps = Math.ceil(far / 5);
+  for (let n = 1; n < steps; n++) { const px = x + (hx - x) * n / steps, py = y + (hy - y) * n / steps; if (!foeSolid(Math.floor(px / TILE), Math.floor(py / TILE))) return [px, py]; }
+  return null;
+}
+function updateFishing(input) {
+  if (!line) return;
+  if (!ITEMS[slots[selected]?.id]?.rod || input.x || input.y || vitals.dead || roll || panel || clock - vitals.hurtAt < 5) { line = null; return; }
+  const { state } = line; line.t++;
+  if (state === "fly") { if (line.t > 20) { waitForBite(); splash(line.x, line.y); sound("plop"); hint("fishing", "Warte, bis der Schwimmer untertaucht. Dann sofort tippen!", 4200); } }
+  else if (state === "bite") { if (line.t > BITE_TIME) { toast(line.pulls ? "Er hat sich losgerissen." : "Zu spät. Der Haken ist leer.", 1400); waitForBite(); } }
+  else {
+    if (state === "fight") { line.x += Math.sin(clock / 5) * 0.5; if (line.t % 9 === 0) burst(line.x, line.y, 0, ["#a8c0e4", "#e4f0ff"], 2, 0.4); }
+    else if (line.t % 53 === 0 && Math.random() < 0.5) line.nibble = clock; // nur ein Zupfen
+    if (line.t < line.wait) return;
+    if (!line.pulls) { line.prize = pickPrize(line.zone); line.need = line.prize === "junk" ? 0 : (Math.random() < 0.6 ? 1 : 0) + (line.zone > 1 ? 1 : 0); }
+    Object.assign(line, { state: "bite", t: 0 }); splash(line.x, line.y, 4); sound("bite");
+  }
+}
+function rodTip() { // Spitze der Angel, gemessen von der linken oberen Ecke der Figur
+  const [x, y] = LIGHT_HAND[hero.dir], [dx, dy] = FACING[hero.dir], bend = line?.state === "bite" || line?.state === "fight" ? 4 : 0, back = line?.state === "fly" && line.t < 8 ? -1 : 1;
+  return [x + (dx || 0.3) * 13 * back, y - 13 + dy * 4 + bend];
+}
+function drawRod(x, y) {
+  if (!ITEMS[slots[selected]?.id]?.rod || vitals.dead || roll) return;
+  const [hx, hy] = LIGHT_HAND[hero.dir], [tx, ty] = rodTip(), steps = 16;
+  for (let n = 0; n <= steps; n++) { const s = n / steps, sag = Math.sin(s * Math.PI) * -2, px = Math.round(x + hx + (tx - hx) * s), py = Math.round(y + hy + (ty - hy) * s + sag); ctx.fillStyle = COLORS.k; ctx.fillRect(px - 1, py - 1, n < 9 ? 4 : 3, 3); }
+  for (let n = 0; n <= steps; n++) { const s = n / steps, sag = Math.sin(s * Math.PI) * -2, px = Math.round(x + hx + (tx - hx) * s), py = Math.round(y + hy + (ty - hy) * s + sag); ctx.fillStyle = n < 9 ? COLORS.t : COLORS.y; ctx.fillRect(px, py, n < 9 ? 2 : 1, 1); }
+  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x + hx - 1, y + hy - 1, 2, 2);
+}
+function drawLine() { // Schnur und Schwimmer
+  if (!line) return;
+  const [tx, ty] = rodTip(), x0 = Math.round(hero.x) + tx - camera.x, y0 = Math.round(hero.y) + ty - camera.y, { state, t } = line, share = state === "fly" ? t / 20 : 1;
+  const down = state === "bite" ? 3 + (t >> 2) % 2 : clock - line.nibble < 9 ? 1 : Math.sin(clock / 16) > 0.4 ? 1 : 0, x1 = x0 + (line.x - camera.x - x0) * share, y1 = y0 + (line.y - camera.y - y0) * share - Math.sin(share * Math.PI) * (state === "fly" ? 26 : 0) + down;
+  const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0)), tight = state === "bite" || state === "fight";
+  ctx.fillStyle = "rgba(228, 236, 245, 0.7)";
+  for (let n = 0; n <= steps; n++) { const s = n / steps; ctx.fillRect(Math.round(x0 + (x1 - x0) * s), Math.round(y0 + (y1 - y0) * s + (tight ? 0 : Math.sin(s * Math.PI) * 7)), 1, 1); }
+  const px = Math.round(x1), py = Math.round(y1);
+  line.shown = [px, py];
+  if (state === "bite") { ctx.fillStyle = "#c8323f"; ctx.fillRect(px - 1, py - 1, 3, 1); }
+  else { ctx.fillStyle = COLORS.k; ctx.fillRect(px - 2, py - 4, 5, 5); ctx.fillStyle = "#c8323f"; ctx.fillRect(px - 1, py - 3, 3, 2); ctx.fillStyle = "#f0ece0"; ctx.fillRect(px - 1, py - 1, 3, 1); }
+}
+function drawBite() { // Schwimmer und "!" leuchten auch im Dunkeln
+  if (!line?.shown) return;
+  const [x, y] = line.shown;
+  if (line.state === "bite") writeText("!", x + 1, y - 15 - (line.t >> 2) % 2, "#ffd866");
+  else { ctx.fillStyle = "#e0505c"; ctx.fillRect(x - 1, y - 3, 3, 1); ctx.fillStyle = "#f0ece0"; ctx.fillRect(x - 1, y - 1, 1, 1); }
+}
+// Wer im dunklen Wasser gewartet hat
+Object.assign(FOE_TONES, { ertrunkener: { M: "#a8c8c0", c: "#7ca49c", C: "#527c78", p: "#2c4c50", e: "#c8dcd4", E: "#90b0a8", f: "#3c6470", F: "#244450", "*": "#a8ffe8" } });
+FOE_ART.ertrunkener = (...pose) => FOE_ART.verlorener(...pose);
+FOES.ertrunkener = { name: "Ertrunkener", hp: 13, power: 2.1, speed: 0.55, r: 7, tall: 34, weight: 1.8, sight: 160, colors: ["#7ca49c", "#527c78", "#5c80a0"],
+  moves: [{ type: "swipe", from: 0, to: 28, wind: 28, time: 16, rest: 44, range: 32, angle: 78 }, { type: "leap", from: 34, to: 74, wind: 32, time: 17, speed: 3, rest: 54, reach: 12 }], loot: [["fisch", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["erz", 1, 1, 0.3]] };
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -4994,7 +5748,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), look, casts, nextSiege, sieges, nextWild, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -5015,11 +5769,12 @@ function load() {
     vitals = { ...freshVitals(), ...data.vitals, worn: { ...freshVitals().worn, ...data.vitals?.worn } }; ghosts = data.ghosts ?? [];
     nestRest = new Map(data.nestRest); nestLeft = new Map(data.nestLeft); slain = new Map(data.slain); defeated = new Set(data.defeated); gathered = new Map(data.gathered);
     nextSiege = data.nextSiege ?? clock + 60 * 60 * 12; sieges = data.sieges ?? 0; nextWild = data.nextWild ?? 0;
-    clearFoes(); roll = null; dressHero();
+    clearFoes(); roll = null; sleeping = line = null; bed = data.bed ?? null; casts = data.casts ?? 0; setLook(data.look);
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     ruinFields.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
+    if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
     freeHero(); if (vitals.dead) respawn();
     return true;
   } catch (error) {
@@ -5071,7 +5826,8 @@ function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch
   let behind = null;
   for (let down = 0; down < 3; down++) {
     const nx = Math.max(x * TILE, Math.min(fx, (x + 1) * TILE)) - fx, ny = Math.max((y + down) * TILE, Math.min(fy, (y + down + 1) * TILE)) - fy;
-    const found = Math.hypot(nx, ny) <= 15 && (!down || tileAt(x, y + down).kind in TREES) && usableAt(x, y + down);
+    const { kind, thing } = tileAt(x, y + down), tall = kind in TREES || (down === 1 && thing && !THINGS[thing.id].part);
+    const found = Math.hypot(nx, ny) <= 15 && (!down || tall) && usableAt(x, y + down);
     if (found?.bush) behind ??= [x, y + down]; else if (found) return [x, y + down]; // ein Busch hinter der Krone zählt erst zuletzt
   }
   return behind;
@@ -5118,13 +5874,16 @@ function holdWorld() { // Finger liegt still auf einem Baum oder Felsen
 function tapWorld(tile) {
   const [x, y] = tile;
   if (building) return;
+  if (line) { pullLine(); return; }
   if (placing) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
   }
-  const near = reachable(tile);
-  if (near) { pressAction(near); action.held = false; }
-  else if (ITEMS[slots[selected]?.id]?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
+  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y);
+  if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
+  else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
+  else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
+  else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
 function releaseStick() {
   if (action.tile && !stick.moved) releaseAction();
@@ -5166,11 +5925,11 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
-  const icon = placing ? "hammer" : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand) + !!target?.weak + !!placing;
+  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), icon = placing ? "hammer" : rod ? slots[selected].id : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand || rod) + !!target?.weak + !!placing;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon);
-  $("act").classList.toggle("idle", !target && !placing && !inHand); $("act").classList.toggle("weak", !!target?.weak);
+  $("act").classList.toggle("idle", !target && !placing && !inHand && !rod); $("act").classList.toggle("weak", !!target?.weak);
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 
@@ -5253,14 +6012,15 @@ function walk(input) {
 function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (freeze > 0) { freeze--; updateParticles(); return; } // kurzer Halt bei harten Treffern
   clock++;
+  if (sleeping) { updateSleep(); updateParticles(); return; }
   const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
     if (roll) updateRoll(); else { const { dir } = hero; walk(swing || vitals.dead ? still : input); if (guarding() && nearFoe(90)) hero.dir = dir; } // mit Deckung bleibt der Blick beim Gegner
   } else hero.moving = false;
-  updateFoes();
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse();
+  updateFoes(); updateAnimals(); updateFishing(input);
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateHome();
 }
 
 // ===== ZEICHNEN =====
@@ -5316,16 +6076,16 @@ function drawHero(x, y) {
     const image = now.id === "faust" ? null : heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
     for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm
       const share = n / Math.hypot(hx - x - 8, hy - y - 11);
-      ctx.fillStyle = COLORS.B; ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
+      ctx.fillStyle = heroTone("B"); ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
     }
     if (image) ctx.drawImage(image, hx - HELD_SIZE / 2, hy - HELD_SIZE / 2);
     ctx.fillStyle = COLORS.k; ctx.fillRect(hx - 2, hy - 1, 4, 2); ctx.fillRect(hx - 1, hy - 2, 2, 4);
-    ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
+    ctx.fillStyle = heroTone("s"); ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
-  if (hero.dir === "up") drawHeldLight(x, y);
+  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); }
   ctx.drawImage(hurt <= 6 ? whiteOf(heroImage(look)) : heroImage(look), x, y);
-  if (hero.dir !== "up") drawHeldLight(x, y);
+  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); }
   if (pose && !pose.behind) tool();
   if (guarding()) { // Bogen der Deckung, hell im perfekten Moment
     const [dx, dy] = FACING[hero.dir], fresh = clock - guard.at <= PARRY_TIME, hit = clock - guard.flash < 8;
@@ -5344,11 +6104,12 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
 }
 function drawThing(thing, x, y) { // Aufgestelltes
   const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
-  const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
+  const image = homeImage(thing, x, y) ?? PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
   if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
+  drawHomeExtra(thing, x, y);
 }
 const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
@@ -5371,6 +6132,7 @@ function draw() {
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
+  if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
 
   // Boden
   const size = CHUNK * TILE;
@@ -5384,7 +6146,7 @@ function draw() {
     const left = room.left * TILE - camX, top = room.top * TILE - WALL_HIGH - camY;
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
-  inRow(heroY + BOX.y + BOX.h - 1, () => {
+  if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
     drawHero(heroX - camX, heroY - camY);
   });
@@ -5394,6 +6156,7 @@ function draw() {
     ctx.fillStyle = COLORS._; ctx.fillRect(x - 4, y - 1, 8, 2);
     ctx.drawImage(images[drop.id], x - 8, Math.round(y - 14 - bob - drop.z));
   });
+  for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
@@ -5479,10 +6242,10 @@ function draw() {
     const over = overRows.get(y);
     if (over) for (const paint of over) paint();
   }
-  if (covered) { // Figur schimmert durch die Baumkronen
+  if (covered && !sleeping) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
-  drawRings();
+  drawRings(); drawLine();
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
     else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
@@ -5496,7 +6259,7 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS})`;
+  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS * (buffed("sight") ? 0.74 : 1)})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;
@@ -5509,7 +6272,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -5547,6 +6310,8 @@ function draw() {
   const text = boss?.kind.name ?? places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
+  if (panel === "figure") drawFigure();
+  if (sleeping) { ctx.fillStyle = `rgba(5, 4, 11, ${sleepShade()})`; ctx.fillRect(0, 0, viewW, viewH); }
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.
@@ -5571,7 +6336,7 @@ function startWorld() {
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
   vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
-  clearFoes(); dressHero(); $("death").hidden = true;
+  clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
@@ -5580,10 +6345,10 @@ let confirmNewWorld = false;
 function resetNewWorldButton() { confirmNewWorld = false; $("newWorld").textContent = "Neue Welt"; }
 $("newWorld").addEventListener("click", () => {
   if (!confirmNewWorld) { confirmNewWorld = true; $("newWorld").textContent = "Alles löschen?"; return; }
-  startWorld();
-  closePanel();
+  startWorld(); askFigure();
 });
-if (!load()) startWorld();
+function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
+if (!load()) { startWorld(); askFigure(); }
 showInventory(); showSword(); showParts();
 addEventListener("resize", resize);
 resize();

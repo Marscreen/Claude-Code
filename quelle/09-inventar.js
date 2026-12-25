@@ -1,25 +1,30 @@
 // Inventar: die ersten 5 Plätze sind die Schnellleiste
 const HOTBAR = 5, SLOTS = 25;
+const CHEST = 20; // Plätze einer Kiste, sie zählen hinter dem Inventar weiter
 let slots = Array(SLOTS).fill(null), selected = 0, picked = null, drag = null;
+let chest = null; // offene Kiste: { thing, items, x, y }
 const $ = id => document.getElementById(id);
 
-const GROUPS = { holz: ["lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"] }; // Rezepte, bei denen die Sorte egal ist
-const GROUP_NAMES = { holz: "Holz, egal welches" };
+const GROUPS = { holz: ["lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"], fisch: Object.keys(FISH) }; // Rezepte, bei denen die Sorte egal ist
+const GROUP_NAMES = { holz: "Holz, egal welches", fisch: "Fisch, egal welcher" };
 const nameOf = id => GROUP_NAMES[id] ?? ITEMS[id].name;
 const stackSize = id => ITEMS[id].stack ?? 99;
 
-function addItem(id, count = 1, extra) { // gibt zurück, wie viele nicht mehr hineingepasst haben
+const slotAt = i => (i < SLOTS ? slots[i] : chest?.items[i - SLOTS]) ?? null;
+function putSlot(i, slot) { if (i < SLOTS) slots[i] = slot; else if (chest) chest.items[i - SLOTS] = slot; }
+function addTo(list, id, count = 1, extra) { // gibt zurück, wie viele nicht mehr hineingepasst haben
   const size = stackSize(id);
-  if (size > 1) for (const slot of slots) if (slot?.id === id && slot.count < size) {
+  if (size > 1) for (const slot of list) if (slot?.id === id && slot.count < size) {
     const moved = Math.min(count, size - slot.count);
     slot.count += moved; count -= moved;
   }
-  for (let i = slots.indexOf(null); count > 0 && i >= 0; i = slots.indexOf(null)) {
-    slots[i] = { id, count: Math.min(count, size), ...extra };
-    count -= slots[i].count;
+  for (let i = list.indexOf(null); count > 0 && i >= 0; i = list.indexOf(null)) {
+    list[i] = { id, count: Math.min(count, size), ...extra };
+    count -= list[i].count;
   }
   return count;
 }
+function addItem(id, count = 1, extra) { return addTo(slots, id, count, extra); }
 const hasRoom = id => slots.some(slot => !slot || (slot.id === id && slot.count < stackSize(id)));
 const countItem = id => (GROUPS[id] ?? [id]).reduce((sum, one) => sum + slots.reduce((n, slot) => n + (slot?.id === one ? slot.count : 0), 0), 0);
 function takeItems(id, count) {
@@ -33,25 +38,25 @@ function takeItems(id, count) {
 const hasAll = needs => Object.entries(needs).every(([id, count]) => countItem(id) >= count);
 const takeAll = needs => { for (const [id, count] of Object.entries(needs)) takeItems(id, count); };
 function moveItem(from, to) { // stapeln oder tauschen
-  const a = slots[from], b = slots[to];
+  const a = slotAt(from), b = slotAt(to);
   if (!a || from === to) return;
   if (b?.id === a.id && stackSize(a.id) > 1) {
     const moved = Math.min(a.count, stackSize(a.id) - b.count);
     b.count += moved; a.count -= moved;
-    if (!a.count) slots[from] = null;
-  } else { slots[to] = a; slots[from] = b; }
+    if (!a.count) putSlot(from, null);
+  } else { putSlot(to, a); putSlot(from, b); }
 }
 function throwAway(from) { // Gegenstand aus dem Inventar auf den Boden werfen
-  const slot = slots[from];
+  const slot = slotAt(from);
   if (!slot) return;
   const { id, count, ...extra } = slot, [dx, dy] = FACING[hero.dir];
-  slots[from] = null;
+  putSlot(from, null);
   dropItem(id, count, hero.x + 8, hero.y + 12, { vx: dx * 1.1, vy: dy * 1.1, away: true, extra });
 }
-const slotButtons = slots.map((_, i) => {
+const slotButtons = Array.from({ length: SLOTS + CHEST }, (_, i) => {
   const button = document.createElement("button");
   button.type = "button"; button.className = "slot"; button.dataset.slot = i;
-  $(i < HOTBAR ? "hotbar" : "grid").append(button);
+  $(i < HOTBAR ? "hotbar" : i < SLOTS ? "grid" : "chestGrid").append(button);
   return button;
 });
 function useUp(i) { // ein Stück aus einem Platz verbrauchen
@@ -67,7 +72,7 @@ function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Kno
 const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu aufgebaut wird
 function showInventory() {
   slotButtons.forEach((button, i) => {
-    const slot = slots[i], share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
+    const slot = slotAt(i), share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
     if (slotShown[i] === state) return;
@@ -76,7 +81,8 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
-  $("hint").textContent = item ? `${item.name}: ${item.text}${item.eat ? " Noch einmal antippen: benutzen." : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  $("hint").textContent = chest ? "Antippen legt etwas in die Kiste oder nimmt es heraus." : item ? `${item.name}: ${item.text}${item.eat ? ` ${effectOf(item)} Noch einmal antippen: benutzen.` : item.wear ? " Noch einmal antippen: anlegen." : ""}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+  $("bagTitle").textContent = chest ? "Kiste" : "Inventar";
   showWorn();
 }
 const wornButtons = Object.entries(WEAR).map(([place, name]) => { // drei Plätze für die Rüstung
@@ -106,17 +112,19 @@ function refreshBag() {
 }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft", "book"];
+const PANELS = ["inventory", "craft", "book", "ask", "figure"];
 let panel = null;
-function openPanel(id) {
-  if (panel === id) return;
-  panel = id;
+function openPanel(id, box = null) { // box = offene Kiste
+  if (panel === id && box === chest) return;
+  panel = id; chest = id === "inventory" ? box : null;
+  document.body.classList.toggle("chest", !!chest);
   for (const name of PANELS) $(name).hidden = name !== id;
   document.body.classList.toggle("menu", id !== null); document.body.classList.toggle("bag", id === "inventory");
   picked = null; endDrag(); resetNewWorldButton(); releaseAction();
   showInventory();
   if (id === "craft") showCraft();
   if (id === "book") showBook();
+  if (id === "figure") showFigure();
 }
 const closePanel = () => openPanel(null);
 function select(i) { // Platz in der Schnellleiste wählen
@@ -124,8 +132,10 @@ function select(i) { // Platz in der Schnellleiste wählen
   const id = slots[i]?.id;
   if (TOOLS[id]) { wielded[TOOLS[id].tool] = id; toast(ITEMS[id].name, 900); }
   showSword();
-  if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
+  if (ITEMS[id]?.place && id !== "samen") hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe zum Aufstellen auf den Boden.`);
   if (ITEMS[id]?.eat) hint("eat", "Noch einmal antippen: essen oder benutzen.");
+  if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tippe darauf.");
+  if (id === "samen") hint("plant", "Tippe auf Gras oder Erde, um den Samen einzupflanzen.");
   if (ITEMS[id]?.wear) hint("wear", "Noch einmal antippen: anlegen.");
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
@@ -133,7 +143,8 @@ function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
-  if (!inventoryOpen()) { if (i !== selected || !useSlot(i)) select(i); }
+  if (chest) sendOver(i);
+  else if (!inventoryOpen()) { if (i !== selected || !useSlot(i)) select(i); }
   else if (picked === null) picked = slots[i] ? i : null;
   else if (picked === i) { picked = null; useSlot(i); } // zweimal antippen: essen, verbinden, anlegen
   else { moveItem(picked, i); picked = null; }
@@ -146,9 +157,9 @@ addEventListener("pointerdown", e => {
 });
 addEventListener("pointermove", e => {
   if (!drag || e.pointerId !== drag.id) return;
-  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8 && inventoryOpen() && slots[drag.from]) {
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8 && inventoryOpen() && slotAt(drag.from)) {
     drag.moved = true;
-    $("ghost").src = ITEMS[slots[drag.from].id].icon; $("ghost").hidden = false;
+    $("ghost").src = ITEMS[slotAt(drag.from).id].icon; $("ghost").hidden = false;
   }
   if (drag.moved) { $("ghost").style.left = e.clientX + "px"; $("ghost").style.top = e.clientY + "px"; }
 });

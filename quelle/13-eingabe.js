@@ -33,7 +33,8 @@ function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch
   let behind = null;
   for (let down = 0; down < 3; down++) {
     const nx = Math.max(x * TILE, Math.min(fx, (x + 1) * TILE)) - fx, ny = Math.max((y + down) * TILE, Math.min(fy, (y + down + 1) * TILE)) - fy;
-    const found = Math.hypot(nx, ny) <= 15 && (!down || tileAt(x, y + down).kind in TREES) && usableAt(x, y + down);
+    const { kind, thing } = tileAt(x, y + down), tall = kind in TREES || (down === 1 && thing && !THINGS[thing.id].part);
+    const found = Math.hypot(nx, ny) <= 15 && (!down || tall) && usableAt(x, y + down);
     if (found?.bush) behind ??= [x, y + down]; else if (found) return [x, y + down]; // ein Busch hinter der Krone zählt erst zuletzt
   }
   return behind;
@@ -80,13 +81,16 @@ function holdWorld() { // Finger liegt still auf einem Baum oder Felsen
 function tapWorld(tile) {
   const [x, y] = tile;
   if (building) return;
+  if (line) { pullLine(); return; }
   if (placing) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
   }
-  const near = reachable(tile);
-  if (near) { pressAction(near); action.held = false; }
-  else if (ITEMS[slots[selected]?.id]?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
+  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y);
+  if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
+  else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
+  else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
+  else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
 function releaseStick() {
   if (action.tile && !stick.moved) releaseAction();
@@ -128,11 +132,11 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
-  const icon = placing ? "hammer" : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand) + !!target?.weak + !!placing;
+  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), icon = placing ? "hammer" : rod ? slots[selected].id : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand || rod) + !!target?.weak + !!placing;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon);
-  $("act").classList.toggle("idle", !target && !placing && !inHand); $("act").classList.toggle("weak", !!target?.weak);
+  $("act").classList.toggle("idle", !target && !placing && !inHand && !rod); $("act").classList.toggle("weak", !!target?.weak);
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 

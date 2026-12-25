@@ -5,7 +5,7 @@ function startWorld() {
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
   vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
-  clearFoes(); dressHero(); $("death").hidden = true;
+  clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
@@ -14,10 +14,10 @@ let confirmNewWorld = false;
 function resetNewWorldButton() { confirmNewWorld = false; $("newWorld").textContent = "Neue Welt"; }
 $("newWorld").addEventListener("click", () => {
   if (!confirmNewWorld) { confirmNewWorld = true; $("newWorld").textContent = "Alles löschen?"; return; }
-  startWorld();
-  closePanel();
+  startWorld(); askFigure();
 });
-if (!load()) startWorld();
+function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
+if (!load()) { startWorld(); askFigure(); }
 showInventory(); showSword(); showParts();
 addEventListener("resize", resize);
 resize();

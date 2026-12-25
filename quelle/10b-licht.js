@@ -35,7 +35,7 @@ function drawHeldLight(x, y) {
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
   if (slot.id === "fackel") ctx.drawImage(images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
   else ctx.drawImage(slot.fuel > 0 ? images.handLamp : images.handLampOut, x + hx - 5 + Math.round(Math.sin(clock / 13) * (hero.moving ? 1 : 0.4)), y + hy - 2 + bob);
-  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = COLORS.s; ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
+  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
 }
 // Feuer flackert: jede Flamme in ihrem eigenen Takt
 const flares = (kind, x, y) => LIGHTS[kind + "Low"] && mix(clock >> 3, Math.round(x), Math.round(y)) < 0.35 ? kind + "Low" : kind;

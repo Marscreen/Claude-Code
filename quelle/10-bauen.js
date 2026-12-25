@@ -9,6 +9,12 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
 Object.assign(THINGS, {
   fackel: { name: "Fackel", item: true, walk: true, light: "torch", frames: 4, up: 18 },
   laterne: { name: "Laterne", item: true, walk: true, light: "lamp", up: 8 },
+  // Zuhause: home = eigener Reiter im Baumenü
+  kiste: { name: "Kiste", text: "Was hier drin liegt, ist sicher. Auch wenn du stirbst.", needs: { holz: 8 }, home: true },
+  bett: { name: "Bett", text: "Schlafen heilt dich. Stirbst du, wachst du hier wieder auf.", needs: { holz: 6, fetzen: 3 }, home: true },
+  lagerfeuer: { name: "Lagerfeuer", text: "Es leuchtet, und du kannst darauf kochen.", needs: { pebble: 5, stick: 4 }, home: true, station: true, oven: 1, light: "fire", frames: 4, up: 8 },
+  vogelscheuche: { name: "Vogelscheuche", text: "Rund um sie wächst alles schneller. Dreh ihr nicht zu lange den Rücken zu.", needs: { holz: 2, stick: 4, fetzen: 2 }, home: true },
+  pflanze: { name: "Pflanze", walk: true }, grinser: { name: "Grinskürbis", item: true, gives: "blutkuerbis", walk: true, light: "lamp", up: 8 },
 });
 const FURNACES = ["schmelzofen", "harzofen"];
 // at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
@@ -41,12 +47,13 @@ const RECIPES = [
 ];
 for (const [ore, at, extra] of [["mooskupfer", "werkbank", "fetzen"], ["greyeisen", "harzofen", "fetzen"], ["blutstein", "ritualaltar", "knochen"], ["aurit", "ritualaltar", "knochen"]]) // Rüstung
   for (const [place, bars, count] of [["head", 3, 1], ["chest", 5, 2], ["feet", 2, 1]]) RECIPES.push({ id: armorId(place, ore), at: [at], needs: { [ore + "barren"]: bars, [extra]: count } });
+RECIPES.push({ id: "angel", at: [], needs: { stick: 4, fetzen: 1 }, home: true }, ...Object.entries(MEALS).map(([id, { needs, seconds }]) => ({ id, at: ["lagerfeuer"], needs, seconds })));
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
-const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
-const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
-const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
+const buildables = Object.entries(THINGS).filter(([, thing]) => thing.needs).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true, home: thing.home }));
+const TABS = [["bauen", "hammer"], ["zuhause", "kiste"], ...buildables.filter(({ id }) => THINGS[id].station).map(({ id }) => [id, id])], TAB_NAMES = { bauen: "Baumenü", zuhause: "Zuhause" };
+const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause")) : RECIPES.filter(r => r.at.includes(tab));
 const infoOf = id => ITEMS[id] ?? THINGS[id];
-const PLURAL = { verband: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
+const PLURAL = { verband: "", angel: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
 
 let craftTab = "bauen", craftPick = 0;
 let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
@@ -83,10 +90,10 @@ function element(tag, text, className) {
   return e;
 }
 function showCraft() {
-  $("craftTitle").textContent = craftTab === "bauen" ? "Baumenü" : THINGS[craftTab].name;
+  $("craftTitle").textContent = TAB_NAMES[craftTab] ?? THINGS[craftTab].name;
   $("tabs").replaceChildren(...TABS.map(([tab, icon]) => {
     const button = element("button", undefined, "tab" + (tab === craftTab ? " selected" : ""));
-    fillSlot(button, icon); button.setAttribute("aria-label", tab === "bauen" ? "Bauen" : THINGS[tab].name);
+    fillSlot(button, icon); button.setAttribute("aria-label", TAB_NAMES[tab] ?? THINGS[tab].name);
     button.addEventListener("click", () => { craftTab = tab; craftPick = 0; showCraft(); });
     return button;
   }));
@@ -98,11 +105,11 @@ function showCraft() {
     return button;
   }));
   const station = recipe.at.length ? stationFor(recipe) : null, away = recipe.at.length > 0 && !station;
-  const here = craftTab === "bauen" ? null : nearThing(thing => thing.id === craftTab);
+  const here = craftTab in TAB_NAMES ? null : nearThing(thing => thing.id === craftTab);
   const needs = element("ul");
   for (const [id, count] of Object.entries(recipe.needs)) needs.append(element("li", `${nameOf(id)} ${Math.min(countItem(id), 999)}/${count}`, countItem(id) >= count ? "enough" : "lacking"));
   const note = away ? `Stell dich dafür an: ${recipe.at.map(id => THINGS[id].name).join(" oder ")}.` : recipe.seconds ? `Dauert ${Math.ceil(recipe.seconds / THINGS[station.thing.id].oven)} Sekunden.` : "";
-  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), needs, element("p", note, "note"));
+  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), element("p", effectOf(infoOf(recipe.id)), "note"), needs, element("p", note, "note"));
   const buttons = [], add = (text, run, disabled) => {
     const button = element("button", text);
     button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
@@ -110,7 +117,7 @@ function showCraft() {
   if (here) add("Abbauen", () => { dismantle(here); closePanel(); });
   const short = away || !hasAll(recipe.needs);
   if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
-  add(recipe.build ? "Aufstellen" : recipe.seconds ? "Schmelzen" : "Herstellen", () => craft(recipe), short);
+  add(recipe.build ? "Aufstellen" : recipe.seconds ? craftTab === "lagerfeuer" ? "Kochen" : "Schmelzen" : "Herstellen", () => craft(recipe), short);
   $("craftButtons").replaceChildren(...buttons);
   showOven();
 }
@@ -118,7 +125,7 @@ function showOven() { // Fortschritt des Ofens, wird laufend aufgefrischt
   const oven = THINGS[craftTab]?.oven && nearThing(thing => thing.id === craftTab)?.thing, job = oven?.queue?.[0];
   $("oven").hidden = !job;
   if (!job) return;
-  $("ovenText").textContent = `Im Ofen: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
+  $("ovenText").textContent = `${craftTab === "lagerfeuer" ? "Auf dem Feuer" : "Im Ofen"}: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
   $("ovenBar").style.width = oven.done / ovenTime(oven) * 100 + "%";
 }
 function craft(recipe) {
@@ -145,13 +152,15 @@ function smelt(recipe, oven) {
   (oven.queue ??= []).push(recipe.id); oven.done ??= 0;
   sound("fire");
 }
+function finishJob(key, thing) {
+  const [x, y] = key.split(",").map(Number);
+  dropItem(thing.queue.shift(), 1, x * TILE + 8, y * TILE + 19, { vy: 0.4 });
+  thing.done = 0; save();
+}
 function updateOvens() {
   for (const [key, thing] of placed) {
     if (!thing.queue?.length || ++thing.done < ovenTime(thing)) continue;
-    const [x, y] = key.split(",").map(Number);
-    dropItem(thing.queue.shift(), 1, x * TILE + 8, y * TILE + 19, { vy: 0.4 });
-    thing.done = 0;
-    sound("pop"); save();
+    finishJob(key, thing); sound("pop");
     if (panel === "craft") showCraft();
   }
   if (panel === "craft" && clock % 10 === 0) showOven();
@@ -184,6 +193,7 @@ function placeThing([x, y] = placeSpot()) {
   if (!hasAll(needs)) { stopPlacing(); return; }
   takeAll(needs);
   setThing(x, y, { id: placing });
+  if (placing === "bett") bed = x + "," + y;
   burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
   toast(name + " aufgestellt"); sound("place");
   stopPlacing(); inventoryChanged();
@@ -192,14 +202,16 @@ function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Ha
   const slot = slots[selected], id = ITEMS[slot?.id]?.place;
   if (!id) return false;
   if (!canPlace(x, y, id)) { toast("Hier ist kein Platz.", 900); return true; }
+  const fits = THINGS[id].fits?.(x, y) ?? true;
+  if (fits !== true) { toast(fits, 1500); return true; }
   const { count, id: item, ...extra } = slot;
-  useUp(selected); setThing(x, y, { ...extra, id });
+  useUp(selected); setThing(x, y, { ...extra, ...THINGS[id].fresh?.(), id });
   burst(x * TILE + 8, y * TILE + 12, 2, ["#b8a888", "#7c6c5c"], 5, 0.7);
   sound("place"); inventoryChanged();
   return true;
 }
 function pickThing(x, y) { // Aufgestelltes wieder mitnehmen
-  const key = x + "," + y, { id, ...extra } = placed.get(key);
+  const key = x + "," + y, { id: thing, ...extra } = placed.get(key), id = THINGS[thing].gives ?? thing;
   placed.delete(key); refreshTile(x, y);
   if (addItem(id, 1, extra)) dropItem(id, 1, x * TILE + 8, y * TILE + 10, { extra });
   else toastGain(id, 1);
@@ -210,6 +222,8 @@ function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch
   for (const job of thing.queue ?? []) for (const [id, count] of Object.entries(RECIPES.find(r => r.id === job && r.seconds).needs)) back[id] = (back[id] ?? 0) + count;
   placed.delete(key); refreshTile(x, y);
   for (const [id, count] of Object.entries(back)) dropItem(GROUPS[id]?.[0] ?? id, count, x * TILE + 8, y * TILE + 10);
+  for (const slot of thing.items ?? []) if (slot) { const { id, count, ...extra } = slot; dropItem(id, count, x * TILE + 8, y * TILE + 10, { extra: Object.keys(extra).length ? extra : undefined }); } // Inhalt einer Kiste
+  if (key === bed) bed = null;
   burst(x * TILE + 8, y * TILE + 10, 6, ["#b8a888", "#7c6c5c"], 12);
   sound("break"); inventoryChanged();
 }

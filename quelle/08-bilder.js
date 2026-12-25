@@ -70,3 +70,12 @@ const fog = (() => {
   }
   return image;
 })();
+// Alles rund ums Zuhause
+Object.assign(PROPS, { kiste: toImage(paintChest(false)), kisteOpen: toImage(paintChest(true)), bett: toImage(paintBed(false)), bettUsed: toImage(paintBed(true)), grinser: toImage(paintGrinser()) });
+for (let i = 0; i < 4; i++) { PROPS["lagerfeuer" + i] = toImage(paintCampfire(i)); PROPS["vogelscheuche" + i] = toImage(paintScarecrow(i)); }
+for (const kind of Object.keys(PLANTS)) for (let stage = 0; stage < 5; stage++) for (let f = 0; f < (stage === 4 ? 2 : 1); f++) PROPS["pflanze" + kind + stage + f] = toImage(paintPlant(kind, stage, f));
+const beasts = {}; // Tiere: Bild und Lage der leuchtenden Augen, beide Richtungen
+for (const [type, arts] of [["huhn", HEN_ART], ["hund", DOG_ART], ["kueken", CHICK_ART]]) for (const [pose, rows] of Object.entries(arts)) for (const mirror of [false, true]) {
+  const eyes = []; rows.forEach((row, y) => [...row].forEach((key, x) => { if (key === "*") eyes.push([mirror ? row.length - 1 - x : x, y]); }));
+  beasts[type + pose + (mirror ? "Mirror" : "")] = { image: toImage(rows, { mirror, ...withTones(BEAST_TONES[type]) }), eyes };
+}

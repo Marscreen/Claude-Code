@@ -50,16 +50,16 @@ function drawHero(x, y) {
     const image = now.id === "faust" ? null : heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
     for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm
       const share = n / Math.hypot(hx - x - 8, hy - y - 11);
-      ctx.fillStyle = COLORS.B; ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
+      ctx.fillStyle = heroTone("B"); ctx.fillRect(Math.round(x + 7 + (hx - x - 8) * share), Math.round(y + 10 + (hy - y - 11) * share), 2, 2);
     }
     if (image) ctx.drawImage(image, hx - HELD_SIZE / 2, hy - HELD_SIZE / 2);
     ctx.fillStyle = COLORS.k; ctx.fillRect(hx - 2, hy - 1, 4, 2); ctx.fillRect(hx - 1, hy - 2, 2, 4);
-    ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
+    ctx.fillStyle = heroTone("s"); ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
-  if (hero.dir === "up") drawHeldLight(x, y);
+  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); }
   ctx.drawImage(hurt <= 6 ? whiteOf(heroImage(look)) : heroImage(look), x, y);
-  if (hero.dir !== "up") drawHeldLight(x, y);
+  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); }
   if (pose && !pose.behind) tool();
   if (guarding()) { // Bogen der Deckung, hell im perfekten Moment
     const [dx, dy] = FACING[hero.dir], fresh = clock - guard.at <= PARRY_TIME, hit = clock - guard.flash < 8;
@@ -78,11 +78,12 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
 }
 function drawThing(thing, x, y) { // Aufgestelltes
   const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
-  const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
+  const image = homeImage(thing, x, y) ?? PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
   if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
+  drawHomeExtra(thing, x, y);
 }
 const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
@@ -105,6 +106,7 @@ function draw() {
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
+  if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
 
   // Boden
   const size = CHUNK * TILE;
@@ -118,7 +120,7 @@ function draw() {
     const left = room.left * TILE - camX, top = room.top * TILE - WALL_HIGH - camY;
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
-  inRow(heroY + BOX.y + BOX.h - 1, () => {
+  if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
     drawHero(heroX - camX, heroY - camY);
   });
@@ -128,6 +130,7 @@ function draw() {
     ctx.fillStyle = COLORS._; ctx.fillRect(x - 4, y - 1, 8, 2);
     ctx.drawImage(images[drop.id], x - 8, Math.round(y - 14 - bob - drop.z));
   });
+  for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
@@ -213,10 +216,10 @@ function draw() {
     const over = overRows.get(y);
     if (over) for (const paint of over) paint();
   }
-  if (covered) { // Figur schimmert durch die Baumkronen
+  if (covered && !sleeping) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
-  drawRings();
+  drawRings(); drawLine();
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
     else if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
@@ -230,7 +233,7 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS})`;
+  shadeCtx.fillStyle = `rgba(9, 9, 24, ${DARKNESS * (buffed("sight") ? 0.74 : 1)})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;
@@ -243,7 +246,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -281,6 +284,8 @@ function draw() {
   const text = boss?.kind.name ?? places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
+  if (panel === "figure") drawFigure();
+  if (sleeping) { ctx.fillStyle = `rgba(5, 4, 11, ${sleepShade()})`; ctx.fillRect(0, 0, viewW, viewH); }
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.
