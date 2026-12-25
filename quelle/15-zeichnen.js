@@ -118,14 +118,15 @@ function draw() {
       if (item) {
         const bob = Math.floor((clock + x * 13) / 24) % 2;
         ctx.fillStyle = COLORS._; ctx.fillRect(left + 4, bottom - 3, 8, 2);
-        ctx.drawImage(images[item], left, bottom - 17 - bob);
+        const looks = ITEMS[item].lying;
+        ctx.drawImage(looks ? looks[Math.floor(random(x, y, 19) * looks.length)] : images[item], left, bottom - 17 - bob);
         if (item === "mushroom") addLight("mushroom", x * TILE + 8, y * TILE + 7);
       }
       const growth = tile.growing ? growthOf(x, y) : -1, hurt = tile.kind || growth > 2 ? damage.get(tile.root ? "" + tile.root : x + "," + y) : null;
       const jolt = hurt && clock - hurt.at < 9 ? (clock >> 1) % 2 ? 1 : -1 : 0; // wackelt nach einem Treffer
       if (growth >= 0) {
         const image = images["growing" + tile.growing][growth];
-        ctx.drawImage(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1);
+        drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
       if (!tile.object || tile.object === "building") continue;
       if (tile.thing) { drawThing(tile.thing, x, y); continue; }
@@ -145,13 +146,14 @@ function draw() {
       const image = PROPS[tile.lamp ? "lantern" : isOre ? tile.kind + Math.min(3, stage) + tile.variant : tile.object];
       const shift = (isTree ? treeShift(x, y) : 0) + jolt;
       // Bäume, die die Figur verdecken, werden durchsichtig
-      const hides = isTree && y >= heroRow && Math.abs(x * TILE - heroX) < 20 && y * TILE - 31 < heroY + 12;
+      const hides = isTree && y >= heroRow && Math.abs(x * TILE - heroX) < 24 && (y + 1) * TILE - image.height < heroY + 12;
       covered ||= hides;
       ctx.globalAlpha = hides ? 0.35 : 1;
-      ctx.drawImage(image, left + 8 - (image.width >> 1) + shift, bottom - image.height + (isOre || tile.kind === "rock0" ? 2 : 1));
+      const sway = SWAY[tile.kind] ?? (tile.object.startsWith("bush") ? SWAY.bush : 0), bend = sway ? bendOf(tile, x, y, sway) : 0;
+      drawBent(image, left + 8 - (image.width >> 1) + shift, bottom - image.height + (isOre || tile.kind === "rock0" ? 2 : 1), bend);
       ctx.globalAlpha = 1;
       if (isOre) glints.push([x, y, tile.kind, stage]);
-      if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift]);
+      if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
   }
   if (covered) { // Figur schimmert durch die Baumkronen
@@ -159,9 +161,11 @@ function draw() {
   }
   for (const p of particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
+  drawWind();
+
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
-  for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(clock / 6)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
+  for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
@@ -178,9 +182,9 @@ function draw() {
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
-  for (const [x, y, shift] of eyes) {
+  for (const [x, y, shift, variant] of eyes) {
     if ((clock + Math.floor(random(x, y, 9) * 400)) % 400 < 150) continue;
-    for (const [ex, ey] of AUR_EYES) ctx.fillRect(x * TILE - camX - 10 + shift + ex, y * TILE - camY - 31 + ey, 2, 1);
+    for (const [ex, up] of AUR_EYES[variant]) ctx.fillRect(x * TILE - camX + 8 + shift + ex, y * TILE - camY + 14 - up, 2, 1);
   }
   for (const [x, y, kind, stage] of glints) { // Erz funkelt im Dunkeln, reines Erz öfter
     const t = (clock + Math.floor(random(x, y, 16) * 200)) % (200 - stage * 35);

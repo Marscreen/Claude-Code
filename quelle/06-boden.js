@@ -34,6 +34,11 @@ const TEXTURES = {
     for (let i = 0; i < w; i++) { put(x + i, y, 4); put(x + i, y + 1, 3); put(x + i, y + 2, 0); }
     put(x + w, y + 1, 1);
   }),
+  soil: makeTexture(600, 1.1, 120, (put, x, y, r) => { // Waldboden mit altem Laub
+    if (r < 0.3) { put(x, y, 4); put(x + 1, y, 3); put(x + 1, y + 1, 1); }
+    else if (r < 0.6) { put(x, y, 3); put(x + 1, y + 1, 3); put(x, y + 1, 1); }
+    else { put(x, y, 1); put(x + 1, y, 0); put(x + 2, y + 1, 1); }
+  }),
   sand: makeTexture(300, 0.8, 34, (put, x, y, r) => { for (let i = 0; i < 3 + r * 4; i++) put(x + i, y + (i > 2 ? 1 : 0), r < 0.5 ? 1 : 3); }),
   water: makeTexture(400, 1, 26, (put, x, y, r) => { for (let i = 0; i < 4 + r * 5; i++) put(x + i, y, 3); }),
 };

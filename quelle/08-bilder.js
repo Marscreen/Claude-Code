@@ -11,7 +11,7 @@ ZONES.forEach((zone, z) => {
   const colors = { ...COLORS, ...zone.plants };
   for (const [id, art] of Object.entries(CLUTTER)) images[id + z] = toImage(art, { colors });
   FLOWERS.forEach((art, f) => FLOWER_COLORS.forEach(([c, C], i) => { images["flower" + f + i + z] = toImage(art, { colors: { ...colors, c, C } }); }));
-  for (let v = 0; v < 3; v++) PROPS["bush" + z + v] = toImage(paintBush(v), { colors });
+  for (let v = 0; v < BUSH_VARIANTS; v++) PROPS["bush" + z + v] = toImage(paintBush(v), { colors });
 });
 for (const { tree, ore } of ZONES) {
   for (let v = 0; v < TREE_VARIANTS; v++) PROPS[tree + v] = toImage(paintTree(tree, v));
@@ -19,6 +19,9 @@ for (const { tree, ore } of ZONES) {
   for (let stage = 0; stage < ORE_SHARE.length; stage++) for (let v = 0; v < ORE_VARIANTS; v++) PROPS[ore + stage + v] = toImage(paintOre(ore, stage, v), withTones(TONES[ore]));
 }
 for (let size = 0; size < ROCK_SIZE.length; size++) for (let v = 0; v < ROCK_VARIANTS; v++) PROPS["rock" + size + v] = toImage(paintRock(size, v));
+for (let v = 0; v < LOG_VARIANTS; v++) PROPS["log" + v] = toImage(paintLog(v));
+for (let v = 0; v < DEAD_VARIANTS; v++) PROPS["deadtree" + v] = toImage(paintDeadTree(v));
+for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[id], ...arts.map(art => toImage(art))];
 Object.assign(PROPS, {
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
   werkbank: toImage(paintWorkbench()), ritualaltar: toImage(paintAltar()),

@@ -118,6 +118,7 @@ const groundHeight = (x, y) => { // unter 0.29 liegt Wasser, darüber ein schmal
 };
 const isRocky = (x, y) => noise(x / 12, y / 12, 50) > 0.7; // Felsfelder mit Kies, viel Gestein und Erz
 
+const bushAt = (tile, x, y) => "bush" + tile.zone + Math.floor(random(x, y, 8) * BUSH_VARIANTS);
 function addDecor(tile, x, y, count, chance) { // Blumen in Farbgruppen, dazu Gras und Farn
   for (let i = 0; i < count; i++) {
     const r = n => random(x * 8 + i, y, 30 + n);
@@ -126,7 +127,7 @@ function addDecor(tile, x, y, count, chance) { // Blumen in Farbgruppen, dazu Gr
       const group = Math.floor(noise(x / 5, y / 5, 40) * 1.6 * FLOWER_COLORS.length);
       const color = (r(1) < 0.65 ? group : Math.floor(r(2) * 97)) % FLOWER_COLORS.length;
       image = "flower" + Math.floor(r(3) * FLOWERS.length) + color;
-    } else image = r(1) < 0.4 ? "tuftA" : r(1) < 0.7 ? "tuftB" : r(1) < 0.9 ? "fern" : "leaves";
+    } else image = LITTER[tile.zone][Math.floor(r(1) * LITTER[tile.zone].length)];
     image += tile.zone;
     const { width, height } = images[image];
     tile.decor.push({ image, x: Math.floor(r(4) * (TILE - width + 1)), y: Math.floor(r(5) * (TILE - height + 1)) });
@@ -165,33 +166,42 @@ function generateTile(x, y) {
   const overgrown = fromLane === 1 && noise(x / 2.5, y / 2.5, 22) > 0.56;
   if (tile.ground !== "gravel" && (fromRoad < PATH_WIDTH || (fromLane < 2 && !overgrown))) {
     tile.ground = "path";
-    if (roll < 0.08) tile.decor.push({ image: (roll < 0.03 ? "pebbles" : "leaves") + tile.zone, x: 4, y: 6 });
+    if (roll < 0.08) tile.decor.push({ image: ["pebbles", "pebblesB", "leaves", "leavesB", "twig"][Math.floor(roll * 60)] + tile.zone, x: 4, y: 6 });
     return tile;
   }
   // Startweg: Blumen am Rand, dahinter auf beiden Seiten ein durchgehender Zaun, dahinter Büsche
   if (fromLane < 5 && !nearHome(x, y) && fromRoad > 2) {
     if (fromLane === 3) { tile.object = "fence"; tile.lamp = lamps.has(x + "," + y); }
-    else if (fromLane === 4 && roll < 0.22) tile.object = "bush" + tile.zone + Math.floor(random(x, y, 8) * 3);
+    else if (fromLane === 4 && roll < 0.22) tile.object = bushAt(tile, x, y);
     else addDecor(tile, x, y, fromLane === 4 ? 2 : 2 + Math.floor(random(x, y, 9) * 3), fromLane === 4 ? 0.4 : 0.8);
     if (fromLane < 3 && random(x, y, 10) < 0.08) tile.item = "stick";
     return tile;
   }
   if (tile.ground === "gravel") { // Boden im Steinbruch
-    if (roll < 0.3) tile.decor.push({ image: "pebbles" + tile.zone, x: Math.floor(roll * 26), y: 5 });
+    if (roll < 0.3) tile.decor.push({ image: ["pebbles", "pebblesB", "pebblesC"][Math.floor(roll * 10)] + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: 5 });
     else if (roll > 0.9) addDecor(tile, x, y, 1, 0.1);
     return tile;
   }
   // Rand der übrigen Wege und die Gärten an den Häusern
   if (distance < 2.5 || place) {
-    if (!place && roll < 0.1) tile.object = "bush" + tile.zone + Math.floor(random(x, y, 8) * 3);
+    if (!place && roll < 0.1) tile.object = bushAt(tile, x, y);
     else if (!place && roll > 0.985) tile.object = "lantern";
     else if (roll < 0.7) addDecor(tile, x, y, 1 + Math.floor(random(x, y, 9) * 3), place ? 0.45 : 0.65);
     return tile;
   }
 
   const height = groundHeight(x, y);
-  if (height < 0.29 && distance > 5) { tile.ground = "water"; return tile; }
-  if (height < 0.33 && distance > 5) { tile.ground = "sand"; if (roll < 0.05) tile.item = "pebble"; return tile; }
+  if (height < 0.29 && distance > 5) {
+    tile.ground = "water";
+    if (height > 0.2 && roll < 0.09) tile.decor.push({ image: (roll < 0.03 ? "lilyBloom" : "lily") + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: 5 });
+    return tile;
+  }
+  if (height < 0.33 && distance > 5) {
+    tile.ground = "sand";
+    if (roll < 0.05) tile.item = "pebble";
+    else if (roll < 0.35) tile.decor.push({ image: (height < 0.305 || roll < 0.12 ? "reed" : roll < 0.24 ? "pebblesB" : "twig") + tile.zone, x: Math.floor(random(x, y, 9) * 4), y: 4 });
+    return tile;
+  }
 
   const rocky = distance > 4 && isRocky(x, y), rock = bigRock(x, y);
   if (rocky) tile.ground = "gravel";
@@ -201,7 +211,7 @@ function generateTile(x, y) {
     if (r < 0.075) Object.assign(tile, wildOre(x, y, value));
     else if (r < 0.15) Object.assign(tile, rockAt(0, x, y));
     else if (r < 0.23) tile.item = "pebble";
-    else if (r < 0.45) tile.decor.push({ image: "pebbles" + tile.zone, x: Math.floor(r * 17), y: 4 });
+    else if (r < 0.45) tile.decor.push({ image: ["pebbles", "pebblesB", "pebblesC"][Math.floor(r * 300) % 3] + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: 4 });
     else if (r > 0.93) addDecor(tile, x, y, 1, 0.1);
     return tile;
   }
@@ -209,21 +219,24 @@ function generateTile(x, y) {
   // Höchstens gut 30 % Bäume, damit immer Wege offen bleiben. An Wegen steht der Wald dicht.
   const forest = noise(x / 11, y / 11, 5);
   const treeChance = Math.max(0.05 + Math.max(0, forest - 0.35) * 0.42, distance < 7 ? 0.27 : 0);
-  const hidesFence = laneDistance(x, y - 2) < 4; // Baumkronen sollen den Startweg nicht verdecken
+  const hidesFence = laneDistance(x, y - 2) < 4 || laneDistance(x, y - 3) < 4; // Baumkronen sollen den Startweg nicht verdecken
+  if (forest > 0.6 && distance > 5) tile.ground = "soil"; // dichter Wald: Laub statt Gras
   if (roll < treeChance) {
     if (!hidesFence) {
       tile.kind = ZONES[zoneAt(Math.max(0, value + (random(x, y, 7) - 0.5) * 24))].tree;
       tile.object = tile.kind + Math.floor(random(x, y, 8) * TREE_VARIANTS);
     }
   } else if (roll > 0.985) Object.assign(tile, rockAt(0, x, y));
-  else if (roll > 0.955) tile.object = "bush" + tile.zone + Math.floor(random(x, y, 8) * 3);
+  else if (roll > 0.955) tile.object = bushAt(tile, x, y);
   else if (roll > 0.952) tile.object = "grave";
   else if (roll > 0.925) tile.item = "stick";
   else if (roll > 0.913) tile.item = "pebble";
   else if (roll > 0.9 && forest > 0.45) tile.item = "mushroom";
-  else if (roll > 0.897) tile.decor.push({ image: "skull" + tile.zone, x: 4, y: 5 });
+  else if (roll > 0.897) tile.decor.push({ image: (random(x, y, 9) < 0.5 ? "skull" : "skullB") + tile.zone, x: 4, y: 5 });
   else if (roll > 0.894) Object.assign(tile, wildOre(x, y, value));
-  else if (roll > 0.6) addDecor(tile, x, y, 1 + Math.floor(random(x, y, 9) * 2), 0.18);
+  else if (random(x, y, 56) < 0.012 && !hidesFence) Object.assign(tile, { kind: "deadtree", object: "deadtree" + Math.floor(random(x, y, 8) * DEAD_VARIANTS) });
+  else if (random(x, y, 56) > 0.988) Object.assign(tile, { kind: "log", object: "log" + Math.floor(random(x, y, 8) * LOG_VARIANTS) });
+  else if (roll > 0.5) addDecor(tile, x, y, 1 + Math.floor(random(x, y, 9) * 2.4), tile.ground === "soil" ? 0.06 : 0.2);
   return tile;
 }
 // Natur plus alles, was der Spieler verändert hat
@@ -293,7 +306,11 @@ function paintGround(chunk) {
   }
   c.putImageData(data, 0, 0);
   chunk.tiles.forEach((tile, i) => {
-    for (const { image: name, x, y } of tile.decor) c.drawImage(images[name], i % CHUNK * TILE + x, Math.floor(i / CHUNK) * TILE + y);
+    tile.decor.forEach(({ image: name, x, y }, n) => { // jedes zweite Stück gespiegelt, das verdoppelt die Vielfalt
+      const image = images[name], px = i % CHUNK * TILE + x, py = Math.floor(i / CHUNK) * TILE + y;
+      if (random(left + i, top + n, 41) < 0.5) c.drawImage(image, px, py);
+      else { c.save(); c.translate(px + image.width, py); c.scale(-1, 1); c.drawImage(image, 0, 0); c.restore(); }
+    });
   });
   chunk.image = image;
 }

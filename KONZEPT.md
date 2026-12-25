@@ -19,7 +19,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 ## Bauplan (von oben nach unten, nach jeder Etappe testen und hochladen)
 1. [x] Bäume fällen, alle Äxte und Spitzhacken, kleine Steine, größere Felsen, Erzklumpen,
    Kohle (aus Bäumen und als Nebenprodukt vom Erz), Schmelzofen, Baumenü mit den Stationen
-2. [ ] Animationen: Bäume wackeln unregelmäßig, ab und zu fährt eine Windböe durch und alle wehen in eine Richtung.
+2. [x] Animationen: Bäume wackeln unregelmäßig, ab und zu fährt eine Windböe durch und alle wehen in eine Richtung.
    Eigene Schlaganimation für Axt und Spitzhacke. Bäume wachsen Stück für Stück nach.
    Mehr Varianten aller Naturgegenstände, damit nichts gleich aussieht
 3. [ ] Licht: Fackeln zum Aufstellen und für die Hand, Laterne, Kohle als Brennstoff

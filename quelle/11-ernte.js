@@ -4,6 +4,7 @@ const FACING = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
 const HARVEST = {
   lindrel: { tool: "axe", level: 1, hits: 8 }, eldgrey: { tool: "axe", level: 3, hits: 18 },
   greyred: { tool: "axe", level: 4, hits: 32 }, aurgrey: { tool: "axe", level: 5, hits: 56 },
+  log: { tool: "axe", level: 1, hits: 4 }, deadtree: { tool: "axe", level: 1, hits: 5 },
   rock0: { tool: "pick", level: 2, hits: 4, stones: 3 }, rock1: { tool: "pick", level: 2, hits: 8, stones: 6 }, rock2: { tool: "pick", level: 2, hits: 14, stones: 12 },
   mooskupfer: { tool: "pick", level: 2, hits: 8 }, greyeisen: { tool: "pick", level: 3, hits: 14 },
   blutstein: { tool: "pick", level: 4, hits: 26 }, aurit: { tool: "pick", level: 5, hits: 45 },
@@ -143,15 +144,15 @@ function hitTarget({ target: aim, id }) {
   const cx = (now.left + now.wide / 2) * TILE, cy = (now.top + now.high) * TILE - 6, isTree = now.tool === "axe";
   const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power);
   damage.set(now.key, { hurt, at: clock });
-  const colors = isTree ? TREES[now.kind].cut.map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
+  const tree = TREES[now.kind], colors = isTree ? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
   const [fx, fy] = FACING[hero.dir], edgeX = hero.x + 8 + fx * 13, edgeY = hero.y + 12 + fy * 9;
   burst(edgeX, edgeY, 7, colors, 6);
-  if (isTree) burst(cx, cy, 30, TREES[now.kind].leaves.slice(0, 3).map(key => COLORS[key]), 3, 0.5);
+  if (tree) burst(cx, cy, 30, TREES[now.kind].leaves.slice(0, 3).map(key => COLORS[key]), 3, 0.5);
   sound(isTree ? "chop" : "mine"); makeNoise(isTree ? 6 : 8);
   const crumbs = now.stones ?? (isTree ? 0 : 3 - now.tile.stage); // Steine bröckeln nach und nach ab
   const count = Math.floor(crumbs * hurt / now.hits) - Math.floor(crumbs * before / now.hits);
   if (count) dropItem("pebble", count, edgeX, edgeY + 2, { vx: -fx * 0.5, vy: -fy * 0.4 });
-  if (hurt >= now.hits) isTree ? fellTree(now, cx, cy) : breakRock(now, cx, cy, edgeX, edgeY);
+  if (hurt >= now.hits) tree ? fellTree(now, cx, cy) : isTree ? breakLog(now, cx, cy) : breakRock(now, cx, cy);
   save();
 }
 let fallers = []; // Bäume, die gerade umfallen
@@ -169,7 +170,15 @@ function treeLands({ x, y, away, kind, young, image }) {
   for (let i = 0; i < 6; i++) burst(x + away * length * i / 6, y - 3, 3, TREES[kind].leaves.map(leaf => COLORS[leaf]), 4);
   shakeScreen(young ? 2 : 6); sound("thud");
 }
-function breakRock({ kind, tile, left, top, wide, high, key }, cx, cy, edgeX, edgeY) {
+function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Stamm oder toter Baum
+  taken.add(key); damage.delete(key); refreshTile(left, top);
+  burst(cx, cy, 6, ["#8a5c38", "#66412a", "#5c7c44"], 14, 1.2);
+  dropItem("stick", kind === "log" ? 1 : 2 + Math.round(Math.random()), cx, cy);
+  if (kind === "log" && tile.zone === 0) dropItem("lindrelholz", 1, cx, cy);
+  if (Math.random() < 0.3) dropItem("kohle", 1, cx, cy);
+  shakeScreen(2); sound("break");
+}
+function breakRock({ kind, tile, left, top, wide, high, key }, cx, cy) {
   taken.add(key); damage.delete(key);
   for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) refreshTile(x, y);
   burst(cx, cy, 6, ["#b4b4c6", "#8c8c9c", "#64647a"], 8 + wide * high * 5, 1.3);
@@ -229,6 +238,7 @@ function burst(x, y, z, colors, count, power = 1) {
 function updateParticles() {
   for (const p of particles) {
     p.x += p.vx; p.y += p.vy; p.z += p.vz; p.vz -= p.fall; p.life--;
+    if (p.float) { p.vz = Math.sin(p.life * 0.17 + p.float) * 0.45 - 0.12; p.vy = Math.cos(p.life * 0.11 + p.float) * 0.3; } // Blatt im Wind
     if (p.z < 0) { p.z = 0; p.vz = 0; p.vx *= 0.5; p.vy *= 0.5; }
   }
   particles = particles.filter(p => p.life > 0).slice(-400);

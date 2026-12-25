@@ -1,61 +1,131 @@
 // GEGENSTÄNDE IN DER WELT
 // Jeder Eintrag: Bild unten mittig auf der Kachel. Alle blockieren den Weg.
 const PROPS = {};
-const TREE_VARIANTS = 4;
-const TREE_SIZE = { width: 36, height: 48 };
-const AUR_EYES = [[13, 31], [21, 31]]; // leuchten im Dunkeln
+const TREE_VARIANTS = 8, BUSH_VARIANTS = 8;
+const TREE_SIZE = { width: 46, height: 58 };
+// Augen der Aurgrey-Bäume, leuchten im Dunkeln: [seitlich, über dem Boden], je nach Form verschieden
+const AUR_EYES = [[[-5, 14], [3, 14]], [[-5, 15], [3, 13]], [[-4, 17], [2, 17]], [[-6, 12], [4, 12]], [[-5, 16], [3, 16]], [[-1, 15]], [[-5, 17], [3, 17], [-3, 13], [1, 13]], [[-5, 13], [3, 15]]];
 const TREES = {
   lindrel: { bark: ["t", "T", "U"], leaves: ["j", "l", "d", "D"], cut: ["y", "Y"] },
   eldgrey: { bark: ["4", "5", "6"], leaves: ["0", "1", "2", "3"], cut: ["1", "2"] },
   greyred: { bark: ["4", "5", "6"], leaves: ["7", "8", "9", "x"], cut: ["7", "8"] },
   aurgrey: { bark: ["u", "v", "X"], leaves: ["g", "G", "f", "F"], cut: ["z", "Z"] },
 };
+// Jede Baumart hat acht Formen. Angaben: seitlich von der Mitte, Höhe über dem Boden, Breite, Höhe
+const LINDREL_CROWNS = [
+  [[-9, 24, 7, 6], [9, 25, 7, 6], [0, 23, 9, 6], [0, 35, 11, 8]], [[-10, 26, 7, 6], [9, 23, 7, 6], [0, 23, 9, 6], [2, 35, 11, 8]],
+  [[-5, 28, 7, 6], [6, 31, 7, 6], [0, 39, 9, 8], [1, 47, 6, 5]], [[-13, 20, 8, 6], [13, 20, 8, 6], [0, 21, 12, 7], [-5, 28, 10, 7], [7, 29, 9, 6]],
+  [[0, 24, 6, 4], [-10, 30, 10, 8], [10, 34, 9, 8]], [[12, 20, 7, 5], [-4, 31, 9, 7], [8, 28, 11, 8]],
+  [[-9, 26, 8, 6], [10, 28, 7, 5], [0, 36, 9, 7]], [[-9, 25, 7, 6], [10, 26, 8, 6], [0, 24, 9, 6], [-1, 37, 12, 9]]];
+const ELDGREY_CROWNS = [
+  [[-9, 31, 7, 5], [9, 32, 7, 5], [0, 36, 10, 7]], [[-8, 33, 7, 5], [10, 30, 7, 5], [1, 36, 10, 7]],
+  [[-6, 42, 8, 5], [7, 44, 7, 5], [0, 48, 8, 5]], [[-13, 32, 8, 5], [13, 32, 8, 5], [0, 35, 13, 6]],
+  [[-10, 28, 8, 5], [-3, 33, 6, 4]], [[-10, 33, 8, 5], [10, 34, 8, 5], [0, 38, 11, 7]],
+  [[-10, 32, 8, 6], [10, 36, 8, 6]], [[-12, 31, 4, 3], [11, 36, 4, 3], [2, 44, 4, 3]]];
+const GREYRED_TIPS = [
+  [[-11, 30], [10, 34], [-1, 38]], [[-10, 32], [12, 30], [1, 39]], [[-7, 36], [7, 42], [0, 49]], [[-14, 27], [-8, 35], [0, 38], [8, 35], [14, 27]],
+  [[4, 33], [14, 37], [10, 44]], [[-12, 28], [-6, 38], [4, 41], [13, 33], [2, 31]], [[-11, 32], [10, 36], [0, 41]], [[-12, 33], [-6, 26]]];
+const AURGREY_CROWNS = [
+  [[-11, 31, 6, 4], [11, 32, 6, 4], [0, 36, 10, 6]], [[-10, 33, 6, 4], [12, 30, 6, 4], [1, 36, 10, 6]], [[-6, 40, 7, 5], [7, 42, 7, 5], [0, 48, 8, 5]],
+  [[-15, 29, 6, 4], [15, 29, 6, 4], [-6, 35, 9, 5], [8, 36, 9, 5]], [[-9, 34, 7, 5], [9, 34, 7, 5], [0, 39, 9, 6]], [[8, 34, 8, 5], [14, 27, 5, 4], [0, 38, 7, 5]],
+  [[-12, 34, 6, 4], [12, 34, 6, 4], [0, 38, 12, 7]], [[-13, 30, 4, 3], [12, 34, 4, 3], [-3, 42, 4, 3]]];
 function paintTree(kind, variant) {
-  const p = new Painter(TREE_SIZE.width, TREE_SIZE.height, variant * 17 + kind.length), { bark, leaves: c } = TREES[kind];
+  const { width, height } = TREE_SIZE, cx = width >> 1, base = height - 3, p = new Painter(width, height, variant * 17 + kind.length), { bark, leaves: c } = TREES[kind];
   const wobble = (n, size = 2) => Math.round((mix(variant, n, kind.length * 31) - 0.5) * 2 * size);
-  const roots = () => { p.limb(14, 41, 9 + wobble(20), 45, 3, 1, bark); p.limb(21, 41, 27 + wobble(21), 45, 3, 1, bark); };
+  const limb = (x0, up0, x1, up1, w0, w1) => p.limb(cx + x0, base - up0, cx + x1, base - up1, w0, w1, bark);
+  const crown = parts => { for (const [x, up, rx, ry] of parts) p.foliage(cx + x, base - up, rx, ry, c); };
+  const roots = (w = 4) => { limb(-w, 4, -w - 5 + wobble(20), 0, 3, 1); limb(w - 1, 4, w + 5 + wobble(21), 0, 3, 1); };
+  const hollow = (x, up) => { p.rect(cx + x - 1, base - up - 3, 4, 7, "k"); p.rect(cx + x - 2, base - up - 2, 6, 5, "k"); p.put(cx + x - 2, base - up - 3, bark[0]); };
   if (kind === "lindrel") { // rund und dicht
-    p.limb(18, 45, 18, 24, 8, 5, bark); roots();
-    p.foliage(9 + wobble(1), 21, 7, 6, c);
-    p.foliage(27 + wobble(2), 20 + wobble(3), 7, 6, c);
-    p.foliage(18, 22, 9, 6, c);
-    p.foliage(18 + wobble(4), 10, 11, 8, c);
+    if (variant === 4) { limb(0, 0, 0, 15, 8, 7); limb(-1, 13, -9, 27, 5, 3); limb(2, 13, 9, 30, 5, 3); }
+    else if (variant === 5) limb(0, 0, 4, 26, 8, 5);
+    else limb(0, 0, 0, variant === 2 ? 32 : 21, variant === 3 || variant === 6 ? 11 : variant === 2 ? 7 : 8, 5);
+    roots(variant === 3 || variant === 6 ? 5 : 4);
+    if (variant === 6) { limb(2, 22, 16, 38, 3, 1); limb(12, 32, 18, 31, 1, 1); hollow(-1, 12); for (let i = 0; i < 9; i++) p.put(cx - 5 + mix(i, 6, 1) * 5, base - 2 - mix(i, 6, 2) * 9, i % 3 ? "m" : "d"); }
+    crown(LINDREL_CROWNS[variant]);
+    if (variant === 7) for (let i = 0; i < 60; i++) { const x = Math.floor(mix(i, 7, 1) * width), y = Math.floor(mix(i, 7, 2) * 38); if (c.includes(p.rows[y][x])) { p.put(x, y, i % 3 ? "w" : "z"); if (i % 4 === 0) p.put(x + 1, y, "g"); } } // Lindenblüte
   } else if (kind === "eldgrey") { // silbrig, mit hängenden Strähnen
-    p.limb(18, 45, 18 + wobble(1), 12, 7, 4, bark); roots();
-    for (let x = 3; x < 34; x += 2) {
-      if (Math.abs(x - 18) < 4) continue;
-      const top = 14, length = 7 + Math.floor(mix(x, variant, 9) * 15);
-      for (let y = 0; y < length; y++) p.put(x + (y > length * 0.6 ? wobble(x, 1) : 0), top + y, y > length - 4 ? "3" : y % 5 === 0 ? "1" : "2");
+    const reach = [17, 17, 13, 20, 17, 19, 18, 15][variant], top = [30, 31, 42, 32, 28, 33, 34, 34][variant], long = [15, 15, 18, 9, 14, 12, 16, 9][variant], least = [7, 7, 8, 5, 6, 17, 7, 3][variant];
+    if (variant === 6) { limb(0, 0, 0, 12, 8, 7); limb(-1, 10, -9, 30, 5, 3); limb(2, 10, 9, 34, 5, 3); }
+    else limb(0, 0, wobble(1), variant === 2 ? 46 : variant === 4 ? 27 : 33, variant === 3 ? 9 : 7, variant === 4 ? 6 : 4);
+    roots();
+    if (variant === 4) { for (const [x, up] of [[-2, 28], [0, 31], [1, 29], [3, 33], [4, 28]]) p.rect(cx + x, base - up, 1, 4, "5"); limb(-1, 22, -10, 27, 3, 2); }
+    if (variant === 7) { limb(0, 24, -13, 32, 3, 1); limb(1, 27, 12, 37, 3, 1); limb(0, 33, 2, 46, 3, 1); limb(-7, 28, -9, 38, 1, 1); }
+    for (let x = -reach; x <= (variant === 4 ? 1 : reach); x += variant === 7 ? 4 : 2) {
+      if (Math.abs(x) < (variant === 5 ? 6 : 4)) continue;
+      const from = top - Math.abs(x) * (variant === 3 || variant === 5 ? 0.12 : 0), length = least + Math.floor(mix(x + 40, variant, 9) * long);
+      for (let n = 0; n < length; n++) p.put(cx + x + (n > length * 0.6 ? wobble(x, 1) : 0), base - from + n, n > length - 4 ? "3" : n % 5 === 0 ? "1" : "2");
     }
-    p.foliage(9, 14 + wobble(2), 7, 5, c);
-    p.foliage(27, 13 + wobble(3), 7, 5, c);
-    p.foliage(18, 9, 10, 7, c);
+    crown(ELDGREY_CROWNS[variant]);
+    if (variant === 7) { p.rect(cx - 13, base - 38, 4, 2, "k"); p.rect(cx - 14, base - 39, 2, 2, "k"); p.put(cx - 15, base - 38, "k"); p.put(cx - 9, base - 36, "k"); } // Krähe
   } else if (kind === "greyred") { // fast kahl, blutet Harz
-    const tips = [[7 + wobble(1), 15 + wobble(2)], [28 + wobble(3), 11 + wobble(4)], [17 + wobble(5), 7]];
-    p.limb(18, 45, 17, 25, 8, 5, bark); roots();
-    for (const [x, y] of tips) p.limb(17, 27, x, y, 4, 2, bark);
-    p.limb(18, 30, 29, 25 + wobble(6), 3, 1, bark); p.limb(29, 25 + wobble(6), 32, 20, 1, 1, bark);
-    p.limb(16, 32, 7, 28 + wobble(7), 2, 1, bark);
-    tips.forEach(([x, y], i) => {
-      p.foliage(x, y, 5, 4, c);
-      for (const side of [-3, 0, 2]) for (let n = 4; n < 6 + mix(i, variant, side + 9) * 8; n++) p.put(x + side, y + n, n % 4 ? "8" : "7");
+    const tips = GREYRED_TIPS[variant].map(([x, up], i) => [x + wobble(i), up + wobble(i + 9, 1)]), lean = variant === 4 ? 5 : -1, fork = variant === 2 ? 26 : variant === 7 ? 16 : 18;
+    limb(0, 0, lean, fork + 3, variant === 6 ? 10 : 8, 5); roots();
+    for (const [x, up] of tips) limb(lean, fork, x, up, 4, 2);
+    if (variant !== 7) { limb(lean + 1, fork - 3, lean + 12, fork + 2 + wobble(6), 3, 1); limb(lean + 12, fork + 2 + wobble(6), lean + 15, fork + 8, 1, 1); limb(lean - 1, fork - 5, lean - 10, fork - 1 + wobble(7), 2, 1); }
+    else for (const [x, up] of [[-3, 19], [-1, 23], [1, 20], [2, 24]]) p.rect(cx + x, base - up, 1, 6, "4");
+    tips.forEach(([x, up], i) => {
+      p.foliage(cx + x, base - up, variant === 5 ? 6 : 5, 4, c);
+      for (const side of [-3, 0, 2]) for (let n = 4; n < 6 + mix(i, variant, side + 9) * 8; n++) p.put(cx + x + side, base - up + n, n % 4 ? "8" : "7");
     });
-    for (let y = 26; y < 45; y++) { const x = 17 + Math.round(Math.sin(y * 0.6 + variant) * 1.6); p.put(x, y, "8"); if (y % 3 === 0) p.put(x + 1, y, "7"); }
+    if (variant === 6) hollow(-1, 11);
+    const flow = variant === 6 ? 9 : 19; // Harz läuft am Stamm herunter
+    for (let up = flow; up > 0; up--) { const x = cx - 1 + Math.round(Math.sin(up * 0.6 + variant) * 1.6 + (variant === 4 ? up * 0.2 : 0)); p.put(x, base - up, "8"); if (up % 3 === 0 || variant === 6) p.put(x + 1, base - up, "7"); }
   } else { // aurgrey: schwarzer Stamm mit Gesicht, goldene Krone
-    p.limb(18, 45, 18, 20, 15, 11, bark);
-    p.limb(12, 39, 4, 45, 5, 2, bark); p.limb(24, 39, 32, 45, 5, 2, bark);
-    for (const [x, y] of [[4, 14], [32, 12], [11, 6], [25, 5]]) p.limb(18, 24, x, y + wobble(x), 5, 2, bark);
-    p.foliage(7, 14 + wobble(1), 6, 4, c); p.foliage(29, 13 + wobble(2), 6, 4, c); p.foliage(18, 9, 10, 6, c);
-    for (const [x, y] of AUR_EYES) p.rect(x - 1, y - 1, 4, 3, "k");
-    for (let x = 12; x < 25; x++) p.rect(x, 36 + (x % 3 === 0 ? 1 : 0) - (Math.abs(x - 18) > 4 ? 1 : 0), 1, 3, "k");
+    const tall = variant === 2 ? 34 : 25;
+    limb(0, 0, variant === 5 ? 4 : 0, tall, 15, variant === 2 ? 8 : 11);
+    limb(-6, 6, -14, 0, 5, 2); limb(6, 6, 14, 0, 5, 2);
+    for (const [x, up] of AURGREY_CROWNS[variant]) limb(variant === 5 ? 3 : 0, 22, x, up + wobble(x), 5, 2);
+    if (variant === 7) { limb(-9, 28, -16, 38, 2, 1); limb(8, 29, 17, 28, 2, 1); limb(-2, 34, 5, 45, 2, 1); }
+    crown(AURGREY_CROWNS[variant]);
+    if (variant === 6) for (let up = 2; up < 24; up++) { p.put(cx - 7 + Math.round(Math.sin(up * 0.5) * 1.5), base - up, "G"); p.put(cx + 5 + Math.round(Math.sin(up * 0.4 + 2) * 1.5), base - up, up % 4 ? "f" : "G"); } // goldene Adern
+    for (const [x, up] of AUR_EYES[variant]) p.rect(cx + x - 1, base - up - 1, 4, 3, "k");
+    const mouth = variant === 4 ? [[-3, 11, 6, 7], [-2, 12, 4, 9]] : variant === 2 ? [[-4, 10, 8, 2]] : null;
+    if (mouth) for (const [x, up, w, h] of mouth) p.rect(cx + x, base - up, w, h, "k"); // Schrei oder gerader Strich
+    else for (let x = -6; x < 7; x++) p.rect(cx + x, base - 9 + (x % 3 === 0 ? 1 : 0) - (Math.abs(x) > 4 ? 1 : 0), 1, 3, "k");
   }
-  return p.outline().shadow(18, 45, 15, 2).rows;
+  return p.outline().shadow(cx, base, 16, 2).rows;
 }
 function paintBush(variant) {
-  const p = new Painter(20, 17, variant + 40);
-  p.foliage(7, 10, 5, 4, ["j", "l", "d", "D"]); p.foliage(13, 9, 5, 5, ["j", "l", "d", "D"]);
-  if (variant) for (let i = 0; i < 7; i++) p.put(4 + mix(i, variant, 1) * 12, 6 + mix(i, variant, 2) * 7, variant === 1 ? "8" : "z");
-  return p.outline().shadow(10, 14, 9, 2).rows;
+  const p = new Painter(22, 20, variant + 40), green = ["j", "l", "d", "D"];
+  if (variant === 4) { // Dornbusch
+    for (const [x, y] of [[2, 6], [6, 2], [11, 4], [15, 2], [19, 7], [9, 8]]) { p.limb(11, 17, x, y, 2, 1, ["T", "U", "U"]); p.put(x - 1, y + 3, "T"); p.put(x + 2, y + 5, "T"); }
+    for (const [x, y] of [[6, 7], [13, 6], [16, 9]]) { p.put(x, y, "8"); p.put(x, y + 1, "R"); }
+  } else if (variant === 5) { // hohes Gras
+    for (let i = 0; i < 26; i++) { const x = 4 + mix(i, 5, 1) * 14, h = 7 + mix(i, 5, 2) * 9, lean = (x - 11) * 0.45; p.line(x, 17, x + lean, 17 - h, green[i % 3]); if (i % 5 === 0) p.put(x + lean, 16 - h, "y"); }
+  } else if (variant === 6) { // großer Farn
+    for (const [x, y] of [[1, 8], [4, 4], [10, 2], [17, 4], [20, 9], [2, 13], [19, 14]]) for (let i = 0; i <= 12; i++) {
+      const t = i / 12, px = 11 + (x - 11) * t, py = 16 + (y - 16) * t - Math.sin(t * 3) * 2;
+      p.put(px, py, "l"); if (i % 2) { p.put(px - 1, py + 1, "d"); p.put(px + 1, py - 1, "j"); }
+    }
+  } else {
+    const [a, b] = [[[8, 12, 5, 4], [14, 11, 5, 5]], [[7, 12, 5, 4], [15, 12, 5, 4]], [[11, 10, 7, 6]], [[8, 11, 6, 5], [15, 13, 4, 3]], 0, 0, 0, [[7, 13, 4, 3], [13, 11, 6, 5]]][variant];
+    p.foliage(...a, green); if (b) p.foliage(...b, green);
+    const dots = { 1: "8", 2: "z", 3: "w", 7: "k" }[variant];
+    if (dots) for (let i = 0; i < 9; i++) { const x = Math.round(4 + mix(i, variant, 1) * 14), y = Math.round(7 + mix(i, variant, 2) * 8); if (p.rows[y][x] !== ".") { p.put(x, y, dots); if (variant === 3) p.put(x + 1, y, "z"); } }
+  }
+  return p.outline().shadow(11, 17, 9, 2).rows;
+}
+const LOG_VARIANTS = 3, DEAD_VARIANTS = 4;
+function paintLog(variant) { // umgestürzter Stamm mit Moos
+  const p = new Painter(30, 18, variant + 60), w = variant === 2 ? 20 : 25;
+  p.rect(2, 6, w, 8, (x, y) => y === 0 ? "t" : mix(x >> 2, y, variant) < 0.25 ? "U" : y > 5 ? "U" : "T");
+  for (let y = -4; y <= 4; y++) for (let x = -2; x <= 2; x++) { const d = Math.hypot(x / 2.4, y / 4.3); if (d <= 1) p.put(w + 1 + x, 10 + y, variant === 1 && d < 0.6 ? "k" : d > 0.75 ? "T" : d > 0.4 ? "Y" : "y"); }
+  for (let i = 0; i < 16; i++) p.put(3 + mix(i, variant, 1) * (w - 4), 5 + mix(i, variant, 2) * 3.4, i % 3 ? "m" : "j");
+  if (variant !== 1) { p.limb(9, 7, 5, 2, 2, 1, ["t", "T", "U"]); p.rect(13, 3, 3, 2, "8"); p.put(14, 3, "w"); p.rect(14, 5, 1, 2, "e"); }
+  return p.outline().shadow(14, 15, 13, 2).rows;
+}
+function paintDeadTree(variant) { // kahler toter Baum
+  const p = new Painter(36, 48, variant + 70), bark = ["5", "6", "X"], limb = (...a) => p.limb(...a, bark), r = n => (mix(variant, n, 71) - 0.5) * 6;
+  limb(18, 45, 18 + r(1), 26, 7, 4); limb(14, 42, 10, 45, 2, 1); limb(21, 42, 26, 45, 2, 1);
+  if (variant === 3) { for (const [x, y] of [[15, 24], [17, 20], [19, 23], [20, 18]]) p.rect(x, y, 1, 6, "5"); limb(18, 33, 27, 27, 2, 1); }
+  else for (const [x, y] of [[6, 14], [13, 5], [22, 4], [30, 12], [27, 22]]) { const ex = x + r(x), ey = y + r(y); limb(18 + r(1), 28, ex, ey, 3, 1); limb((18 + ex) / 2 + 1, (28 + ey) / 2, ex + 4, ey + 5, 1, 1); }
+  if (variant === 1) { // eine kleine Puppe hängt am Ast
+    p.rect(25, 11, 1, 8, "Y"); p.rect(23, 19, 5, 4, "e"); p.rect(23, 18, 5, 1, "i"); p.put(24, 20, "k"); p.put(26, 20, "k");
+    p.rect(24, 23, 3, 4, "r"); p.put(23, 24, "r"); p.put(27, 24, "R"); p.put(24, 27, "e"); p.put(26, 27, "E");
+  }
+  if (variant === 2) { p.rect(16, 32, 4, 5, "k"); p.put(16, 33, "z"); p.put(19, 33, "z"); } // etwas schaut heraus
+  return p.outline().shadow(18, 45, 11, 2).rows;
 }
 function paintLantern() {
   const p = new Painter(16, 30);
@@ -104,11 +174,11 @@ const ROCK_LUMPS = [
   [[13, 1, 20, 16], [1, 5, 18, 15], [22, 11, 11, 9]],
   [[14, 0, 26, 26], [1, 8, 23, 25], [29, 12, 20, 21], [15, 20, 18, 15]],
 ];
-const ROCK_VARIANTS = 4, ORE_VARIANTS = 3;
+const ROCK_VARIANTS = 6, ORE_VARIANTS = 4;
 const ORE_SHARE = [0.2, 0.45, 0.72, 1]; // vier Stufen: erst fast nur Stein, am Ende reines Erz
 function paintRock(size, variant) {
   const lumps = ROCK_LUMPS[size], width = Math.max(...lumps.map(l => l[0] + l[2])) + 3, height = Math.max(...lumps.map(l => l[1] + l[3])) + 4;
-  const p = new Painter(width, height), mirrored = variant > 1, moss = variant % 2 ? 0.45 : 0;
+  const p = new Painter(width, height), mirrored = variant % 3 === 2, moss = [0, 0.45, 0, 0.7, 0, 0.3][variant];
   lumps.forEach(([x, y, w, h], i) => p.stamp(paintBoulder(w, h, variant * 31 + size * 7 + i + 1, 0, moss), mirrored ? width - x - w - 2 : x, y));
   return p.shadow(width >> 1, height - 3, (width >> 1) - 1, 2).rows;
 }
@@ -116,6 +186,7 @@ function paintOre(kind, stage, variant) {
   const p = new Painter(22, 20), salt = variant * 7 + kind.length;
   p.stamp(paintBoulder(18, 16, salt, ORE_SHARE[stage]), 1, 0);
   if (variant === 1) p.stamp(paintBoulder(9, 7, salt + 3, ORE_SHARE[stage]), 12, 10);
+  if (variant === 3) p.stamp(paintBoulder(8, 7, salt + 5, ORE_SHARE[stage]), 0, 10);
   return p.shadow(11, 17, 10, 2).rows;
 }
 function paintStump(kind) {
