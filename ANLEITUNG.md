@@ -10,13 +10,17 @@ Nimm **einen** der beiden Wege. Das Spiel selbst kann danach jeder öffnen, der 
 ### Weg A: GitHub Pages
 Kostenlos und ohne neues Konto. **Dein Code wird dabei für alle sichtbar.**
 
-1. Öffne in Safari <https://github.com/Marscreen/Claude-Code/settings> und melde dich an.
+**Zuerst anmelden:** Ohne Anmeldung zeigt GitHub bei privaten Projekten nur eine **404-Seite**.
+Öffne die **Safari-App** (nicht die GitHub-App und nicht das Browserfenster in der Claude-App), gehe auf
+<https://github.com/login> und melde dich mit dem Konto **Marscreen** an. Öffne die folgenden Links im selben Safari.
+
+1. Öffne <https://github.com/Marscreen/Claude-Code/settings>.
 2. Scrolle ganz nach unten zur **Danger Zone**. Tippe auf **Change visibility**, wähle **public** und bestätige.
 3. Öffne <https://github.com/Marscreen/Claude-Code/settings/pages>.
 4. Wähle unter **Source** den Eintrag **Deploy from a branch**.
 5. Wähle unter **Branch** `claude/vibrant-rubin-1c27z5` und `/ (root)`. Tippe auf **Save**.
 6. Warte ein paar Minuten und lade die Seite neu. Oben steht dann dein Link, voraussichtlich
-   <https://marscreen.github.io/Claude-Code/>.
+   <https://marscreen.github.io/Claude-Code/>. Bis dahin zeigt auch dieser Link eine 404-Seite.
 
 ### Weg B: Cloudflare Pages
 Kostenlos, **dein Code bleibt privat**. Du brauchst ein neues Konto.
