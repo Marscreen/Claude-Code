@@ -63,7 +63,7 @@ const MAP_ICONS = {
   cave: mapIcon(p => { p.poly([[1, 11], [2, 4], [6, 1], [11, 4], [12, 11]], "Q"); p.rect(4, 6, 5, 5, "k"); p.rect(4, 9, 5, 1, "q"); p.rect(5, 7, 4, 1, "W"); }), ghost: mapIcon(p => { p.rect(3, 1, 6, 6, "0"); p.rect(2, 7, 8, 4, "1"); p.put(4, 4, "k"); p.put(7, 4, "k"); p.put(3, 11, "1"); p.put(6, 11, "1"); }),
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
-  chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
+  cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -142,5 +142,4 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-// Platzhalter, bis es Händler und Baumriesen gibt
-function worldMarks() { return []; }
+const worldMarks = () => traderMarks();

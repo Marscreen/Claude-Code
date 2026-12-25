@@ -79,6 +79,8 @@ const L = require("./lib");
   L.ok("Ein wandernder Baum blutet, sein alter Platz wächst nach", bleeding.gone && bleeding.free && bleeding.stump && /holz/.test(bleeding.drops) && bleeding.grudge === 0, bleeding);
   const calm = await p.evaluate(() => { quiet(); horror.grudge = 12; horror.wrath = 20; run(60 * 75 * 5 + 10); return { grudge: horror.grudge, wrath: horror.wrath }; });
   L.ok("Mit der Zeit beruhigt sich der Wald", calm.grudge === 7 && calm.wrath === 14, calm);
+  const late = await p.evaluate(() => { quiet(); home(); startVisit("wanderer"); run(90); const asked = panel === "ask", look = [...$("askButtons").children].find(button => button.textContent.includes("Fenster")); visit = null; look?.click(); [...$("askButtons").children].forEach(button => button.click()); const out = { asked, look: !!look, visit }; closePanel(); return out; });
+  L.ok("Ist der Gast schon weg, passiert beim Antippen nichts mehr", late.asked && late.look && late.visit === null, late);
   L.ok("ohne Fehler", !errs.length, errs.slice(0, 3));
   await b.close(); L.end();
 })();

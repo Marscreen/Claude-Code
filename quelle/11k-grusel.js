@@ -41,7 +41,7 @@ function updateMind() {
     else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
-    if (change < 0 && story.ending === "frei") change /= 2;
+    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && buffed("still")) change = 0;
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();
   }
@@ -92,7 +92,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 // LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
 const LOUD = 240;
 function makeNoise(amount) {
-  if (vitals.dead) return;
+  if (vitals.dead || buffed("still")) return;
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
@@ -286,6 +286,7 @@ function drawHorrorRows() { // steht zwischen den Bäumen und wird von ihnen ver
   const flash = flashNow();
   if (stalker) inRow(stalker.y, () => { const { image } = stalkerPose(); ctx.globalAlpha = stalker.alpha; ctx.drawImage(tinted(gloomy, image, "rgba(8, 7, 16, 0.86)", "source-atop"), Math.round(stalker.x) - camera.x - (image.width >> 1), Math.round(stalker.y) - camera.y + 3 - image.height); ctx.globalAlpha = 1; });
   if (flash > 0.15) for (const one of storm.watchers) inRow(one.y, () => { const { image } = shadeImage(one.kind, one.x > hero.x + 8); ctx.globalAlpha = Math.min(1, flash * 1.4); ctx.drawImage(image, Math.round(one.x) - camera.x - (image.width >> 1), Math.round(one.y) - camera.y + 2 - image.height); ctx.globalAlpha = 1; });
+  drawTrader();
   for (const doll of horror.dolls) { const [x, y] = dollFeet(doll); if (!offScreen(x, y, 20)) inRow(y, () => { const image = dollImage(doll); ctx.drawImage(image, x - camera.x - (image.width >> 1), y - camera.y + 1 - image.height); }); }
 }
 function drawRain() {

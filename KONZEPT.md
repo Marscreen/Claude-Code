@@ -50,7 +50,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
     - [x] Höhlen unter Ruinen: reines Erz, leuchtende Kristalle, Fallen und der Horcher, der nur hört
     - [x] Rätsel in Ruinen (Hebel, Platten, Klopfstein, Gewichte) und Hinweise auf die geheimen Morse-Kombos (Tafeln, Laternen,
           Steine, klopfende Treppen)
-    - [ ] Maskierter Händler am Wegrand
+    - [x] Maskierter Händler am Wegrand (Kaufen und Verkaufen mit Zähnen, dein alter Rucksack, vergrabene Kisten, Stillkerze, Maske)
     - [ ] Runen und Opfer am Ritualaltar
     - [ ] Baumriesen
 

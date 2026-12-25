@@ -88,8 +88,9 @@ function tapWorld(tile) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
   }
-  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y), doll = dollAt(x, y);
+  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y), doll = dollAt(x, y), stand = standAhead(x, y);
   if (doll) askDoll(doll);
+  else if (stand) { faceTo((stand.left + stand.wide / 2) * TILE, stand.y * TILE + 8); stand.use(); }
   else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }

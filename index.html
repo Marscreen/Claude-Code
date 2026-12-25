@@ -108,6 +108,7 @@
   /* Briefe, Tagebuch, Aufträge */
   .paper { padding: 12px 14px 14px; margin: 2px 0 8px; background: #d8c8a0; color: #2c2018; border: 2px solid #8c7c64; border-width: 2px 3px 4px 2px; border-radius: 3px 8px 4px 9px; font-style: italic; font-size: 14px; line-height: 1.5; } #bookText .paper p { margin: 0 0 7px; } .paper .by { text-align: right; } #bookText .paper p:last-child { margin: 0; }
   .job { padding: 9px 10px; margin: 6px 0; background: #2a2534; border: 2px solid #453e54; border-radius: 4px; font-size: 14px; } .job p { color: #b8a888; font-size: 13px; margin: 3px 0 0; } .job .state { color: #9cc878; } #askText .job p + p { margin-top: 3px; }
+  .wares { clear: both; } .ware { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; margin: 6px 0; background: #2a2534; border: 2px solid #453e54; border-radius: 4px; font-size: 14px; } .ware > img { width: 34px; height: 34px; image-rendering: pixelated; } .ware p { color: #b8a888; font-size: 12px; margin: 2px 0 0; } #askText .ware button { display: flex; align-items: center; gap: 5px; min-width: 66px; min-height: 44px; padding: 0 10px; justify-content: center; background: #8c5836; color: #ffe9b0; } .ware button:disabled { opacity: 0.4; } .ware button img { width: 20px; height: 20px; image-rendering: pixelated; pointer-events: none; } #askText .purse { color: #ffd866; }
   .jobButtons { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; } .jobButtons span { color: #ffd866; } .jobButtons button, .track { min-height: 42px; padding: 0 14px; background: #453e54; } .track { width: 100%; margin: 4px 0 6px; padding: 0 6px; font-size: 14px; white-space: normal; } .track.selected { color: #ffd866; background: #2a2534; border: 2px solid #ffd866; }
   /* Karte */
   #map { width: min(calc(100vw - 16px), 760px); height: calc(100% - var(--top) - var(--bottom)); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; } #mapView { position: static; width: 100%; height: 100%; min-width: 0; min-height: 0; border: 2px solid #453e54; background: #1b1620; }
@@ -2526,6 +2527,66 @@ function knockSlab(lit) { // der Klopfstein ganz nah
   return slab(72, 56, (p, tone) => { for (let a = 0.6; a < 22; a += 0.05) { const r = 1 + a * 1.02; if (r < 22) { const x = Math.round(36 + Math.cos(a) * r), y = Math.round(28 + Math.sin(a) * r); if (lit) { p.put(x, y, RUNE_LIT[r < 8 ? 0 : r < 16 ? 1 : 2]); p.put(x + 1, y, RUNE_LIT[r < 12 ? 1 : 2]); } else { p.put(x, y, tone.cut); if (p.rows[y + 1]?.[x + 1] !== tone.cut) p.put(x + 1, y + 1, tone.shine); } } } });
 }
 
+// ===== 05K-HAENDLERBILDER =====
+// BILDER FÜR DEN HÄNDLER: sein Karren, der auch sein Stand ist, seine Masken und was es nur bei ihm gibt
+const MASK_FACES = 4; // 0 = ruhig, 1 = lächelt, 2 = weint, 3 = wütend
+function paintMask(p, cx, y, face) { // weiße Maske, 12 breit und 12 hoch
+  const top = y; p.rect(cx - 5, top, 11, 9, (x, i) => (i === 0 || i === 8) && (x < 2 || x > 8) ? "." : x > 8 ? "1" : x > 6 || i > 6 ? "0" : "w"); p.rect(cx - 3, top + 9, 7, 2, (x, i) => i && (x < 1 || x > 5) ? "." : x > 4 ? "1" : "0");
+  const eye = (x, side) => { // Augenlöcher je nach Gesicht
+    if (face === 1) { p.rect(x - 1, top + 4, 3, 1, "k"); p.put(x - 1, top + 5, "k"); p.put(x + 1, top + 5, "k"); }
+    else if (face === 3) { p.rect(x - 1, top + 4, 3, 2, "k"); p.put(x + side, top + 3, "k"); p.put(x - side, top + 4, "w"); }
+    else { p.rect(x - 1, top + 3, 3, 3, "k"); if (face === 2) { p.line(x, top + 6, x, top + 9, "8"); p.put(x, top + 10, "9"); } }
+    p.put(x, top + 4, "g");
+  };
+  eye(cx - 3, -1); eye(cx + 3, 1); p.put(cx, top + 6, "1"); p.put(cx, top + 7, "2");
+  if (face === 1) { p.rect(cx - 3, top + 8, 7, 1, "k"); p.put(cx - 4, top + 7, "k"); p.put(cx + 4, top + 7, "k"); p.put(cx - 1, top + 8, "w"); p.put(cx + 1, top + 8, "w"); }
+  else if (face === 3) { p.rect(cx - 3, top + 8, 7, 2, (x, i) => (x + i) % 2 ? "w" : "k"); }
+  else if (face === 2) { p.rect(cx - 2, top + 8, 5, 1, "k"); p.put(cx - 3, top + 9, "k"); p.put(cx + 3, top + 9, "k"); }
+  else p.rect(cx - 1, top + 8, 3, 1, "8");
+}
+function paintStall(face, lean = 0) { // lean: -1, 0, 1 = er neigt sich zur Seite, von der du kommst
+  const p = new Painter(64, 66, 131), cx = 32, floor = 62;
+  for (const x of [9, 52]) p.rect(x, 12, 3, 40, i => i ? i > 1 ? "U" : "T" : "t"); // Pfosten
+  p.rect(12, 16, 40, 28, (x, y) => (x + y * 3) % 11 === 0 ? "X" : "k"); // dunkler Innenraum
+  // Masken und Puppen, die unter dem Dach hängen
+  for (const [x, y, kind] of [[15, 18, 0], [50, 18, 1], [50, 32, 2], [15, 33, 2]]) { p.rect(x - 2, y, 5, 6, (i, j) => (j === 0 || j === 5) && (i === 0 || i === 4) ? "." : i > 3 ? "2" : "1"); p.put(x - 1, y + 2, "k"); p.put(x + 1, y + 2, "k"); if (kind === 1) p.rect(x - 1, y + 4, 3, 1, "k"); else if (kind === 2) p.put(x - 1, y + 3, "8"); }
+  for (const [x, long] of [[20, 8], [45, 9]]) { p.line(x, 14, x, 14 + long, "E"); p.rect(x - 1, 14 + long, 3, 3, "0"); p.put(x - 1, 15 + long, "k"); p.put(x + 1, 15 + long, "k"); p.rect(x - 2, 13 + long, 5, 1, "k"); p.poly([[x - 1, 17 + long], [x + 2, 17 + long], [x + 3, 22 + long], [x - 2, 22 + long]], i => i > x ? "R" : "r"); }
+  // Er selbst: Kapuze, Kragen, Maske
+  const hx = cx + lean * 2; p.poly([[cx - 11, 46], [cx - 9, 36], [cx - 4, 33], [cx + 4, 33], [cx + 10, 36], [cx + 12, 46]], (x, y) => (x * 2 + y) % 9 === 0 ? "k" : x < cx - 4 ? "9" : "x");
+  ball(p, hx, 26, 10, 11, ["9", "x", "k"], 0.15); ball(p, hx, 28, 7.4, 9, ["k", "k", "k"], 0); paintMask(p, hx, 21, face); p.rect(cx - 6, 36, 13, 2, (x, y) => y ? "k" : x % 3 ? "g" : "f");
+  for (const s of [-1, 1]) { bone(p, cx + s * 10, 39, cx + s * 14, 44, 4, 3, ["9", "x", "k"]); for (const d of [0, 2, 4]) p.line(cx + s * 13 - 2 + d, 43, cx + s * 13 - 2 + d, 46, d ? "1" : "0"); } // lange Finger auf dem Brett
+  // Brett mit Ware
+  p.rect(6, 45, 52, 3, (x, y) => y === 0 ? "t" : y === 2 ? "U" : (x + 3) % 13 === 0 ? "U" : "T"); p.rect(7, 48, 50, 9, (x, y) => x % 10 === 9 ? "k" : y === 8 ? "U" : (x * 3 + y * 5) % 17 === 0 ? "t" : (x + y) % 13 === 0 ? "U" : "T"); p.rect(7, 48, 50, 1, "U");
+  p.rect(9, 41, 4, 4, x => x > 2 ? "b" : "B"); p.rect(10, 39, 2, 2, "e"); p.put(9, 42, "w"); // Flasche
+  p.rect(15, 42, 3, 3, "e"); p.rect(16, 39, 1, 3, "w"); p.put(16, 38, "Z"); p.put(16, 37, "z"); // Kerze
+  p.rect(46, 42, 7, 3, (x, y) => (x + y) % 2 ? "w" : "e"); p.rect(45, 44, 9, 1, "E"); p.put(48, 41, "w"); p.put(50, 41, "e"); // Schale voller Zähne
+  p.rect(54, 41, 3, 4, i => i ? "Y" : "y"); p.rect(54, 42, 3, 1, "8"); // Kartenrolle
+  p.poly([[24, 49], [40, 49], [38, 56], [32, 59], [26, 56]], (x, y) => y < 50 ? "8" : (x + y) % 5 === 0 ? "x" : x < 32 ? "9" : "x"); for (const [x, y] of [[29, 53], [34, 53]]) p.rect(x, y, 2, 1, "g"); // Tuch mit Augen
+  for (const s of [-1, 1]) { const wx = cx + s * 24; for (let a = 0; a < 6.28; a += 0.08) for (const [r, key] of [[7, "k"], [6, s < 0 ? "t" : "T"], [5, "U"]]) p.put(Math.round(wx + Math.cos(a) * r), Math.round(56 + Math.sin(a) * r), key); for (let a = 0.3; a < 6.28; a += Math.PI / 3) p.line(wx, 56, wx + Math.cos(a) * 5, 56 + Math.sin(a) * 5, "T"); p.rect(wx - 1, 55, 3, 3, (x, y) => x + y < 2 ? "J" : "W"); }
+  // Dach aus gestreiftem Stoff, unten ausgefranst
+  for (let y = 3; y < 16; y++) { const wide = 23 + Math.min(6, (y - 3) * 0.8); for (let x = Math.round(cx - wide); x < cx + wide; x++) { const strip = Math.floor((x - cx + 60) / 6) % 2, edge = y > 12 && mix(x >> 1, 7, 133) * 4 + 12 < y; if (!edge) p.put(x, y, y === 3 ? strip ? "e" : "8" : strip ? y > 11 || x > cx + 18 ? "E" : "e" : x > cx + 18 || y > 12 ? "x" : y > 8 ? "R" : "9"); } }
+  p.rect(cx - 25, 2, 50, 1, "U"); p.rect(cx - 1, 0, 3, 3, "g"); p.put(cx, 0, "w"); // Glöckchen auf dem Dach
+  // Laterne am langen Haken rechts
+  p.line(55, 10, 61, 8, "W"); p.line(61, 8, 61, 12, "W"); p.rect(58, 13, 6, 9, (x, y) => y === 0 || y === 8 ? "W" : x === 0 || x === 5 ? "Q" : y > 4 ? "#c8a8ff" : "#f0e4ff"); p.rect(60, 12, 2, 1, "J");
+  return p.outline().shadow(cx, floor + 1, 28, 2).rows;
+}
+const stallImages = new Map();
+function stallImage(face, lean) { const key = face + "," + lean; if (!stallImages.has(key)) stallImages.set(key, toImage(paintStall(face, lean))); return stallImages.get(key); }
+function paintDigSite(dug) { // aufgewühlte Erde mit einem Kreuz aus Ästen. dug = wie tief schon gegraben ist
+  const p = new Painter(28, 22, 137), soil = ["#7c5a3c", "#54392a", "#33222a"];
+  ball(p, 14, 15, 11, 5.4, soil, 0.5); for (let i = 0; i < 9; i++) p.put(4 + mix(i, 1, 9) * 20, 11 + mix(i, 2, 9) * 8, i % 2 ? soil[0] : soil[2]);
+  if (dug) ball(p, 14, 15, 3 + dug * 1.7, 1.6 + dug * 0.8, ["k", "k", "k"], 0.1); if (dug > 2) { p.rect(10, 13, 9, 3, (x, y) => y ? "U" : x === 4 ? "g" : "T"); }
+  if (dug < 2) { p.line(8, 4, 19, 14, "T"); p.line(8, 5, 19, 15, "U"); p.line(19, 3, 9, 14, "t"); p.line(20, 3, 10, 14, "T"); p.rect(13, 8, 3, 3, (x, y) => (x + y) % 2 ? "9" : "8"); }
+  return p.shadow(14, 19, 11, 1).rows;
+}
+const digImages = [0, 1, 2, 3].map(dug => toImage(paintDigSite(dug)));
+TONES.maske = { M: "#ffffff", c: "#e4e8ec", C: "#a8b4c4", p: "#5c6880" };
+Object.assign(ITEMS, { // steht vor 08-bilder.js, bekommt dort sein Bild
+  kartenstueck: { name: "Kartenstück", text: "Drei Stücke ergeben eine Karte. Es ist auf Haut gemalt.", art: icon16(p => { p.poly([[2, 4], [8, 2], [14, 4], [12.5, 9], [14, 13], [7, 12], [3, 14], [4, 9]], (x, y) => (x * 3 + y * 5) % 13 === 0 ? "E" : x > 11 || y > 11 ? "Y" : "y"); p.line(5, 6, 7, 8, "T"); p.line(8, 9, 10, 10, "T"); p.line(9, 4, 12, 7, "8"); p.line(12, 4, 9, 7, "8"); }) },
+  stillkerze: { name: "Stillkerze", text: "Solange sie brennt, hört dich niemand. Auch du nicht.", art: icon16(p => { p.rect(6, 7, 5, 7, (x, y) => x === 0 ? "u" : x > 3 ? "k" : (x + y) % 5 === 0 ? "u" : "v"); p.put(5, 9, "v"); p.put(11, 11, "v"); p.rect(4, 13, 9, 1, "Q"); p.rect(8, 5, 1, 2, "k"); p.rect(7, 2, 3, 3, (x, y) => x === 1 ? y ? "#ffffff" : "#c8a8ff" : y === 1 ? "#a878ff" : y ? "#7850c8" : "."); }) },
+  maske: { name: "Fremdes Gesicht", text: "Von innen ist sie warm. Damit halten dich viele für einen von ihnen.", wear: "head", ore: "maske", armor: 2, stack: 1, art: icon16(p => paintMask(p, 7, 2, 0)) },
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -3132,7 +3193,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
+  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2) || stallCovers(x, y);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 
@@ -3528,10 +3589,14 @@ for (const [type, arts] of [["huhn", HEN_ART], ["hund", DOG_ART], ["kueken", CHI
 const WORN_KEYS = { head: "αβγδ", chest: "εζηθ", feet: "ικλμ" }; // je vier Töne: Glanz, hell, mittel, dunkel
 let heroColors = {}; // eigene Farben der Figur
 function heroRows(id, worn) {
-  const rows = styleHero(shadeHero(HERO_ART[id]), id, !!worn.head), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
+  const rows = styleHero(shadeHero(HERO_ART[id]), id, !!worn.head && worn.head !== "maske"), ore = place => ITEMS[worn[place]]?.ore, put = (x, y, key) => { rows[y][x] = key; };
   const recolor = (place, from, to, map) => { if (ore(place)) for (let y = from; y <= to; y++) rows[y].forEach((key, x) => { const next = map(key, x, y); if (next) rows[y][x] = next; }); };
   const [M, c, C, p] = WORN_KEYS.head, [M2, c2, C2, p2] = WORN_KEYS.chest, [, c3, C3] = WORN_KEYS.feet;
-  recolor("head", 1, 5, (key, x, y) => y === 5 ? "hHi".includes(key) ? p : null : { h: c, H: M, i: C }[key]);
+  if (ore("head") === "maske") { // die Maske liegt nur vor dem Gesicht
+    if (id.startsWith("down")) { for (let y = 5; y < 9; y++) for (let x = 4; x < 12; x++) if (y < 8 || (x > 4 && x < 11)) put(x, y, x > 10 || y === 8 ? "2" : x > 8 ? "0" : "w"); for (const x of [6, 9]) { put(x, 6, "k"); put(x, 7, "k"); } put(7, 8, "8"); put(8, 8, "8"); }
+    else if (id.startsWith("side")) { for (let y = 5; y < 9; y++) for (let x = 9; x < 13; x++) if (y < 8 || x < 11) put(x, y, x > 11 ? "1" : x > 9 ? "w" : "0"); put(11, 6, "k"); put(11, 7, "k"); put(10, 8, "8"); for (const x of [6, 7, 8]) put(x, 5, "x"); }
+    else for (let x = 4; x < 12; x++) put(x, 6, x % 3 ? "x" : "9");
+  } else recolor("head", 1, 5, (key, x, y) => y === 5 ? "hHi".includes(key) ? p : null : { h: c, H: M, i: C }[key]);
   recolor("chest", 9, 14, (key, x, y) => key === "b" ? y === 11 && x < 7 ? M2 : y === 12 && x % 2 ? p2 : c2 : key === "B" ? C2 : null);
   recolor("feet", 12, 15, (key, x, y) => key === "n" ? y < 14 ? c3 : C3 : null);
   if (ore("head") === "greyeisen") { put(7, 0, C); put(8, 0, C); put(7, 1, M); put(8, 1, c); }
@@ -4096,6 +4161,8 @@ const BOOK_PAGES = {
     page("Türen", "Deine Hütte, die Taverne und die Scheune kannst du betreten. Geh einfach in die Tür hinein. Was dich verfolgt, bleibt draußen und wartet."),
     page("Karte", "Die Karte oben rechts deckt sich beim Laufen auf. Zieh sie mit dem Finger, mit zwei Fingern wird sie größer oder kleiner. Tippe ein Zeichen an, dann führt dich das goldene Licht dorthin. Tippst du auf eine freie Stelle, setzt du dir selbst ein Ziel."),
     page("Aufträge und Zähne", "In der Taverne hängt ein Brett mit Aufträgen. Drei davon kannst du gleichzeitig annehmen. Bezahlt wird mit Zähnen, dafür gibt dir Bram Essen, Licht und Gerüchte."),
+    page("Der Maskierte", "Ab und zu bimmelt irgendwo ein Glöckchen. Dann steht für ein paar Minuten ein Karren am Weg, auf der Karte siehst du ihn als weiße Maske. Er verkauft für Zähne und kauft Puppen, Fische, Knochen und Barren. In sein Licht traut sich kein Monster. Schlag ihn lieber nicht."),
+    page("Vergrabene Kisten", "Kartenstücke gibt es beim Maskierten und in Truhen. Hast du drei davon, tippe sie im Inventar zweimal an. Dann erscheint auf der Karte ein Kreuz. Grab dort mit der großen Taste, bis die Kiste offen ist."),
     page("Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."),
     page("Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."),
     page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
@@ -4125,7 +4192,7 @@ const BOOK_PAGES = {
     page("Der Verfolger", "Manchmal geht etwas hinter dir. Es bewegt sich nur, solange du wegsiehst. Klingen gehen hindurch, aber ins Licht folgt es dir nicht."),
     page("Gewitter", "Regen löscht Fackeln in der Hand, die Laterne nicht. Pflanzen wachsen schneller. Schau dich im Blitz lieber nicht zu genau um."),
     page("Es klopft", "Bist du in deinem Haus, klopft manchmal jemand. Durch ein Fenster siehst du, wer es ist. Nicht jeder, der wie ein Mensch aussieht, ist einer."),
-    page("Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Am besten verbrennst du sie an einem Lagerfeuer."),
+    page("Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Verbrenne sie an einem Lagerfeuer oder verkaufe sie dem Maskierten."),
     page("Der Wald", "Er zählt mit, wie viele Bäume du fällst. Lass dir Zeit oder pflanze Samen, sonst rücken andere Bäume nach. Sie gehen nur, wenn du nicht hinsiehst."),
     page("Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir."),
     page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. M: Karte. 1 bis 5: Leiste."),
@@ -5252,7 +5319,7 @@ const MAP_ICONS = {
   cave: mapIcon(p => { p.poly([[1, 11], [2, 4], [6, 1], [11, 4], [12, 11]], "Q"); p.rect(4, 6, 5, 5, "k"); p.rect(4, 9, 5, 1, "q"); p.rect(5, 7, 4, 1, "W"); }), ghost: mapIcon(p => { p.rect(3, 1, 6, 6, "0"); p.rect(2, 7, 8, 4, "1"); p.put(4, 4, "k"); p.put(7, 4, "k"); p.put(3, 11, "1"); p.put(6, 11, "1"); }),
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
-  chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
+  cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -5331,8 +5398,7 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-// Platzhalter, bis es Händler und Baumriesen gibt
-function worldMarks() { return []; }
+const worldMarks = () => traderMarks();
 
 // ===== 10J-ENDE =====
 // DAS ENDE: Was mit dem goldenen Samen geschieht, entscheidest du. Beide Wege werden in Bildern erzählt.
@@ -5807,7 +5873,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return dollAhead() ?? (!best || best.minor ? animalAhead() ?? best : best);
+  return dollAhead() ?? standAhead() ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -6187,6 +6253,7 @@ let foes = [];
 function victims(range = 48) {
   const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE), reach = Math.ceil(range / TILE), list = [];
   for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - fx, foe.y - fy) < range + foe.r) list.push(foe);
+  if (trader.here) { const { x, y } = stallSpot(trader.here); if (Math.hypot(x - fx, y - 12 - fy) < range + 26) list.push({ x, y: y - 12, r: 20, plant: true, hurt: strikeTrader }); }
   for (let y = cy - reach; y <= cy + reach; y++) for (let x = cx - reach; x <= cx + reach; x++) {
     const { object } = tileAt(x, y);
     if (object === "puppe") list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 6, hurt: (damage, dx, dy, info) => hitDummy(x, y, damage, dx, info) });
@@ -6725,7 +6792,7 @@ function thinkFoe(foe) {
       if (foe.t >= 44) setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -6737,7 +6804,7 @@ function thinkFoe(foe) {
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
       if (foe.t % 110 < 60) walkFoe(foe, foe.wx, foe.wy);
-      if (!vitals.dead && !woodKin(foe) && !kind.hears && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
+      if (!vitals.dead && !woodKin(foe) && !kind.hears && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) * unseen() && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
       return;
     case "wind":
       if (foe.t < foe.move.wind * 0.6 && foe.move.type !== "slam") { const length = far || 1; foe.ax = (hx - foe.x) / length; foe.ay = (hy - foe.y) / length; turnTo(foe, hx); } // zielt noch
@@ -6859,7 +6926,7 @@ function updateNests() {
 function freeSpot(x, y, from, to, tries = 40) { // zufälliger freier Platz rund um einen Punkt (in Pixeln), außerhalb des Bildes
   for (let n = 0; n < tries; n++) {
     const a = Math.random() * 6.28, r = from + Math.random() * (to - from), px = x + Math.cos(a) * r, py = y + Math.sin(a) * r, tx = Math.floor(px / TILE), ty = Math.floor(py / TILE);
-    if (px > camera.x - 20 && px < camera.x + viewW + 20 && py > camera.y - 10 && py < camera.y + viewH + 50) continue;
+    if (px > camera.x - 20 && px < camera.x + viewW + 20 && py > camera.y - 20 && py < camera.y + viewH + 60) continue;
     if (!isSolid(tx, ty) && !tileAt(tx, ty).ruin && laneDistance(tx, ty) > 3) return [tx * TILE + 8, ty * TILE + 8];
   }
   return null;
@@ -7688,6 +7755,7 @@ const SOUNDS = {
   klick: [0.45, 0.5, ...series(5, i => [rush(3400 - i * 160, 2300, 0.016, 1.3, { at: i * 0.075, q: 5 })])],
   crack: [0.6, 0.4, rush(1900, 700, 0.05, 1.3), rush(900, 300, 0.12, 0.9, { at: 0.05 }), ...series(6, i => [rush(2400 - i * 180, 900, 0.03, 0.4, { at: 0.16 + i * 0.06 })])],
   chime: [0.5, 0.8, ...metal(1568, 1.2, 0.3), ...metal(2093, 1.4, 0.24, 0.06), ...metal(2637, 1.1, 0.16, 0.13), rush(5200, 2600, 0.12, 0.6, { q: 1.5 })],
+  schelle: [0.36, 0.85, () => series(6, i => metal([3136, 2637, 3520, 2794, 3136, 2349][i], 0.5, 0.2 - i * 0.02, i * 0.12 + chance(0, 0.05)))],
   glocke: [0.55, 0.85, ...[0, 0.13, 0.27, 0.42].flatMap((at, i) => metal(i % 2 ? 2093 : 2349, 0.7, 0.3 - i * 0.04, at))],
   dig: [0.8, 0.3, rush(340, 120, 0.4, 1.2, { attack: 0.05, ...low }), ...series(5, i => [rush(700 - i * 60, 260, 0.07, 0.5, { at: 0.08 + i * 0.09, ...low })])],
   root: [0.7, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 760, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
@@ -7840,7 +7908,7 @@ function updateMind() {
     else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
-    if (change < 0 && story.ending === "frei") change /= 2;
+    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && buffed("still")) change = 0;
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();
   }
@@ -7891,7 +7959,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 // LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
 const LOUD = 240;
 function makeNoise(amount) {
-  if (vitals.dead) return;
+  if (vitals.dead || buffed("still")) return;
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
@@ -8085,6 +8153,7 @@ function drawHorrorRows() { // steht zwischen den Bäumen und wird von ihnen ver
   const flash = flashNow();
   if (stalker) inRow(stalker.y, () => { const { image } = stalkerPose(); ctx.globalAlpha = stalker.alpha; ctx.drawImage(tinted(gloomy, image, "rgba(8, 7, 16, 0.86)", "source-atop"), Math.round(stalker.x) - camera.x - (image.width >> 1), Math.round(stalker.y) - camera.y + 3 - image.height); ctx.globalAlpha = 1; });
   if (flash > 0.15) for (const one of storm.watchers) inRow(one.y, () => { const { image } = shadeImage(one.kind, one.x > hero.x + 8); ctx.globalAlpha = Math.min(1, flash * 1.4); ctx.drawImage(image, Math.round(one.x) - camera.x - (image.width >> 1), Math.round(one.y) - camera.y + 2 - image.height); ctx.globalAlpha = 1; });
+  drawTrader();
   for (const doll of horror.dolls) { const [x, y] = dollFeet(doll); if (!offScreen(x, y, 20)) inRow(y, () => { const image = dollImage(doll); ctx.drawImage(image, x - camera.x - (image.width >> 1), y - camera.y + 1 - image.height); }); }
 }
 function drawRain() {
@@ -8149,6 +8218,7 @@ const DIRECTIONS = ["Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nor
 const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), 8)];
 function rumour() { // erzählt von einer Ruine in der Nähe
   const [tx, ty] = inside ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE], list = ruinsAround(tx, ty, 2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
+  if (trader.here && Math.random() < 0.6) return `Im ${wayFrom(trader.here.x + 2, trader.here.y)} steht einer mit Maske am Weg. Er verkauft Sachen, die ihm nicht gehören.`;
   const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
   return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
 }
@@ -8197,6 +8267,7 @@ function startVisit(id = pickGuest()) {
 function knockDoor(strength = 1.3) { const [x, y] = visit.at, thing = placed.get(x + "," + y); if (thing) thing.hitAt = clock; sound("knock", { x: x * TILE + 8, y: y * TILE + 8 }, strength); toast("Es klopft an der Tür.", 1800); }
 function endVisit(how) { if (!visit) return; const guest = GUESTS[visit.guest]; if (panel === "ask") closePanel(); guest[how](); visit = null; horror.knockIn = MINUTE * (2.5 + Math.random() * 3); save(); }
 function askVisit(looked = false) {
+  if (!visit) return; // inzwischen ist niemand mehr da
   const window = windowOf(heroRoom), guest = GUESTS[visit.guest]; let view = null; visit.asked = true;
   if (looked) { view = guestImage(visit.guest); view.className = "picture"; if (visit.guest === "pflanzer" || visit.guest === "maske") shockMind(3); }
   ask(looked ? "Durch das Fenster" : "Es klopft an der Tür", looked ? [view, guest.look] : "Wer kommt hier heraus? Um diese Zeit?", ["Öffnen", () => endVisit("open")], !looked && (window?.id === "fenster" || heroRoom.hall) && ["Durchs Fenster sehen", () => askVisit(true)], ["Warten", () => endVisit("wait")]);
@@ -8601,6 +8672,190 @@ function updatePuzzles() {
   if (mouth && clock % 720 === 300 && heroFrom(spotOf(mouth)) < 110 && (tileAt(...mouth).part === "E" || random(...mouth, 888) < 0.3)) knockFrom(...mouth, "···–––···", 0.7); // jemand ist da unten
 }
 
+// ===== 11O-HAENDLER =====
+// DER MASKIERTE: Ab und zu steht sein Karren am Weg. Er nimmt Zähne und verkauft Sachen, die ihm nicht gehören.
+const TRADER_STAY = MINUTE * 5.5, TRADER_RING = 86; // so lange bleibt er, so weit halten Monster Abstand
+const freshTrader = () => ({ next: clock + MINUTE * 9, visits: 0, grudge: 0, here: null, holes: [] });
+let trader = null; // here = { x, y, until, stock, face, warned, memory }: Kachel unten links vom Karren. holes = vergrabene Kisten
+Object.assign(LIGHTS, { stand: makeLight(88, [0, 0, 0], 0.95), standGlow: makeLight(88, [168, 136, 255], 0.17) });
+Object.assign(LOOT, { schatz: { rolls: 5, items: [["barren", 3, 6, 5], ["kristall", 2, 3, 4], ["zahn", 5, 9, 4], ["verband", 2, 4, 2], ["stillkerze", 1, 1, 2]] } });
+LOOT.chest.items.push(["kartenstueck", 1, 1, 1.4]); LOOT.hort.items.push(["kartenstueck", 1, 1, 2]); LOOT.siegel.items.push(["kartenstueck", 1, 1, 2.5]);
+Object.assign(BUFFS, { still: { name: "wirst kaum bemerkt", color: "#a878ff", words: "Es wird still. Niemand hört dich mehr." } });
+const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1); // Anteil der Sichtweite, auf die dich Monster bemerken
+
+// Wo er steht
+const stallCovers = (x, y) => { const here = trader?.here; return !!here && x >= here.x && x < here.x + 4 && (y === here.y || y === here.y - 1); };
+const stallSpot = ({ x, y }) => ({ x: x * TILE + 32, y: (y + 1) * TILE }); // Mitte unten in Pixeln
+function stallFits(x, y, road) { // vier Kacheln breit, zwei tief, davor ist Platz zum Stehen
+  for (let j = -2; j < 4; j++) for (let i = -1; i < 5; i++) {
+    const tx = x + i, ty = y + j, tile = tileAt(tx, ty), across = i >= 0 && i < 4, body = across && (j === 0 || j === -1);
+    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty)) return false;
+    if (body && (isSolid(tx, ty) || tile.item || tile.lamp || (road && roadDistance(tx, ty) < PATH_WIDTH + 0.2) || laneDistance(tx, ty) < 5)) return false;
+    if (across && j > 0 && (j < 3 && isSolid(tx, ty) || tile.kind in TREES)) return false; // kein Baum verdeckt ihn
+  }
+  return true;
+}
+function stallPlace() { // am liebsten am Weg, sonst mitten im Wald. Immer außerhalb des Bildes
+  const hx = hero.x / TILE, hy = hero.y / TILE, points = [], away = (x, y) => offScreen((x + 2) * TILE, y * TILE, 60);
+  for (const { a, b } of roads) { const long = Math.hypot(b.x - a.x, b.y - a.y); for (let t = 4; t < long - 4; t += 3) { const x = a.x + (b.x - a.x) * t / long, y = a.y + (b.y - a.y) * t / long, far = Math.hypot(x - hx, y - hy); if (far > 13 && far < 48) points.push([Math.round(x), Math.round(y)]); } }
+  points.sort(() => Math.random() - 0.5);
+  let best = null, near = 5;
+  for (const [px, py] of points.slice(0, 16)) {
+    for (let j = -7; j <= 4; j++) for (let i = -7; i <= 4; i++) { const x = px + i, y = py + j, far = roadDistance(x + 2, y + 2); if (far < near - 0.3 && away(x, y) && stallFits(x, y, true)) { near = far; best = { x, y }; } }
+    if (near < 2) break;
+  }
+  if (best) return best;
+  for (let n = 0; n < 160; n++) { const a = Math.random() * 6.28, r = 15 + Math.random() * 16, x = Math.round(hx + Math.cos(a) * r), y = Math.round(hy + Math.sin(a) * r); if (away(x, y) && !ruinAt(x + 2, y, 3) && stallFits(x, y, false)) return { x, y }; }
+  return null;
+}
+const wayFrom = (x, y) => { const [tx, ty] = inside && !inside.cave ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE]; return directionOf(x - tx, y - ty); };
+function traderComes(spot = stallPlace()) {
+  if (!spot) { trader.next = clock + 60 * 20; return null; }
+  trader.visits++; trader.here = { ...spot, until: clock + TRADER_STAY, face: trader.grudge ? 3 : 0, warned: 0, memory: false, stock: null }; trader.here.stock = freshStock(); if (trader.grudge) trader.grudge--;
+  sound("schelle", null, 0.8); toast(`Irgendwo im ${wayFrom(spot.x + 2, spot.y)} bimmelt ein Glöckchen.`, 4200); setTimeout(() => { if (trader.here) hint("trader", "Der Maskierte ist da. Er handelt mit Zähnen. Auf der Karte siehst du ihn als weiße Maske.", 6000); }, 4600); save();
+  return trader.here;
+}
+function traderLeaves(text) {
+  const { here } = trader; if (!here) return;
+  const { x, y } = stallSpot(here); trader.here = null; trader.next = clock + MINUTE * (12 + Math.random() * 6); flow.ready = false; if (story.track?.name === "Der Maskierte") story.track = "story";
+  if (trading()) closePanel();
+  if (!offScreen(x, y - 20, 30)) { blackout = clock + 34; sound("schelle", { x, y }, 0.6); burst(x, y - 10, 10, ["#8c1f34", "#581426", "#15121c"], 22, 1.2); toast(text ?? "Als das Licht wieder da ist, ist der Wegrand leer. Nur die Radspuren sind noch warm.", 4000); }
+  save();
+}
+function freshStock() { // was heute auf dem Brett liegt: { id, count, price, left }
+  const zone = zoneHere(), dear = trader.grudge ? 1.5 : 1, list = [], add = (id, count, price, left) => list.push({ id, count, price: Math.ceil(price * dear), left });
+  add("fackel", 5, 1, 4); add("verband", 2, 2, 3); add("samen", 2, 1, 4); add("kartenstueck", 1, 3, 1 + trader.visits % 2);
+  const more = [["tee", 1, 2, 3], ["kohle", 6, 1, 4], ["kuchen", 1, 3, 2], ["stillkerze", 1, 4, 2], [HERE.kristall[zone % 3], 1, 4, 3], [HERE.barren[zone], 2, 3 + zone, 3]].sort(() => Math.random() - 0.5);
+  if (trader.visits === 1) more.unshift(["stillkerze", 1, 4, 2]);
+  for (const [i, ware] of more.entries()) if (list.length < 7 && !list.some(({ id }) => id === ware[0])) add(...more[i]);
+  if (trader.visits > 1 && !countItem("maske") && vitals.worn.head !== "maske") add("maske", 1, 14, 1);
+  return list;
+}
+
+// Kaufen und verkaufen
+const BUYS = [["porzellan", 1, 5], ["goldauge", 1, 4], ["blutaal", 1, 2], ["greyhecht", 1, 1], ["blindling", 2, 1], ["ei", 2, 1], ["zahnmais", 2, 1], ["fingerwurz", 2, 1], ["knochen", 4, 1], ["fetzen", 5, 1], ["mooskupferbarren", 2, 1], ["greyeisenbarren", 1, 1], ["blutsteinbarren", 1, 2], ["auritbarren", 1, 3], ["maske", 1, 7]]; // so viele Stück für so viele Zähne
+const TRADER_LINES = [
+  "„Fass die Puppen nicht an“, sagt er. „Die sind schon verkauft. An dich, später.“", "„Ich war gestern bei dir. Du hast geschlafen. Ich habe gezählt, wie oft du atmest.“",
+  "„Gesichter nehme ich auch.“ Er sieht deins lange an. „Noch nicht. Es ist noch nicht fertig.“", "Hinter ihm bewegt eine der Masken den Mund. Er hängt ein Tuch davor.",
+  "„Wer hinter der Maske ist? Niemand. Deshalb trägt sie ja einer.“", "„Nimm ruhig. Bezahlt hat jemand anders. Du gibst mir nur den Rest.“", "Seine Finger haben ein Gelenk zu viel. Er zählt deine Zähne, ohne hinzusehen."];
+const trading = () => panel === "ask" && !!document.querySelector("#askText .wares");
+const teethText = n => n === 1 ? "1 Zahn" : `${n} Zähne`;
+function traderLine() {
+  const { visits } = trader;
+  if (trader.here.warned) return "„Ich merke mir Gesichter“, sagt er. Mehr sagt er nicht.";
+  if (vitals.worn.head === "maske" && visits % 2) return "„Steht dir.“ Er rückt deine Maske gerade. „Sie kennt dich schon.“";
+  if (story.ending === "gaertner") return "„Herr.“ Die Maske verneigt sich. „Für Euch derselbe Preis. Zähne sind Zähne.“";
+  if (story.ending === "frei" && visits % 3 === 0) return "„Er ist weg, sagt man. Schlecht fürs Geschäft.“ Eine der Puppen hinter ihm weint.";
+  return visits < 2 ? "„Keine Münzen“, sagt er. „Münzen vergessen, wem sie gehört haben. Zähne nicht.“" : TRADER_LINES[visits % TRADER_LINES.length];
+}
+function ware(id, name, note, price, label, run, off) { // eine Zeile auf dem Brett
+  const row = element("div", undefined, "ware"), icon = new Image(), words = element("div"), button = element("button"), tooth = new Image();
+  icon.src = ITEMS[id]?.icon ?? icons[id]; tooth.src = ITEMS.zahn.icon; icon.alt = tooth.alt = ""; words.append(element("b", name), element("p", note));
+  button.type = "button"; button.append(tooth, element("span", (label === "Verkaufen" ? "+" : "") + price)); button.setAttribute("aria-label", `${name}: ${label} für ${teethText(price)}`); button.disabled = !!off; button.addEventListener("click", run);
+  row.append(icon, words, button); return row;
+}
+const backpackPrice = own => 3 + Math.min(9, Math.ceil(own.items.length / 2));
+function openTrade(way = "buy", line = traderLine()) {
+  const { here } = trader; if (!here) return;
+  const scroll = trading() && here.way === way ? $("askText").scrollTop : 0, list = element("div", undefined, "wares"), teeth = countItem("zahn"); here.way = way;
+  if (way === "buy") {
+    for (const own of ghosts) { const price = backpackPrice(own); list.append(ware("kiste", "Dein alter Rucksack", `${own.items.length} Sachen vom letzten Tod`, price, "Kaufen", () => buyBackpack(own, price), teeth < price)); }
+    for (const one of here.stock) list.append(ware(one.id, `${one.count > 1 ? one.count + " × " : ""}${ITEMS[one.id].name}`, one.left ? one.left > 1 ? `Noch ${one.left} Mal da` : "Das letzte" : "Ausverkauft", one.price, "Kaufen", () => buyWare(one), !one.left || teeth < one.price));
+  } else {
+    if (!here.memory) list.append(ware("book", "Eine Erinnerung", "Kostet dich viel Verstand", 3, "Verkaufen", sellMemory, vitals.mind < 45));
+    for (const [id, count, price] of BUYS) { const have = countItem(id); if (have >= count) list.append(ware(id, `${count > 1 ? count + " × " : ""}${ITEMS[id].name}`, `Du hast ${have}`, price, "Verkaufen", () => sellWare(id, count, price))); }
+    if (!list.children.length) list.append(element("p", "Er sieht in deinen Rucksack und macht ihn wieder zu."));
+  }
+  ask("Der Maskierte", [portrait("haendler"), line, element("p", `Du hast ${teethText(teeth)}.`, "purse"), list], way === "buy" ? ["Etwas verkaufen", () => openTrade("sell", "„Zeig her.“ Er beugt sich vor. „Puppen, Fische mit Gesicht, Knochen. Ich nehme, was sonst keiner will.“")] : ["Etwas kaufen", () => openTrade("buy")], ["Gehen"]);
+  $("askText").scrollTop = scroll;
+}
+function talkTrader() { sound("mumble"); openTrade(); hint("teeth", "Zähne bekommst du für Aufträge aus der Taverne, von Monstern und aus Truhen.", 5200); }
+function pay(price) { if (countItem("zahn") < price) return false; takeItems("zahn", price); sound("teeth"); return true; }
+function buyWare(one) {
+  if (!one.left || !hasRoom(one.id)) { toast("Inventar ist voll"); return; }
+  if (!pay(one.price)) return;
+  one.left--; give(one.id, one.count); save(); openTrade("buy", { kartenstueck: "„Drei davon, und du weißt, wo er sie begraben hat.“", stillkerze: "„Zünd sie an, wenn du gehört wirst.“", maske: "„Setz sie auf. Sie halten dich dann für einen von uns.“ Er lacht nicht." }[one.id] ?? "Er schiebt es dir mit einem Finger herüber.");
+}
+function sellWare(id, count, price) {
+  if (countItem(id) < count) return;
+  takeItems(id, count); give("zahn", price); sound("teeth"); if (id === "porzellan") { horror.dollRage = 0; horror.nextDoll = clock + MINUTE * 20; } inventoryChanged();
+  openTrade("sell", id === "porzellan" ? "Er wickelt sie in ein Tuch. Bevor es zufällt, winkt sie dir." : id === "goldauge" || id === "blutaal" ? "„Frisch“, sagt er. Der Fisch sieht dich dabei an." : "Er steckt es weg, ohne hinzusehen.");
+}
+function sellMemory() { trader.here.memory = true; shockMind(38); give("zahn", 3); sound("whisper"); openTrade("sell", "Er zieht sie dir aus dem Ohr wie einen Faden. Du weißt nicht mehr, was es war. Es war etwas Schönes."); }
+function buyBackpack(own, price) { // dein altes Ich hat ihm alles verkauft
+  if (!pay(price)) return;
+  ghosts = ghosts.filter(one => one !== own); for (const foe of foes) if (foe.own === own) foe.gone = true;
+  for (const { id, count, ...extra } of own.items) if (ITEMS[id]) { const more = Object.keys(extra).length ? extra : undefined, rest = addItem(id, count, more); if (rest) dropItem(id, rest, hero.x + 8, hero.y + 12, { extra: more }); }
+  sound("release"); inventoryChanged(); writeSave(); openTrade("buy", "„Er hat ihn mir selbst gegeben“, sagt der Maskierte. „Er sah aus wie du. Nur stiller.“");
+}
+function strikeTrader() { // wer ihn schlägt, trifft nur Stoff
+  const { here } = trader; if (!here || clock - (here.struckAt ?? -99) < 30) return; here.struckAt = clock; here.face = 3; const { x, y } = stallSpot(here);
+  if (!here.warned++) { sound("glare", { x, y }); shakeScreen(2); toast("Er hebt einen Finger. „Nicht.“", 2600); return; }
+  const lost = Math.min(6, countItem("zahn")); if (lost) { takeItems("zahn", lost); inventoryChanged(); } trader.grudge = 2; shockMind(14); sound("giggle"); if (loudScares()) sound("scare", null, 0.7);
+  traderLeaves(lost ? "Die Klinge trifft nur Stoff. Unter der Maske war niemand. Und dein Beutel ist leichter." : "Die Klinge trifft nur Stoff. Unter der Maske war niemand."); blackout = clock + 90;
+}
+
+// VERGRABENE KISTEN: Drei Kartenstücke zeigen dir eine
+ITEMS.kartenstueck.use = () => {
+  const have = countItem("kartenstueck"); if (have < 3) { toast(have === 2 ? "Noch ein Stück fehlt." : "Noch zwei Stücke fehlen.", 2000); return; }
+  if (inside) { toast("Hier drinnen ergibt die Karte keinen Sinn.", 2200); return; }
+  const spot = digPlace(); if (!spot) { toast("Die Linien bewegen sich noch. Versuch es woanders.", 2400); return; }
+  takeItems("kartenstueck", 3); inventoryChanged(); const hole = { x: spot[0], y: spot[1], dug: 0 }; trader.holes.push(hole); if (trader.holes.length > 4) trader.holes.shift();
+  story.track = { x: hole.x + 0.5, y: hole.y + 0.5, name: "Vergrabene Kiste" }; sound("page"); toast(`Die Stücke wachsen zusammen. Das Kreuz liegt im ${wayFrom(hole.x, hole.y)}, das goldene Licht zeigt dorthin.`, 5200); save();
+};
+ITEMS.stillkerze.use = i => {
+  useUp(i); (vitals.buffs ??= {}).still = clock + BUFF_TIME; racket = 0; if (stalker) stalkerLeaves(6); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 5); horror.knockIn = Math.max(horror.knockIn, MINUTE * 5);
+  sound("hiss", null, 0.5); toast(BUFFS.still.words, 2600); rings.push({ x: hero.x + 8, y: hero.y + 11, t: 0, size: 120, life: 60, slow: true, tint: "168, 120, 255" }); inventoryChanged();
+};
+function digPlace() { // eine freie Stelle ein gutes Stück entfernt
+  const hx = hero.x / TILE, hy = hero.y / TILE;
+  for (let n = 0; n < 240; n++) {
+    const a = Math.random() * 6.28, r = 38 + Math.random() * 38, x = Math.round(hx + Math.cos(a) * r), y = Math.round(hy + Math.sin(a) * r); let free = true;
+    for (let j = -1; j < 2 && free; j++) for (let i = -1; i < 2 && free; i++) { const tile = tileAt(x + i, y + j); free = !isSolid(x + i, y + j) && !tile.thing && !tile.part && !tile.floor && !tile.item && tile.ground !== "gravel"; }
+    if (free && !ruinAt(x, y, 2) && !nearPlace(x, y) && laneDistance(x, y) > 5 && roadDistance(x, y) > 5) return [x, y];
+  }
+  return null;
+}
+function digHole(hole) {
+  const x = hole.x * TILE + 8, y = hole.y * TILE + 10; hole.dug++; faceTo(x, y); sound("dig"); makeNoise(12); shakeScreen(1); burst(x, y, 3, ["#7c5a3c", "#54392a", "#33222a"], 14, 1.3);
+  if (hole.dug < 4) { if (hole.dug === 3) { sound("tock", { x, y }); toast("Holz. Darunter klopft etwas zurück.", 2400); } save(); return; }
+  trader.holes = trader.holes.filter(one => one !== hole); if (story.track?.name === "Vergrabene Kiste") story.track = "story";
+  const zone = zoneAt(depth(hole.x, hole.y)); for (const [id, count] of [...rollLoot("schatz", zone), ["zahn", 6 + Math.floor(Math.random() * 6)]]) dropItem(id, count, x, y, { vy: 0.5 });
+  sound("chest"); burst(x, y, 8, ["#ffd866", "#e89838"], 16, 1.2); save();
+  if (Math.random() < 0.55) { const type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone]; for (const s of zone ? [-1, 1] : [1]) spawnFoe(type, x + s * 22, y + 4, { level: zone, state: "rise" }); toast("Die Kiste gehörte noch jemandem.", 2800); shockMind(5); } else toast("Unter dem Deckel liegt ein Zettel: „Für später. Du weißt schon.“", 3400);
+}
+
+// Was gerade vor dir ist: der Stand oder ein Kreuz im Boden
+function standAhead(x = null, y = null) { // ohne Angaben: wohin die Figur schaut. Sonst: angetippte Kachel
+  const [fx, fy] = feet(), here = trader?.here;
+  if (here) { const left = here.x * TILE, top = (here.y - 1) * TILE, nx = Math.max(left, Math.min(fx, left + 64)), ny = Math.max(top, Math.min(fy, top + 32)), near = Math.hypot(nx - fx, ny - fy); if (near < (x === null ? 15 : 40) && (x === null ? facing({ x: left + 32, y: top + 20 }, 0.1) : x >= here.x && x < here.x + 4 && y <= here.y && y > here.y - 4)) return { x: here.x, y: here.y, left: here.x, top: here.y - 1, wide: 4, high: 2, use: talkTrader, icon: "zahn" }; }
+  for (const hole of trader?.holes ?? []) { const px = hole.x * TILE + 8, py = hole.y * TILE + 9; if (Math.hypot(px - fx, py - fy) < (x === null ? 22 : 34) && (x === null || (x === hole.x && y <= hole.y && y >= hole.y - 1))) return { x: hole.x, y: hole.y, left: hole.x, top: hole.y, wide: 1, high: 1, use: () => digHole(hole), icon: "kieselpicke" }; }
+  return null;
+}
+function updateTrader() {
+  const { here } = trader;
+  if (!here) { if (clock > trader.next && clock % 60 === 0 && !inside && !vitals.dead && !fighting() && !sleeping) traderComes(); return; }
+  const { x, y } = stallSpot(here), far = heroFrom({ x, y });
+  if (!inside && clock % 380 === 0 && far < 460 && far > 60) sound("schelle", { x, y }, 1.3);
+  for (const foe of foes) { // niemand im Wald kommt seiner Laterne zu nahe
+    if (foe.gone || foe.boss || foe.phantom) continue; const dx = foe.x - x, dy = foe.y - y + 8, d = Math.hypot(dx, dy) || 1; if (d > TRADER_RING + 50) continue;
+    foe.cool = Math.max(foe.cool ?? 0, 30); if (d < TRADER_RING) { if (["wind", "hit"].includes(foe.state)) { foe.move = null; foe.z = foe.kind.flies ?? 0; foe.alpha = 1; foe.cool = 60; setFoe(foe, "chase"); } foe.vx = dx / d * 1.6; foe.vy = dy / d * 1.6; }
+  }
+  if (clock % 20 === 0 && (offScreen(x, y - 30, 30) || !facing({ x, y }, 0))) { here.unseen = (here.unseen ?? 0) + 1; if (here.unseen > 8) { here.unseen = 0; here.face = here.warned ? 3 : Math.floor(Math.random() * (vitals.mind < 40 ? 4 : 3)); } } // jedes Mal, wenn du wegsiehst, trägt er ein anderes Gesicht
+  if (far < 120) { hint("traderNear", "Kein Tier, kein Monster wagt sich in das Licht seiner Laterne.", 4200); if (clock % 30 === 0) calmMind(0.4); }
+  if (clock > here.until && !trading()) traderLeaves();
+}
+function traderMarks() { const { here, holes } = trader; return [...(here ? [{ icon: "mask", x: here.x + 2, y: here.y, name: "Der Maskierte" }] : []), ...holes.map(({ x, y }) => ({ icon: "cross", x: x + 0.5, y: y + 0.5, name: "Vergrabene Kiste" }))]; }
+function drawTrader() {
+  const { here, holes } = trader;
+  for (const hole of holes) { const x = hole.x * TILE + 8, y = (hole.y + 1) * TILE; if (!offScreen(x, y, 20)) inRow(hole.dug > 1 ? y - 14 : y - 4, () => { const image = digImages[Math.min(3, hole.dug)]; ctx.drawImage(image, x - camera.x - (image.width >> 1), y - camera.y - image.height + 3); }); }
+  if (!here) return;
+  const { x, y } = stallSpot(here); if (offScreen(x, y - 30, 70)) return;
+  const lean = hero.x + 8 < x - 14 ? -1 : hero.x + 8 > x + 14 ? 1 : 0, image = stallImage(here.face, lean), behind = hero.y + 14 < y - 30 && hero.y > y - 78 && Math.abs(hero.x + 8 - x) < 38;
+  inRow(y - 1, () => { ctx.globalAlpha = behind ? 0.45 : 1; ctx.drawImage(image, x - 32 - camera.x, y - image.height + 1 - camera.y); ctx.globalAlpha = 1; });
+  const low = here.until - clock < 60 * 12 && mix(clock >> 2, here.x, 9) < 0.4; if (!low) addLight("stand", x + 29, y - 46); addLight(flares("candle", x, y), x - 15, y - 26);
+}
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -8612,7 +8867,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -8636,7 +8891,7 @@ function load() {
     story = { ...freshStory(), ...data.story }; cues = []; visionAt = 0; $("journal").classList.toggle("news", !!story.news);
     clearFoes(); roll = null; sleeping = line = null; bed = data.bed ?? null; casts = data.casts ?? 0; setLook(data.look);
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
-    horror = { ...freshHorror(), ...data.horror }; calmHorror(); wakeForest(data.walkers);
+    horror = { ...freshHorror(), ...data.horror }; calmHorror(); trader = { ...freshTrader(), ...data.trader }; wakeForest(data.walkers);
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     unpackMap(data.explored); pin = data.pin ?? null;
@@ -8748,8 +9003,9 @@ function tapWorld(tile) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
   }
-  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y), doll = dollAt(x, y);
+  const near = reachable(tile), item = ITEMS[slots[selected]?.id], animal = animalAt(x, y), doll = dollAt(x, y), stand = standAhead(x, y);
   if (doll) askDoll(doll);
+  else if (stand) { faceTo((stand.left + stand.wide / 2) * TILE, stand.y * TILE + 8); stand.use(); }
   else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
@@ -8900,7 +9156,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateStory(); updateHome(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateStory(); updateHome(); updateGrusel(); updateKlang();
 }
 
 // ===== ZEICHNEN =====
@@ -9221,7 +9477,7 @@ function startWorld() {
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); solved = new Set(); pulled = new Set(); clues = new Set(); forgetPuzzle(); wielded = {}; torchLeft = BURN_TIME.fackel;
   vitals = freshVitals(); ghosts = []; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
-  horror = freshHorror(); calmHorror(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
+  horror = freshHorror(); calmHorror(); trader = freshTrader(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();

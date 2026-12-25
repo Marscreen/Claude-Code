@@ -3,7 +3,7 @@ const L = require("./lib");
 (async () => {
   const { b, p, errs } = await L.open();
   const art = await p.evaluate(() => {
-    const bad = [], extra = "McCpeE", check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([name, y, row.length]); for (const k of row) if (k !== "." && !(k in COLORS) && !extra.includes(k)) bad.push([name, y, k]); });
+    const bad = [], extra = "McCpeE", check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([name, y, row.length]); for (const k of row) if (k !== "." && k[0] !== "#" && !(k in COLORS) && !extra.includes(k)) bad.push([name, y, k]); });
     for (const [n, a] of Object.entries(HERO_ART)) { check(n, a); check(n, shadeHero(a)); }
     for (const [n, i] of Object.entries(ITEMS)) { check(n, i.art); if (i.art.length !== 16 || i.art[0].length !== 16) bad.push([n, "Größe"]); if (!i.name || (!i.text && !i.touch)) bad.push([n, "Text"]); }
     for (const [n, a] of Object.entries(ICONS)) { check(n, a); if (a.length !== 16 || a[0].length !== 16) bad.push([n, "Größe"]); }
@@ -15,6 +15,7 @@ const L = require("./lib");
     for (const [n, i] of Object.entries(PROPS)) if (!i.width) bad.push(n);
     for (const art of [FOE_ART, BOSS_ART]) for (const [n, paint] of Object.entries(art)) for (const pose of ["walk", "wind", "hit", "stun"]) for (let f = 0; f < (pose === "walk" ? 4 : 1); f++) for (const back of [false, true]) { const rows = paint(pose, f, back); rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([n, pose, y]); for (const k of row) if (k !== "." && !(k in COLORS) && !(extra + "*").includes(k)) bad.push([n, pose, k]); }); }
     for (const mask of [0, 5, 10, 15]) check("Stachelwand", paintWall("stachel", mask, "")); check("Barrikade", paintBarricade()); check("Grube", paintPit(true)); check("Grube", paintPit(false));
+    for (let f = 0; f < MASK_FACES; f++) for (const lean of [-1, 0, 1]) check("Stand", paintStall(f, lean)); for (let dug = 0; dug < 4; dug++) check("Grab", paintDigSite(dug));
     return bad.slice(0, 9);
   });
   L.ok("Grafiken", !art.length, art);

@@ -122,6 +122,7 @@ let foes = [];
 function victims(range = 48) {
   const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE), reach = Math.ceil(range / TILE), list = [];
   for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - fx, foe.y - fy) < range + foe.r) list.push(foe);
+  if (trader.here) { const { x, y } = stallSpot(trader.here); if (Math.hypot(x - fx, y - 12 - fy) < range + 26) list.push({ x, y: y - 12, r: 20, plant: true, hurt: strikeTrader }); }
   for (let y = cy - reach; y <= cy + reach; y++) for (let x = cx - reach; x <= cx + reach; x++) {
     const { object } = tileAt(x, y);
     if (object === "puppe") list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 6, hurt: (damage, dx, dy, info) => hitDummy(x, y, damage, dx, info) });

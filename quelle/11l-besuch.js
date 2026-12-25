@@ -11,6 +11,7 @@ const DIRECTIONS = ["Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nor
 const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), 8)];
 function rumour() { // erzählt von einer Ruine in der Nähe
   const [tx, ty] = inside ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE], list = ruinsAround(tx, ty, 2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
+  if (trader.here && Math.random() < 0.6) return `Im ${wayFrom(trader.here.x + 2, trader.here.y)} steht einer mit Maske am Weg. Er verkauft Sachen, die ihm nicht gehören.`;
   const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
   return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
 }
@@ -59,6 +60,7 @@ function startVisit(id = pickGuest()) {
 function knockDoor(strength = 1.3) { const [x, y] = visit.at, thing = placed.get(x + "," + y); if (thing) thing.hitAt = clock; sound("knock", { x: x * TILE + 8, y: y * TILE + 8 }, strength); toast("Es klopft an der Tür.", 1800); }
 function endVisit(how) { if (!visit) return; const guest = GUESTS[visit.guest]; if (panel === "ask") closePanel(); guest[how](); visit = null; horror.knockIn = MINUTE * (2.5 + Math.random() * 3); save(); }
 function askVisit(looked = false) {
+  if (!visit) return; // inzwischen ist niemand mehr da
   const window = windowOf(heroRoom), guest = GUESTS[visit.guest]; let view = null; visit.asked = true;
   if (looked) { view = guestImage(visit.guest); view.className = "picture"; if (visit.guest === "pflanzer" || visit.guest === "maske") shockMind(3); }
   ask(looked ? "Durch das Fenster" : "Es klopft an der Tür", looked ? [view, guest.look] : "Wer kommt hier heraus? Um diese Zeit?", ["Öffnen", () => endVisit("open")], !looked && (window?.id === "fenster" || heroRoom.hall) && ["Durchs Fenster sehen", () => askVisit(true)], ["Warten", () => endVisit("wait")]);
