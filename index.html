@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Sandbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    height: 100%; overflow: hidden; background: #23212e; color: #d8d4e6;
+    font: 15px/1.3 ui-monospace, Menlo, Consolas, monospace;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #screen { flex: 1 1 60%; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; }
+  #controls { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 16px 20px 28px; }
+  #pad { position: relative; width: 190px; height: 190px; border-radius: 50%; background: #1a1823; touch-action: none; }
+  #pad::before, #pad::after { content: ""; position: absolute; background: #454158; border-radius: 8px; }
+  #pad::before { left: 35%; top: 8%; width: 30%; height: 84%; }
+  #pad::after { left: 8%; top: 35%; width: 84%; height: 30%; }
+  #knob { position: absolute; z-index: 1; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #6d678a; }
+  button { font: inherit; color: inherit; background: #393548; border: 0; border-radius: 8px; padding: 12px 18px; min-height: 44px; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid #d8d4e6; }
+  @media (orientation: landscape) {
+    body { flex-direction: row-reverse; }
+    #controls { justify-content: center; padding: 12px 24px; }
+  }
+</style>
+</head>
+<body>
+<div id="screen"><canvas id="game" width="160" height="144"></canvas></div>
+<div id="controls">
+  <div id="pad" aria-label="Steuerkreuz"><div id="knob"></div></div>
+  <button id="palette" type="button"></button>
+</div>
+<script>
+"use strict";
+
+// ===== 1. FARBEN =====
+// Jeder Buchstabe in den Grafiken steht für eine Farbe. "." ist durchsichtig.
+const COLORS = {
+  k: "#1f1b2e", // Umriss
+  h: "#7a4526", // Haare
+  s: "#f4c290", // Haut
+  r: "#d8384a", // Schal
+  b: "#3c62c4", // Kleidung
+  n: "#4e3426", // Stiefel
+  g: "#86c65a", G: "#64a848",               // Gras
+  l: "#5aa844", d: "#37803c", D: "#205638", // Blätter
+  t: "#7c5030",                             // Holz
+  y: "#f0dc98", Y: "#d8bc74",               // Sand
+  p: "#d9b57c", P: "#bd9560",               // Weg
+  u: "#3f86d8", U: "#8cc4f4",               // Wasser
+  o: "#cc5a40", O: "#9c3c34",               // Dach
+  e: "#f0e2c0", E: "#ccb48c",               // Hauswand
+  q: "#a8a8b4", Q: "#74748a",               // Stein
+  f: "#f078a4", w: "#ffffff",               // Blume, Weiß
+};
+// Dieselben Buchstaben auf 4 Grüntöne verteilt (0 = dunkel, 3 = hell).
+const GREENS = ["#0f380f", "#306230", "#8bac0f", "#c4d64a"];
+const GREEN_SHADE = {
+  k:0, h:1, s:3, r:1, b:2, n:0, g:3, G:2, l:2, d:1, D:0, t:1, y:3, Y:2,
+  p:2, P:1, u:1, U:2, o:1, O:0, e:3, E:2, q:2, Q:1, f:1, w:3,
+};
+const PALETTES = [
+  { name: "Bunt", color: c => COLORS[c] },
+  { name: "Game-Boy-Grün", color: c => GREENS[GREEN_SHADE[c]] },
+];
+
+// ===== 2. GRAFIKEN (16 x 16 Pixel) =====
+const HERO_ART = {
+  downStand: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khshsshshk...",
+    "...kskssssksk...",
+    "...kskssssksk...",
+    "....kssssssk....",
+    "...krrrrrrrrk...",
+    "..kbbrrbbbbbbk..",
+    "..ksbrrbbbbbsk..",
+    "...kbbbbbbbbk...",
+    "...kbbbbbbbbk...",
+    "...knnkkkknnk...",
+    "....kk....kk....",
+  ],
+  downWalk: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khshsshshk...",
+    "...kskssssksk...",
+    "...kskssssksk...",
+    "....kssssssk....",
+    "...krrrrrrrrk...",
+    "...kbrrbbbbbbk..",
+    "..ksbrrbbbbbsk..",
+    "..ksbbbbbbbbk...",
+    "...kbbbbbbnnk...",
+    "...knnnkkkkk....",
+    "....kkk.........",
+  ],
+  upStand: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "....khhhhhhk....",
+    "...krrrrrrrrk...",
+    "..kbbbbbrrbbbk..",
+    "..ksbbbbrrbbsk..",
+    "...kbbbbbrbbk...",
+    "...kbbbbbbbbk...",
+    "...knnkkkknnk...",
+    "....kk....kk....",
+  ],
+  upWalk: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "....khhhhhhk....",
+    "...krrrrrrrrk...",
+    "...kbbbbrrbbbk..",
+    "..ksbbbbrrbbsk..",
+    "..ksbbbbbrbbk...",
+    "...kbbbbbbnnk...",
+    "...knnnkkkkk....",
+    "....kkk.........",
+  ],
+  // Blick nach rechts. Links wird automatisch gespiegelt.
+  sideStand: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhsssk...",
+    "...khhshssksk...",
+    "...khhssssksk...",
+    "....khsssssk....",
+    "..rrrrrrrrrk....",
+    ".rrkbbbbbbbk....",
+    "...kbbssbbbk....",
+    "...kbbssbbbk....",
+    "...kbbbbbbbk....",
+    "....knnnnnk.....",
+    ".....kkkkkk.....",
+  ],
+  sideWalk: [
+    "................",
+    ".....kkkkkk.....",
+    "....khhhhhhk....",
+    "...khhhhhhhhk...",
+    "...khhhhhhhhk...",
+    "...khhhhhsssk...",
+    "...khhshssksk...",
+    "...khhssssksk...",
+    ".rr.khsssssk....",
+    "..rrrrrrrrrk....",
+    "...kbbbbbbbk....",
+    "...kbbbbssbk....",
+    "...kbbbbssbk....",
+    "..knbbbbbbbnk...",
+    "..knnkkkkknnk...",
+    "...kk.....kkk...",
+  ],
+};
+
+// Eine Kachel ist entweder eine Zeichnung oder eine Funktion (x, y) => Buchstabe.
+const roof = (left, right, top) => (x, y) => {
+  if ((left && x === 0) || (right && x === 15) || (top ? y === 0 : y === 15)) return "k";
+  if (y % 5 === 4) return "O";
+  return (x + (Math.floor(y / 5) % 2) * 4) % 8 === 0 ? "O" : "o";
+};
+const wall = (x, y) => (y === 15 ? "k" : y < 2 ? "E" : y === 14 ? "E" : "e");
+const ART = {
+  grass: (x, y) => ((x === 3 && y === 4) || (x === 4 && y === 5) || (x === 11 && y === 11) || (x === 12 && y === 10) ? "G" : "g"),
+  tuft: [
+    "................", "................", "...G......G.....", "...GG.G..GG.....",
+    "....GGG..G......", "....GG..........", "................", "................",
+    "................", ".........G...G..", ".........GG.GG..", "..G.......GGG...",
+    "..GG.G....GG....", "...GGG..........", "...GG...........", "................",
+  ],
+  flower: [
+    "................", "................", "...ff...........", "..fwwf..........",
+    "..fwwf..........", "...ff...........", "...G............", "...GG....ff.....",
+    "........fwwf....", "........fwwf....", ".........ff.....", ".........G......",
+    "........GG......", "................", "................", "................",
+  ],
+  path: (x, y) => ((x * 7 + y * 5) % 23 === 0 ? "P" : "p"),
+  sand: (x, y) => ((x * 5 + y * 11) % 29 === 0 ? "Y" : "y"),
+  water0: (x, y) => ((y === 4 && x > 1 && x < 6) || (y === 11 && x > 8 && x < 14) ? "U" : "u"),
+  water1: (x, y) => ((y === 5 && x > 3 && x < 8) || (y === 12 && x > 6 && x < 12) ? "U" : "u"),
+  tree: [
+    ".....DDDDDD.....",
+    "...DDllllddDD...",
+    "..DllllllldddD..",
+    ".DlllldllllddDD.",
+    ".DllldllllldddD.",
+    "DllllllldlldddDD",
+    "DlldllldlllddddD",
+    "DllllllllldddddD",
+    "DdllldllldddDddD",
+    "DdddllldddddddDD",
+    ".DddddddddDdddD.",
+    ".DDddDdddddddDD.",
+    "..DDDddddddDDD..",
+    "....DDkttkDD....",
+    ".....kttttk.....",
+    ".....kkkkkk.....",
+  ],
+  bush: [
+    "................",
+    "................",
+    "....DDD..DDD....",
+    "...DlllDDlldD...",
+    "..DllllllllldD..",
+    ".DlldlllldlldD..",
+    ".DllllldlllllDD.",
+    ".DlllllllldlldD.",
+    ".DldlllllllllDD.",
+    ".DllllldlllddDD.",
+    ".DdlllllllldddD.",
+    "..DdddllddddDD..",
+    "..DDddddddddD...",
+    "....DDDDDDDD....",
+    "................",
+    "................",
+  ],
+  stone: [
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "...kkqwwqqqkk...",
+    "..kqwwqqqqqqQk..",
+    "..kqwqqqqqqqQk..",
+    ".kqqqqqqqqqqQQk.",
+    ".kqqqqqqQqqqQQk.",
+    ".kqqqqqQQqqqQQk.",
+    ".kqqqqqqqqqQQQk.",
+    ".kqqqqqqqqQQQQk.",
+    ".kQqqqqqQQQQQQk.",
+    "..kQQQQQQQQQQk..",
+    "...kkkkkkkkkk...",
+    "................",
+    "................",
+  ],
+  roofTL: roof(1, 0, 1), roofT: roof(0, 0, 1), roofTR: roof(0, 1, 1),
+  roofL: roof(1, 0, 0), roofM: roof(0, 0, 0), roofR: roof(0, 1, 0),
+  wallL: (x, y) => (x === 0 ? "k" : wall(x, y)),
+  wallR: (x, y) => (x === 15 ? "k" : wall(x, y)),
+  window: (x, y) => {
+    if (x < 3 || x > 12 || y < 4 || y > 11) return wall(x, y);
+    if (x === 3 || x === 12 || y === 4 || y === 11) return "k";
+    return x === 7 || x === 8 || y === 7 ? "t" : "U";
+  },
+  door: (x, y) => {
+    if (x < 2 || x > 13 || y < 3) return wall(x, y);
+    if (x === 2 || x === 13 || y === 3) return "k";
+    if (x === 11 && (y === 9 || y === 10)) return "y";
+    return x % 3 === 2 ? "n" : "t";
+  },
+};
+
+// ===== 3. WELT =====
+// Vier Bildschirme zu je 10 x 9 Kacheln: Dorf | Wald / Wiese | Strand.
+const TILES = {
+  ".": { art: "grass" },
+  ",": { art: "tuft", over: "grass" },
+  "F": { art: "flower", over: "grass" },
+  ":": { art: "path" },
+  "S": { art: "sand" },
+  "~": { art: "water", solid: true, frames: 2 },
+  "T": { art: "tree", over: "grass", solid: true },
+  "B": { art: "bush", over: "grass", solid: true },
+  "O": { art: "stone", over: "grass", solid: true },
+  "{": { art: "roofTL", solid: true }, "-": { art: "roofT", solid: true }, "}": { art: "roofTR", solid: true },
+  "[": { art: "roofL", solid: true }, "=": { art: "roofM", solid: true }, "]": { art: "roofR", solid: true },
+  "W": { art: "wallL", solid: true }, "V": { art: "window", solid: true },
+  "M": { art: "door", solid: true }, "w": { art: "wallR", solid: true },
+};
+const MAP = [
+  "TTTTTTTTTT" + "TTTTTTTTTT",
+  "T........T" + "T..T.T...T",
+  "T.{--}...T" + "T.,......T",
+  "T.[==].F.." + "...T..B..T",
+  "T.WVMw...." + ".B....T..T",
+  "T...:,...." + "....T....T",
+  "T...::::::" + "::::::...T",
+  "T.F.:..B.T" + "TT.T.:T..T",
+  "TTTT:.TTTT" + "TTTT.:.TTT",
+  "TTTT:.TTTT" + "TTTT.:.TTT",
+  "T...:....T" + "T....:..~~",
+  "T.B.:.,..." + ".....:SS~~",
+  "T...::::::" + "::::::SS~~",
+  "T.O......." + "..S.SSS~~~",
+  "T.F..B...T" + "TSSSSS~~~~",
+  "T.,....F.T" + "TSSSS~~~~~",
+  "T........T" + "T~~~~~~~~~",
+  "TTTTTTTTTT" + "~~~~~~~~~~",
+];
+const TILE = 16, VIEW_W = 160, VIEW_H = 144;
+const tileAt = (tx, ty) => TILES[MAP[ty]?.[tx]];
+function isSolid(tx, ty) {
+  const tile = tileAt(tx, ty);
+  return !tile || Boolean(tile.solid); // außerhalb der Karte: fest
+}
+
+// ===== 4. GRAFIKEN VORBEREITEN =====
+let paletteIndex = 0;
+let images = {};
+function makeImage(art, color, mirror) {
+  const image = document.createElement("canvas");
+  image.width = image.height = TILE;
+  const c = image.getContext("2d");
+  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
+    const key = typeof art === "function" ? art(x, y) : art[y][x];
+    if (key === ".") continue;
+    c.fillStyle = color(key);
+    c.fillRect(mirror ? TILE - 1 - x : x, y, 1, 1);
+  }
+  return image;
+}
+function usePalette(index) {
+  paletteIndex = index;
+  const { name, color } = PALETTES[index];
+  images = {};
+  for (const [id, art] of Object.entries(ART)) images[id] = makeImage(art, color);
+  for (const [id, art] of Object.entries(HERO_ART)) {
+    images[id] = makeImage(art, color);
+    images[id + "Mirror"] = makeImage(art, color, true);
+  }
+  document.getElementById("palette").textContent = "Farben: " + name;
+}
+
+// ===== 5. EINGABE =====
+const KEYS = {
+  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
+};
+const held = new Set();
+const pad = document.getElementById("pad"), knob = document.getElementById("knob");
+const stick = { id: null, x: 0, y: 0 };
+
+addEventListener("keydown", e => { if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); } });
+addEventListener("keyup", e => held.delete(e.code));
+
+function moveStick(e) {
+  const box = pad.getBoundingClientRect();
+  const dx = e.clientX - box.left - box.width / 2, dy = e.clientY - box.top - box.height / 2;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 14) { stick.x = stick.y = 0; }
+  else { // auf 8 Richtungen einrasten
+    const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+    stick.x = Math.round(Math.cos(angle)); stick.y = Math.round(Math.sin(angle));
+  }
+  const reach = dist ? Math.min(1, 60 / dist) : 0;
+  knob.style.transform = `translate(${dx * reach}px, ${dy * reach}px)`;
+}
+function releaseStick() {
+  stick.id = null; stick.x = stick.y = 0;
+  knob.style.transform = "";
+}
+pad.addEventListener("pointerdown", e => {
+  if (stick.id !== null) return;
+  stick.id = e.pointerId;
+  pad.setPointerCapture(e.pointerId);
+  moveStick(e);
+});
+pad.addEventListener("pointermove", e => { if (e.pointerId === stick.id) moveStick(e); });
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  pad.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); });
+
+function releaseAll() { held.clear(); releaseStick(); }
+addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+for (const type of ["contextmenu", "gesturestart"]) document.addEventListener(type, e => e.preventDefault());
+document.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
+
+function readInput() {
+  const on = dir => [...held].some(code => KEYS[code] === dir) ? 1 : 0;
+  return {
+    x: Math.sign(on("right") - on("left") + stick.x),
+    y: Math.sign(on("down") - on("up") + stick.y),
+  };
+}
+
+// ===== 6. SPIELFIGUR UND KAMERA =====
+const SPEED = 1.25;                       // Pixel pro Schritt (60 Schritte pro Sekunde)
+const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf darf überlappen
+const hero = { x: 4 * TILE, y: 5 * TILE, dir: "down", moving: false, walk: 0 };
+const camera = { x: 0, y: 0, scroll: null };
+const SCROLL_STEPS = 32;
+let clock = 0;
+
+function blocked(x, y) {
+  const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1;
+  const top = Math.floor((y + BOX.y) / TILE), bottom = Math.ceil((y + BOX.y + BOX.h) / TILE) - 1;
+  for (let ty = top; ty <= bottom; ty++) for (let tx = left; tx <= right; tx++)
+    if (isSolid(tx, ty)) return true;
+  return false;
+}
+// Bewegt auf einer Achse. Bleibt die Figur knapp an einer Ecke hängen, rutscht sie herum.
+function moveAxis(axis, amount, canSlide) {
+  const other = axis === "x" ? "y" : "x";
+  const test = (along, side) => blocked(...(axis === "x"
+    ? [hero.x + along, hero.y + side] : [hero.x + side, hero.y + along]));
+  if (!test(amount, 0)) { hero[axis] += amount; return; }
+  // Restlichen Abstand bis zum Hindernis auffüllen
+  const edge = axis === "x" ? [BOX.x, BOX.w] : [BOX.y, BOX.h];
+  const snapped = amount > 0
+    ? Math.ceil((hero[axis] + edge[0] + edge[1]) / TILE) * TILE - edge[0] - edge[1]
+    : Math.floor((hero[axis] + edge[0]) / TILE) * TILE - edge[0];
+  if (Math.abs(snapped - hero[axis]) < Math.abs(amount)) hero[axis] = snapped;
+  if (!canSlide) return;
+  for (let d = 1; d <= 6; d++) for (const side of [d, -d])
+    if (!test(amount, side) && !test(0, Math.sign(side))) { hero[other] += Math.sign(side); return; }
+}
+
+function update() {
+  clock++;
+  if (camera.scroll) {
+    const s = camera.scroll, t = ++s.step / SCROLL_STEPS;
+    for (const axis of ["x", "y"]) {
+      camera[axis] = Math.round(s.from[axis] + (s.to[axis] - s.from[axis]) * t);
+      hero[axis] += s.nudge[axis] / SCROLL_STEPS;
+    }
+    hero.walk++;
+    if (s.step === SCROLL_STEPS) camera.scroll = null;
+    return;
+  }
+  const input = readInput();
+  hero.moving = input.x !== 0 || input.y !== 0;
+  if (!hero.moving) { hero.walk = 0; return; }
+
+  const diagonal = input.x !== 0 && input.y !== 0;
+  const facing = { x: input.x < 0 ? "left" : "right", y: input.y < 0 ? "up" : "down" };
+  // Bei schrägem Laufen die bisherige Blickrichtung behalten, wenn sie noch passt
+  if (!diagonal) hero.dir = input.x ? facing.x : facing.y;
+  else if (hero.dir !== facing.x && hero.dir !== facing.y) hero.dir = facing.x;
+
+  const speed = diagonal ? SPEED * Math.SQRT1_2 : SPEED;
+  if (input.x) moveAxis("x", input.x * speed, !diagonal);
+  if (input.y) moveAxis("y", input.y * speed, !diagonal);
+  hero.walk++;
+
+  // Verlässt die Figur den Bildschirm, scrollt die Kamera zum nächsten
+  const midX = hero.x + BOX.x + BOX.w / 2, midY = hero.y + BOX.y + BOX.h / 2;
+  const to = { x: Math.floor(midX / VIEW_W) * VIEW_W, y: Math.floor(midY / VIEW_H) * VIEW_H };
+  if (to.x !== camera.x || to.y !== camera.y) {
+    camera.scroll = {
+      step: 0, from: { x: camera.x, y: camera.y }, to,
+      nudge: { x: Math.sign(to.x - camera.x) * 8, y: Math.sign(to.y - camera.y) * 8 },
+    };
+  }
+}
+
+// ===== 7. ZEICHNEN =====
+const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+function heroImage() {
+  const view = { down: "down", up: "up", left: "side", right: "side" }[hero.dir];
+  const phase = hero.moving ? Math.floor(hero.walk / 8) % 4 : 0; // stehen, Schritt, stehen, Schritt
+  const mirror = view === "side" ? hero.dir === "left" : phase === 3;
+  return images[view + (phase % 2 ? "Walk" : "Stand") + (mirror ? "Mirror" : "")];
+}
+function draw() {
+  const x0 = Math.floor(camera.x / TILE), y0 = Math.floor(camera.y / TILE);
+  for (let ty = y0; ty <= y0 + VIEW_H / TILE; ty++) for (let tx = x0; tx <= x0 + VIEW_W / TILE; tx++) {
+    const tile = tileAt(tx, ty);
+    if (!tile) continue;
+    const x = tx * TILE - camera.x, y = ty * TILE - camera.y;
+    if (tile.over) ctx.drawImage(images[tile.over], x, y);
+    const frame = tile.frames ? Math.floor(clock / 40) % tile.frames : "";
+    ctx.drawImage(images[tile.art + frame], x, y);
+  }
+  ctx.drawImage(heroImage(), Math.round(hero.x) - camera.x, Math.round(hero.y) - camera.y);
+}
+
+// Ganzzahlig vergrößern, damit alle Pixel gleich groß und scharf bleiben
+function resize() {
+  const area = document.getElementById("screen"), dpr = devicePixelRatio || 1;
+  const scale = Math.max(1, Math.floor(Math.min(area.clientWidth * dpr / VIEW_W, area.clientHeight * dpr / VIEW_H)));
+  canvas.style.width = VIEW_W * scale / dpr + "px";
+  canvas.style.height = VIEW_H * scale / dpr + "px";
+}
+new ResizeObserver(resize).observe(document.getElementById("screen"));
+
+// ===== 8. START =====
+document.getElementById("palette").addEventListener("click", e => {
+  usePalette((paletteIndex + 1) % PALETTES.length);
+  e.currentTarget.blur();
+});
+usePalette(0);
+resize();
+
+const STEP = 1000 / 60;
+let last = performance.now(), pending = 0;
+function frame(now) {
+  pending = Math.min(pending + Math.max(0, now - last), 100);
+  last = now;
+  while (pending >= STEP) { update(); pending -= STEP; }
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
