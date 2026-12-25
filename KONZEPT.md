@@ -25,7 +25,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 3. [x] Licht: Fackeln zum Aufstellen und für die Hand, Laterne, Kohle als Brennstoff
 4. [x] Schwerter an einem Knopf: kurz tippen = Stoß, lang drücken = Wisch, halten = Rundumschlag.
    Kombos aus dem Rhythmus wie beim Morsen. Übungspuppe neben der Hütte zeigt Treffer, Schaden und Kombo
-5. [ ] Hausbau über einen eigenen Knopf: über den Boden tippen oder ziehen, dazu ein Knopf für eine Wand direkt vor der Figur.
+5. [x] Hausbau über einen eigenen Knopf: über den Boden tippen oder ziehen, dazu ein Knopf für eine Wand direkt vor der Figur.
    Sehr schnell, auch für den Kampf. Jedes Teil kostet 1 Holz, beim Abreißen kommt es zurück.
    Geschlossene Räume bekommen automatisch ein Dach, das innen durchsichtig wird
 6. [ ] Ruinen: 15 verschiedene für jede Holzart und jede Steinart, später Startpunkte der Monster

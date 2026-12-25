@@ -34,7 +34,8 @@
   #stick:not(.active) { left: 84px !important; top: auto !important; bottom: calc(var(--bottom) + var(--slot) + 92px); }
   #knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: #e4dcc8aa; }
   .bar { position: fixed; z-index: 2; bottom: var(--bottom); left: 50%; transform: translateX(-50%); display: flex; gap: 5px; padding: 5px; background: #17141fd9; border-radius: 6px; }
-  #hotbar { display: flex; gap: 5px; }
+  #hotbar, #parts { display: flex; gap: 5px; }
+  body.building #itemBar, body:not(.building) #partsBar { display: none; }
   button { font: inherit; color: inherit; white-space: nowrap; border: 0; border-radius: 4px; background: #3a3446; touch-action: manipulation; }
   button:focus-visible { outline: 2px solid #ffd866; }
   button:disabled { opacity: .45; }
@@ -49,8 +50,9 @@
   #bag { width: var(--slot); height: var(--slot); padding: 0; }
   #ghost { position: fixed; z-index: 5; margin: -16px; }
   /* Knöpfe rechts: unten die Daumentasten, oben die Menüs */
-  #pad { position: fixed; right: 12px; bottom: calc(var(--bottom) + var(--slot) + 30px); display: grid; grid-template: ". sword" var(--big) "block act" var(--big) / var(--big) var(--big); gap: 10px; pointer-events: none; }
-  #act { grid-area: act; } #sword { grid-area: sword; }
+  #pad { position: fixed; right: 12px; bottom: calc(var(--bottom) + var(--slot) + 30px); display: grid; grid-template: "wall sword" var(--big) "block act" var(--big) / var(--big) var(--big); gap: 10px; pointer-events: none; }
+  #act { grid-area: act; } #sword { grid-area: sword; } #wall { grid-area: wall; }
+  #pad button { position: relative; } #pad span { position: absolute; right: 2px; bottom: 0; font-size: 13px; font-weight: bold; text-shadow: 1px 1px 0 #0b0a12, -1px -1px 0 #0b0a12, 1px -1px 0 #0b0a12, -1px 1px 0 #0b0a12; }
   #pad button { pointer-events: auto;  width: var(--big); height: var(--big); border-radius: 50%; padding: 0; background: #17141fc8; border: 3px solid #8c7c64; touch-action: none; }
   #pad button img { width: 60%; margin: auto; display: block; }
   #pad button.down { background: #5a4a2c; border-color: #ffd866; }
@@ -114,8 +116,8 @@
 <div id="place"></div>
 <div id="stick"><div id="knob"></div></div>
 <div id="combo"></div>
-<div id="pad"><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
-<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="journal" type="button" aria-label="Buch"></button></div>
+<div id="pad"><button id="wall" type="button" aria-label="Wand" hidden></button><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
+<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button></div>
 <section id="inventory" class="panel" aria-label="Inventar" hidden>
   <header><h2>Inventar</h2><button class="close" type="button">Schließen</button></header>
   <div id="grid"></div>
@@ -134,7 +136,8 @@
   <div id="bookTabs"></div>
   <div id="bookText" class="scroll"></div>
 </section>
-<div class="bar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
+<div class="bar" id="partsBar"><div id="parts"></div></div>
+<div class="bar" id="itemBar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
 <div id="toast" role="status"></div>
 <img id="ghost" alt="" hidden>
 <script>
@@ -676,6 +679,9 @@ for (const [id, tool] of Object.entries(TOOLS)) ITEMS[id] = { ...tool, stack: 1,
 
 // Symbole für Knöpfe und Stationen
 const ICONS = {
+  house: [
+    "................", ".......kk.......", "......krRk......", ".....krrRRk.....", "....krrrRRRk....", "...krrrrRRRRk...", "..krrrrrRRRRRk..", ".kkkkkkkkkkkkkk.",
+    "..keeeeeeeeEEk..", "..kezZekkkeEEk..", "..keZZektTkEEk..", "..keeeektTkEEk..", "..keeeektTkEEk..", "..kQQQQkkkkQQk..", "...kkkkkkkkkk...", "................"],
   book: [
     "................", "..kkkkkkkkkkk...", ".krrrrrrrrrrRk..", ".krRRRRRRRRRRk..", ".krRkkkkkkkRRk..", ".krRkzzzzzkRRk..", ".krRkkkkkkkRRk..", ".krRRRRzRRRRRk..",
     ".krRRRzkzRRRRk..", ".krRRRRzRRRRRk..", ".krRRRRRRRRRRk..", ".krrrrrrrrrrRk..", ".kweeweewewekk..", ".keweewewewwek..", "..kkkkkkkkkkkk..", "................"],
@@ -1120,6 +1126,90 @@ function paintBuilding({ tilesWide, tilesHigh, door, windows, barn, sign }) {
   return p.outline().rows;
 }
 
+// ===== 05B-HAUSTEILE =====
+// HAUSTEILE: Wand, Fenster, Tür, Boden, Zaun und Dach in jeder Holzart
+const WOODS = ["lindrel", "eldgrey", "greyred", "aurgrey"], WALL_HIGH = 10; // Höhe der Wände in Pixeln
+const HOUSE_TONES = { ...TONES, // Häuser etwas ruhiger als das rohe Holz
+  greyred: { M: "#b07a78", c: "#8c5258", C: "#6c3a44", p: "#3c1e2a", e: "#c8666a", E: "#8c3440" },
+  aurgrey: { M: "#7c7090", c: "#544a62", C: "#3c3448", p: "#241e2e", e: "#e0a834", E: "#a87020" },
+};
+const N = 1, EAST = 2, SOUTH = 4, WEST = 8; // Nachbarn als Bits
+function paintWall(part, mask, state) { // oben die Oberseite, darunter die Vorderseite
+  const p = new Painter(16, 16 + WALL_HIGH, part.length), across = (mask & (EAST | WEST)) !== 0 || !(mask & (N | SOUTH)), top = 16;
+  const open = part === "tuer" && state === "open";
+  const cap = (x0, x1) => p.rect(x0, 0, x1 - x0, 16, (x, y) => across ? y % 5 === 4 ? "p" : y === 0 ? "M" : mix(x >> 2, y >> 2, 3) < 0.25 ? "C" : "c" : (x + x0) % 5 === 4 ? "p" : x === 0 ? "M" : mix(x >> 2, y >> 2, 3) < 0.25 ? "C" : "c");
+  const face = (x0, x1) => p.rect(x0, top, x1 - x0, WALL_HIGH, (x, y) => y === 0 ? "p" : y === WALL_HIGH - 1 ? "p" : (x + x0) % 4 === 3 ? "p" : mix((x + x0) >> 2, y >> 2, 6) < 0.3 ? "c" : "C");
+  if (open) { // nur die Pfosten bleiben stehen
+    if (across) for (const x of [0, 13]) { p.rect(x, 4, 3, 12, (i, j) => j === 0 ? "M" : i === 2 ? "C" : "c"); p.rect(x, top, 3, WALL_HIGH, i => i === 2 ? "p" : "C"); }
+    else for (const y of [0, 13]) p.rect(4, y, 8, 3, (i, j) => j ? "C" : "c");
+  } else if (part === "tuer" && !across) { // Tür in einer senkrechten Wand: dünnes Brett von oben
+    p.rect(5, 0, 6, 16, (x, y) => x === 0 ? "M" : y % 7 === 6 ? "p" : "e"); p.rect(5, top, 6, WALL_HIGH, (x, y) => y === 0 ? "p" : x % 3 === 2 ? "E" : "e"); p.put(9, 21, "k");
+  } else {
+    cap(0, 16); face(0, 16);
+    if (part === "tuer") {
+      p.rect(2, top + 1, 12, WALL_HIGH - 1, (x, y) => x === 0 || x === 11 || y === 0 ? "k" : x % 3 === 0 ? "E" : "e"); p.put(11, top + 5, "k"); p.put(11, top + 6, "k");
+      p.rect(2, 5, 12, 6, (x, y) => y === 0 || y === 5 ? "p" : "e");
+    }
+    if (part === "fenster") {
+      p.rect(3, top + 2, 10, 6, (x, y) => x === 0 || x === 9 || y === 0 || y === 5 ? "k" : x === 4 || x === 5 ? "p" : state === "lit" ? x + y < 5 ? "z" : "Z" : x + y < 4 ? "2" : "B");
+      if (across) p.rect(3, 6, 10, 4, (x, y) => y === 0 || y === 3 ? "p" : state === "lit" ? "Z" : "2"); else p.rect(6, 3, 4, 10, (x, y) => x === 0 || x === 3 ? "p" : state === "lit" ? "Z" : "2");
+    }
+  }
+  const edge = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (p.rows[y + j][x + i] !== ".") p.put(x + i, y + j, "k"); };
+  if (!open) { // Umriss nur dort, wo keine Wand anschließt
+    if (!(mask & WEST)) edge(0, 0, 1, 16 + WALL_HIGH);
+    if (!(mask & EAST)) edge(15, 0, 1, 16 + WALL_HIGH);
+    if (!(mask & N)) edge(0, 0, 16, 1);
+    edge(0, 15 + WALL_HIGH, 16, 1);
+  }
+  return p.rows;
+}
+function paintFloor(variant) { // Dielen
+  const p = new Painter(16, 16);
+  p.rect(0, 0, 16, 16, (x, y) => {
+    const row = y >> 2, joint = Math.floor(mix(row, variant, 4) * 16);
+    return y % 4 === 3 || x === joint ? "p" : y % 4 === 0 ? "c" : mix(x >> 2, row, variant + 9) < 0.2 ? "c" : "C";
+  });
+  return p.rows;
+}
+const partImages = new Map(); // erst malen, wenn ein Teil wirklich gebraucht wird
+function partImage(part, wood, mask = 0, state = "") {
+  const key = part + wood + mask + state;
+  let image = partImages.get(key);
+  if (!image) {
+    const tones = HOUSE_TONES[wood], fence = { t: tones.c, T: tones.C, U: tones.p, y: tones.M };
+    const rows = part === "boden" ? paintFloor(mask) : part === "zaun" ? paintFence(mask & N, mask & EAST, mask & SOUTH, mask & WEST, 0) : paintWall(part, mask, state);
+    partImages.set(key, image = toImage(rows, { colors: { ...COLORS, ...(part === "zaun" ? fence : tones) } }));
+  }
+  return image;
+}
+function partIcon(part, wood) {
+  const icon = newCanvas(20, 20), image = partImage(part, wood, part === "zaun" ? EAST | WEST : 0);
+  icon.getContext("2d").drawImage(image, 2, Math.min(2, 20 - image.height));
+  return icon.toDataURL();
+}
+// Dach über einem ganzen Raum: Schindeln, in der Mitte der First. covered(x, y) = gehört die Kachel zum Dach?
+const ROOF_TONES = { lindrel: ["#8a5a44", "#744838", "#5c362c", "#40241f"], eldgrey: ["#a4a8b4", "#7c808e", "#5e6270", "#40434e"], greyred: ["#a8404c", "#84303e", "#642432", "#441824"], aurgrey: ["#c08428", "#4a4254", "#383144", "#241e2e"] };
+function paintRoof(left, top, right, bottom, covered, wood) {
+  const width = (right - left + 1) * TILE, height = (bottom - top + 1) * TILE, image = newCanvas(width, height), c = image.getContext("2d"), data = c.createImageData(width, height), out = new Uint32Array(data.data.buffer);
+  const tones = [...ROOF_TONES[wood], COLORS.k].map(hex => { const v = parseInt(hex.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; });
+  for (let tx = left; tx <= right; tx++) {
+    const column = []; for (let ty = top; ty <= bottom; ty++) if (covered(tx, ty)) column.push(ty);
+    if (!column.length) continue;
+    const from = (column[0] - top) * TILE, ridge = Math.round(from + (column.at(-1) - column[0] + 1) * TILE * 0.38);
+    for (const ty of column) for (let py = 0; py < TILE; py++) for (let px = 0; px < TILE; px++) {
+      const x = (tx - left) * TILE + px, y = (ty - top) * TILE + py, row = Math.floor(y / 5), line = y % 5, shift = x + (row % 2) * 4, tone = mix(Math.floor(shift / 8), row, 5);
+      let level = line === 4 || (shift % 8 === 0 && line > 0) ? 3 : tone < 0.3 ? 2 : line === 0 && tone > 0.6 ? 0 : 1;
+      if (y < ridge) level = Math.min(3, level + 1); // abgewandte Seite liegt im Schatten
+      if (y === ridge || y === ridge + 1) level = 0; else if (y === ridge + 2) level = 3;
+      if ((px === 0 && !covered(tx - 1, ty)) || (px === 15 && !covered(tx + 1, ty)) || (py === 0 && !covered(tx, ty - 1)) || (py > 14 && !covered(tx, ty + 1))) level = 4;
+      out[y * width + x] = tones[level];
+    }
+  }
+  c.putImageData(data, 0, 0);
+  return image;
+}
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -1221,7 +1311,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map();
+  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = [];
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -1418,6 +1508,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
+  tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
@@ -1449,7 +1540,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return tile.ground === "water" || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
+  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 
@@ -1554,6 +1645,7 @@ const LIGHTS = {
   hero: makeLight(74, [0, 0, 0], 0.88), // ohne Licht in der Hand
   heldTorch: makeLight(104, [0, 0, 0], 0.96), heldTorchGlow: makeLight(104, [255, 140, 50], 0.13), heldTorchLow: makeLight(99, [0, 0, 0], 0.95), heldTorchLowGlow: makeLight(99, [255, 140, 50], 0.11),
   heldLamp: makeLight(124, [0, 0, 0], 0.97), heldLampGlow: makeLight(124, [255, 200, 120], 0.09),
+  window: makeLight(26, [0, 0, 0], 0.7), windowGlow: makeLight(26, [255, 170, 80], 0.24),
   torch: makeLight(62, [0, 0, 0], 0.93), torchGlow: makeLight(62, [255, 130, 45], 0.24), torchLow: makeLight(58, [0, 0, 0], 0.91), torchLowGlow: makeLight(58, [255, 130, 45], 0.2),
   lamp: makeLight(76, [0, 0, 0], 0.93), lampGlow: makeLight(76, [255, 180, 90], 0.17),
   lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),
@@ -1639,18 +1731,27 @@ function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Kno
   button.replaceChildren(icon, number);
   if (left !== undefined) { const bar = document.createElement("i"); bar.style.width = Math.round(left * 100) + "%"; button.append(bar); }
 }
+const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu aufgebaut wird
 function showInventory() {
   slotButtons.forEach((button, i) => {
-    const slot = slots[i];
+    const slot = slots[i], share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
+    if (slotShown[i] === state) return;
+    slotShown[i] = state;
     button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
-    if (slot) fillSlot(button, slot.id, slot.count, fuelShare(slot, i)); else button.replaceChildren();
+    if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
   $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
 }
-function inventoryChanged() { showInventory(); showSword(); if (panel === "craft") showCraft(); checkNews(); save(); }
+let bagDirty = false;
+function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert
+function refreshBag() {
+  if (!bagDirty) return;
+  bagDirty = false;
+  showInventory(); showSword(); showParts(); if (panel === "craft") showCraft(); checkNews();
+}
 
 // Es ist immer höchstens ein Fenster offen
 const PANELS = ["inventory", "craft", "book"];
@@ -2025,11 +2126,227 @@ const BOOK_PAGES = {
     page("Laufen", "Zieh irgendwo auf dem Bildschirm."),
     page("Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."),
     page("Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."),
+    page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
+    page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
     page("Kämpfen", "Sobald du ein Schwert hast, erscheint die Schwerttaste. Übe an der Strohpuppe neben deiner Hütte."),
-    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
+    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),
 };
+
+// ===== 10D-HAUS =====
+// HAUSBAU: Teile mit dem Finger auf den Boden malen oder mit einer Taste direkt vor die Figur stellen.
+// Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Geschlossene Räume bekommen von selbst ein Dach.
+const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", zaun: "Zaun", abriss: "Abriss" };
+Object.assign(THINGS, { // joins = schließt einen Raum ab, strength = Haltbarkeit je Holzart
+  wand: { name: "Wand", part: true, joins: true }, fenster: { name: "Fenster", part: true, joins: true }, tuer: { name: "Tür", part: true, joins: true, walk: true }, zaun: { name: "Zaun", part: true },
+});
+const BUILD_REACH = 6, MAX_ROOM = 240;
+let floors = new Map();   // Boden: "x,y" und Holzart
+let rooms = [];           // geschlossene Räume, werden aus den Wänden berechnet
+let heroRoom = null;
+let building = null;      // gewähltes Teil, solange der Baumodus offen ist
+let woodPick = "lindrel", brush = null, wallPress = null;
+
+const joinsAt = (x, y) => { const thing = placed.get(x + "," + y); return !!thing && !!THINGS[thing.id].joins; };
+const woodFor = () => countItem(woodPick + "holz") ? woodPick : WOODS.filter(wood => countItem(wood + "holz")).sort((a, b) => countItem(b + "holz") - countItem(a + "holz"))[0] ?? null;
+const inBuildReach = (x, y) => Math.max(Math.abs(x * TILE + 8 - hero.x - 8), Math.abs(y * TILE + 8 - hero.y - 11)) < BUILD_REACH * TILE + 8;
+
+function buildPart(part, x, y) { // true, wenn etwas gebaut wurde
+  const tile = tileAt(x, y), key = x + "," + y, bush = tile.object?.startsWith("bush"), wood = woodFor();
+  if (part === "boden") {
+    if (tile.floor || (tile.object && !tile.walk && !bush)) return false;
+  } else if (tile.thing || (isSolid(x, y) && !bush) || (part !== "tuer" && heroOn(x, y)) || foes.some(foe => !foe.gone && Math.floor(foe.x / TILE) === x && Math.floor(foe.y / TILE) === y)) return false;
+  if (!wood) { if (clock - noWoodAt > 90) toast("Dir fehlt Holz.", 1000); noWoodAt = clock; return false; }
+  takeItems(wood + "holz", 1);
+  if (bush) taken.add(key);
+  const item = itemAt(x, y);
+  if (item) { taken.add(key); if (addItem(item)) dropItem(item, 1, hero.x + 8, hero.y + 12); } // was im Weg liegt, wird eingesteckt
+  if (part === "boden") { floors.set(key, wood); refreshTile(x, y); }
+  else { setThing(x, y, { id: part, wood, born: clock }); partChanged(x, y); }
+  burst(x * TILE + 8, y * TILE + 14, 2, [HOUSE_TONES[wood].M, HOUSE_TONES[wood].C], 4, 0.7);
+  sound("build"); inventoryChanged();
+  return true;
+}
+let noWoodAt = -999;
+function removePart(x, y, onlyParts = false) {
+  const key = x + "," + y, thing = placed.get(key);
+  let wood = null;
+  if (thing) {
+    if (!THINGS[thing.id].part) { if (!onlyParts && THINGS[thing.id].item) { pickThing(x, y); return true; } return false; }
+    wood = thing.wood; placed.delete(key); refreshTile(x, y); partChanged(x, y);
+  } else if (!onlyParts && floors.has(key)) {
+    if (tileAt(x, y).ground === "water" && heroOn(x, y)) return false; // nicht den eigenen Steg wegreißen
+    wood = floors.get(key); floors.delete(key); refreshTile(x, y);
+  }
+  if (!wood) return false;
+  if (addItem(wood + "holz")) dropItem(wood + "holz", 1, x * TILE + 8, y * TILE + 10);
+  burst(x * TILE + 8, y * TILE + 10, 5, [HOUSE_TONES[wood].M, HOUSE_TONES[wood].C, HOUSE_TONES[wood].p], 6);
+  sound("unbuild"); inventoryChanged();
+  return true;
+}
+const AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+function partChanged(x, y) { // Anschlüsse der Nachbarn und Räume neu bestimmen
+  for (const [dx, dy] of AROUND) delete tileAt(x + dx, y + dy).mask;
+  const shown = new Map(rooms.map(room => [room, room.alpha])), key = x + "," + y;
+  rooms = rooms.filter(room => !room.walls.has(key) && !AROUND.some(([dx, dy]) => room.tiles.has(`${x + dx},${y + dy}`)));
+  const open = new Set(); // was nach draußen führt, muss nur einmal gefüllt werden
+  for (const [dx, dy] of AROUND) findRoom(x + dx, y + dy, open);
+  for (const room of rooms) if (!shown.has(room)) for (const [old, alpha] of shown) if (!rooms.includes(old) && [...room.tiles].some(tile => old.tiles.has(tile))) room.alpha = alpha; // das Dach soll beim Umbauen nicht flackern
+  heroRoom = null;
+}
+function findRoom(x, y, open = null) { // füllt von hier aus; kommt man nirgends hinaus, ist es ein Raum
+  const first = x + "," + y;
+  if (joinsAt(x, y) || open?.has(first) || rooms.some(room => room.tiles.has(first))) return;
+  const tiles = new Set([first]), walls = new Set(), queue = [[x, y]], woods = {};
+  while (queue.length) {
+    const [cx, cy] = queue.pop();
+    for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+      const key = nx + "," + ny;
+      if (tiles.has(key) || walls.has(key)) continue;
+      if (joinsAt(nx, ny)) { walls.add(key); continue; }
+      tiles.add(key); queue.push([nx, ny]);
+      if (tiles.size > MAX_ROOM || open?.has(key)) { if (open) for (const one of tiles) open.add(one); return; }
+    }
+  }
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const key of [...tiles]) { const [cx, cy] = key.split(",").map(Number); for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (joinsAt(cx + i, cy + j)) walls.add(`${cx + i},${cy + j}`); } // Ecken gehören dazu
+  for (const key of walls) {
+    const [cx, cy] = key.split(",").map(Number), { wood } = placed.get(key);
+    left = Math.min(left, cx); right = Math.max(right, cx); top = Math.min(top, cy); bottom = Math.max(bottom, cy); woods[wood] = (woods[wood] ?? 0) + 1;
+  }
+  const wood = Object.keys(woods).sort((a, b) => woods[b] - woods[a])[0], covered = (cx, cy) => { const key = cx + "," + cy; return tiles.has(key) || walls.has(key); };
+  rooms.push({ tiles, walls, left, top, right, bottom, alpha: 0, lit: false, image: paintRoof(left, top, right, bottom, covered, wood) });
+  if (clock > 30 && !hinted.has("roof")) hint("roof", "Der Raum ist geschlossen und hat jetzt ein Dach.");
+}
+function findAllRooms() { // nach dem Laden
+  rooms = []; heroRoom = null;
+  const open = new Set();
+  for (const [key, thing] of placed) if (THINGS[thing.id].joins) { const [x, y] = key.split(",").map(Number); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) findRoom(x + dx, y + dy, open); }
+  for (const room of rooms) room.alpha = 1;
+}
+const roomAt = (x, y) => { const key = x + "," + y; return rooms.find(room => room.tiles.has(key) || (room.walls.has(key) && placed.get(key)?.id === "tuer")) ?? null; };
+function updateHouse() {
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE);
+  if (rooms.length) {
+    heroRoom = roomAt(x, y);
+    for (const room of rooms) {
+      room.alpha += ((room === heroRoom ? 0 : 1) - room.alpha) * 0.14;
+      if (clock % 30 === 0 && Math.abs(room.left * TILE - fx) < 500 && Math.abs(room.top * TILE - fy) < 500) room.lit = [...room.tiles].some(key => { const thing = placed.get(key); return thing && (THINGS[thing.id].light || thing.queue?.length); });
+    }
+  } else heroRoom = null;
+  if (wallPress && performance.now() - wallPress.at > 260) { // länger gedrückt: drei Wände nebeneinander
+    const { x: wx, y: wy, dir, mode } = wallPress, side = FACING[dir][0] ? [0, 1] : [1, 0];
+    for (const n of [-1, 1]) mode === "remove" ? removePart(wx + side[0] * n, wy + side[1] * n, true) : buildPart("wand", wx + side[0] * n, wy + side[1] * n);
+    wallPress = null;
+  }
+}
+
+// Taste: Wand sofort vor die Figur, noch einmal drücken nimmt sie wieder weg
+function frontTile() { // nächste Kachel in Blickrichtung, auf der die Figur nicht steht
+  const [dx, dy] = FACING[hero.dir], [fx, fy] = feet();
+  const x = dx > 0 ? Math.floor((hero.x + BOX.x + BOX.w - 0.01) / TILE) + 1 : dx < 0 ? Math.floor((hero.x + BOX.x) / TILE) - 1 : Math.floor(fx / TILE);
+  const y = dy > 0 ? Math.floor((hero.y + BOX.y + BOX.h - 0.01) / TILE) + 1 : dy < 0 ? Math.floor((hero.y + BOX.y) / TILE) - 1 : Math.floor(fy / TILE);
+  return [x, y];
+}
+function pressWall() {
+  const [x, y] = frontTile(), mode = joinsAt(x, y) ? "remove" : "place";
+  if (mode === "remove") removePart(x, y, true); else buildPart("wand", x, y);
+  wallPress = { at: performance.now(), mode, x, y, dir: hero.dir };
+}
+const releaseWall = () => { wallPress = null; };
+
+// Baumodus
+function startBuilding() {
+  closePanel(); stopPlacing(); building = "wand";
+  document.body.classList.add("building"); showParts();
+  hint("build", "Zieh mit dem Finger über den Boden. Jedes Teil kostet 1 Holz. Laufen kannst du mit dem Kreis links.", 5200);
+}
+function stopBuilding() { building = null; brush = null; document.body.classList.remove("building"); showParts(); }
+function toggleBuilding() { building ? stopBuilding() : startBuilding(); }
+let partsShown = "";
+function showParts() {
+  const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), state = building + wood + count;
+  $("wall").hidden = !hinted.has("wall");
+  if (countItem("holz") && !hinted.has("wall")) { hint("wall", "Neue Taste: Wand. Sie steht sofort vor dir. Nochmal drücken nimmt sie weg.", 4600); $("wall").hidden = false; }
+  if (state === partsShown) return;
+  partsShown = state;
+  setButton($("wall"), partIcon("wand", wood), countItem("holz"));
+  setButton($("house"), building ? icons.cancel : icons.house);
+  if (!building) return;
+  $("parts").replaceChildren(...Object.entries(PARTS).map(([part, name]) => {
+    const button = element("button", undefined, "slot" + (part === building ? " selected" : ""));
+    setButton(button, part === "abriss" ? icons.cancel : partIcon(part, wood), part === building && part !== "abriss" ? count : 0); button.setAttribute("aria-label", name);
+    button.addEventListener("click", () => {
+      if (building === part && part !== "abriss") { // noch einmal antippen wechselt die Holzart
+        const owned = WOODS.filter(one => countItem(one + "holz"));
+        if (owned.length > 1) { woodPick = owned[(owned.indexOf(wood) + 1) % owned.length]; toast(ITEMS[woodPick + "holz"].name, 900); }
+      } else { building = part; toast(name, 700); }
+      showParts();
+    });
+    return button;
+  }));
+}
+function setButton(button, source, count = 0) {
+  const icon = new Image(), number = document.createElement("span");
+  icon.src = source; icon.alt = ""; icon.draggable = false; number.textContent = count || "";
+  button.replaceChildren(icon, number);
+}
+// Pinsel: der erste Strich entscheidet, ob gebaut oder abgerissen wird
+function startBrush(e) {
+  const [x, y] = tileUnder(e), thing = placed.get(x + "," + y), same = building === "boden" ? floors.has(x + "," + y) && !thing : thing?.id === building;
+  brush = { id: e.pointerId, remove: building === "abriss" || same, x, y, last: "" };
+  paintTile(x, y);
+}
+function moveBrush(e) { // auch bei schnellen Bewegungen keine Kachel auslassen
+  const [x, y] = tileUnder(e), steps = Math.max(Math.abs(x - brush.x), Math.abs(y - brush.y)), { x: x0, y: y0 } = brush;
+  for (let i = 1; i <= steps; i++) paintTile(Math.round(x0 + (x - x0) * i / steps), Math.round(y0 + (y - y0) * i / steps));
+  brush.x = x; brush.y = y;
+}
+function paintTile(x, y) {
+  if (!inBuildReach(x, y)) { if (brush.last !== "far") toast("Das ist zu weit weg.", 700); brush.last = "far"; return; }
+  if (brush.remove) removePart(x, y, building !== "abriss" && building !== "boden"); else buildPart(building, x, y);
+}
+
+// Zeichnen
+function maskOf(tile, x, y) {
+  const fence = tile.thing.id === "zaun", joins = (dx, dy) => fence ? tileAt(x + dx, y + dy).thing?.id === "zaun" || joinsAt(x + dx, y + dy) : joinsAt(x + dx, y + dy);
+  return tile.mask ??= joins(0, -1) * N + joins(1, 0) * EAST + joins(0, 1) * SOUTH + joins(-1, 0) * WEST;
+}
+const openDoors = new Set();
+const doorOpen = (x, y) => Math.abs(hero.x - x * TILE) < 17 && Math.abs(hero.y + 3 - y * TILE) < 18;
+function drawPart(tile, x, y, left, bottom) {
+  const { thing } = tile, mask = maskOf(tile, x, y);
+  let state = "";
+  if (thing.id === "tuer") {
+    const open = doorOpen(x, y);
+    state = open ? "open" : "";
+    if (open !== (openDoors.has(thing))) { open ? openDoors.add(thing) : openDoors.delete(thing); sound("door"); }
+    if (open && !tile.floor) ctx.drawImage(partImage("boden", thing.wood), left, bottom - 16); // Schwelle
+  }
+  if (thing.id === "fenster") {
+    const room = rooms.find(room => room.lit && room.walls.has(x + "," + y));
+    if (room) { // das Licht fällt nach draußen
+      state = "lit";
+      const out = [[0, 1, 0, 12], [-1, 0, -16, 4], [1, 0, 16, 4], [0, -1, 0, -20]].find(([dx, dy]) => !room.tiles.has(`${x + dx},${y + dy}`) && !room.walls.has(`${x + dx},${y + dy}`));
+      if (out) addLight("window", x * TILE + 8 + out[2], y * TILE + 8 + out[3]);
+    }
+  }
+  const image = partImage(thing.id, thing.wood, mask, state), age = clock - (thing.born ?? -99), rise = age < 7 && age >= 0 ? age / 7 : 1;
+  const high = Math.max(4, Math.round(image.height * rise)), hides = thing.id !== "zaun" && Math.abs(x * TILE - hero.x) < 14 && y * TILE - hero.y > 2 && y * TILE - hero.y < 18;
+  if (hides) ctx.globalAlpha = 0.55; // Wand vor der Figur wird etwas durchsichtig
+  ctx.drawImage(image, 0, 0, 16, high, left, bottom - high + (thing.id === "zaun" ? 1 : 0), 16, high);
+  ctx.globalAlpha = 1;
+}
+function drawBuildGrid(camX, camY) { // zeigt im Baumodus die Kacheln in Reichweite
+  const cx = Math.floor((hero.x + 8) / TILE), cy = Math.floor((hero.y + 11) / TILE);
+  ctx.fillStyle = "rgba(240, 236, 224, 0.16)";
+  for (let y = cy - BUILD_REACH; y <= cy + BUILD_REACH + 1; y++) for (let x = cx - BUILD_REACH; x <= cx + BUILD_REACH + 1; x++) {
+    const px = x * TILE - camX, py = y * TILE - camY;
+    ctx.fillRect(px - 1, py, 3, 1); ctx.fillRect(px, py - 1, 1, 3);
+  }
+  if (brush) drawBrackets({ left: brush.x, top: brush.y, wide: 1, high: 1, weak: brush.remove }, "#7fb458");
+}
 
 // ===== ERNTE =====
 // Bäume fällen, Felsen und Erz abbauen, lose Gegenstände
@@ -2610,7 +2927,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], floors: [...floors], woodPick, known: [...known], hinted: [...hinted], found: [...found], wielded, torchLeft, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -2629,7 +2946,8 @@ function load() {
     known = new Set(data.known); hinted = new Set(data.hinted); found = new Set(data.found); wielded = data.wielded ?? {}; torchLeft = data.torchLeft ?? BURN_TIME.fackel;
     drops = (data.drops ?? []).filter(drop => ITEMS[drop.id]).map(drop => ({ ...drop, z: 0, vx: 0, vy: 0, vz: 0, t: 30 }));
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
-    chunks.clear();
+    floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
+    chunks.clear(); findAllRooms();
     freeHero();
     return true;
   } catch (error) {
@@ -2657,12 +2975,14 @@ addEventListener("keydown", e => {
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
   else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
+  else if (e.code === "KeyQ") pressWall();
+  else if (e.code === "KeyH") toggleBuilding();
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
-  else if (e.code === "Escape") { closePanel(); stopPlacing(); }
+  else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
@@ -2682,13 +3002,20 @@ function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch
 }
 canvas.addEventListener("pointerdown", e => {
   if (panel) { closePanel(); return; }
+  if (building && !onStick(e)) { if (!brush) { canvas.setPointerCapture(e.pointerId); startBrush(e); } return; }
   if (stick.id !== null) return;
   Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
   canvas.setPointerCapture(e.pointerId);
   $("stick").classList.add("active");
   placeStick();
 });
+function onStick(e) { // im Baumodus läuft man nur mit dem Kreis links, der Rest des Bildschirms malt
+  if (e.pointerType === "mouse" || stick.id !== null) return false;
+  const { left, top, width } = $("stick").getBoundingClientRect();
+  return Math.hypot(e.clientX - left - width / 2, e.clientY - top - width / 2) < 74;
+}
 canvas.addEventListener("pointermove", e => {
+  if (brush && e.pointerId === brush.id) { moveBrush(e); return; }
   if (e.pointerId !== stick.id) return;
   let dx = e.clientX - stick.baseX, dy = e.clientY - stick.baseY;
   const distance = Math.hypot(dx, dy);
@@ -2708,12 +3035,13 @@ canvas.addEventListener("pointermove", e => {
   $("knob").style.transform = `translate(${dx}px, ${dy}px)`;
 });
 function holdWorld() { // Finger liegt still auf einem Baum oder Felsen
-  if (stick.id === null || stick.moved || action.held || performance.now() - stick.since < HOLD_TIME) return;
+  if (building || stick.id === null || stick.moved || action.held || performance.now() - stick.since < HOLD_TIME) return;
   const tile = !placing && reachable(stick.tile);
   if (tile) pressAction(tile);
 }
 function tapWorld(tile) {
   const [x, y] = tile;
+  if (building) return;
   if (placing) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
@@ -2731,7 +3059,7 @@ canvas.addEventListener("pointerup", e => {
   if (e.pointerId === stick.id && !stick.moved && performance.now() - stick.since < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-  canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); });
+  canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); if (e.pointerId === brush?.id) brush = null; });
 
 // Große Aktionstaste: gedrückt halten zum Fällen und Abbauen
 function holdButton(id, press, release) {
@@ -2742,9 +3070,12 @@ function holdButton(id, press, release) {
 }
 holdButton("act", () => pressAction(), releaseAction);
 holdButton("sword", pressSword, releaseSword);
+holdButton("wall", pressWall, releaseWall);
+$("house").addEventListener("click", () => { toggleBuilding(); $("house").blur(); });
 $("journal").addEventListener("click", () => { panel === "book" ? closePanel() : openBook(); $("journal").blur(); });
 fillSlot($("journal"), "book");
 function toggleBuildMenu() {
+  if (building) stopBuilding();
   if (placing) stopPlacing();
   else if (panel === "craft") closePanel();
   else openCraft();
@@ -2845,7 +3176,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   holdWorld();
   updateAction(input);
   walk(swing ? { x: 0, y: 0 } : input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse();
 }
 
 // ===== ZEICHNEN =====
@@ -2876,6 +3207,11 @@ function inRow(y, paint) {
   const row = Math.floor(y / TILE);
   if (!rows.has(row)) rows.set(row, []);
   rows.get(row).push([y, paint]);
+}
+const overRows = new Map(); // kommt nach der ganzen Zeile, zum Beispiel Dächer
+function overRow(row, paint) {
+  if (!overRows.has(row)) overRows.set(row, []);
+  overRows.get(row).push(paint);
 }
 const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
@@ -2913,11 +3249,12 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
 function drawThing(thing, x, y) { // Aufgestelltes
   const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
   const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
-  if (light) addLight(flares(light, x, y), cx, bottom - up);
+  if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
 }
+const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
   const x = left * TILE - camera.x - 1, y = top * TILE - camera.y - 1, w = wide * TILE + 2, h = high * TILE + 2;
   ctx.fillStyle = weak ? "#c8323f" : color;
@@ -2934,7 +3271,7 @@ function draw() {
   const shake = screenShake > 0 ? Math.round(Math.sin(clock * 2.1) * Math.min(2, screenShake / 2)) : 0;
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
   const camX = camera.x = heroX + 8 - (viewW >> 1) + shake, camY = camera.y = heroY + 8 - (viewH >> 1);
-  lights.length = 0; rows.clear();
+  lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
@@ -2947,6 +3284,10 @@ function draw() {
     ctx.drawImage(chunk.image, cx * size - camX, cy * size - camY);
   }
 
+  for (const room of rooms) { // Dächer
+    const left = room.left * TILE - camX, top = room.top * TILE - WALL_HIGH - camY;
+    if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
+  }
   inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
     drawHero(heroX - camX, heroY - camY);
@@ -2965,6 +3306,12 @@ function draw() {
   const y0 = Math.floor(camY / TILE) - 3, y1 = Math.floor((camY + viewH) / TILE) + 4;
   const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE), eyes = [], glints = [];
   let covered = false;
+  if (floors.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // Dielen
+    const { floor, ground } = tileAt(x, y);
+    if (!floor) continue;
+    ctx.drawImage(partImage("boden", floor, (x * 7 + y * 3) & 3), x * TILE - camX, y * TILE - camY);
+    if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
+  }
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -2975,7 +3322,7 @@ function draw() {
     }
     for (let x = x0; x <= x1; x++) {
       const tile = tileAt(x, y), left = x * TILE - camX, bottom = (y + 1) * TILE - camY;
-      if (tile.ground === "water") { // wandernde Lichtreflexe
+      if (tile.ground === "water" && !tile.floor) { // wandernde Lichtreflexe
         const t = (clock + Math.floor(random(x, y, 11) * 240)) % 240;
         if (t < 70) { ctx.fillStyle = ZONES[tile.zone].ground.water[4]; ctx.fillRect(left + 3 + (t >> 4), bottom - 4 - Math.floor(random(x, y, 12) * 9), t < 12 || t > 58 ? 2 : 5, 1); }
       }
@@ -2994,7 +3341,7 @@ function draw() {
         drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
       if (!tile.object || tile.object === "building") continue;
-      if (tile.thing) { drawThing(tile.thing, x, y); continue; }
+      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else drawThing(tile.thing, x, y); continue; }
       if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
@@ -3021,6 +3368,8 @@ function draw() {
       if (isOre) glints.push([x, y, tile.kind, stage]);
       if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
+    const over = overRows.get(y);
+    if (over) for (const paint of over) paint();
   }
   if (covered) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
@@ -3033,7 +3382,9 @@ function draw() {
 
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
+  if (heroRoom) ctx.globalAlpha = 0.25 + heroRoom.alpha * 0.75; // drinnen kaum Nebel
   for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
+  ctx.globalAlpha = 1;
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
@@ -3066,6 +3417,7 @@ function draw() {
   drawDummyText(); drawFloaters();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
+  if (building) drawBuildGrid(camX, camY);
   if (placing) {
     const [x, y] = placeSpot(), image = PROPS[placing], free = canPlace(x, y);
     ctx.globalAlpha = 0.55 + Math.sin(clock / 9) * 0.15;
@@ -3081,7 +3433,7 @@ function draw() {
   const tx = hero.x / TILE, ty = hero.y / TILE;
   const text = places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
-  showAction();
+  refreshBag(); showAction();
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.
@@ -3105,7 +3457,7 @@ function startWorld() {
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
-  stopPlacing(); $("build").classList.remove("news");
+  stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
 // "Neue Welt" löscht den Spielstand, deshalb muss man zweimal tippen
@@ -3117,7 +3469,7 @@ $("newWorld").addEventListener("click", () => {
   closePanel();
 });
 if (!load()) startWorld();
-showInventory(); showSword();
+showInventory(); showSword(); showParts();
 addEventListener("resize", resize);
 resize();
 setInterval(writeSave, 5000);

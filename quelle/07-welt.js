@@ -45,7 +45,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map();
+  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = [];
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -242,6 +242,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
+  tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
   if ((tile.kind || tile.object?.startsWith("bush")) && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
@@ -273,7 +274,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return tile.ground === "water" || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
+  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 

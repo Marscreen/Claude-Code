@@ -26,6 +26,11 @@ function inRow(y, paint) {
   if (!rows.has(row)) rows.set(row, []);
   rows.get(row).push([y, paint]);
 }
+const overRows = new Map(); // kommt nach der ganzen Zeile, zum Beispiel Dächer
+function overRow(row, paint) {
+  if (!overRows.has(row)) overRows.set(row, []);
+  overRows.get(row).push(paint);
+}
 const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
 
@@ -62,11 +67,12 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
 function drawThing(thing, x, y) { // Aufgestelltes
   const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
   const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
-  if (light) addLight(flares(light, x, y), cx, bottom - up);
+  if (light && !roofHides(x, y)) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
 }
+const roofHides = (x, y) => rooms.length > 0 && rooms.some(room => room.alpha > 0.5 && room.tiles.has(x + "," + y)); // Licht unter einem Dach sieht man draußen nicht
 function drawBrackets({ left, top, wide, high, weak }, color) { // Klammern um das Ziel
   const x = left * TILE - camera.x - 1, y = top * TILE - camera.y - 1, w = wide * TILE + 2, h = high * TILE + 2;
   ctx.fillStyle = weak ? "#c8323f" : color;
@@ -83,7 +89,7 @@ function draw() {
   const shake = screenShake > 0 ? Math.round(Math.sin(clock * 2.1) * Math.min(2, screenShake / 2)) : 0;
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
   const camX = camera.x = heroX + 8 - (viewW >> 1) + shake, camY = camera.y = heroY + 8 - (viewH >> 1);
-  lights.length = 0; rows.clear();
+  lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   else addLight("hero", heroX + 8, heroY + 8);
@@ -96,6 +102,10 @@ function draw() {
     ctx.drawImage(chunk.image, cx * size - camX, cy * size - camY);
   }
 
+  for (const room of rooms) { // Dächer
+    const left = room.left * TILE - camX, top = room.top * TILE - WALL_HIGH - camY;
+    if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
+  }
   inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
     drawHero(heroX - camX, heroY - camY);
@@ -114,6 +124,12 @@ function draw() {
   const y0 = Math.floor(camY / TILE) - 3, y1 = Math.floor((camY + viewH) / TILE) + 4;
   const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE), eyes = [], glints = [];
   let covered = false;
+  if (floors.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { // Dielen
+    const { floor, ground } = tileAt(x, y);
+    if (!floor) continue;
+    ctx.drawImage(partImage("boden", floor, (x * 7 + y * 3) & 3), x * TILE - camX, y * TILE - camY);
+    if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
+  }
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -124,7 +140,7 @@ function draw() {
     }
     for (let x = x0; x <= x1; x++) {
       const tile = tileAt(x, y), left = x * TILE - camX, bottom = (y + 1) * TILE - camY;
-      if (tile.ground === "water") { // wandernde Lichtreflexe
+      if (tile.ground === "water" && !tile.floor) { // wandernde Lichtreflexe
         const t = (clock + Math.floor(random(x, y, 11) * 240)) % 240;
         if (t < 70) { ctx.fillStyle = ZONES[tile.zone].ground.water[4]; ctx.fillRect(left + 3 + (t >> 4), bottom - 4 - Math.floor(random(x, y, 12) * 9), t < 12 || t > 58 ? 2 : 5, 1); }
       }
@@ -143,7 +159,7 @@ function draw() {
         drawBent(image, left + 8 - (image.width >> 1) + jolt + (growth > 2 ? treeShift(x, y) : 0), bottom - image.height + 1, growth > 1 ? bendOf(tile, x, y, SWAY[tile.growing] * growth / 6) : 0);
       }
       if (!tile.object || tile.object === "building") continue;
-      if (tile.thing) { drawThing(tile.thing, x, y); continue; }
+      if (tile.thing) { if (THINGS[tile.thing.id].part) drawPart(tile, x, y, left, bottom); else drawThing(tile.thing, x, y); continue; }
       if (tile.object === "puppe") { drawDummy(x, y, left, bottom); continue; }
       if (tile.object === "fence") {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
@@ -170,6 +186,8 @@ function draw() {
       if (isOre) glints.push([x, y, tile.kind, stage]);
       if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
+    const over = overRows.get(y);
+    if (over) for (const paint of over) paint();
   }
   if (covered) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
@@ -182,7 +200,9 @@ function draw() {
 
   // Nebel zieht langsam über die Welt
   const wrap = v => ((v % FOG) + FOG) % FOG;
+  if (heroRoom) ctx.globalAlpha = 0.25 + heroRoom.alpha * 0.75; // drinnen kaum Nebel
   for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
+  ctx.globalAlpha = 1;
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
@@ -215,6 +235,7 @@ function draw() {
   drawDummyText(); drawFloaters();
 
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
+  if (building) drawBuildGrid(camX, camY);
   if (placing) {
     const [x, y] = placeSpot(), image = PROPS[placing], free = canPlace(x, y);
     ctx.globalAlpha = 0.55 + Math.sin(clock / 9) * 0.15;
@@ -230,7 +251,7 @@ function draw() {
   const tx = hero.x / TILE, ty = hero.y / TILE;
   const text = places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ZONES[zoneAt(depth(tx, ty))].name;
   if ($("place").textContent !== text) $("place").textContent = text;
-  showAction();
+  refreshBag(); showAction();
 }
 
 // Füllt den ganzen Bildschirm. Ganzzahlig vergrößert, damit alle Pixel gleich groß und scharf bleiben.

@@ -35,8 +35,10 @@ const BOOK_PAGES = {
     page("Laufen", "Zieh irgendwo auf dem Bildschirm."),
     page("Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."),
     page("Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."),
+    page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
+    page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
     page("Kämpfen", "Sobald du ein Schwert hast, erscheint die Schwerttaste. Übe an der Strohpuppe neben deiner Hütte."),
-    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
+    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
   ].flat(),
 };

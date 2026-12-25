@@ -5,7 +5,7 @@ const L = require("./lib");
   const T = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y]) => ({ x, y })) });
   await p.evaluate(() => { newWorld(4711); slots.fill(null); foes = []; drops = []; hero.x = start.x * 16; hero.y = start.y * 16; });
   L.ok("ohne Schwert keine Schwerttaste", !await p.isVisible("#sword"));
-  await p.evaluate(() => { bot.give({ stick: 7 }); craft(RECIPES.find(r => r.id === "dornstecher")); });
+  await p.evaluate(() => { bot.give({ stick: 7 }); craft(RECIPES.find(r => r.id === "dornstecher")); refreshBag(); });
   L.ok("Dornstecher aus 7 Stöcken, Taste erscheint", await p.isVisible("#sword") && await p.evaluate(() => countItem("dornstecher") === 1 && !countItem("stick")));
   await p.evaluate(() => { const q = places[0]; const s = bot.find(t => t.object === "puppe", 9, q.doorX, q.doorY); window.puppe = s; hero.x = (s[0] - 1) * 16 - 4; hero.y = s[1] * 16 + 3; hero.dir = "down"; });
   await p.evaluate(() => { window.seen = []; const push = sword.queue.push; const watch = () => { if (swing?.sword && swing !== window.lastSwing) { window.lastSwing = swing; seen.push(swing.type); } requestAnimationFrame(watch); }; watch(); });

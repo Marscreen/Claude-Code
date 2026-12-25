@@ -24,7 +24,13 @@ exports.open = async (options = {}, address = "file://" + url, before) => {
         const s = bot.find((t, x, y) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!free(x + i, y + j)) return false; return true; }, 60);
         hero.x = s[0] * 16; hero.y = s[1] * 16; return s;
       },
-      give(items) { for (const [id, n] of Object.entries(items)) addItem(id, n); inventoryChanged(); },
+      plaza(r = 6) { // räumt einen großen Platz frei, auf dem nur Natur stand
+        const natural = (x, y) => { const t = tileAt(x, y); return t.ground !== "water" && !t.thing && (!t.object || t.kind || t.object.startsWith("bush")); };
+        const s = bot.find((t, x, y) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!natural(x + i, y + j)) return false; return true; }, 90);
+        for (let j = -r - 1; j <= r + 1; j++) for (let i = -r; i <= r; i++) { const x = s[0] + i, y = s[1] + j, t = tileAt(x, y); if (t.item || t.kind || t.object?.startsWith("bush")) { taken.add("" + (t.root ?? [x, y])); refreshTile(x, y); } }
+        hero.x = s[0] * 16; hero.y = s[1] * 16; return s;
+      },
+      give(items) { for (const [id, n] of Object.entries(items)) addItem(id, n); inventoryChanged(); refreshBag(); },
       harvest(kind, minStage = 0) { // sucht, stellt sich daneben und baut ab
         const spot = bot.find((t, x, y) => t.kind === kind && !t.thing && (t.stage ?? 9) >= minStage && [[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => !blocked((x + a) * 16, (y + b) * 16)), 90);
         if (!spot || !bot.beside(...spot)) return "nichts gefunden: " + kind;

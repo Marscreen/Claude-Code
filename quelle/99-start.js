@@ -4,7 +4,7 @@ function startWorld() {
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); wielded = {}; torchLeft = BURN_TIME.fackel;
-  stopPlacing(); $("build").classList.remove("news");
+  stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
 // "Neue Welt" löscht den Spielstand, deshalb muss man zweimal tippen
@@ -16,7 +16,7 @@ $("newWorld").addEventListener("click", () => {
   closePanel();
 });
 if (!load()) startWorld();
-showInventory(); showSword();
+showInventory(); showSword(); showParts();
 addEventListener("resize", resize);
 resize();
 setInterval(writeSave, 5000);

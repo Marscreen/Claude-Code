@@ -64,18 +64,27 @@ function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Kno
   button.replaceChildren(icon, number);
   if (left !== undefined) { const bar = document.createElement("i"); bar.style.width = Math.round(left * 100) + "%"; button.append(bar); }
 }
+const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu aufgebaut wird
 function showInventory() {
   slotButtons.forEach((button, i) => {
-    const slot = slots[i];
+    const slot = slots[i], share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
+    if (slotShown[i] === state) return;
+    slotShown[i] = state;
     button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
-    if (slot) fillSlot(button, slot.id, slot.count, fuelShare(slot, i)); else button.replaceChildren();
+    if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
   $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
 }
-function inventoryChanged() { showInventory(); showSword(); if (panel === "craft") showCraft(); checkNews(); save(); }
+let bagDirty = false;
+function inventoryChanged() { bagDirty = true; save(); } // die Anzeige folgt einmal pro Bild, auch wenn sich viel auf einmal ändert
+function refreshBag() {
+  if (!bagDirty) return;
+  bagDirty = false;
+  showInventory(); showSword(); showParts(); if (panel === "craft") showCraft(); checkNews();
+}
 
 // Es ist immer höchstens ein Fenster offen
 const PANELS = ["inventory", "craft", "book"];

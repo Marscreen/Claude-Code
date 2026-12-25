@@ -9,12 +9,14 @@ addEventListener("keydown", e => {
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
   else if (e.code === "KeyJ" || e.code === "KeyX") { if (!panel) pressSword(); }
+  else if (e.code === "KeyQ") pressWall();
+  else if (e.code === "KeyH") toggleBuilding();
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
-  else if (e.code === "Escape") { closePanel(); stopPlacing(); }
+  else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
-addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); });
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); if (e.code === "KeyJ" || e.code === "KeyX") releaseSword(); if (e.code === "KeyQ") releaseWall(); });
 
 // Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
 // Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
@@ -34,13 +36,20 @@ function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch
 }
 canvas.addEventListener("pointerdown", e => {
   if (panel) { closePanel(); return; }
+  if (building && !onStick(e)) { if (!brush) { canvas.setPointerCapture(e.pointerId); startBrush(e); } return; }
   if (stick.id !== null) return;
   Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
   canvas.setPointerCapture(e.pointerId);
   $("stick").classList.add("active");
   placeStick();
 });
+function onStick(e) { // im Baumodus läuft man nur mit dem Kreis links, der Rest des Bildschirms malt
+  if (e.pointerType === "mouse" || stick.id !== null) return false;
+  const { left, top, width } = $("stick").getBoundingClientRect();
+  return Math.hypot(e.clientX - left - width / 2, e.clientY - top - width / 2) < 74;
+}
 canvas.addEventListener("pointermove", e => {
+  if (brush && e.pointerId === brush.id) { moveBrush(e); return; }
   if (e.pointerId !== stick.id) return;
   let dx = e.clientX - stick.baseX, dy = e.clientY - stick.baseY;
   const distance = Math.hypot(dx, dy);
@@ -60,12 +69,13 @@ canvas.addEventListener("pointermove", e => {
   $("knob").style.transform = `translate(${dx}px, ${dy}px)`;
 });
 function holdWorld() { // Finger liegt still auf einem Baum oder Felsen
-  if (stick.id === null || stick.moved || action.held || performance.now() - stick.since < HOLD_TIME) return;
+  if (building || stick.id === null || stick.moved || action.held || performance.now() - stick.since < HOLD_TIME) return;
   const tile = !placing && reachable(stick.tile);
   if (tile) pressAction(tile);
 }
 function tapWorld(tile) {
   const [x, y] = tile;
+  if (building) return;
   if (placing) {
     if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
     return;
@@ -83,7 +93,7 @@ canvas.addEventListener("pointerup", e => {
   if (e.pointerId === stick.id && !stick.moved && performance.now() - stick.since < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
-  canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); });
+  canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); if (e.pointerId === brush?.id) brush = null; });
 
 // Große Aktionstaste: gedrückt halten zum Fällen und Abbauen
 function holdButton(id, press, release) {
@@ -94,9 +104,12 @@ function holdButton(id, press, release) {
 }
 holdButton("act", () => pressAction(), releaseAction);
 holdButton("sword", pressSword, releaseSword);
+holdButton("wall", pressWall, releaseWall);
+$("house").addEventListener("click", () => { toggleBuilding(); $("house").blur(); });
 $("journal").addEventListener("click", () => { panel === "book" ? closePanel() : openBook(); $("journal").blur(); });
 fillSlot($("journal"), "book");
 function toggleBuildMenu() {
+  if (building) stopBuilding();
   if (placing) stopPlacing();
   else if (panel === "craft") closePanel();
   else openCraft();

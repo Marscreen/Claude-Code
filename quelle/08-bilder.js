@@ -51,6 +51,7 @@ const LIGHTS = {
   hero: makeLight(74, [0, 0, 0], 0.88), // ohne Licht in der Hand
   heldTorch: makeLight(104, [0, 0, 0], 0.96), heldTorchGlow: makeLight(104, [255, 140, 50], 0.13), heldTorchLow: makeLight(99, [0, 0, 0], 0.95), heldTorchLowGlow: makeLight(99, [255, 140, 50], 0.11),
   heldLamp: makeLight(124, [0, 0, 0], 0.97), heldLampGlow: makeLight(124, [255, 200, 120], 0.09),
+  window: makeLight(26, [0, 0, 0], 0.7), windowGlow: makeLight(26, [255, 170, 80], 0.24),
   torch: makeLight(62, [0, 0, 0], 0.93), torchGlow: makeLight(62, [255, 130, 45], 0.24), torchLow: makeLight(58, [0, 0, 0], 0.91), torchLowGlow: makeLight(58, [255, 130, 45], 0.2),
   lamp: makeLight(76, [0, 0, 0], 0.93), lampGlow: makeLight(76, [255, 180, 90], 0.17),
   lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),

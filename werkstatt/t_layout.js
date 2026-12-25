@@ -26,6 +26,7 @@ const out = process.argv[2];
       if (out) await p.screenshot({ path: `${out}/l_${name}_${where}.png` });
     };
     await check("Spiel", ["#hotbar .slot", "#bag", "#pad button", "#tools button"]);
+    await p.tap("#house"); await check("Hausbau", ["#parts .slot", "#pad button", "#tools button"]); L.ok(`${name} Leiste gewechselt`, await p.isHidden("#hotbar")); await p.tap("#house");
     await p.tap("#bag"); await check("Inventar", ["#hotbar .slot", "#bag", "#grid .slot", "#inventory button.close", "#newWorld"]); await p.tap("#bag");
     await p.tap("#build"); await check("Baumenü", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
     await p.tap('#tabs [aria-label="Schmelzofen"]'); await p.tap('#recipes [aria-label="Mooskupferbarren"]'); await p.tap("#craftButtons button:nth-child(2)"); await p.waitForTimeout(700);

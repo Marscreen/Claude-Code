@@ -324,6 +324,9 @@ for (const [id, tool] of Object.entries(TOOLS)) ITEMS[id] = { ...tool, stack: 1,
 
 // Symbole für Knöpfe und Stationen
 const ICONS = {
+  house: [
+    "................", ".......kk.......", "......krRk......", ".....krrRRk.....", "....krrrRRRk....", "...krrrrRRRRk...", "..krrrrrRRRRRk..", ".kkkkkkkkkkkkkk.",
+    "..keeeeeeeeEEk..", "..kezZekkkeEEk..", "..keZZektTkEEk..", "..keeeektTkEEk..", "..keeeektTkEEk..", "..kQQQQkkkkQQk..", "...kkkkkkkkkk...", "................"],
   book: [
     "................", "..kkkkkkkkkkk...", ".krrrrrrrrrrRk..", ".krRRRRRRRRRRk..", ".krRkkkkkkkRRk..", ".krRkzzzzzkRRk..", ".krRkkkkkkkRRk..", ".krRRRRzRRRRRk..",
     ".krRRRzkzRRRRk..", ".krRRRRzRRRRRk..", ".krRRRRRRRRRRk..", ".krrrrrrrrrrRk..", ".kweeweewewekk..", ".keweewewewwek..", "..kkkkkkkkkkkk..", "................"],
