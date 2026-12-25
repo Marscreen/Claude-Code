@@ -29,6 +29,7 @@
   #knob { position: absolute; z-index: 1; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #6d678a; }
   button { font: inherit; color: inherit; background: #393548; border: 0; border-radius: 8px; padding: 12px 18px; min-height: 44px; touch-action: manipulation; }
   button:focus-visible { outline: 2px solid #d8d4e6; }
+  #info { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-width: 250px; }
   @media (orientation: landscape) {
     body { flex-direction: row-reverse; }
     #controls { justify-content: center; padding: 12px 24px; }
@@ -39,7 +40,7 @@
 <div id="screen"><canvas id="game" width="160" height="144"></canvas></div>
 <div id="controls">
   <div id="pad" aria-label="Steuerkreuz"><div id="knob"></div></div>
-  <button id="palette" type="button"></button>
+  <div id="info"><span id="place"></span><button id="newWorld" type="button">Neue Welt</button></div>
 </div>
 <script>
 "use strict";
@@ -62,19 +63,14 @@ const COLORS = {
   o: "#cc5a40", O: "#9c3c34",               // Dach
   e: "#f0e2c0", E: "#ccb48c",               // Hauswand
   q: "#a8a8b4", Q: "#74748a",               // Stein
-  f: "#f078a4", w: "#ffffff",               // Blume, Weiß
+  f: "#f078a4", w: "#ffffff", z: "#ffd866", // Blume, Weiß, Kerzenlicht
+  a: "#a04a3a", A: "#7a342c",               // Scheunenholz
+  1: "#d4dade", 2: "#a4adb6", 3: "#6c7682", // Eldgrey: Blätter
+  4: "#8c8c96", 5: "#5c5c68",               // Eldgrey und Greyred: Rinde
+  6: "#f0606c", 7: "#8c2036",               // Greyred: Blätter
+  8: "#ffe07a", 9: "#d8a02c", 0: "#8a5c1c", // Aurgrey: Blätter
+  x: "#3c3644", X: "#28232f",               // Aurgrey: Rinde
 };
-// Dieselben Buchstaben auf 4 Grüntöne verteilt (0 = dunkel, 3 = hell).
-const GREENS = ["#0f380f", "#306230", "#8bac0f", "#c4d64a"];
-const GREEN_SHADE = {
-  k:0, h:1, s:3, r:1, b:2, n:0, g:3, G:2, l:2, d:1, D:0, t:1, y:3, Y:2,
-  p:2, P:1, u:1, U:2, o:1, O:0, e:3, E:2, q:2, Q:1, f:1, w:3,
-};
-const PALETTES = [
-  { name: "Bunt", color: c => COLORS[c] },
-  { name: "Game-Boy-Grün", color: c => GREENS[GREEN_SHADE[c]] },
-];
-
 // ===== 2. GRAFIKEN (16 x 16 Pixel) =====
 const HERO_ART = {
   downStand: [
@@ -213,24 +209,6 @@ const ART = {
   sand: (x, y) => ((x * 5 + y * 11) % 29 === 0 ? "Y" : "y"),
   water0: (x, y) => ((y === 4 && x > 1 && x < 6) || (y === 11 && x > 8 && x < 14) ? "U" : "u"),
   water1: (x, y) => ((y === 5 && x > 3 && x < 8) || (y === 12 && x > 6 && x < 12) ? "U" : "u"),
-  tree: [
-    ".....DDDDDD.....",
-    "...DDllllddDD...",
-    "..DllllllldddD..",
-    ".DlllldllllddDD.",
-    ".DllldllllldddD.",
-    "DllllllldlldddDD",
-    "DlldllldlllddddD",
-    "DllllllllldddddD",
-    "DdllldllldddDddD",
-    "DdddllldddddddDD",
-    ".DddddddddDdddD.",
-    ".DDddDdddddddDD.",
-    "..DDDddddddDDD..",
-    "....DDkttkDD....",
-    ".....kttttk.....",
-    ".....kkkkkk.....",
-  ],
   bush: [
     "................",
     "................",
@@ -282,80 +260,269 @@ const ART = {
     if (x === 11 && (y === 9 || y === 10)) return "y";
     return x % 3 === 2 ? "n" : "t";
   },
+  windowLit: (x, y) => { const key = ART.window(x, y); return key === "U" ? "z" : key; },
+  sign: [
+    "EEEEEEEEEEEEEEEE", "EEEEEEEEEEEEEEEE", "eeekkkkkkkkkkeee", "eeekttttttttkeee",
+    "eeektwwwwwttkeee", "eeektzzzzzwtkeee", "eeektzzzzztwkeee", "eeektzzzzzwtkeee",
+    "eeektzzzzzttkeee", "eeekttttttttkeee", "eeekkkkkkkkkkeee", "eeeeeeeeeeeeeeee",
+    "eeeeeeeeeeeeeeee", "eeeeeeeeeeeeeeee", "EEEEEEEEEEEEEEEE", "kkkkkkkkkkkkkkkk",
+  ],
+  plank: (x, y) => (y === 15 ? "k" : x % 5 === 4 || y < 2 ? "A" : "a"),
+  plankL: (x, y) => (x === 0 ? "k" : ART.plank(x, y)),
+  plankR: (x, y) => (x === 15 ? "k" : ART.plank(x, y)),
+  barnDoorL: (x, y) => {
+    if (y === 0 || y === 15 || x === 0 || x === 15) return "k";
+    return Math.abs(x - y) < 2 || x < 3 || y < 3 || y > 12 ? "e" : "A";
+  },
+  barnDoorR: (x, y) => ART.barnDoorL(15 - x, y),
+  hay: (x, y) => {
+    if (y < 3 || y > 14) return ".";
+    if (y === 3 || y === 14 || x === 0 || x === 15) return "k";
+    return x === 5 || x === 10 ? "t" : (x * 3 + y * 5) % 7 < 2 ? "Y" : "y";
+  },
+  barrel: [
+    "................", "....kkkkkkkk....", "...kttttttttk...", "..kttnttnttntk..",
+    "..kQQQQQQQQQQk..", "..kttnttnttntk..", ".kttnttnttnttnk.", ".kttnttnttnttnk.",
+    ".kttnttnttnttnk.", ".kttnttnttnttnk.", "..kttnttnttntk..", "..kQQQQQQQQQQk..",
+    "..kttnttnttntk..", "...kttttttttk...", "....kkkkkkkk....", "................",
+  ],
+  fence: (x, y) => {
+    if (x > 5 && x < 10 && y > 1) return x === 6 || x === 9 || y === 2 || y === 15 ? "k" : "t";
+    return y === 5 || y === 8 || y === 10 || y === 13 ? "k" : y === 6 || y === 7 || y === 11 || y === 12 ? "t" : ".";
+  },
 };
 
-// ===== 3. WELT =====
-// Vier Bildschirme zu je 10 x 9 Kacheln: Dorf | Wald / Wiese | Strand.
-const TILES = {
-  ".": { art: "grass" },
-  ",": { art: "tuft", over: "grass" },
-  "F": { art: "flower", over: "grass" },
-  ":": { art: "path" },
-  "S": { art: "sand" },
-  "~": { art: "water", solid: true, frames: 2 },
-  "T": { art: "tree", over: "grass", solid: true },
-  "B": { art: "bush", over: "grass", solid: true },
-  "O": { art: "stone", over: "grass", solid: true },
+// ===== 3. BÄUME =====
+// Bäume sind 24 x 32 Pixel groß und werden mit Pinseln gemalt, damit jede Art mehrere Varianten hat.
+const TREE_W = 24, TREE_H = 32, TREE_VARIANTS = 3;
+function mix(a, b, c) { // gleichmäßige Zufallszahl 0..1, immer gleich bei gleicher Eingabe
+  let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263) ^ Math.imul(c, 1274126177);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function paintTree(kind, variant) {
+  const grid = Array.from({ length: TREE_H }, () => Array(TREE_W).fill("."));
+  const put = (x, y, key) => {
+    x = Math.round(x); y = Math.round(y);
+    if (x > 0 && y > 0 && x < TREE_W - 1 && y < TREE_H) grid[y][x] = key;
+  };
+  const wobble = n => Math.round((mix(variant, n, kind.length * 31) - 0.5) * 4); // -2..2
+  // Blätterkugel, oben links hell und unten rechts dunkel
+  const leaves = (cx, cy, rx, ry, [light, mid, dark]) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+      if ((x / (rx + 0.4)) ** 2 + (y / (ry + 0.4)) ** 2 > 1) continue;
+      const shade = x / rx * 0.4 + y / ry * 0.7 + (mix(x + cx, y + cy, 5) - 0.5) * 0.5;
+      put(cx + x, cy + y, shade < -0.2 ? light : shade < 0.35 ? mid : dark);
+    }
+  };
+  const limb = (x0, y0, x1, y1, w0, w1, [light, dark]) => {
+    const steps = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) * 2);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, w = Math.max(1, Math.round(w0 + (w1 - w0) * t));
+      const x = Math.round(x0 + (x1 - x0) * t - w / 2), y = y0 + (y1 - y0) * t;
+      for (let n = 0; n < w; n++) put(x + n, y, n >= w / 2 && w > 1 ? dark : light);
+    }
+  };
+
+  if (kind === "lindrel") { // rund und gesund
+    const c = ["l", "d", "D"];
+    limb(12, 31, 12, 18, 6, 4, ["t", "n"]);
+    leaves(7, 15 + (variant > 1), 6, 5, c);
+    leaves(17, 14 + (variant === 1), 5, 5, c);
+    leaves(12 + wobble(1), 8, 7, 6, c);
+    leaves(12, 14, 6, 5, c);
+  } else if (kind === "eldgrey") { // hoch, silbrig, mit hängenden Strähnen
+    const c = ["1", "2", "3"];
+    limb(12 + wobble(1) / 2, 6, 12, 31, 2, 5, ["4", "5"]);
+    leaves(6, 11 + wobble(2), 4, 4, c);
+    leaves(18, 10 + wobble(3), 4, 4, c);
+    leaves(12, 6, 6, 4, c);
+    for (let x = 2; x < 22; x += 2) {
+      if (Math.abs(x - 12) < 3) continue;
+      const length = 5 + Math.floor(mix(x, variant, 9) * 7);
+      for (let y = 0; y < length; y++) put(x, 13 + y, y > length - 3 ? "3" : "2");
+    }
+  } else if (kind === "greyred") { // fast kahl, blutet Harz
+    const bark = ["4", "5"], c = ["6", "r", "7"];
+    const tips = [[4, 9 + wobble(1)], [19, 7 + wobble(2)], [12 + wobble(3), 4]];
+    limb(12, 31, 11, 17, 6, 4, bark);
+    for (const [x, y] of tips) limb(11, 18, x, y, 3, 1, bark);
+    limb(11, 20, 20, 16 + wobble(4) / 2, 2, 1, bark);
+    for (const [x, y] of tips) leaves(x, y, 3, 2, c);
+    for (const [x, y] of tips) for (let n = 3; n < 6 + mix(x, variant, 3) * 4; n++) put(x, y + n, "r");
+    for (let y = 18; y < 31; y++) put(11 + Math.round(Math.sin(y * 0.9 + variant)), y, "r");
+  } else { // aurgrey: schwarzer Stamm mit Gesicht, goldene Krone
+    const bark = ["x", "X"], c = ["8", "9", "0"];
+    limb(12, 31, 12, 14, 10, 7, bark);
+    limb(5, 31, 10, 25, 2, 3, bark); limb(19, 31, 14, 25, 2, 3, bark);
+    for (const [x, y] of [[3, 8], [20, 7], [8, 3], [16, 3]]) limb(12, 16, x, y + wobble(x), 3, 1, bark);
+    leaves(5, 9 + wobble(1), 4, 3, c); leaves(19, 9 + wobble(2), 4, 3, c); leaves(12, 5, 6, 4, c);
+    for (let x = 9; x < 16; x++) { put(x, 25 + (x % 2), "k"); put(x, 26, "k"); }
+    for (const [x, y] of AUR_EYES) { put(x, y, "k"); put(x + 1, y, "k"); }
+  }
+  // Umriss
+  const filled = (x, y) => (grid[y]?.[x] ?? ".") !== ".";
+  return grid.map((row, y) => row.map((key, x) =>
+    key !== "." ? key : filled(x - 1, y) || filled(x + 1, y) || filled(x, y - 1) || filled(x, y + 1) ? "k" : "."));
+}
+const AUR_EYES = [[9, 20], [14, 20]]; // leuchten im Dunkeln
+
+// ===== 4. ZONEN =====
+// Je weiter weg vom Start, desto schlimmer. "from" = Entfernung in Kacheln.
+// "colors" färbt Boden, Wasser und Gebäude der Zone um, "dark" ist die Dunkelheit (0 bis 1).
+const ZONES = [
+  { name: "Lindrelhain", from: 0, tree: "lindrel", dark: 0.12, colors: {} },
+  { name: "Grauwald", from: 70, tree: "eldgrey", dark: 0.6, colors: {
+    g: "#8b9a86", G: "#6f7f6e", l: "#7d8c78", d: "#5b6b5c", D: "#3a463e", f: "#c0b8cc",
+    y: "#c4bfa8", Y: "#a39d88", p: "#a89a84", P: "#8a7d6c", u: "#56707f", U: "#8aa3ac",
+    o: "#7c5a54", O: "#5c403f", e: "#c4baa4", E: "#9c927e", a: "#7d4a40", A: "#5c3430" } },
+  { name: "Blutwald", from: 160, tree: "greyred", dark: 0.8, colors: {
+    g: "#5e4a4c", G: "#4a383c", l: "#6e4648", d: "#54343a", D: "#33222a", f: "#d8384a",
+    y: "#8a6e68", Y: "#6e5654", p: "#7a5f58", P: "#604a46", u: "#6e1c2c", U: "#a83444",
+    q: "#80747c", Q: "#5a5058" } },
+  { name: "Goldener Kern", from: 280, tree: "aurgrey", dark: 0.88, colors: {
+    g: "#3a3640", G: "#5c4e30", l: "#5a5238", d: "#443e34", D: "#25222c", f: "#f2c84b",
+    y: "#6a6050", Y: "#544c42", p: "#575046", P: "#443e3a", u: "#17141f", U: "#b08a30",
+    q: "#6c6874", Q: "#4a4652" } },
+];
+
+// ===== 5. WELT =====
+const TILE = 16, VIEW_W = 160, VIEW_H = 144;
+// Kacheln der gebauten Orte. "flat" liegt am Boden und wird nie vor der Figur gezeichnet.
+const OBJECTS = {
+  ",": { art: "tuft", flat: true }, "F": { art: "flower", flat: true },
+  "B": { art: "bush", solid: true }, "O": { art: "stone", solid: true },
   "{": { art: "roofTL", solid: true }, "-": { art: "roofT", solid: true }, "}": { art: "roofTR", solid: true },
   "[": { art: "roofL", solid: true }, "=": { art: "roofM", solid: true }, "]": { art: "roofR", solid: true },
-  "W": { art: "wallL", solid: true }, "V": { art: "window", solid: true },
-  "M": { art: "door", solid: true }, "w": { art: "wallR", solid: true },
+  "W": { art: "wallL", solid: true }, "w": { art: "wallR", solid: true }, "V": { art: "window", solid: true },
+  "L": { art: "windowLit", solid: true }, "M": { art: "door", solid: true }, "N": { art: "sign", solid: true },
+  "i": { art: "plankL", solid: true }, "j": { art: "plank", solid: true }, "J": { art: "plankR", solid: true },
+  "1": { art: "barnDoorL", solid: true }, "2": { art: "barnDoorR", solid: true },
+  "h": { art: "hay", solid: true }, "b": { art: "barrel", solid: true }, "#": { art: "fence", solid: true },
 };
-const MAP = [
-  "TTTTTTTTTT" + "TTTTTTTTTT",
-  "T........T" + "T..T.T...T",
-  "T.{--}...T" + "T.,......T",
-  "T.[==].F.." + "...T..B..T",
-  "T.WVMw...." + ".B....T..T",
-  "T...:,...." + "....T....T",
-  "T...::::::" + "::::::...T",
-  "T.F.:..B.T" + "TT.T.:T..T",
-  "TTTT:.TTTT" + "TTTT.:.TTT",
-  "TTTT:.TTTT" + "TTTT.:.TTT",
-  "T...:....T" + "T....:..~~",
-  "T.B.:.,..." + ".....:SS~~",
-  "T...::::::" + "::::::SS~~",
-  "T.O......." + "..S.SSS~~~",
-  "T.F..B...T" + "TSSSSS~~~~",
-  "T.,....F.T" + "TSSSS~~~~~",
-  "T........T" + "T~~~~~~~~~",
-  "TTTTTTTTTT" + "~~~~~~~~~~",
+ZONES.forEach((zone, z) => { for (let v = 0; v < TREE_VARIANTS; v++) OBJECTS["tree" + z + v] = { tree: zone.tree, variant: v, solid: true }; });
+
+// Feste Orte für die Story: von Hand gebaut, in jeder Welt vorhanden, durch einen Weg verbunden.
+// "distance" = Entfernung vom Start. "@" ist der Platz vor der Tür, dort endet der Weg.
+const PLACES = [
+  { name: "Deine Hütte", distance: 0, plan: ["{--}", "[==]", "WVMw", "..@."] },
+  { name: "Taverne", distance: 40, plan: ["{-----}", "[=====]", "[=====]", "WLNMLLw", ".b.@..b"] },
+  { name: "Alte Scheune", distance: 110, plan: [".{----}..", ".[====]..", ".[====]..", "hij12jJ#.", "h..@...#.", "......##."] },
 ];
-const TILE = 16, VIEW_W = 160, VIEW_H = 144;
-const tileAt = (tx, ty) => TILES[MAP[ty]?.[tx]];
-function isSolid(tx, ty) {
-  const tile = tileAt(tx, ty);
-  return !tile || Boolean(tile.solid); // außerhalb der Karte: fest
+
+let seed = 0, places = [];
+let chunks = new Map(); // berechnete Weltstücke; später kommen hier die Änderungen des Spielers dazu
+const CHUNK = 16;
+
+const random = (x, y, salt) => mix(x, y, seed + salt);
+function noise(x, y, salt) { // weiches Rauschen 0..1
+  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const top = random(x0, y0, salt) * (1 - sx) + random(x0 + 1, y0, salt) * sx;
+  const bottom = random(x0, y0 + 1, salt) * (1 - sx) + random(x0 + 1, y0 + 1, salt) * sx;
+  return top * (1 - sy) + bottom * sy;
+}
+const dread = (x, y) => Math.max(0, Math.hypot(x, y) + (noise(x / 24, y / 24, 1) - 0.5) * 36);
+const zoneAt = value => ZONES.findLastIndex(zone => value >= zone.from);
+
+function newWorld(newSeed) {
+  seed = newSeed;
+  chunks = new Map();
+  let angle = random(1, 1, 90) * Math.PI * 2;
+  places = PLACES.map((place, i) => {
+    if (i > 1) angle += (random(i, 2, 90) - 0.5) * 1.6;
+    const row = place.plan.findIndex(line => line.includes("@"));
+    const doorX = Math.round(Math.cos(angle) * place.distance), doorY = Math.round(Math.sin(angle) * place.distance);
+    return { ...place, doorX, doorY, left: doorX - place.plan[row].indexOf("@"), top: doorY - row,
+      width: Math.max(...place.plan.map(line => line.length)), height: place.plan.length };
+  });
+}
+function onRoad(x, y) {
+  // Den Weg leicht schlängeln lassen, an den Orten aber genau treffen
+  const near = Math.min(...places.map(p => Math.hypot(x - p.doorX, y - p.doorY)));
+  const bend = Math.min(1, near / 16) * 7;
+  const px = x + (noise(x / 20, y / 20, 20) - 0.5) * bend, py = y + (noise(x / 20, y / 20, 21) - 0.5) * bend;
+  for (let i = 1; i < places.length; i++) {
+    const a = places[i - 1], b = places[i], dx = b.doorX - a.doorX, dy = b.doorY - a.doorY;
+    const t = Math.max(0, Math.min(1, ((px - a.doorX) * dx + (py - a.doorY) * dy) / (dx * dx + dy * dy)));
+    if (Math.hypot(px - a.doorX - dx * t, py - a.doorY - dy * t) < 1.1) return true;
+  }
+  return false;
+}
+function generateTile(x, y) {
+  const value = dread(x, y);
+  const zone = zoneAt(Math.max(0, value + (random(x, y, 2) - 0.5) * 6));
+  const tile = { zone, ground: "grass", object: null };
+
+  let cleared = false;
+  for (const p of places) {
+    const px = x - p.left, py = y - p.top;
+    const key = p.plan[py]?.[px];
+    if (key && key !== "." && key !== "@") { tile.object = key; return tile; }
+    if (px >= -2 && px < p.width + 2 && py >= -2 && py < p.height + 3) cleared = true;
+  }
+  if (onRoad(x, y)) { tile.ground = "path"; return tile; }
+  if (cleared) return tile;
+
+  const height = noise(x / 14, y / 14, 3) * 0.7 + noise(x / 5, y / 5, 4) * 0.3;
+  if (height < 0.24) { tile.ground = "water"; return tile; }
+  if (height < 0.29) { tile.ground = "sand"; return tile; }
+
+  const forest = noise(x / 11, y / 11, 5), roll = random(x, y, 6);
+  const treeChance = 0.03 + Math.max(0, forest - 0.35) * 0.45; // höchstens gut 30 %, damit immer Wege offen bleiben
+  if (roll < treeChance) {
+    const treeZone = zoneAt(Math.max(0, value + (random(x, y, 7) - 0.5) * 24));
+    tile.object = "tree" + treeZone + Math.floor(random(x, y, 8) * TREE_VARIANTS);
+  } else if (roll > 0.985) tile.object = "O";
+  else if (roll > 0.97) tile.object = "B";
+  else if (roll > 0.95) tile.object = "F";
+  else if (roll > 0.89) tile.object = ",";
+  return tile;
+}
+function tileAt(x, y) {
+  const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK), id = cx + "," + cy;
+  let chunk = chunks.get(id);
+  if (!chunk) {
+    chunk = [];
+    for (let i = 0; i < CHUNK * CHUNK; i++) chunk.push(generateTile(cx * CHUNK + i % CHUNK, cy * CHUNK + Math.floor(i / CHUNK)));
+    if (chunks.size >= 64) chunks.delete(chunks.keys().next().value); // ältestes Stück vergessen, es lässt sich neu berechnen
+    chunks.set(id, chunk);
+  }
+  return chunk[(y - cy * CHUNK) * CHUNK + x - cx * CHUNK];
+}
+function isSolid(x, y) {
+  const tile = tileAt(x, y);
+  return tile.ground === "water" || Boolean(tile.object && OBJECTS[tile.object].solid);
 }
 
-// ===== 4. GRAFIKEN VORBEREITEN =====
-let paletteIndex = 0;
-let images = {};
-function makeImage(art, color, mirror) {
+// ===== 6. GRAFIKEN VORBEREITEN =====
+const images = {};
+function makeImage(art, colors, mirror) {
+  const isPainted = typeof art === "function";
+  const width = isPainted ? TILE : art[0].length, height = isPainted ? TILE : art.length;
   const image = document.createElement("canvas");
-  image.width = image.height = TILE;
+  image.width = width; image.height = height;
   const c = image.getContext("2d");
-  for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
-    const key = typeof art === "function" ? art(x, y) : art[y][x];
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const key = isPainted ? art(x, y) : art[y][x];
     if (key === ".") continue;
-    c.fillStyle = color(key);
-    c.fillRect(mirror ? TILE - 1 - x : x, y, 1, 1);
+    c.fillStyle = colors[key];
+    c.fillRect(mirror ? width - 1 - x : x, y, 1, 1);
   }
   return image;
 }
-function usePalette(index) {
-  paletteIndex = index;
-  const { name, color } = PALETTES[index];
-  images = {};
-  for (const [id, art] of Object.entries(ART)) images[id] = makeImage(art, color);
-  for (const [id, art] of Object.entries(HERO_ART)) {
-    images[id] = makeImage(art, color);
-    images[id + "Mirror"] = makeImage(art, color, true);
-  }
-  document.getElementById("palette").textContent = "Farben: " + name;
+ZONES.forEach((zone, z) => {
+  const colors = { ...COLORS, ...zone.colors };
+  for (const [id, art] of Object.entries(ART)) images[id + z] = makeImage(art, colors);
+});
+for (const { tree } of ZONES) for (let v = 0; v < TREE_VARIANTS; v++) images[tree + v] = makeImage(paintTree(tree, v), COLORS);
+for (const [id, art] of Object.entries(HERO_ART)) {
+  images[id] = makeImage(art, COLORS);
+  images[id + "Mirror"] = makeImage(art, COLORS, true);
 }
 
-// ===== 5. EINGABE =====
+// ===== 7. EINGABE =====
 const KEYS = {
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
   ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
@@ -407,12 +574,10 @@ function readInput() {
   };
 }
 
-// ===== 6. SPIELFIGUR UND KAMERA =====
+// ===== 8. SPIELFIGUR =====
 const SPEED = 1.25;                       // Pixel pro Schritt (60 Schritte pro Sekunde)
 const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf darf überlappen
-const hero = { x: 4 * TILE, y: 5 * TILE, dir: "down", moving: false, walk: 0 };
-const camera = { x: 0, y: 0, scroll: null };
-const SCROLL_STEPS = 32;
+const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 };
 let clock = 0;
 
 function blocked(x, y) {
@@ -441,61 +606,93 @@ function moveAxis(axis, amount, canSlide) {
 
 function update() {
   clock++;
-  if (camera.scroll) {
-    const s = camera.scroll, t = ++s.step / SCROLL_STEPS;
-    for (const axis of ["x", "y"]) {
-      camera[axis] = Math.round(s.from[axis] + (s.to[axis] - s.from[axis]) * t);
-      hero[axis] += s.nudge[axis] / SCROLL_STEPS;
-    }
-    hero.walk++;
-    if (s.step === SCROLL_STEPS) camera.scroll = null;
-    return;
-  }
   const input = readInput();
+  const wasDiagonal = hero.diagonal;
   hero.moving = input.x !== 0 || input.y !== 0;
+  hero.diagonal = input.x !== 0 && input.y !== 0;
   if (!hero.moving) { hero.walk = 0; return; }
 
-  const diagonal = input.x !== 0 && input.y !== 0;
   const facing = { x: input.x < 0 ? "left" : "right", y: input.y < 0 ? "up" : "down" };
   // Bei schrägem Laufen die bisherige Blickrichtung behalten, wenn sie noch passt
-  if (!diagonal) hero.dir = input.x ? facing.x : facing.y;
+  if (!hero.diagonal) hero.dir = input.x ? facing.x : facing.y;
   else if (hero.dir !== facing.x && hero.dir !== facing.y) hero.dir = facing.x;
 
-  const speed = diagonal ? SPEED * Math.SQRT1_2 : SPEED;
-  if (input.x) moveAxis("x", input.x * speed, !diagonal);
-  if (input.y) moveAxis("y", input.y * speed, !diagonal);
-  hero.walk++;
-
-  // Verlässt die Figur den Bildschirm, scrollt die Kamera zum nächsten
-  const midX = hero.x + BOX.x + BOX.w / 2, midY = hero.y + BOX.y + BOX.h / 2;
-  const to = { x: Math.floor(midX / VIEW_W) * VIEW_W, y: Math.floor(midY / VIEW_H) * VIEW_H };
-  if (to.x !== camera.x || to.y !== camera.y) {
-    camera.scroll = {
-      step: 0, from: { x: camera.x, y: camera.y }, to,
-      nudge: { x: Math.sign(to.x - camera.x) * 8, y: Math.sign(to.y - camera.y) * 8 },
-    };
+  // Schräg auf ganzen Pixeln starten, sonst ruckelt das Bild abwechselnd in x und y
+  if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
+    hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
+  const speed = hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED;
+  if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
+  if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
+  hero.walk++;
 }
 
-// ===== 7. ZEICHNEN =====
+// ===== 9. ZEICHNEN =====
 const canvas = document.getElementById("game"), ctx = canvas.getContext("2d");
+const placeLabel = document.getElementById("place");
 function heroImage() {
   const view = { down: "down", up: "up", left: "side", right: "side" }[hero.dir];
   const phase = hero.moving ? Math.floor(hero.walk / 8) % 4 : 0; // stehen, Schritt, stehen, Schritt
   const mirror = view === "side" ? hero.dir === "left" : phase === 3;
   return images[view + (phase % 2 ? "Walk" : "Stand") + (mirror ? "Mirror" : "")];
 }
+function darknessAt(value) { // weich zwischen den Zonen überblenden
+  const z = zoneAt(value), next = ZONES[z + 1];
+  if (!next) return ZONES[z].dark;
+  const t = Math.max(0, 1 - (next.from - value) / 25);
+  return ZONES[z].dark + (next.dark - ZONES[z].dark) * t;
+}
 function draw() {
-  const x0 = Math.floor(camera.x / TILE), y0 = Math.floor(camera.y / TILE);
-  for (let ty = y0; ty <= y0 + VIEW_H / TILE; ty++) for (let tx = x0; tx <= x0 + VIEW_W / TILE; tx++) {
-    const tile = tileAt(tx, ty);
-    if (!tile) continue;
-    const x = tx * TILE - camera.x, y = ty * TILE - camera.y;
-    if (tile.over) ctx.drawImage(images[tile.over], x, y);
-    const frame = tile.frames ? Math.floor(clock / 40) % tile.frames : "";
-    ctx.drawImage(images[tile.art + frame], x, y);
+  const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
+  const camX = heroX + 8 - VIEW_W / 2, camY = heroY + 8 - VIEW_H / 2;
+  const x0 = Math.floor(camX / TILE) - 1, x1 = x0 + VIEW_W / TILE + 2;
+  const y0 = Math.floor(camY / TILE), y1 = y0 + VIEW_H / TILE + 1; // eine Reihe mehr: Baumkronen ragen hoch
+
+  // Boden
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const tile = tileAt(x, y), object = OBJECTS[tile.object];
+    const frame = tile.ground === "water" ? Math.floor(clock / 40) % 2 : "";
+    ctx.drawImage(images[tile.ground + frame + tile.zone], x * TILE - camX, y * TILE - camY);
+    if (object?.flat) ctx.drawImage(images[object.art + tile.zone], x * TILE - camX, y * TILE - camY);
   }
-  ctx.drawImage(heroImage(), Math.round(hero.x) - camera.x, Math.round(hero.y) - camera.y);
+  // Alles Stehende von hinten nach vorne, die Figur dazwischen
+  const heroRow = Math.floor((heroY + BOX.y + BOX.h - 1) / TILE);
+  for (let y = y0; y <= y1; y++) {
+    if (y === heroRow) ctx.drawImage(heroImage(), heroX - camX, heroY - camY);
+    for (let x = x0; x <= x1; x++) {
+      const tile = tileAt(x, y), object = OBJECTS[tile.object];
+      if (!object || object.flat) continue;
+      if (object.tree) {
+        // Bäume, die die Figur verdecken, werden durchsichtig
+        const hides = y >= heroRow && Math.abs(x * TILE - heroX) < 14 && y * TILE - 16 < heroY + 10;
+        ctx.globalAlpha = hides ? 0.4 : 1;
+        ctx.drawImage(images[object.tree + object.variant], x * TILE - camX - 4, y * TILE - camY - 16);
+        ctx.globalAlpha = 1;
+      } else ctx.drawImage(images[object.art + tile.zone], x * TILE - camX, y * TILE - camY);
+    }
+  }
+  // Dunkelheit mit Lichtkreis in harten Stufen
+  const value = dread(hero.x / TILE, hero.y / TILE), dark = darknessAt(value);
+  const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;
+  const cx = VIEW_W / 2, cy = VIEW_H / 2, radius = 110;
+  const light = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  const rings = [[0, 0], [34 + flicker, 0.35], [46 + flicker, 0.65], [58 + flicker, 0.85], [72 + flicker, 1]];
+  rings.forEach(([from, strength], i) => {
+    const color = `rgba(8, 6, 16, ${dark * strength})`;
+    light.addColorStop(from / radius, color);
+    light.addColorStop(i + 1 < rings.length ? rings[i + 1][0] / radius : 1, color);
+  });
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (OBJECTS[tileAt(x, y).object]?.tree !== "aurgrey" || OBJECTS[tileAt(x, y + 1).object]?.tree) continue;
+    if ((clock + Math.floor(random(x, y, 9) * 400)) % 400 < 150) continue;
+    ctx.fillStyle = COLORS[8];
+    for (const [ex, ey] of AUR_EYES) ctx.fillRect(x * TILE - camX - 4 + ex, y * TILE - camY - 16 + ey, 2, 1);
+  }
+  const text = ZONES[zoneAt(value)].name;
+  if (placeLabel.textContent !== text) placeLabel.textContent = text;
 }
 
 // Ganzzahlig vergrößern, damit alle Pixel gleich groß und scharf bleiben
@@ -507,12 +704,13 @@ function resize() {
 }
 new ResizeObserver(resize).observe(document.getElementById("screen"));
 
-// ===== 8. START =====
-document.getElementById("palette").addEventListener("click", e => {
-  usePalette((paletteIndex + 1) % PALETTES.length);
-  e.currentTarget.blur();
-});
-usePalette(0);
+// ===== 10. START =====
+function startWorld() {
+  newWorld(Math.floor(Math.random() * 1e9));
+  Object.assign(hero, { x: places[0].doorX * TILE, y: places[0].doorY * TILE, dir: "down", walk: 0 });
+}
+document.getElementById("newWorld").addEventListener("click", e => { startWorld(); e.currentTarget.blur(); });
+startWorld();
 resize();
 
 const STEP = 1000 / 60;
