@@ -89,8 +89,8 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   clearFoes(); shots = []; rings = []; floaters = []; fallers = []; particles = []; murmurs = []; shades = []; line = null; flow.ready = false; trail.length = 0;
   if (waiting && clock - waiting.at < 60 * 45) foes = waiting.foes;
   leftBehind.delete(regionOf(inside));
-  if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); toast("Etwas kratzt langsam an der Tür. Dann wird es still.", 3000); } }
-  if (visit) { visit = null; if (!inside) toast("Draußen steht niemand mehr.", 2200); }
+  if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Etwas kratzt langsam an der Tür. Dann wird es still.", 3000); } }
+  if (visit) { visit = null; if (!inside) announce("Draußen steht niemand mehr.", 2200); }
   pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten hilft dir nur, was du mitgebracht hast. Halt dein Licht am Leben.", 4200); else if (inside?.door) hint("raum", "Hinaus kommst du durch die Tür unten. Lauf einfach darauf zu.", 4200);
@@ -265,8 +265,8 @@ function updateInside() {
   }
   if (inside.hall === 0 && clock % 600 === 0 && !storm && Math.random() < 0.16) peeking = clock + 60 * 14 | 0;
   if (pound && !panel) {
-    if (clock > pound.until) { pound = null; toast("Es ist still geworden.", 1800); for (const { foes: list } of leftBehind.values()) for (const foe of list) if (["chase", "wind", "hit", "rest"].includes(foe.state)) { foe.hunt = false; setFoe(foe, "idle"); } }
-    else if (clock > pound.next) { const [x, y] = pound.at; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; toast(pound.at === inside.door ? "Etwas wirft sich gegen die Tür." : "Etwas stößt von unten gegen die Klappe.", 2400); } }
+    if (clock > pound.until) { pound = null; announce("Es ist still geworden.", 1800); for (const { foes: list } of leftBehind.values()) for (const foe of list) if (["chase", "wind", "hit", "rest"].includes(foe.state)) { foe.hunt = false; setFoe(foe, "idle"); } }
+    else if (clock > pound.next) { const [x, y] = pound.at; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; announce(pound.at === inside.door ? "Etwas wirft sich gegen die Tür." : "Etwas stößt von unten gegen die Klappe.", 2400); } }
   }
 }
 function playPiano() { // ein paar Takte, die du nie gelernt hast

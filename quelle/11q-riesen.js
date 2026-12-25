@@ -75,13 +75,13 @@ const giantBody = giant => giant.body ??= { kind: { name: giant.name }, x: giant
 function giantHit(giant, before, now) { // before und now = Anteil, der schon durch ist
   const { kind } = giant, talk = GIANT_TALK[kind], at = giantHeart(giant), body = giantBody(giant), [hx, hy] = feet();
   sound("thud", at, 0.35); if (kind === "greyred") burst(hero.x + 8 + FACING[hero.dir][0] * 13, hero.y + 8, 9, ["#f07078", "#c8323f", "#8c1f34"], 7, 1.2);
-  if (!before) { sound("groan", at, 1.5); shakeScreen(9); shockMind(10); toast(talk.wake, 4200); giant.nextRoot = clock + 60 * 5; startleHens(); return; }
+  if (!before) { sound("groan", at, 1.5); shakeScreen(9); shockMind(10); announce(talk.wake, 4200); giant.nextRoot = clock + 60 * 5; startleHens(); return; }
   const step = [0.25, 0.5, 0.75].findIndex(share => before < share && now >= share);
   if (step < 0) { // zwischendurch schlägt eine Wurzel nach dir
-    if (now < 1 && now > 0.06 && clock > (giant.nextRoot ?? 0)) { giant.nextRoot = clock + 60 * (3 + Math.random() * 3.4 - giant.zone * 0.3); addMark(body, hx, hy, { delay: 48, power: body.power }); hint("giantRoots", "Roll weg, wenn sich ein Kreis um dich zieht! Dann geht es weiter.", 4200); }
+    if (now < 1 && now > 0.06 && clock > (giant.nextRoot ?? 0)) { giant.nextRoot = clock + 60 * (3 + Math.random() * 3.4 - giant.zone * 0.3); addMark(body, hx, hy, { delay: 48, power: body.power }); hint("giantRoots", "Roll weg, wenn sich ein Kreis um dich zieht! Dann geht es weiter.", 4200, { now: true }); }
     return;
   }
-  sound("groan", at, 1.2); shakeScreen(8); toast(talk.steps[step], 3800); giant.nextRoot = clock + 60 * 6;
+  sound("groan", at, 1.2); shakeScreen(8); announce(talk.steps[step], 3800); giant.nextRoot = clock + 60 * 6;
   for (let i = 0; i < 5 + step * 2; i++) cue(20 + i * 15, () => { const [x, y] = feet(); addMark(body, x + (i % 2 ? (Math.random() - 0.5) * 46 : 0), y + (i % 2 ? (Math.random() - 0.5) * 34 : 0), { delay: 46, power: body.power }); });
   const count = 1 + Math.ceil((step + 1) / 2) - (kind === "aurgrey" ? 1 : 0);
   for (let i = 0; i < count; i++) { const spot = giantSpot(giant); if (spot) spawnFoe(talk.helpers[i % talk.helpers.length], ...spot, { level: giant.zone, state: "rise", hunt: true, ruin: giant }); }
@@ -94,7 +94,7 @@ function fellGiant(giant) { // der letzte Schlag
   const { kind, cx, base } = giant, [hx] = feet(), away = hx < cx - 4 ? 1 : hx > cx + 4 ? -1 : Math.random() < 0.5 ? 1 : -1, body = giantBody(giant);
   vitals.tally.trees++; damage.delete(giant.key); felledGiants.set(giant.id, 1); giant.fellAt = clock; action.held = false; marks = marks.filter(mark => mark.foe !== body); flow.ready = false;
   for (let y = giant.y - 1; y <= giant.y; y++) for (let x = giant.x; x < giant.x + 3; x++) refreshTile(x, y);
-  topplers.push({ giant, away, t: 0 }); sound("timber", giantHeart(giant), 1.5); toast(GIANT_TALK[kind].fall, 3000); shakeScreen(6);
+  topplers.push({ giant, away, t: 0 }); sound("timber", giantHeart(giant), 1.5); announce(GIANT_TALK[kind].fall, 3000); shakeScreen(6);
   for (const [far, r] of [[34, 17], [64, 19], [98, 34], [136, 42], [166, 34]]) marks.push({ x: cx + away * far, y: base - 12, r, t: 0, delay: TREMBLE + TOPPLE, kind: "warn", foe: body });
   horror.grudge += 2; angerForest(); save();
 }
@@ -160,7 +160,7 @@ function grownFalls(foe) { // erlöst
   marks = []; bolts = []; freeze = 12; shakeScreen(12); sound("bossfall"); for (let i = 0; i < 5; i++) burst(x + (Math.random() - 0.5) * 26, y - Math.random() * 70, 6, kind.colors, 12, 1.7);
   const drop = (id, count) => dropItem(id, count, x, y, { vx: (Math.random() - 0.5) * 1.8, vy: (Math.random() - 0.5) * 1.8 });
   drop(HEART_OF[giant.kind], 1); drop("zahn", 3 + level * 2 + Math.floor(Math.random() * 3)); drop("funke", 3); drop(HERE.barren[level], 2 + Math.floor(Math.random() * 3));
-  calmMind(30); cue(80, () => toast(kind.last, 5200)); cue(420, () => hint("treeheart", "Aus dem Holz ist ein Herz gefallen. Es schlägt noch. Pflanz es dort ein, wo du wohnst.", 6500)); writeSave();
+  calmMind(30); cue(80, () => announce(kind.last, 5200)); cue(420, () => hint("treeheart", "Aus dem Holz ist ein Herz gefallen. Es schlägt noch. Pflanz es dort ein, wo du wohnst.", 6500)); writeSave();
 }
 
 // In der Nähe eines Riesen

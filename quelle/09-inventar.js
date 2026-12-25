@@ -119,6 +119,7 @@ const PANELS = ["inventory", "craft", "book", "ask", "figure", "map"];
 let panel = null;
 function openPanel(id, box = null) { // box = offene Kiste
   if (panel === id && box === chest) return;
+  if (id) parkMessage();
   panel = id; chest = id === "inventory" ? box : null;
   document.body.classList.toggle("chest", !!chest);
   for (const name of PANELS) $(name).hidden = name !== id;
@@ -143,7 +144,7 @@ function select(i) { // Platz in der Schnellleiste wählen
   if (ITEMS[id]?.wear) hint("wear", "Noch einmal antippen: anlegen.");
 }
 let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
-function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(key); toast(text, time); bagDirty = true; save(); }
+function hint(key, text, time = 3200, more) { if (hinted.has(key)) return; hinted.add(key); announce(text, time, { keep: true, ...more }); bagDirty = true; save(); }
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
@@ -190,16 +191,38 @@ for (const button of document.querySelectorAll(".close")) button.addEventListene
   icon.alt = ""; $("bag").append(icon);
 }
 
-// Kurze Meldungen. Aufgesammeltes wird zusammengefasst, sonst flackert der Text.
-let toastTimer = 0, gained = new Map(), gainedAt = 0;
-function toast(text, time = 1600) {
-  $("toast").textContent = text; $("toast").classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").classList.remove("show"), time);
+// MELDUNGEN in drei Zeilen: tell = was geschieht und Hinweise, sie warten aufeinander. note = Antwort auf das, was du gerade tust, sofort.
+// gain = was du aufhebst, wird zusammengefasst, sonst flackert der Text.
+const shown = { tell: null, note: null, gain: null }; // was gerade zu sehen ist: { text, ready, until }
+let panelSince = 0, unread = [], gained = new Map(), gainedAt = 0; // unread = Meldungen, die noch warten
+const readTime = text => 30 + text.length * 3; // so viele Schritte braucht man zum Lesen, 60 je Sekunde
+function showLine(name, text, ticks, one) {
+  shown[name] = { ...one, text, ready: clock + readTime(text), until: clock + Math.max(ticks, readTime(text)) };
+  $(name).textContent = text; $(name).className = "show";
 }
+function toast(text, time = 1600) { showLine("note", text, time * 0.06); }
+function announce(text, time = 3000, more) { // more: now = drängelt sich vor, from = frühestens dann, news = wird ergänzt statt noch einmal gemeldet
+  if (shown.tell?.text === text || unread.some(one => one.text === text)) return;
+  const one = { text, ticks: Math.max(time * 0.06, readTime(text) * 1.2), at: clock, ...more };
+  if (one.now) { const cut = shown.tell; if (cut && clock < cut.ready && !cut.now) unread.unshift(cut); unread.unshift(one); shown.tell = null; } else unread.push(one);
+  nextLine();
+}
+function nextLine() {
+  if (shown.tell && clock < shown.tell.ready) return;
+  const at = unread.findIndex(one => !(one.from > clock) && (!panel || one.at >= panelSince)); if (at < 0) return; // vor einem offenen Fenster steht nur, was dazugehört
+  const [one] = unread.splice(at, 1); showLine("tell", one.text, one.ticks, one);
+}
+function updateMessages() {
+  if (unread.length) nextLine();
+  for (const name in shown) { const one = shown[name]; if (one && clock > one.until) { $(name).className = clock > one.until + 24 ? "" : "fade"; if (clock > one.until + 24) shown[name] = null; } }
+}
+function parkMessage() { // ein Fenster geht auf: Was noch nicht gelesen ist, kommt danach wieder
+  const one = shown.tell; panelSince = clock; if (!one) return;
+  if (clock < one.ready) unread.unshift(one); shown.tell = null; $("tell").className = "";
+}
+function hushMessages() { unread = []; for (const name in shown) { shown[name] = null; $(name).className = ""; } }
 function toastGain(id, count) {
-  if (performance.now() - gainedAt > 1400) gained.clear();
-  gainedAt = performance.now();
-  gained.set(id, (gained.get(id) ?? 0) + count);
-  toast([...gained].slice(-3).map(([one, n]) => `+${n} ${ITEMS[one].name}`).join(", "));
+  if (clock - gainedAt > 90) gained.clear();
+  gainedAt = clock; gained.set(id, (gained.get(id) ?? 0) + count);
+  showLine("gain", [...gained].slice(-3).map(([one, n]) => `+${n} ${ITEMS[one].name}`).join(", "), 100);
 }

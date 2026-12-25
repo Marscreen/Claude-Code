@@ -31,7 +31,7 @@ const L = require("./lib");
     calm(); let ruin = null; for (let r = 1; r < 8 && !ruin; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const one = ruinField(x, y); if (one && !one.guard && one.nests.length === 1) ruin ??= one; }
     const [x, y] = ruin.nests[0]; hero.x = (x + 3) * 16; hero.y = y * 16; freeHero(); const heroAt = [hero.x, hero.y], hold = () => { hero.x = heroAt[0]; hero.y = heroAt[1]; vitals.life = 12; vitals.dead = 0; };
     const first = bot.steps(900, () => (hold(), foes.length)), riser = foes[0]?.state; let killed = 0; for (let i = 0; i < 4000 && !(nestRest.get(x + "," + y) > clock); i++) { update(); hold(); for (const foe of foes) if (!foe.gone && foe.state !== "rise") { foe.hurt(999, 0, 0, {}); killed++; } }
-    const quiet = $("toast").textContent; bot.steps(1200, () => (hold(), false)); const none = foes.length; clock = nestRest.get(x + "," + y) + 1; const again = bot.steps(1500, () => (hold(), foes.length)); return { first, riser, killed, none, again, quiet, name: ruin.plan.name };
+    const quiet = bot.words(); bot.steps(1200, () => (hold(), false)); const none = foes.length; clock = nestRest.get(x + "," + y) + 1; const again = bot.steps(1500, () => (hold(), foes.length)); return { first, riser, killed, none, again, quiet, name: ruin.plan.name };
   });
   L.ok("Nest: kommt heraus, wird leer, erholt sich", nest.first > 0 && ["rise", "still"].includes(nest.riser) && nest.killed >= 1 && nest.killed <= 3 && !nest.none && nest.again > 0, nest);
   const way = await p.evaluate(() => { // eine lange Felswand dazwischen: außen herum

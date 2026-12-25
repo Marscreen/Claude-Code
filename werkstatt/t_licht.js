@@ -7,7 +7,7 @@ const L = require("./lib");
   await p.evaluate(() => { newWorld(4711); hero.x = start.x * 16; hero.y = start.y * 16; slots.fill(null); drops = []; bot.clearing(2); bot.give({ stick: 1, kohle: 1 }); craft(RECIPES.find(r => r.id === "fackel")); });
   L.ok("1 Stock und 1 Kohle geben 4 Fackeln", await p.evaluate(() => countItem("fackel") === 4 && !countItem("stick") && !countItem("kohle")));
   await wait(60);
-  const seen = await p.evaluate(() => { selected = 4; draw(); const dark = lights[0][0]; select(0); draw(); return { dark, held: lights[0][0], toast: $("toast").textContent }; });
+  const seen = await p.evaluate(() => { selected = 4; draw(); const dark = lights[0][0]; select(0); draw(); return { dark, held: lights[0][0], toast: bot.words() }; });
   L.ok("Fackel in der Hand macht heller", seen.dark === "hero" && seen.held.startsWith("heldTorch") && seen.toast.includes("Aufstellen"), seen);
   const floor = await p.evaluate(() => [(hero.x + 24 - camera.x) * camera.zoom, (hero.y + 8 - camera.y) * camera.zoom]);
   await tap(floor);
@@ -22,7 +22,7 @@ const L = require("./lib");
     const out = {}; // abbrennen
     torchLeft = 3; bot.steps(3); out.nach = countItem("fackel"); out.neu = torchLeft;
     slots.fill(null); addItem("laterne"); addItem("kohle", 2); selected = 0; bot.steps(2); out.licht = heldLight(); out.kohle = countItem("kohle"); out.fuel = slots[0].fuel;
-    slots[0].fuel = 1; bot.steps(3); out.kohle2 = countItem("kohle"); slots[0].fuel = 1; bot.steps(3); out.aus = heldLight(); out.toast = $("toast").textContent;
+    slots[0].fuel = 1; bot.steps(3); out.kohle2 = countItem("kohle"); slots[0].fuel = 1; bot.steps(3); out.aus = heldLight(); out.toast = bot.words();
     // Laterne hinstellen, Rest bleibt gespeichert
     addItem("kohle"); bot.steps(700); hero.dir = "left"; const spot = placeSpot(); placeSelected(spot); out.steht = placed.get(spot + "")?.fuel > 0 && !countItem("laterne");
     writeSave(); const before = JSON.stringify([...placed]); load(); out.gleich = before === JSON.stringify([...placed]); pickThing(...spot); out.zurueck = slots.find(s => s?.id === "laterne")?.fuel > 0;

@@ -49,13 +49,13 @@ function goToSleep(x, y) {
 function updateSleep() {
   if (sleeping.visit && sleeping.t === 70) { // draußen schläft niemand sicher
     const spot = freeSpot(hero.x + 8, hero.y + 11, 60, 110), level = zoneAt(depth(hero.x / TILE, hero.y / TILE));
-    sleeping = null; toast("Etwas hat an deiner Decke gezogen. Schlaf lieber unter einem Dach.", 4200);
+    sleeping = null; announce("Etwas hat an deiner Decke gezogen. Schlaf lieber unter einem Dach.", 4200);
     if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
     return;
   }
   if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
   if (sleeping.t < SLEEP_STEPS) return;
-  sleeping = null; if (!nightmare()) toast(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
+  sleeping = null; if (!nightmare()) announce(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
 }
 const sleepShade = () => sleeping ? Math.min(1, Math.min(sleeping.t, SLEEP_STEPS - sleeping.t) / 45) : 0;
 function passTime(ticks) { // die Welt läuft weiter, während du schläfst

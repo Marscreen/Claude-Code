@@ -22,7 +22,7 @@ const FISH = { // je Gegend ein Fisch
   blutaal: { name: "Blutaal", text: "Er windet sich noch, obwohl er schon tot ist.", paint: p => { for (let t = 0; t < 1; t += 0.02) { const x = 1 + t * 13, y = 8.4 - Math.sin(t * 7.4) * 2.6 * (0.6 + t * 0.6); p.rect(x, y - 1, 1, t > 0.86 ? 2 : 3, (i, j) => j === 0 ? "7" : j === 1 ? "8" : "9"); } p.rect(1, 6, 3, 4, (x, y) => y ? "8" : "7"); p.put(2, 7, "w"); p.put(1, 9, "k"); p.put(2, 9, "w"); } },
   goldauge: { name: "Goldauge", text: "Das Auge ist aus echtem Gold. Es blinzelt.", paint: p => { fishArt(p, ["u", "v", "X"], {}); p.rect(2, 5, 5, 5, (x, y) => (x === 0 || x === 4) && (y === 0 || y === 4) ? "v" : x === 2 && y > 0 && y < 4 ? "k" : x + y < 4 ? "g" : "G"); } },
 };
-const stick16 = p => p.line(3, 14, 12, 2, "T"), plateArt = p => p.poly([[1.5, 10], [14.5, 10], [12, 13.8], [4, 13.8]], (x, y) => y > 12 ? "Q" : "J");
+const plateArt = p => p.poly([[1.5, 10], [14.5, 10], [12, 13.8], [4, 13.8]], (x, y) => y > 12 ? "Q" : "J");
 const MEALS = { // Gekochtes: eat = Wirkung, needs = Zutaten, seconds = Dauer am Feuer
   braten: { name: "Gebratenes Fleisch", text: "Es riecht vertraut. Du willst nicht wissen, warum.", eat: { hunger: 34, life: 1 }, needs: { fleisch: 1 }, seconds: 4, paint: p => { bone(p, 10, 6, 14, 2, 2, 2, ["w", "e", "E"]); p.put(14, 1, "w"); p.put(15, 2, "e"); ball(p, 7, 9, 5.6, 4.6, ["H", "h", "i"], 0.4); p.line(4, 7, 7, 6, "Z"); p.line(4, 10, 9, 8, "U"); p.line(6, 12, 11, 10, "U"); } },
   mus: { name: "Dornenmus", text: "Dunkelrot und zäh. Süß genug, um den Rest zu vergessen.", eat: { hunger: 32 }, needs: { beere: 4 }, seconds: 3, steam: [5, 9], paint: p => bowl(p, ["8", "9"], q => { ball(q, 8, 6, 4, 2, ["7", "8", "9"]); }) },

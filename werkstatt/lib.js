@@ -11,6 +11,8 @@ exports.open = async ({ monsters = false, ...options } = {}, address = "file://"
     window.bot = {
       peace() { updateNests = updateWild = updateSiege = updateGrusel = makeNoise = angerForest = () => {}; clearFoes(); calmHorror(); }, // niemand taucht auf, nichts spukt
       face(foe) { faceTo(foe.x, foe.y); },
+      words: () => [...Object.values(shown).filter(Boolean), ...unread].map(one => one.text).join(" | "), // alle Meldungen, auch die noch warten
+      hush() { hushMessages(); },
       steps(n, until) { for (let i = 0; i < n; i++) { update(); if (until?.()) return i + 1; } return until ? -1 : n; },
       find(test, r = 60, cx = Math.round(hero.x / 16), cy = Math.round(hero.y / 16)) { // nächste Kachel, auf die test zutrifft
         for (let d = 0; d <= r; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i += Math.abs(j) === d ? 1 : 2 * d || 1) if (test(tileAt(cx + i, cy + j), cx + i, cy + j)) return [cx + i, cy + j];

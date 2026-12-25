@@ -20,11 +20,11 @@ const canBurn = kind => runeLevel(kind) < 3 && hasAll(runeNeeds(kind)) && canBle
 // Das Fenster am Altar
 const GIFTS = [ // kleine Opfer, die sofort wirken
   { icon: "gabe", name: "Dem Wald zurückgeben", note: () => horror.grudge > 0 ? "Er vergisst, was du gefällt hast" : "Er ist dir gerade nicht böse", needs: { holz: 12 }, open: () => horror.grudge > 0,
-    run() { calmForest(99); calmMind(20); sound("root"); toast("Das Holz sinkt in den Stein. Draußen richten sich die Bäume wieder auf.", 4200); } },
+    run() { calmForest(99); calmMind(20); sound("root"); announce("Das Holz sinkt in den Stein. Draußen richten sich die Bäume wieder auf.", 4200); } },
   { icon: "maske", name: "Den Maskierten rufen", note: () => trader.here ? "Er ist schon in der Nähe" : inside ? "Hier findet er dich nicht" : "Er kommt sofort", needs: { zahn: 4 }, open: () => !trader.here && !inside,
     run() { traderComes(); } },
   { icon: "blut", name: "Blutrausch", note: () => buffed("rage") ? "Er wirkt noch" : "Drei Minuten lang triffst du härter", needs: {}, hearts: 2, open: () => !buffed("rage"),
-    run() { (vitals.buffs ??= {}).rage = clock + BUFF_TIME; sound("heartbeat"); toast(BUFFS.rage.words, 3600); } },
+    run() { (vitals.buffs ??= {}).rage = clock + BUFF_TIME; sound("heartbeat"); announce(BUFFS.rage.words, 3600); } },
 ];
 function priceTags(needs, hearts) { // was es kostet, grün oder rot
   const line = element("p", undefined, "needs"), add = (text, enough) => line.append(element("span", text, enough ? "enough" : "lacking"));
@@ -65,7 +65,7 @@ function burnRune(kind) {
   if (!canBurn(kind)) return;
   const level = runeLevel(kind), { hearts } = RUNE_PRICE[level], { x, y } = riteSpot();
   closePanel(); takeAll(runeNeeds(kind)); bleed(hearts); vitals.runes[kind] = level + 1; vitals.rune = kind; shockMind(10);
-  omen = { kind, level: level + 1, at: clock }; altarFlash(RUNES[kind].tint); shakeScreen(5); sound("rite"); burst(x, y - 14, 10, runeColors(kind), 26, 1.6); toast(RUNES[kind].words[level], 4600); inventoryChanged(); writeSave();
+  omen = { kind, level: level + 1, at: clock }; altarFlash(RUNES[kind].tint); shakeScreen(5); sound("rite"); burst(x, y - 14, 10, runeColors(kind), 26, 1.6); announce(RUNES[kind].words[level], 4600); inventoryChanged(); writeSave();
   cue(300, () => hint("runes", "Die Rune sitzt jetzt in deiner Hand und in jeder Waffe, die du hältst. Hast du mehrere, wechselst du sie im Inventar.", 6500));
 }
 function chooseRune(kind) { if (!runeLevel(kind)) return; vitals.rune = kind; sound("runeturn"); omen = { kind, level: runeLevel(kind), at: clock }; bagDirty = true; save(); }

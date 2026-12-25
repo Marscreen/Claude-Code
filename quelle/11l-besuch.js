@@ -23,33 +23,33 @@ const GUESTS = {
       const zone = zoneHere(), id = pickWeighted([["verband", 3], ["braten", 2], ["samen", 2], ["kohle", 2], ["fackel", 2], ["erz", 1.5], ["barren", 1]]), count = { fackel: 3, kohle: 3, samen: 2, verband: 2 }[id] ?? 1; giveAtDoor(HERE[id]?.[zone] ?? id, count); calmMind(8);
       const tale = rumour(); ask("Der Wanderer", ["Er wärmt sich kurz die Hände und legt dir etwas auf die Schwelle.", tale ? `„${tale} Geh da nicht ohne Licht hin.“` : "„Bleib nachts drinnen“, sagt er. Es ist immer Nacht."], ["Danke"]);
     },
-    wait() { if (Math.random() < 0.45) { giveAtDoor("beere", 3); toast("Er wartet lange. Dann geht er. Vor der Tür liegt etwas.", 3400); } else toast("Die Schritte entfernen sich langsam.", 2600); } },
+    wait() { if (Math.random() < 0.45) { giveAtDoor("beere", 3); announce("Er wartet lange. Dann geht er. Vor der Tür liegt etwas.", 3400); } else announce("Die Schritte entfernen sich langsam.", 2600); } },
   niemand: { weight: 2, look: "Draußen steht niemand. Auf der Scheibe ist ein Handabdruck. Er ist innen.",
-    open() { shockMind(6); if (Math.random() < 0.5) { giveAtDoor(pickWeighted([["knochen", 3], ["fetzen", 2], ["ei", 1], ["mushroom", 2]]), 1); toast("Niemand. Nur etwas auf der Schwelle, noch warm.", 3400); } else toast("Niemand. Nasse Fußspuren führen zur Tür. Keine führt weg.", 3600); },
-    wait() { toast("Es klopft noch einmal. Diesmal von innen, am Schrank. Du hast keinen Schrank.", 4200); sound("knock", null, 0.5); shockMind(4); } },
+    open() { shockMind(6); if (Math.random() < 0.5) { giveAtDoor(pickWeighted([["knochen", 3], ["fetzen", 2], ["ei", 1], ["mushroom", 2]]), 1); announce("Niemand. Nur etwas auf der Schwelle, noch warm.", 3400); } else announce("Niemand. Nasse Fußspuren führen zur Tür. Keine führt weg.", 3600); },
+    wait() { announce("Es klopft noch einmal. Diesmal von innen, am Schrank. Du hast keinen Schrank.", 4200); sound("knock", null, 0.5); shockMind(4); } },
   puppe: { weight: 1.8, look: "Auf dem Fensterbrett sitzt eine Puppe. Eben saß sie noch weiter links.",
-    open() { addDoll(...visit.out, true); toast("Vor der Tür sitzt eine Puppe. Sonst ist da niemand.", 3400); shockMind(4); },
-    wait() { addDoll(...visit.out, true); toast("Es hört auf. Etwas Kleines setzt sich vor die Tür.", 3200); } },
+    open() { addDoll(...visit.out, true); announce("Vor der Tür sitzt eine Puppe. Sonst ist da niemand.", 3400); shockMind(4); },
+    wait() { addDoll(...visit.out, true); announce("Es hört auf. Etwas Kleines setzt sich vor die Tür.", 3200); } },
   maske: { weight: 2.2, evil: 1, look: "Ein Mann mit einem großen Rucksack. Er lächelt. Es sind zu viele Zähne.",
-    open() { const zone = zoneHere(), type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone], foe = spawnFoe(type, ...doorstep(), { level: zone, state: "chase", hunt: true }); foe.cool = 34; if (loudScares()) showFace("frau"); else sound("scream"); shockMind(8); toast("Das war kein Mensch.", 2200); },
+    open() { const zone = zoneHere(), type = ["verlorener", "verlorener", "genaehter", "maskentraeger"][zone], foe = spawnFoe(type, ...doorstep(), { level: zone, state: "chase", hunt: true }); foe.cool = 34; if (loudScares()) showFace("frau"); else sound("scream"); shockMind(8); announce("Das war kein Mensch.", 2200); },
     wait() { hammer(); } },
   kind: { weight: 1.6, look: "Ein kleines Mädchen im Nachthemd. Es sieht genau dorthin, wo du stehst.",
-    open() { const [x, y] = feet(); shades.push({ x: x + 14, y: y - 6, kind: 1, t: 30, gone: 0, life: 150 }); sound("giggle"); shockMind(12); toast("Sie geht an dir vorbei ins Haus. Als du dich umdrehst, ist da niemand.", 4400); horror.behind = null; for (const n of [1, 2, 3]) setTimeout(() => { if (!vitals.dead && heroRoom) sound("giggle", null, 0.4); }, n * 9000); },
-    wait() { sound("sob", { x: visit.at[0] * TILE, y: visit.at[1] * TILE }, 1.4); toast("Sie weint noch eine Weile. Dann lacht sie.", 3400); shockMind(3); } },
+    open() { const [x, y] = feet(); shades.push({ x: x + 14, y: y - 6, kind: 1, t: 30, gone: 0, life: 150 }); sound("giggle"); shockMind(12); announce("Sie geht an dir vorbei ins Haus. Als du dich umdrehst, ist da niemand.", 4400); horror.behind = null; for (const n of [1, 2, 3]) setTimeout(() => { if (!vitals.dead && heroRoom) sound("giggle", null, 0.4); }, n * 9000); },
+    wait() { sound("sob", { x: visit.at[0] * TILE, y: visit.at[1] * TILE }, 1.4); announce("Sie weint noch eine Weile. Dann lacht sie.", 3400); shockMind(3); } },
   du: { weight: 1.2, look: "Da stehst du. Du siehst müde aus.",
-    open() { const [x, y] = visit.out; if (inside) takeWay(wayAt(...inside.door)); blackout = clock + 120; sound("hiss"); if (!inside && !blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); toast("Die Tür fällt zu. Jetzt stehst du draußen. Drinnen geht jemand umher.", 4600); },
-    wait() { murmur("ICH BIN ES DOCH", visit.at[0] * TILE + 8, visit.at[1] * TILE - 20); sound("knock", null, 0.6); toast("„Ich bin es doch“, sagt deine eigene Stimme.", 3400); shockMind(6); } },
+    open() { const [x, y] = visit.out; if (inside) takeWay(wayAt(...inside.door)); blackout = clock + 120; sound("hiss"); if (!inside && !blocked(x * TILE, y * TILE)) { hero.x = x * TILE; hero.y = y * TILE; } shockMind(18); announce("Die Tür fällt zu. Jetzt stehst du draußen. Drinnen geht jemand umher.", 4600); },
+    wait() { murmur("ICH BIN ES DOCH", visit.at[0] * TILE + 8, visit.at[1] * TILE - 20); sound("knock", null, 0.6); announce("„Ich bin es doch“, sagt deine eigene Stimme.", 3400); shockMind(6); } },
   hund: { weight: 1.6, evil: 1, fits: () => theDog()?.tame && heroFrom(theDog()) < 130, look: "Asche sitzt vor der Tür und kratzt. Aber Asche liegt neben dir.",
-    open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); toast("Es hatte nur sein Fell an.", 2600); shockMind(8); },
-    wait() { sound("whine"); toast("Es winselt mit Asches Stimme. Asche knurrt.", 3000); } },
+    open() { const zone = zoneHere(), type = zone > 1 ? "egelbrut" : "wurzling"; for (const n of [0, 1]) spawnFoe(type, doorstep()[0] + n * 10, doorstep()[1], { level: zone, state: "chase", hunt: true }).cool = 30 + n * 20; sound("dogGrowl"); announce("Es hatte nur sein Fell an.", 2600); shockMind(8); },
+    wait() { sound("whine"); announce("Es winselt mit Asches Stimme. Asche knurrt.", 3000); } },
   pflanzer: { weight: 1.4, evil: 1, fits: () => horror.stalks > 1 && !stalkerDead(), look: "Das Fenster ist schwarz. Dann blinzelt es.",
     open() { const [x, y] = doorstep(); stalker = { x, y, mode: "hunt", t: 0, alpha: 1, step: 0, lit: 0, dir: 1 }; stalkerCatches(); },
-    wait() { sound("scratch", null, 1.2); toast("Etwas schreibt langsam in das Holz der Tür. Es ist dein Name.", 4200); shockMind(5); } },
+    wait() { sound("scratch", null, 1.2); announce("Etwas schreibt langsam in das Holz der Tür. Es ist dein Name.", 4200); shockMind(5); } },
 };
 function giveAtDoor(id, count) { const [x, y] = doorstep(); dropItem(id, count, x, y, { vy: 0.2 }); }
 function hammer() { // wer böse ist, klopft noch einmal härter und versucht es dann mit Gewalt
   const { at: [x, y] } = visit, thing = placed.get(x + "," + y); sound("knock", null, 1.5); shakeScreen(4); if (!thing) return;
-  thing.hitAt = clock; hurtPart(x, y, Math.min(partStrength(thing) * 0.5, partStrength(thing) - (thing.hurt ?? 0) - 1), null); toast("Es schlägt gegen die Tür. Dann wird es still.", 3000); shockMind(3);
+  thing.hitAt = clock; hurtPart(x, y, Math.min(partStrength(thing) * 0.5, partStrength(thing) - (thing.hurt ?? 0) - 1), null); announce("Es schlägt gegen die Tür. Dann wird es still.", 3000); shockMind(3);
 }
 const pickGuest = () => pickWeighted(Object.entries(GUESTS).filter(([id, guest]) => id !== horror.lastGuest && (guest.fits?.() ?? true)).map(([id, { weight, evil }]) => [id, horror.knocks < 1 ? id === "wanderer" ? 1 : 0 : weight * (evil && vitals.mind < 40 ? 1.4 : 1)])); // beim ersten Mal ist es ein Mensch
 function startVisit(id = pickGuest()) {
@@ -58,7 +58,7 @@ function startVisit(id = pickGuest()) {
   const [x, y] = doorstep(); if (GUESTS[id].evil || id === "niemand") alarmDog(x, y, "Asche knurrt die Tür an."); startleHens();
   return visit;
 }
-function knockDoor(strength = 1.3) { const [x, y] = visit.at, thing = placed.get(x + "," + y); if (thing) thing.hitAt = clock; sound("knock", { x: x * TILE + 8, y: y * TILE + 8 }, strength); toast("Es klopft an der Tür.", 1800); }
+function knockDoor(strength = 1.3) { const [x, y] = visit.at, thing = placed.get(x + "," + y); if (thing) thing.hitAt = clock; sound("knock", { x: x * TILE + 8, y: y * TILE + 8 }, strength); announce("Es klopft an der Tür.", 1800); }
 function endVisit(how) { if (!visit) return; const guest = GUESTS[visit.guest]; if (panel === "ask") closePanel(); guest[how](); visit = null; horror.knockIn = MINUTE * (2.5 + Math.random() * 3); save(); }
 function askVisit(looked = false) {
   if (!visit) return; // inzwischen ist niemand mehr da
@@ -148,7 +148,7 @@ function dollBurns() {
 function nightmare() { // schläft man, während eine Puppe im Haus ist
   const doll = horror.dolls.find(one => one.inside) ?? horror.dolls.find(one => Math.hypot(one.x * TILE - hero.x, one.y * TILE - hero.y) < 110); if (!doll) return false;
   const [x, y] = bed.split(",").map(Number), spot = [[1, 0], [-1, 0], [0, 1], [1, 1], [-1, 1]].find(([dx, dy]) => !isSolid(x + dx, y + dy) && !(Math.floor((hero.x + 8) / TILE) === x + dx && Math.floor((hero.y + 11) / TILE) === y + dy)); if (spot) Object.assign(doll, { x: x + spot[0], y: y + spot[1], inside: true, smile: true, turn: 0 });
-  shockMind(45); sound("giggle"); toast("Du wachst auf, weil etwas auf deiner Brust sitzt.", 4400); return true;
+  shockMind(45); sound("giggle"); announce("Du wachst auf, weil etwas auf deiner Brust sitzt.", 4400); return true;
 }
 
 // DER WALD RÄCHT SICH: Er zählt jeden gefällten Baum. Irgendwann stehen andere Bäume nicht mehr dort, wo sie standen.
@@ -202,6 +202,6 @@ function fellWalker(key, x, y) { // er blutet, und manchmal war jemand darin
   if (walker.from !== key) { felled.set(walker.from, clock); refreshTile(...walker.from.split(",").map(Number)); } else felled.set(key, clock);
   refreshTile(x, y); burst(x * TILE + 8, y * TILE + 12, 12, ["#c8323f", "#8c1f34", "#581426"], 26, 1.3); sound("sob", { x: x * TILE, y: y * TILE }, 1.6); shockMind(4);
   dropItem(walker.kind + "holz", 2, x * TILE + 8, y * TILE + 12); dropItem(pickWeighted([["samen", 3], ["knochen", 3], ["fetzen", 2]]), 1, x * TILE + 8, y * TILE + 12);
-  if (Math.random() < 0.35) { spawnFoe("wurzling", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), state: "rise", hunt: true }); toast("Aus dem Stumpf kriecht etwas heraus.", 2200); } else hint("bleeds", "Er blutet. Bäume bluten nicht.", 3200);
+  if (Math.random() < 0.35) { spawnFoe("wurzling", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), state: "rise", hunt: true }); announce("Aus dem Stumpf kriecht etwas heraus.", 2200); } else hint("bleeds", "Er blutet. Bäume bluten nicht.", 3200);
   return true;
 }

@@ -42,9 +42,9 @@
   #tale { position: fixed; inset: 0; z-index: 6; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 16px; background: #07060c; } #taleView { position: static; width: min(calc(100vw - 32px), 512px, calc((100dvh - 210px) * 128 / 88)); aspect-ratio: 128 / 88; height: auto; border: 2px solid #2a2534; } #taleText { max-width: 40ch; text-align: center; line-height: 1.5; } #taleText p + p { margin-top: 8px; } #taleNext { min-height: 48px; padding: 0 28px; background: #8c5836; }
   #tale.fresh :is(canvas, div) { animation: rise 1.4s both; } #tale.fresh div { animation-delay: .5s; } @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes dusk { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
-  #toast { top: calc(var(--top) + var(--status, 56px) + 8px); left: 16px; color: #ffd866; opacity: 0; transition: opacity .4s; z-index: 4; }
-  #toast.show { opacity: 1; transition: none; }
-  body.menu #toast { top: var(--top); left: 0; right: 0; width: fit-content; max-width: 86vw; margin: 0 auto; padding: 6px 12px; background: #0b0a12f0; border-radius: 6px; }
+  #toast { top: calc(var(--top) + var(--status, 56px) + 8px); left: 16px; display: grid; justify-items: center; gap: 5px; z-index: 4; } #toast p { display: none; padding: 2px 9px 3px; background: #0b0a1294; border-radius: 6px; } #toast p.show, #toast p.fade { display: block; } #toast p.fade { opacity: 0; transition: opacity .4s; }
+  #tell { color: #ffd866; } #note { color: #f4ecdc; } #gain { color: #c4d49c; font-size: 13px; }
+  body.menu #toast { top: var(--top); left: 0; right: 0; width: fit-content; max-width: 86vw; margin: 0 auto; } body.menu #toast p { padding: 6px 12px; background: #0b0a12f0; border-radius: 6px; }
   #stick { position: fixed; width: 112px; height: 112px; margin: -56px; border-radius: 50%; background: #0b0a1266; border: 3px solid #e4dcc855; pointer-events: none; opacity: .55; }
   #stick.active { opacity: 1; }
   #stick:not(.active) { left: 84px !important; top: auto !important; bottom: calc(var(--bottom) + var(--slot) + var(--lift, 0px) + 92px); }
@@ -159,7 +159,7 @@
     #hint { flex: 1 1 0; min-width: 0; min-height: 0; }
     #stick:not(.active) { left: calc(env(safe-area-inset-left) + 84px) !important; bottom: calc(var(--bottom) + 70px); }
     #place, #toast, #boss { left: calc(env(safe-area-inset-left) + 130px); right: calc(env(safe-area-inset-right) + 232px); }
-    #toast { top: calc(var(--top) + 40px); }
+    #toast { top: calc(var(--top) + 52px); left: calc(env(safe-area-inset-left) + 124px); right: calc(env(safe-area-inset-right) + 124px); }
     #chestGrid { grid-template-columns: repeat(10, var(--slot)); }
     #figure { width: min(calc(100vw - 16px), 640px); grid-template: "head head" auto "top looks" 1fr / 150px minmax(0, 1fr); gap: 8px 14px; } #figure header { grid-area: head; } #figureTop { grid-area: top; flex-direction: column; justify-content: center; } #figureTop p { display: none; } #looks { grid-area: looks; }
     body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
@@ -223,7 +223,7 @@
 </section>
 <div class="bar" id="partsBar"><div id="parts"></div></div>
 <div class="bar" id="itemBar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"><p id="tell"></p><p id="note"></p><p id="gain"></p></div>
 <img id="ghost" alt="" hidden>
 <canvas id="face" width="1" height="1" hidden></canvas>
 <section id="tale" aria-label="Erzählung" hidden><canvas id="taleView" width="128" height="88"></canvas><div id="taleText"></div><button id="taleNext" type="button">Weiter</button></section>

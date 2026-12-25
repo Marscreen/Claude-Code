@@ -8,19 +8,19 @@ function heldLight() { // "torch", "lamp" oder null
 }
 function updateLight() {
   const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();
-  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); toast("Der Regen löscht deine Fackel.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
+  if (soaked !== wet) { wet = soaked; if (wet) { sound("hiss"); announce("Der Regen löscht deine Fackel.", 1800); } else if (slot?.id === "fackel") sound("fire"); }
   if (wet) return;
   if (slot?.id === "fackel") {
     if (--torchLeft <= 0) {
       torchLeft = BURN_TIME.fackel; useUp(selected); sound("hiss");
-      if (!slots[selected]) toast("Deine letzte Fackel ist abgebrannt.", 2400);
+      if (!slots[selected]) announce("Deine letzte Fackel ist abgebrannt.", 2400);
       inventoryChanged();
     }
     if (clock % 9 === 0) { const [x, y] = torchTip(); spark(x, y); }
   } else if (slot?.id === "laterne") {
     if (!(slot.fuel > 0)) {
       if (countItem("kohle")) { takeItems("kohle", 1); slot.fuel = BURN_TIME.laterne; inventoryChanged(); }
-      else if (clock % 600 === 1 || slot.fuel === 0) { toast("Deine Laterne braucht Kohle.", 2200); delete slot.fuel; }
+      else if (clock % 600 === 1 || slot.fuel === 0) { announce("Deine Laterne braucht Kohle.", 2200); delete slot.fuel; }
     } else slot.fuel--;
   }
   if (clock % 60 === 0 && slot && fuelShare(slot, selected) !== undefined) showInventory();

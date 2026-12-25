@@ -72,7 +72,7 @@ function updateHen(hen, hx, hy, far) {
   else if (hen.plan === "peck") hen.pose = Math.floor(hen.t / 9) % 3 ? "peck" : "stand"; else hen.pose = hen.plan;
   if (hen.brood && clock > hen.brood) { // aus dem Zahnmais ist etwas geschlüpft
     hen.brood = 0;
-    if (animals.filter(one => one.type === "huhn").length < MAX_HENS) { const chick = addBeast("huhn", hen.x + 6, hen.y + 1, { tame: true, young: clock }); love(chick); toast("Ein Küken ist geschlüpft. Es hat schon alle Zähne.", 2600); save(); }
+    if (animals.filter(one => one.type === "huhn").length < MAX_HENS) { const chick = addBeast("huhn", hen.x + 6, hen.y + 1, { tame: true, young: clock }); love(chick); announce("Ein Küken ist geschlüpft. Es hat schon alle Zähne.", 2600); save(); }
   }
   if (hen.tame && !small && clock - hen.laid > EGG_TIME) {
     hen.laid = clock;
@@ -88,7 +88,7 @@ function updateDog(dog, hx, hy, far) {
   if (dog.warn > clock) { dog.pose = "growl"; dog.dir = dog.look > dog.x ? 1 : -1; dog.idle = 0; return; }
   if (dog.digging) { // hat etwas gewittert und gräbt es aus
     dog.pose = Math.floor(clock / 7) % 2 ? "growl" : "stand"; if (clock % 9 === 0) burst(dog.x + dog.dir * 9, dog.y, 1, ["#6c584a", "#45384a", "#988068"], 3, 0.8);
-    if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); toast("Asche hat etwas ausgegraben.", 1800); }
+    if (clock > dog.digging) { dog.digging = 0; const zone = zoneAt(depth(dog.x / TILE, dog.y / TILE)), id = pickWeighted([["samen", 4], ["erz", 4], ["kohle", 3], ["fetzen", 3], ["barren", 1]]); dropItem(HERE[id]?.[zone] ?? id, id === "barren" ? 1 : 1 + Math.round(Math.random()), dog.x + dog.dir * 8, dog.y); announce("Asche hat etwas ausgegraben.", 1800); }
     return;
   }
   const prey = dog.stay ? null : foes.find(foe => !foe.gone && !foe.phantom && !foe.hidden && !["still", "sleep", "rise"].includes(foe.state) && Math.hypot(foe.x - dog.x, foe.y - dog.y) < 96 && heroFrom(foe) < 120);

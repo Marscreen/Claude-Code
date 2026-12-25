@@ -30,7 +30,7 @@ function drawKeeperGlow(thing, x, y) { // das Herz schlägt im Licht mit
 function growKeeper(key, thing, ticks) {
   if ((thing.grown ?? 0) >= KEEPER_TIME) return; const before = keeperStage(thing); thing.grown = Math.min(KEEPER_TIME, (thing.grown ?? 0) + ticks); if (keeperStage(thing) === before) return;
   const [x, y] = key.split(",").map(Number), at = { x: x * TILE + 8, y: y * TILE + 8 }; if (heroFrom(at) > 220) return;
-  burst(at.x, at.y, 24, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 18, 1.1); sound("bloom", at); if (keeperStage(thing) === 2) toast(`Dein Wächterbaum ist ausgewachsen. Er ${KEEPERS[thing.id].does}.`, 4200);
+  burst(at.x, at.y, 24, GIANT_LEAVES[KEEPERS[thing.id].kind].slice(1, 5).map(key => COLORS[key] ?? key), 18, 1.1); sound("bloom", at); if (keeperStage(thing) === 2) announce(`Dein Wächterbaum ist ausgewachsen. Er ${KEEPERS[thing.id].does}.`, 4200);
 }
 function askKeeper(x, y) {
   const thing = placed.get(x + "," + y), { name, lines, does } = KEEPERS[thing.id], stage = keeperStage(thing), left = Math.ceil((KEEPER_TIME - (thing.grown ?? 0)) / MINUTE); thing.read = ((thing.read ?? -1) + 1) % lines.length; sound("heartbeat", { x: x * TILE + 8, y: y * TILE }, 1.2);

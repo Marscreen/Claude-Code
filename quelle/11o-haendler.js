@@ -37,14 +37,14 @@ const wayFrom = (x, y) => { const [tx, ty] = inside && !inside.cave ? outsideOf(
 function traderComes(spot = stallPlace()) {
   if (!spot) { trader.next = clock + 60 * 20; return null; }
   trader.visits++; trader.here = { ...spot, until: clock + TRADER_STAY, face: trader.grudge ? 3 : 0, warned: 0, memory: false, stock: null }; trader.here.stock = freshStock(); if (trader.grudge) trader.grudge--;
-  sound("schelle", null, 0.8); toast(`Irgendwo im ${wayFrom(spot.x + 2, spot.y)} bimmelt ein Glöckchen.`, 4200); setTimeout(() => { if (trader.here) hint("trader", "Der Maskierte ist da. Er handelt mit Zähnen. Auf der Karte siehst du ihn als weiße Maske.", 6000); }, 4600); save();
+  sound("schelle", null, 0.8); announce(`Irgendwo im ${wayFrom(spot.x + 2, spot.y)} bimmelt ein Glöckchen.`, 4200); hint("trader", "Der Maskierte ist da. Er handelt mit Zähnen. Auf der Karte siehst du ihn als weiße Maske.", 6000); save();
   return trader.here;
 }
 function traderLeaves(text) {
   const { here } = trader; if (!here) return;
   const { x, y } = stallSpot(here); trader.here = null; trader.next = clock + MINUTE * (12 + Math.random() * 6); flow.ready = false; if (story.track?.name === "Der Maskierte") story.track = "story";
   if (trading()) closePanel();
-  if (!offScreen(x, y - 20, 30)) { blackout = clock + 34; sound("schelle", { x, y }, 0.6); burst(x, y - 10, 10, ["#8c1f34", "#581426", "#15121c"], 22, 1.2); toast(text ?? "Als das Licht wieder da ist, ist der Wegrand leer. Nur die Radspuren sind noch warm.", 4000); }
+  if (!offScreen(x, y - 20, 30)) { blackout = clock + 34; sound("schelle", { x, y }, 0.6); burst(x, y - 10, 10, ["#8c1f34", "#581426", "#15121c"], 22, 1.2); announce(text ?? "Als das Licht wieder da ist, ist der Wegrand leer. Nur die Radspuren sind noch warm.", 4000); }
   save();
 }
 function freshStock() { // was heute auf dem Brett liegt: { id, count, price, left }

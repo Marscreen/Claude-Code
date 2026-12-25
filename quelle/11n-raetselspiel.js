@@ -19,7 +19,7 @@ function solvePuzzle(ruin) {
   const { chest: [x, y] } = puzzleOf(ruin); solved.add(ruin.id); stone = null;
   sound("solve", spotOf([x, y])); shakeScreen(5); calmMind(10); refreshTile(x, y);
   burst(x * TILE + 8, y * TILE + 8, 12, ["#fff0c0", "#ffc850", "#8c8c9c"], 26, 1.4); rings.push({ x: x * TILE + 8, y: y * TILE + 8, t: 0, size: 46, life: 30, slow: true, tint: "255, 200, 80" });
-  toast("Die Ketten fallen zu Boden. Das Siegel ist gebrochen.", 3200); save();
+  announce("Die Ketten fallen zu Boden. Das Siegel ist gebrochen.", 3200); save();
 }
 function wakeNests(cell, most) { // aus den nächsten Nestern kommt sofort jemand, gibt die Zahl zurück
   const near = cell.nests.map(([x, y]) => ({ x: x * TILE + 8, y: y * TILE + 9, key: x + "," + y })).filter(nest => heroFrom(nest) > 30 && heroFrom(nest) < 300).sort((a, b) => heroFrom(a) - heroFrom(b)).slice(0, most);
@@ -100,7 +100,7 @@ function knockBeat(beat, now) {
   if (stone.beats && now - stone.last > 2200) stone.beats = ""; // zu lange gewartet: von vorne
   stone.beats += beat; stone.last = now; stone.from = clock + 130; stone.row.replaceChildren(beats(stone.beats)); makeNoise(2);
   if (stone.beats.length < puzzle.rhythm.length) return;
-  if (stone.beats === puzzle.rhythm) { const fresh = !clues.has(puzzle.rhythm) && !found.has(puzzle.rhythm); clues.add(puzzle.rhythm); solvePuzzle(ruin); closePanel(); if (fresh) cue(200, () => toast("Den Takt vergisst du nicht. Vielleicht versteht ihn auch eine Klinge.", 4200)); return; }
+  if (stone.beats === puzzle.rhythm) { const fresh = !clues.has(puzzle.rhythm) && !found.has(puzzle.rhythm); clues.add(puzzle.rhythm); solvePuzzle(ruin); closePanel(); if (fresh) cue(200, () => announce("Den Takt vergisst du nicht. Vielleicht versteht ihn auch eine Klinge.", 4200)); return; }
   stone.beats = ""; stone.from = clock + 70; stone.text.textContent = "Das war es nicht. Hör noch einmal hin."; const { row } = stone; setTimeout(() => { if (stone && !stone.beats) row.replaceChildren(); }, 700); sound("wrong"); shakeScreen(3); makeNoise(12);
 }
 

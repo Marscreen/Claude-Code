@@ -316,7 +316,7 @@ function killFoe(foe, info) {
     nestLeft.set(foe.nest, left);
     if (left <= 0) { nestRest.set(foe.nest, clock + NEST_REST); nestLeft.delete(foe.nest); }
     const ruin = foe.ruin;
-    if (ruin && ruin.nests.every(([x, y]) => nestRest.get(x + "," + y) > clock) && !foes.some(other => !other.gone && other.ruin === ruin)) { toast(`${ruin.plan.name}: Es ist still geworden.`, 3200); sound("quiet"); }
+    if (ruin && ruin.nests.every(([x, y]) => nestRest.get(x + "," + y) > clock) && !foes.some(other => !other.gone && other.ruin === ruin)) { announce(`${ruin.plan.name}: Es ist still geworden.`, 3200); sound("quiet"); }
   }
   save();
 }
@@ -330,10 +330,10 @@ function ruinsAround(tx, ty, range) { // Ruinen im Umkreis von range Feldern, je
 const ruinsNear = (range = 1) => ruinsAround((hero.x + 8) / TILE, (hero.y + 11) / TILE, range);
 function updateNests() {
   if (clock % 24 || vitals.dead) return;
-  const [hx, hy] = feet();
+  const [hx, hy] = feet(), early = clock < MINUTE * 3 && !swordFor(); // wer neu ist und noch kein Schwert hat, darf sich erst umsehen
   for (const ruin of ruinsNear()) {
     if (ruin.guard) watchGuardian(ruin);
-    if (!ruin.nests.length) continue;
+    if (early || !ruin.nests.length) continue;
     let alive = foes.filter(foe => foe.ruin === ruin && !foe.gone && !foe.boss).length;
     const { zone } = RUIN_KINDS[ruin.kind], most = wakeful() ? 0 : Math.min(ruin.guard ? 2 : 4, 1 + ruin.nests.length); // beim Kampf mit einem Hüter hält der Rest Abstand
     for (const [x, y] of ruin.nests) {
@@ -345,7 +345,7 @@ function updateNests() {
       const type = pickWeighted(RUIN_FOES[ruin.kind]), still = FOES[type].still;
       spawnFoe(type, x * TILE + 8, y * TILE + 9, { level: zone, ruin, nest: key, state: still ? "still" : "rise" });
       alive++; sound("rise", { x: x * TILE + 8, y: y * TILE + 9 }, 1.4);
-      hint("fight", "Etwas kommt aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200);
+      hint("fight", "Etwas kommt aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true });
     }
   }
 }
@@ -364,7 +364,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
   if (siege || heroRoom || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
-  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Etwas streift durch den Wald. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200); }
+  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Etwas streift durch den Wald. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }
 
 // Wände halten nur eine Weile. Stachelwände wehren sich.

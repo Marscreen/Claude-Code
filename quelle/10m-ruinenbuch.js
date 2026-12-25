@@ -19,19 +19,16 @@ function hallOf(kind) { // hier steht die Halle des Hüters
   for (const [id, one] of guardians) if (one === kind) { const ruin = ruinField(...id.split(",").map(Number)); return ruin && middleOf(ruin); }
   return null;
 }
-function whisper(text, time, tries = 10) { // Meldung, die wartet, bis keine andere mehr dasteht
-  if (tries && $("toast").classList.contains("show")) cue(40, () => whisper(text, time, tries - 1)); else toast(text, time);
-}
 function visitRuin() { // steht die Figur gerade in einer Ruine?
   if (inside || vitals.dead) return;
   const { ruin } = tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)); if (!ruin || ruin.cave) return;
   const { kind, plan: { name } } = ruin, number = planNumber(ruin), spot = middleOf(ruin), old = atlas.get(number); if (old && old[0] === spot[0] && old[1] === spot[1]) return;
   atlas.set(number, spot); save(); if (old) return;
   const count = plansFound(kind), group = RUIN_KINDS[kind].name; sound("page", null, 0.6);
-  if (!hinted.has("atlas")) { hinted.add("atlas"); whisper(`Neu im Buch unter Ruinen: ${name}.`, 3200); } else whisper(`Neu im Ruinenbuch: ${name}`, 1900);
-  if (count === HALL_HINT && !atlas.has(kind * PLANS + GUARDIAN)) cue(150, () => whisper(`Fünf Ruinen aus ${group}. Du erkennst ihr Muster. ${RUIN_PLANS[kind][GUARDIAN].name} steht jetzt auf der Karte.`, 5200));
-  if (count === PLANS) cue(170, () => { give("zahn", 15); shockMind(4); whisper("Unter der letzten Zeichnung steht jetzt: Danke. Zwischen den Seiten liegen fünfzehn Zähne.", 5200); });
-  if (atlas.size === RUIN_PLANS.length * PLANS) cue(560, () => { give("zahn", 60); sound("musicbox"); whisper("Im Buch ist eine neue Seite. Es ist der Grundriss deiner Hütte.", 6000); });
+  if (!hinted.has("atlas")) { hinted.add("atlas"); announce(`Neu im Buch unter Ruinen: ${name}.`, 3200); } else announce(`Neu im Ruinenbuch: ${name}`, 1900);
+  if (count === HALL_HINT && !atlas.has(kind * PLANS + GUARDIAN)) cue(150, () => announce(`Fünf Ruinen aus ${group}. Du erkennst ihr Muster. ${RUIN_PLANS[kind][GUARDIAN].name} steht jetzt auf der Karte.`, 5200));
+  if (count === PLANS) cue(170, () => { give("zahn", 15); shockMind(4); announce("Unter der letzten Zeichnung steht jetzt: Danke. Zwischen den Seiten liegen fünfzehn Zähne.", 5200); });
+  if (atlas.size === RUIN_PLANS.length * PLANS) cue(560, () => { give("zahn", 60); sound("musicbox"); announce("Im Buch ist eine neue Seite. Es ist der Grundriss deiner Hütte.", 6000); });
 }
 function fillAtlas() { // alte Spielstände: was auf der Karte schon aufgedeckt ist, steht auch im Buch
   mapMarks(); for (const { ruin } of ruinMarks.list) atlas.set(planNumber(ruin), middleOf(ruin));

@@ -39,7 +39,7 @@ function threadAt(x, y) { // alle Kacheln desselben Fadens, entfernt ihn
 }
 function cutThread(x, y) { threadAt(x, y); dropItem("fetzen", 1, x * TILE + 8, y * TILE + 8); sound("cut"); toast("Vorsichtig löst du den Faden. Das Glöckchen bleibt still.", 2600); save(); }
 function ringThread(x, y) { // jetzt wissen alle, dass du da bist
-  threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); toast("Ein Glöckchen. Weit hinten antwortet etwas.", 3200);
+  threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); announce("Ein Glöckchen. Weit hinten antwortet etwas.", 3200);
   const [hx, hy] = feet();
   for (let n = wakeNests(inside, 2); n < 2; n++) { const spot = caveSpot(hx, hy, 90, 210); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
   for (const foe of foes) if (foe.kind.hears) { foe.heard = clock; foe.ear = [hx, hy]; if (foe.state === "idle") setFoe(foe, "chase"); }
@@ -65,13 +65,13 @@ const shardAt = (x, y) => Math.floor(random(x, y, 844) * 3); // welcher Kristall
 function takeShard(x, y) { // drei Kristalle auf einmal, aber dann geht das Licht aus
   if (taken.has(x + "," + y)) { toast("Der Sockel ist leer. Trotzdem ist er warm.", 2400); return; }
   taken.add(x + "," + y); refreshTile(x, y); dropItem(["glut", "frost", "blut"][shardAt(x, y)] + "kristall", 4, x * TILE + 8, y * TILE + 18, { vy: 0.5 });
-  blackout = clock + 60 * 5; sound("chime"); sound("roar", null, 0.6); shakeScreen(8); shockMind(8); toast("Alle Lichter gehen aus. Etwas steht auf.", 3400);
+  blackout = clock + 60 * 5; sound("chime"); sound("roar", null, 0.6); shakeScreen(8); shockMind(8); announce("Alle Lichter gehen aus. Etwas steht auf.", 3400);
   for (let n = 0; n < 2 + (inside?.zone > 1 ? 1 : 0); n++) { const spot = caveSpot(x * TILE + 8, y * TILE + 8, 40, 100); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
   save();
 }
 function hatch(x, y, zone) { // was im Kokon war
   if (Math.random() > 0.42) return;
-  const foe = spawnFoe(zone > 1 ? "egelbrut" : "wurzling", x * TILE + 8, y * TILE + 11, { level: zone, state: "chase", hunt: true }); foe.vy = 1.5; sound("scream", foe, 0.7); shockMind(5); toast("Der Kokon war nicht leer.", 2200);
+  const foe = spawnFoe(zone > 1 ? "egelbrut" : "wurzling", x * TILE + 8, y * TILE + 11, { level: zone, state: "chase", hunt: true }); foe.vy = 1.5; sound("scream", foe, 0.7); shockMind(5); announce("Der Kokon war nicht leer.", 2200);
 }
 
 // DER HORCHER: Er findet dich nur, wenn du Lärm machst. Stehen bleiben oder mit erhobener Deckung schleichen hilft.
@@ -116,7 +116,7 @@ function updateCave() { // läuft in jedem Schritt, solange du unten bist
 function lairFalls(foe) { // Wächter und Horcher kommen erst nach langer Zeit wieder
   nestRest.set(foe.lair, clock + NEST_REST * 2);
   if (!foe.elite) return;
-  dropItem(HERE.kristall[foe.level], 2 + Math.floor(Math.random() * 2), foe.x, foe.y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), foe.x, foe.y); sound("quiet"); toast("Was hier unten Wache hielt, hält jetzt still.", 3200);
+  dropItem(HERE.kristall[foe.level], 2 + Math.floor(Math.random() * 2), foe.x, foe.y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), foe.x, foe.y); sound("quiet"); announce("Was hier unten Wache hielt, hält jetzt still.", 3200);
 }
 function caveMarks(cave) { // Zeichen auf der Karte
   const list = [];

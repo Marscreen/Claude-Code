@@ -26,7 +26,7 @@ function pullLine() {
   if (line.state === "bite") {
     line.pulls++; splash(line.x, line.y);
     if (line.pulls > line.need) landCatch();
-    else { Object.assign(line, { state: "fight", t: 0, wait: 26 + Math.random() * 40 }); sound("splash"); hint("fishFight", "Er wehrt sich. Zieh wieder, sobald er untertaucht.", 2600); }
+    else { Object.assign(line, { state: "fight", t: 0, wait: 26 + Math.random() * 40 }); sound("splash"); hint("fishFight", "Er wehrt sich. Zieh wieder, sobald er untertaucht.", 2600, { now: true }); }
     return;
   }
   if (line.state === "fight") toast("Zu früh gezogen. Er ist weg.", 1300); else sound("reel");

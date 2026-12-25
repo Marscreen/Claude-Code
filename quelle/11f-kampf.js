@@ -8,7 +8,7 @@ function updateGhosts() { // steht dort auf, wo du gestorben bist
     if (heroFrom(own) > 11 * TILE || foes.some(foe => foe.own === own && !foe.gone)) continue;
     const foe = spawnFoe("altesich", own.x, own.y, { level: zoneAt(depth(own.x / TILE, own.y / TILE)) });
     foe.own = own; foe.hp = foe.max = 14 + own.level * 6; foe.power = 1.5 + own.level * 0.3; foe.alpha = 0.85;
-    toast("Dein altes Ich hat dich gesehen.", 2600); sound("ghost");
+    announce("Dein altes Ich hat dich gesehen.", 2600); sound("ghost");
   }
 }
 function loseGhost({ own, x, y }) { // du bekommst alles zurück
@@ -16,7 +16,7 @@ function loseGhost({ own, x, y }) { // du bekommst alles zurück
   const back = [...own.items];
   for (const [place, id] of Object.entries(own.worn)) { const at = back.findIndex(item => item.id === id); if (id && !vitals.worn[place] && at >= 0) { vitals.worn[place] = id; back.splice(at, 1); } }
   for (const { id, count, ...extra } of back) if (ITEMS[id]) dropItem(id, count, x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 10, { extra: Object.keys(extra).length ? extra : undefined });
-  dressHero(); healHero(4); sound("release"); toast("Es sieht dich an und zerfällt. Deine Sachen gehören wieder dir.", 4200); inventoryChanged(); writeSave();
+  dressHero(); healHero(4); sound("release"); announce("Es sieht dich an und zerfällt. Deine Sachen gehören wieder dir.", 4200); inventoryChanged(); writeSave();
 }
 
 // BELAGERUNG: Wer ein Haus hat, bekommt ab und zu Besuch
@@ -35,7 +35,7 @@ function updateSiege() {
       const spot = freeSpot(siege.x, siege.y, 150, 270), type = pickWeighted(list);
       if (spot) spawnFoe(type, ...spot, { level: siege.level, state: "chase", siege: true });
     }
-    sound("howl"); shakeScreen(4); if (siege.t === 460) toast("Sie sind da.", 1800);
+    sound("howl"); shakeScreen(4); if (siege.t === 460) announce("Sie sind da.", 1800);
   }
   if (siege.t > 1520 && !foes.some(foe => foe.siege && !foe.gone)) endSiege(true);
   else if (heroFrom(siege) > 45 * TILE) endSiege(false);
@@ -43,7 +43,7 @@ function updateSiege() {
 function startSiege(near) {
   const blade = TOOLS[swordFor()]?.level ?? 0;
   siege = { t: 0, x: near.x, y: near.y, count: 4 + Math.min(6, sieges), level: Math.max(zoneAt(depth(near.x / TILE, near.y / TILE)), Math.min(3, Math.floor((blade - 1) / 2))) };
-  toast("Es ist zu still. Etwas kommt zu deinem Haus.", 5000); sound("horn"); startGust(7);
+  announce("Es ist zu still. Etwas kommt zu deinem Haus.", 5000); sound("horn"); startGust(7);
 }
 function endSiege(won) {
   const { x, y, level } = siege;
@@ -53,7 +53,7 @@ function endSiege(won) {
   const [fx, fy] = feet(), near = heroFrom({ x, y }) < 220 ? [fx, fy + 14] : [x, y];
   for (const [id, count] of rollLoot("chest", level)) dropItem(id, count, ...near);
   dropItem("funke", 2, ...near);
-  toast("Sie ziehen ab. Für dieses Mal hat dein Haus gehalten.", 4600); save();
+  announce("Sie ziehen ab. Für dieses Mal hat dein Haus gehalten.", 4600); save();
 }
 
 // HÜTER. Reihenfolge wie RUIN_KINDS. phase: 2 = erst ab der Hälfte ihres Lebens
@@ -153,7 +153,7 @@ function watchGuardian(ruin) { // der Hüter wartet regungslos auf seinem Zeiche
   const foe = spawnFoe(boss.id, x, y, { boss, level: Math.min(3, zone + further), state: "sleep", ruin });
   foe.hp = foe.max = boss.hp * [1, 2.4, 5, 9][further]; foe.power = boss.power * [1, 1.4, 1.9, 2.5][further]; foe.phase = 1; foe.dir = 1; foe.z = 0;
 }
-function wakeBoss(foe) { setFoe(foe, "roar"); foe.phase = 1; sound("roar"); shakeScreen(10); toast(foe.kind.words, 4200); save(); }
+function wakeBoss(foe) { setFoe(foe, "roar"); foe.phase = 1; sound("roar"); shakeScreen(10); announce(foe.kind.words, 4200); save(); }
 const wakeful = () => foes.find(foe => foe.boss && !foe.gone && foe.state !== "sleep") ?? null; // der Hüter, gegen den man gerade kämpft
 function thinkBoss(foe, far) {
   const { kind } = foe, second = foe.hp < foe.max * 0.5;
@@ -180,5 +180,5 @@ function bossFalls(foe) {
   marks = []; bolts = []; freeze = 14; shakeScreen(14); sound("bossfall");
   for (let i = 0; i < 5; i++) burst(x + (Math.random() - 0.5) * 30, y - Math.random() * kind.tall * 0.8, 6, kind.colors, 14, 1.8);
   dropItem("hueterherz", first ? 1 : 0, x, y); drop(kind.trophy, 1); drop("barren", 5 + Math.floor(Math.random() * 4)); drop("erz", 4 + Math.floor(Math.random() * 5)); drop("holz", 4); drop("funke", 4);
-  toast(`${kind.name} ist gefallen.`, 5000); writeSave();
+  announce(`${kind.name} ist gefallen.`, 5000); writeSave();
 }

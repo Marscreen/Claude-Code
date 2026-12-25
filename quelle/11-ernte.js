@@ -10,7 +10,6 @@ const HARVEST = {
   blutstein: { tool: "pick", level: 4, hits: 26 }, aurit: { tool: "pick", level: 5, hits: 45 },
 };
 const ORE_YIELD = [1, 2, 3, 5]; // Erz je Stufe des Klumpens
-const NAMES = { lindrel: "Lindrel", eldgrey: "Eldgrey", greyred: "Greyred", aurgrey: "Aurgrey", mooskupfer: "Mooskupfer", greyeisen: "Greyeisen", blutstein: "Blutstein", aurit: "Aurit", rock0: "Fels", rock1: "Fels", rock2: "Fels" };
 
 // Gefällte Bäume wachsen in fünf Stufen nach: Stumpf, Trieb, Setzling, junger Baum, halbhoher Baum
 const GROW_TIME = 60 * 60 * 10; // 10 Minuten Spielzeit

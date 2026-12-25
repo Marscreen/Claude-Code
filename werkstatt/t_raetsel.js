@@ -8,7 +8,7 @@ const L = require("./lib");
     window.stand = (x, y, dir = "down") => { hero.x = x * 16; hero.y = y * 16; hero.dir = dir; vitals.px = vitals.py = 0; };
     window.quiet = ruin => { for (const [x, y] of ruin.nests) nestRest.set(x + "," + y, clock + 1e6); clearFoes(); };
     window.enter = (type, test = () => true) => { const ruin = all(16).find(one => puzzleOf(one)?.type === type && !isSolved(one) && test(one, puzzleOf(one))); quiet(ruin); vitals.dead = 0; vitals.life = 6; vitals.safe = 1e9; drops = []; const puzzle = puzzleOf(ruin); stand(...stepOff(...puzzle.chest)); play = { id: null }; bot.steps(2); return { ruin, puzzle }; };
-    window.openIt = puzzle => { const [x, y] = puzzle.chest; drops = []; usableAt(x, y).use(); return { kinds: drops.length, taken: taken.has(x + "," + y), text: $("toast").textContent }; };
+    window.openIt = puzzle => { const [x, y] = puzzle.chest; drops = []; usableAt(x, y).use(); return { kinds: drops.length, taken: taken.has(x + "," + y), text: bot.words() }; };
   });
   const plan = await p.evaluate(() => {
     const out = { ruins: 0, puzzles: 0, types: {}, bad: [], guards: 0, same: true };
@@ -26,7 +26,7 @@ const L = require("./lib");
   L.ok("Alles ist erreichbar und versperrt nichts, die Rätsel bleiben immer gleich", !plan.bad.length && plan.same, plan.bad.slice(0, 8));
   const lever = await p.evaluate(() => {
     const { ruin, puzzle } = enter("hebel"), out = {}; out.shut = openIt(puzzle); draw(); usableAt(...puzzle.sign).use(); out.plan = panel === "ask" && !!document.querySelector("#ask .slab"); closePanel();
-    puzzle.levers.forEach(([x, y], i) => { if (!puzzle.code[i]) return; stand(...stepOff(x, y)); usableAt(x, y).use(); }); draw(); out.done = solved.has(ruin.id); usableAt(...puzzle.levers[0]).use(); out.stuck = $("toast").textContent.includes("fest"); out.order = puzzle.levers.every(([x], i, list) => !i || x > list[i - 1][0]); out.open = openIt(puzzle); draw(); return out;
+    puzzle.levers.forEach(([x, y], i) => { if (!puzzle.code[i]) return; stand(...stepOff(x, y)); usableAt(x, y).use(); }); draw(); out.done = solved.has(ruin.id); usableAt(...puzzle.levers[0]).use(); out.stuck = bot.words().includes("fest"); out.order = puzzle.levers.every(([x], i, list) => !i || x > list[i - 1][0]); out.open = openIt(puzzle); draw(); return out;
   });
   L.ok("Hebel: die Truhe ist zu, die Tafel verrät die Stellung, dann ist sie offen", lever.shut.kinds === 0 && !lever.shut.taken && lever.shut.text.includes("Hebeln") && lever.plan && lever.done && lever.stuck && lever.order && lever.open.kinds >= 5 && lever.open.taken, lever);
   const plates = await p.evaluate(() => {

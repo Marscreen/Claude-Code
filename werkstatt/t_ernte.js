@@ -23,7 +23,7 @@ const L = require("./lib");
   L.ok("Halten fällt den Baum, Stumpf bleibt", mid > 0 && mid < 8 && r.felled && !r.solid, { mid, r });
   L.ok("Holz liegt da", r.wood >= 3, r);
   // Zu schwaches Werkzeug
-  const weak = await p.evaluate(() => { const v = []; for (const k of ["rock0", "eldgrey"]) { bot.harvest(k); v.push($("toast").textContent); } return v; });
+  const weak = await p.evaluate(() => { const v = []; for (const k of ["rock0", "eldgrey"]) { bot.harvest(k); v.push(bot.words()); } return v; });
   L.ok("Meldung bei falschem Werkzeug", weak[0].includes("Kieselpicke") && weak[1].includes("Eldspalter"), weak);
   // Rest der Kette im Zeitraffer, aber mit echten Abläufen
   const log = await p.evaluate(() => {

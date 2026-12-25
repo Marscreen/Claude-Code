@@ -13,7 +13,7 @@ const s3=await mid('[data-slot="2"]');await T('touchStart',[200,120,0],[...s3,1]
 await T('touchEnd');await wait(80);const st=await p.evaluate(()=>({x:stick.x,y:stick.y,on:$('stick').classList.contains('active'),m:hero.moving}));L.ok('Loslassen stoppt',!st.x&&!st.y&&!st.on&&!st.m,st);
 // Einsammeln
 const pick=await p.evaluate(()=>{for(let r=0;r<40;r++)for(let x=start.x-r;x<=start.x+r;x++)for(let y=start.y-r;y<=start.y;y++)if(itemAt(x,y)&&!isSolid(x-1,y)&&laneDistance(x,y)<3){hero.x=(x-1)*16;hero.y=y*16;return[x,y,itemAt(x,y)]}});
-await T('touchStart',[200,250]);await T('touchMove',[240,250]);await wait(400);await T('touchEnd');const got=await p.evaluate(([x,y])=>({slot:slots[0],left:itemAt(x,y),toast:$('toast').textContent}),pick);L.ok('Aufheben im Vorbeigehen',got.slot?.id==pick[2]&&got.slot.count>=1&&!got.left&&/^\+\d/.test(got.toast),got);
+await T('touchStart',[200,250]);await T('touchMove',[240,250]);await wait(400);await T('touchEnd');const got=await p.evaluate(([x,y])=>({slot:slots[0],left:itemAt(x,y),toast:bot.words()}),pick);L.ok('Aufheben im Vorbeigehen',got.slot?.id==pick[2]&&got.slot.count>=1&&!got.left&&/^\+\d/.test(got.toast),got);
 // Inventar: ziehen, tippen, stapeln
 await p.evaluate(()=>{slots=Array(SLOTS).fill(null);for(let i=0;i<12;i++)addItem('stick');for(let i=0;i<7;i++)addItem('pebble');for(let i=0;i<3;i++)addItem('mushroom');slots[7]={id:'stick',count:95};showInventory()});
 await p.locator('#bag').tap();await wait(80);L.ok('Tasche öffnet',await p.locator('#inventory').isVisible());
@@ -27,7 +27,7 @@ await p.locator('[data-slot="2"]').tap();L.ok('Beschreibung beim Antippen',(awai
 // Speichern über Neuladen
 const a1=await p.evaluate(()=>{writeSave();return{seed,x:hero.x,y:hero.y,s:JSON.stringify(slots),t:taken.size}});await p.reload();await wait(300);const a2=await p.evaluate(()=>({seed,x:hero.x,y:hero.y,s:JSON.stringify(slots),t:taken.size}));L.ok('Spielstand nach Neuladen',JSON.stringify(a1)==JSON.stringify(a2),[a1,a2]);
 // voll
-const full=await p.evaluate(([x,y])=>{taken.clear();slots=slots.map(()=>({id:'pebble',count:99}));hero.x=(x-1)*16;hero.y=y*16;stick.x=1;for(let i=0;i<14;i++)update();stick.x=0;return{t:$('toast').textContent,left:itemAt(x,y)}},pick);L.ok('Volles Inventar',full.t=='Inventar ist voll'&&full.left,full);
+const full=await p.evaluate(([x,y])=>{taken.clear();slots=slots.map(()=>({id:'pebble',count:99}));hero.x=(x-1)*16;hero.y=y*16;stick.x=1;for(let i=0;i<14;i++)update();stick.x=0;return{t:bot.words(),left:itemAt(x,y)}},pick);L.ok('Volles Inventar',full.t=='Inventar ist voll'&&full.left,full);
 // neue Welt
 await p.locator('#bag').tap();await p.locator('#newWorld').tap();const n1=await p.evaluate(()=>({t:$('askTitle').textContent,seed}));await p.locator('#askButtons button:first-child').tap();const n2=await p.evaluate(()=>[panel,seed]);await p.locator('#bag').tap();await p.locator('#newWorld').tap();await p.locator('#askButtons button:nth-child(2)').tap();await wait(60);
 const n3=await p.evaluate(()=>({seed,empty:slots.every(s=>!s),open:inventoryOpen(),home:hero.x==start.x*16,once:vitals.once,ask:panel==='figure'&&$('figureTitle').textContent}));await p.locator('#figure .close').tap();L.ok('Neue Welt fragt nach der Figur',n3.ask==='Wer bist du?'&&await p.evaluate(()=>panel===null),n3);L.ok('Neue Welt erst nach Rückfrage',n1.t=='Neue Welt?'&&n1.seed==a1.seed&&n2[0]===null&&n2[1]==a1.seed&&n3.seed!=a1.seed&&n3.empty&&!n3.open&&n3.home&&!n3.once,[n1,n2,n3]);

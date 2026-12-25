@@ -26,13 +26,13 @@ const L = require("./lib");
     out.gift = placed.get(key(7, 2)).items.filter(Boolean).map(s => s.id + s.count).join(); openChest(left + 7, top + 2); out.away = $("chestAway").hidden; closePanel();
     askBed(left + 1, top + 2); out.bed = [...$("askButtons").children].map(b => b.textContent).join(); $("askButtons").firstChild.click(); vitals.hunger = 90; bot.steps(500, () => !sleeping); out.slept = bed === key(1, 2);
     slots.fill(null); bot.give({ fleisch: 2, fackel: 3, lindrelholz: 10 }); hero.x = (left + 4) * 16; hero.y = (top + 3) * 16; hero.dir = "up"; bot.steps(2); out.target = target && findTarget()?.icon; openCraft("kamin"); recipe = RECIPES.find(r => r.id === "braten"); showCraft(); out.cook = $("craftButtons").textContent; craft(RECIPES.find(r => r.id === "braten")); closePanel(); bot.steps(60 * 12); out.meat = countItem("braten");
-    selected = slots.findIndex(s => s?.id === "fackel"); placeSelected([left + 4, top + 5]); out.torch = placed.get(key(4, 5))?.id; buildPart("wand", left + 5, top + 6); out.wall = !!placed.get(key(5, 6)); out.toast = $("toast").textContent; draw();
+    selected = slots.findIndex(s => s?.id === "fackel"); placeSelected([left + 4, top + 5]); out.torch = placed.get(key(4, 5))?.id; buildPart("wand", left + 5, top + 6); out.wall = !!placed.get(key(5, 6)); out.toast = bot.words(); draw();
     out.door = canPlace(left + 4, top + 7, "fackel"); pressWall(); releaseWall(); out.quick = [...placed.values()].some(t => t.id === "wand"); return out;
   });
   L.ok("Hütte: Kiste, Bett und Kamin sind fest und benutzbar", hut.gift === "fackel4,beere6,verband1" && hut.away && hut.bed === "Schlafen" && hut.slept && hut.meat === 1, hut);
   L.ok("Hütte: Licht aufstellen ja, Wände nein, Tür bleibt frei", hut.torch === "fackel" && !hut.wall && !hut.quick && !hut.door && hut.toast.includes("drinnen"), hut);
   const chase = await p.evaluate(() => {
-    const out = {}; atDoor(1); bot.steps(2); const foe = spawnFoe("verlorener", hero.x + 60, hero.y + 60, { state: "chase" }), x = foe.x; out.in = go(0, -1, 200, () => inside === halls[1] && !travel); out.gone = foes.length; out.pound = !!pound; bot.steps(300); draw(); out.told = $("toast").textContent;
+    const out = {}; atDoor(1); bot.steps(2); const foe = spawnFoe("verlorener", hero.x + 60, hero.y + 60, { state: "chase" }), x = foe.x; out.in = go(0, -1, 200, () => inside === halls[1] && !travel); out.gone = foes.length; out.pound = !!pound; out.told = ""; bot.steps(300, () => { out.told += bot.words(); }); draw();
     out.out = go(0, 1, 200, () => !inside && !travel); out.back = foes.includes(foe) && Math.abs(foe.x - x) < 80; clearFoes(); atDoor(1); siege = { t: 0, foes: [] }; go(0, -1, 60); out.held = !inside; siege = null; bot.steps(5); return out;
   });
   L.ok("Verfolger bleiben draußen, hämmern an die Tür und sind später noch da", chase.in > 0 && chase.gone === 0 && chase.pound && chase.told.includes("Tür") && chase.back, chase); L.ok("Bei einer Belagerung ist die Tür zu", chase.held, chase);

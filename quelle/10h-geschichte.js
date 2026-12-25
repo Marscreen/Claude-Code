@@ -41,8 +41,7 @@ const QUESTS = [
 function advance(step) { // nächster Abschnitt der Geschichte
   if (step <= story.step) return;
   story.step = step; story.track = "story"; bookNews(); refreshInside(); save();
-  cue(50, () => { toast("Neues Ziel: " + QUESTS[story.step].title, 4200); sound("page"); });
-  if (step < 10) hint("ziel", "Das goldene Licht am Bildschirmrand zeigt dir den Weg. Im Buch steht, was zu tun ist.", 5200);
+  cue(50, () => { announce("Neues Ziel: " + QUESTS[story.step].title, 4200); sound("page"); if (step < 10) hint("ziel", "Das goldene Licht am Bildschirmrand zeigt dir den Weg. Im Buch steht, was zu tun ist.", 5200); });
 }
 function refreshInside() { for (const key of chunks.keys()) if (parseInt(key) * CHUNK > FAR) chunks.delete(key); } // drinnen hat sich etwas geändert
 function trackSpot() { // Ziel des goldenen Lichts
@@ -91,7 +90,7 @@ function findPage(ruin, table) { // beim Durchsuchen: höchstens eine Seite je R
   if (story.pages >= PAGE_LIMIT[zone] || story.pageRuins.includes(ruin.id) || !["chest", "shelf", "coffin", "skeleton", "bed"].includes(table) || Math.random() > (story.pages ? 0.42 : 0.8)) return;
   story.pageRuins.push(ruin.id); story.pages++; bookNews(); sound("page"); save();
   const n = story.pages;
-  cue(36, () => fighting() || panel ? toast("Du hast eine Tagebuchseite gefunden. Sie steckt jetzt im Buch.", 3400) : showPage(n));
+  cue(36, () => fighting() || panel ? announce("Du hast eine Tagebuchseite gefunden. Sie steckt jetzt im Buch.", 3400) : showPage(n));
 }
 function showPage(n) { sound("page"); ask(`Tagebuch, Seite ${n} von ${PAGES.length}`, paper(PAGES[n - 1], n === PAGES.length ? "E., also du" : "E."), ["Einstecken"]); }
 const wayTo = place => directionOf(place.doorX - places[0].doorX, place.doorY - places[0].doorY);
@@ -118,7 +117,7 @@ function takeLantern() { // jetzt wachen sie auf
   for (let y = 8; y < 16; y++) for (let x = 1; x < 10; x++) if (tileAt(hall.left + x, hall.top + y).part === "pflanzling") rows.push([hall.left + x, hall.top + y]);
   rows.sort((a, b) => random(...a, 7) - random(...b, 7)); let wait = 70;
   for (const [x, y] of rows.slice(0, 5)) { cue(wait, () => { taken.add(x + "," + y); refreshTile(x, y); burst(x * TILE + 8, y * TILE + 10, 4, ["#5e4636", "#46342a", "#5c7c44"], 16, 1.2); spawnFoe("verlorener", x * TILE + 8, y * TILE + 12, { level: 0, hunt: true }); sound("dig", { x: x * TILE, y: y * TILE }); }); wait += 34; }
-  cue(60, () => toast("Etwas atmet ein. Alle auf einmal. Lauf.", 3600)); cue(420, () => toast("Neues Ziel: " + QUESTS[3].title, 4000));
+  cue(60, () => announce("Etwas atmet ein. Alle auf einmal. Lauf.", 3600)); cue(420, () => announce("Neues Ziel: " + QUESTS[3].title, 4000));
 }
 
 // GESPRÄCHE
@@ -222,7 +221,7 @@ function updateStory() {
   while (cues.length && cues[0][0] <= clock) cues.shift()[1]();
   if (clock % 15 === 0) { explore(); visitRuin(); }
   if (clock % 30) return;
-  if (typeof story.track === "object" && Math.hypot(story.track.x * TILE - hero.x - 8, story.track.y * TILE - hero.y - 11) < 52) { toast("Du bist da: " + story.track.name, 2600); story.track = "story"; }
+  if (typeof story.track === "object" && Math.hypot(story.track.x * TILE - hero.x - 8, story.track.y * TILE - hero.y - 11) < 52) { announce("Du bist da: " + story.track.name, 2600); story.track = "story"; }
   const zone = inside ? 0 : zoneHere(); if (zone > story.reach) { story.reach = zone; story.offersAt = 0; }
   if (panel || vitals.dead || travel || sleeping || clock < visionAt || fighting()) return;
   const { step } = story, late = clock - visionAt > 1200;
@@ -288,7 +287,7 @@ function handIn(job) {
 }
 function jobKill(type) { for (const job of story.jobs) if (job.kind === "kill" && job.id === type && ++job.have === job.need) jobDone(job); }
 function jobSearch(ruin) { for (const job of story.jobs) if (job.kind === "search" && job.ruin.id === ruin.id && !job.have) { job.have = 1; jobDone(job); } }
-function jobDone(job) { toast(`Auftrag erledigt: ${jobTitle(job)}. Bram zahlt.`, 4200); sound("teeth"); bookNews(); save(); }
+function jobDone(job) { announce(`Auftrag erledigt: ${jobTitle(job)}. Bram zahlt.`, 4200); sound("teeth"); bookNews(); save(); }
 
 // Seite im Buch: Ziel, Aufträge und alles, was du gelesen hast
 Object.assign(BOOK_PAGES, { tagebuch: () => {

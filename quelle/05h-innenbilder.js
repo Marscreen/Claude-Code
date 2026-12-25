@@ -1,5 +1,4 @@
 // INNENRÄUME MALEN: Möbel, Wirt und Gäste. Farben wie bei den Ruinen: M c C p = Holz, J q Q W = Stein, m d = Spuren
-const glass = (x, y, dark = "3", light = "2") => (x + y) % 7 < 2 ? light : dark;
 function flame(p, x, y, wide, high, sway) { // Feuer von unten nach oben, drei Farben
   for (const [key, w, h] of [["8", 1, 1], ["Z", 0.72, 0.74], ["z", 0.44, 0.46], ["w", 0.2, 0.22]])
     p.poly([[x - wide * w / 2, y], [x - wide * w * 0.42, y - high * h * 0.45], [x - wide * w * 0.15 + sway, y - high * h * 0.7], [x + sway * 1.6, y - high * h], [x + wide * w * 0.22 + sway, y - high * h * 0.6], [x + wide * w * 0.45, y - high * h * 0.4], [x + wide * w / 2, y]], key);

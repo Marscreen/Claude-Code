@@ -1,6 +1,6 @@
 // Start und Spielschleife
 function startWorld(once = false) { // once = nur ein Leben
-  const { best } = vitals; newWorld(Math.floor(Math.random() * 1e9));
+  const { best } = vitals; hushMessages(); newWorld(Math.floor(Math.random() * 1e9));
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
   topplers = []; keepers = []; drops = []; shots = []; floaters = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); found = new Set(); solved = new Set(); pulled = new Set(); clues = new Set(); forgetPuzzle(); wielded = {}; torchLeft = BURN_TIME.fackel;
@@ -10,7 +10,7 @@ function startWorld(once = false) { // once = nur ein Leben
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }
-function freshStart(once) { startWorld(once); askFigure(); if (once) cue(90, () => whisper("Nur ein Leben. Diesmal wächst du nicht nach.", 4200)); }
+function freshStart(once) { startWorld(once); askFigure(); if (once) cue(90, () => announce("Nur ein Leben. Diesmal wächst du nicht nach.", 4200)); }
 $("newWorld").addEventListener("click", () => ask("Neue Welt?", ["Deine Welt, dein Haus und alles, was du hast, sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]));
 function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
 if (!load()) { startWorld(); askFigure(); }

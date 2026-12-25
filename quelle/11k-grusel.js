@@ -48,7 +48,7 @@ function updateMind() {
   if (vitals.mind < 70) hint("mind", "Etwas flüstert. Im Dunkeln verlierst du langsam den Verstand. Bleib an einem Licht oder geh ins Haus.", 6500);
   const danger = vitals.life <= 3 || vitals.mind < 20 || (stalker?.mode === "hunt" && heroFrom(stalker) < 150);
   if (danger && clock > nextBeat) { nextBeat = clock + (vitals.life <= 3 || heroFrom(stalker ?? { x: 1e6, y: 0 }) < 80 ? 48 : 66); sound("heartbeat", null, 0.8); }
-  if (vitals.mind <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("breath"); toast("Du weißt nicht mehr, wo du aufhörst und der Wald anfängt.", 2600); horror.nextStalk = Math.min(horror.nextStalk, clock + 600); }
+  if (vitals.mind <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("breath"); announce("Du weißt nicht mehr, wo du aufhörst und der Wald anfängt.", 2600); horror.nextStalk = Math.min(horror.nextStalk, clock + 600); }
   if (!stage || heroRoom?.lit) return;
   if (clock > nextMurmur) { // Flüstern, dazu ein Wort zwischen den Bäumen
     nextMurmur = clock + 60 * (5 + vitals.mind / 6 + Math.random() * 9);
@@ -102,7 +102,7 @@ function makeNoise(amount) {
   racket = 0; horror.nextVisitor = clock + 60 * (90 + Math.random() * 60);
   if (!spot) return;
   spawnFoe(type, ...spot, { level, state: "chase", hunt: true }); if (level && Math.random() < 0.35) spawnFoe(type, spot[0] + 14, spot[1] + 6, { level, state: "chase", hunt: true });
-  sound("howl", spot[0] > x ? { x: x + 120, y } : { x: x - 120, y }, 1.4); toast("Etwas hat dich gehört.", 2600); alarmDog(...spot);
+  sound("howl", spot[0] > x ? { x: x + 120, y } : { x: x - 120, y }, 1.4); announce("Etwas hat dich gehört.", 2600); alarmDog(...spot);
 }
 function updateNoise() {
   racket = Math.max(0, racket - 0.02);
@@ -194,7 +194,7 @@ function updateStalker() {
   if (stalker.mode === "window") { if (stalker.t === 120) { sound("scratch", stalker, 1.5); murmur("MACH AUF", stalker.x, stalker.y - 60); shockMind(8); } if (stalker.t > 640 || !heroRoom) stalkerLeaves(); return; }
   if (heroRoom) { stalkerLeaves(1.5); return; } // im eigenen Haus bist du sicher, aber er merkt sich das
   if (heldLight() === "torch" && far < 170) torchLeft = Math.max(1, torchLeft - 2); // seine Nähe frisst die Flamme
-  hint("hunted", "Etwas ist hinter dir. Es kommt nur näher, wenn du wegsiehst. Lauf ins Licht!", 6500);
+  hint("hunted", "Etwas ist hinter dir. Es kommt nur näher, wenn du wegsiehst. Lauf ins Licht!", 6500, { now: true });
   if (lightAt(hx, hy) > 0.2 && ++stalker.lit > 60 * 11) { stalkerLeaves(); sound("breath", stalker, 1.2); return; }
   if (stalker.t > MINUTE * 0.8 || far > 420) { stalkerLeaves(3); return; }
   if (far < 17 && lightAt(hx, hy) < 0.25 && !seen) { stalkerCatches(); return; }
@@ -212,7 +212,7 @@ function updateStalker() {
 function stalkerCatches() {
   const { x, y } = stalker; stalker = null; horror.nextStalk = clock + MINUTE * (6 + Math.random() * 4);
   showFace(STALKER); shockMind(35); vitals.safe = 0; hurtHero(4, x, y, { pierce: true, push: 5, cause: "Zwei gelbe Augen unter einem Hut" });
-  hint("caught", "Sieh ihn an, dann bleibt er stehen. Oder bleib am Licht.", 5200);
+  hint("caught", "Sieh ihn an, dann bleibt er stehen. Oder bleib am Licht.", 5200, { now: true });
 }
 function windowOf(room) { // ein Fenster oder die Tür des Raums und die Kachel davor
   if (!room) return null;

@@ -86,7 +86,7 @@ const L = require("./lib");
     newWorld(4711); load(); out.saved = taken.has(cx + "," + cy); refreshTile(cx, cy);
     const [ux, uy] = go(tile => "ku".includes(tile.part ?? " ")); const letter = tileAt(ux, uy).part; update();
     pressAction(); bot.steps(4000, () => !isSolid(ux, uy)); releaseAction(); out.broken = [letter, isSolid(ux, uy)]; bot.steps(30); draw();
-    const [sx, sy] = go(tile => "abtw+".includes(tile.part ?? " ")) ; bot.steps(5); draw(); document.getElementById("toast").textContent = ""; searchPart(sx, sy); out.text = document.getElementById("toast").textContent.length > 5;
+    const [sx, sy] = go(tile => "abtw+".includes(tile.part ?? " ")) ; bot.steps(5); draw(); hushMessages(); searchPart(sx, sy); out.text = document.getElementById("toast").textContent.length > 5;
     // Schwerthieb zerschlägt Urnen
     bot.give({ dornstecher: 1 }); const [wx, wy] = go(tile => tile.part === "u"); bot.steps(5); pressSword(); bot.steps(4); releaseSword(); bot.steps(60); out.sword = !isSolid(wx, wy);
     // Alte Spielstände: wo schon ein Haus steht, erscheint keine Ruine

@@ -15,7 +15,7 @@ function healHero(amount) {
 }
 function newHeart() { // ein Hüterherz macht dauerhaft stärker
   if (vitals.hearts < 15) vitals.hearts++;
-  vitals.life = maxLife(); sound("heart"); toast("Dein Herz schlägt lauter. Du hast ein Herz mehr.", 4200); save();
+  vitals.life = maxLife(); sound("heart"); announce("Dein Herz schlägt lauter. Du hast ein Herz mehr.", 4200); save();
 }
 // Der Angreifer steht bei (fx, fy). Ergebnis: "safe" (ausgewichen), "parry", "block" oder "hit"
 function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Etwas im Wald", stun = 0 } = {}) {
@@ -88,7 +88,7 @@ function updateLife() {
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
   if (vitals.hunger > 30 && calm > 480 && clock % (vitals.hunger > 75 ? 300 : 480) === 0 && vitals.life < maxLife()) { vitals.life = Math.min(maxLife(), vitals.life + 0.5); vitals.hunger -= 0.7; }
-  if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); toast("Dein Magen krampft. Du musst etwas essen.", 2400); }
+  if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); announce("Dein Magen krampft. Du musst etwas essen.", 2400); }
   if (vitals.hunger < 40) hint("hunger", "Du bekommst Hunger. Pflück Beeren von den Büschen oder such Pilze.", 5000);
   if (guarding()) { const foe = nearFoe(90); if (foe) faceTo(foe.x, foe.y); }
 }
@@ -131,7 +131,7 @@ function die() {
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
   releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
-  stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); shakeScreen(9); sound("death");
+  stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); unread = unread.filter(one => one.keep); shakeScreen(9); sound("death");
   showDeath(items.length > 0); writeSave();
 }
 const inWords = ticks => { const minutes = Math.max(1, Math.round(ticks / MINUTE)), hours = Math.floor(minutes / 60), rest = minutes % 60, one = (n, single, more) => n === 1 ? `eine ${single}` : `${n} ${more}`; return [hours && one(hours, "Stunde", "Stunden"), rest && one(rest, "Minute", "Minuten")].filter(Boolean).join(" und "); };
@@ -148,7 +148,7 @@ function respawn() {
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
-  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergebracht.", 5200);
+  announce(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : bed ? "Du wachst in deinem Bett auf." : "Du wachst in deiner Hütte auf. Jemand hat dich hergebracht.", 5200);
 }
 $("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respawn()); $("wakeEasy").addEventListener("click", () => freshStart());
 

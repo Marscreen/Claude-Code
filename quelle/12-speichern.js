@@ -18,7 +18,7 @@ function load() {
     text = localStorage.getItem(SAVE_KEY);
     const data = JSON.parse(text);
     if (!data || !Number.isFinite(data.seed + data.x + data.y)) return false;
-    newWorld(data.seed);
+    hushMessages(); newWorld(data.seed);
     clock = data.clock ?? 0;
     slots = Array.from({ length: SLOTS }, (_, i) => ITEMS[data.slots[i]?.id] ? data.slots[i] : null);
     selected = data.selected ?? 0;

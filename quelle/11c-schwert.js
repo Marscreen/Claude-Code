@@ -62,7 +62,7 @@ function beat(symbol, gap) { // ein Schlag im Rhythmus
   const pause = (sword.gaps.at(-1) + sword.gaps.at(-2)) / 2, bonus = 1 + 0.5 * Math.max(0, Math.min(1, (420 - pause) / 300)); // schneller Rhythmus trifft härter
   if (combo.type === "last" && clock - sword.lastCall < 60 * 60) { queueStrike("stab"); toast("Niemand antwortet. Noch nicht."); return; }
   if (combo.type === "last") sword.lastCall = clock;
-  if (combo.secret && !found.has(rhythm)) { found.add(rhythm); toast(`Geheime Kombo entdeckt: ${combo.name}`, 3500); save(); }
+  if (combo.secret && !found.has(rhythm)) { found.add(rhythm); announce(`Geheime Kombo entdeckt: ${combo.name}`, 3500); save(); }
   queueStrike(combo.type, { combo: combo.name, bonus });
   showBeats(combo.name, bonus > 1.35);
   sword.beats = ""; if (rhythm.length > 4) sword.history = "";

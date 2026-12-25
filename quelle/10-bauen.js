@@ -75,12 +75,13 @@ function checkNews() { // meldet Rezepte, sobald man zum ersten Mal alles dafür
   if (!fresh.length) return;
   for (const r of fresh) known.add(recipeKey(r));
   $("build").classList.add("news");
-  setTimeout(() => toast("Neu im Baumenü: " + [...new Set(fresh.map(r => infoOf(r.id).name))].slice(0, 3).join(", "), 2600), 900);
+  const old = unread.find(one => one.news), names = [...new Set([...old?.news ?? [], ...fresh.map(r => infoOf(r.id).name)])], text = `Neu im Baumenü: ${names.slice(0, 4).join(", ")}${names.length > 4 ? ` und ${names.length - 4} mehr` : ""}`;
+  if (old) Object.assign(old, { news: names, text, ticks: readTime(text) * 1.2 }); else announce(text, 2600, { news: names, from: clock + 50 });
 }
 function openCraft(tab = "bauen") {
   craftTab = tab; craftPick = 0;
   $("build").classList.remove("news");
-  openPanel("craft"); showCraft();
+  openPanel("craft"); showCraft(); unread = unread.filter(one => !one.news);
 }
 function element(tag, text, className) {
   const e = document.createElement(tag);
