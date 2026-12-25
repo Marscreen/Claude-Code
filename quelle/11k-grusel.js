@@ -9,12 +9,13 @@ let nextMurmur = 0, nextShade = 0, nextPhantom = 0, nextBeat = 0;
 function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm = bolt = stalker = screamer = visit = null; blackout = 0; wet = false; hideFace(); } // nach Tod, Laden, neuer Welt
 
 // Wie hell ist es hier? 0 = stockdunkel, 1 = direkt an der Flamme. own = auch das Licht in deiner Hand zählt
+const CALM_LIGHT = { mushroom: 0.4, pilz: 0.6, blut: 0 }; // manches Licht beruhigt weniger, Blutkristalle gar nicht
 function lightAt(x, y, own = true) {
   let best = 0;
   if (blackout > clock) return 0;
   for (const [kind, lx, ly] of lights) {
     if (kind === "hero" || (!own && kind.startsWith("held"))) continue;
-    const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (kind === "mushroom" ? 0.4 : 1);
+    const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (CALM_LIGHT[kind] ?? 1);
     if (share > best) best = share;
   }
   return best;

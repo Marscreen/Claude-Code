@@ -10,13 +10,13 @@ const L = require("./lib");
   const each = await p.evaluate(() => {
     const out = {};
     for (const type of Object.keys(FOES)) { if (type === "altesich") continue;
-      const foe = arena(type); vitals.life = 1e6; let hits = 0, last = vitals.life, warned = true, windup = 0; for (let i = 0; i < 1200; i++) { update(); if (foe.state === "wind") windup = foe.t; if (vitals.life < last) { hits++; last = vitals.life; if (windup < 15) warned = false; } if (i % 60 === 0) draw(); }
+      const foe = arena(type); vitals.life = 1e6; let hits = 0, last = vitals.life, warned = true, windup = 0; for (let i = 0; i < 1200; i++) { if (foe.kind.hears) { foe.heard = clock; foe.ear = feet(); } update(); if (foe.state === "wind") windup = foe.t; if (vitals.life < last) { hits++; last = vitals.life; if (windup < 15) warned = false; } if (i % 60 === 0) draw(); }
       const loot = new Set(); for (let n = 0; n < 40; n++) { const one = arena(type, 50, { level: 1 }); drops = []; one.hurt(9999, 1, 0, {}); for (const d of drops) loot.add(d.id); } drops = [];
       out[type] = { hits, warned, loot: [...loot] };
     }
     return out;
   });
-  L.ok("Alle zehn greifen mit Ankündigung an", Object.keys(each).length === 10 && Object.values(each).every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", Object.values(each).every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
+  L.ok("Alle elf greifen mit Ankündigung an", Object.keys(each).length === 11 && Object.values(each).every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", Object.values(each).every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
   const fight = await p.evaluate(() => { // jedes Schwert gegen das Monster seiner Gegend
     const out = {}; for (const [sword, type, level] of [["dornstecher", "wurzling", 0], ["splitterzunge", "moosling", 0], ["moosklaue", "verlorener", 1], ["greybiss", "nebelfrau", 1], ["bluttrinker", "genaehter", 2], ["seelenschnitter", "maskentraeger", 3]]) { slots.fill(null); addItem(sword); wielded = {}; const foe = arena(type, 26, { level }); let n = 0; vitals.safe = 1e9; for (; n < 60 && !foe.gone; n++) { hero.x = foe.x - 26; hero.y = foe.y - 11; faceTo(foe.x, foe.y); queueStrike("slash"); bot.steps(20); } out[sword] = n; } return out;
   });

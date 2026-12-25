@@ -88,7 +88,7 @@ function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schl
     if (foe.glare && clock - foe.glare < 26) { ctx.fillStyle = `rgba(255, 248, 214, ${0.85 * (1 - (clock - foe.glare) / 26)})`; ctx.fillRect(0, 0, viewW, viewH); }
   }
 }
-const MARK_TONES = { warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102" };
+const MARK_TONES = { warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102", zapfen: "150, 150, 170" };
 function drawMarks() { // Kreise am Boden: Hier trifft gleich etwas
   for (const { x, y, r, t, delay, kind } of marks) {
     const px = Math.round(x - camera.x), py = Math.round(y - camera.y), share = Math.min(1, t / delay), tone = MARK_TONES[kind];
@@ -101,6 +101,7 @@ function drawMarks() { // Kreise am Boden: Hier trifft gleich etwas
 function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdornen, Licht
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), age = t - delay;
   if (kind === "stone" && age < 0 && age > -16) { ctx.drawImage(PROPS.rock00, px - (PROPS.rock00.width >> 1), py - PROPS.rock00.height + 4 + age * 9); return; }
+  if (kind === "zapfen") { if (age < -13 || age > 14) return; const image = ruinImage("zapfen", inside?.kind ?? CAVE_KIND); ctx.globalAlpha = age > 4 ? 1 - (age - 4) / 10 : 1; ctx.drawImage(image, px - 6, py - 22 + Math.min(0, age) * 11); ctx.globalAlpha = 1; return; }
   if (age < 0 || kind === "warn") return;
   const high = Math.sin(Math.min(1, (age + 3) / 22) * Math.PI);
   if (kind === "stone") { if (age < 12) { ctx.globalAlpha = 1 - age / 12; ctx.drawImage(PROPS.rock00, px - (PROPS.rock00.width >> 1), py - PROPS.rock00.height + 4); ctx.globalAlpha = 1; } return; }

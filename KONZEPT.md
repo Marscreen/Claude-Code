@@ -47,7 +47,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
     - [x] Geschichte von Jona, dem Wirt Bram und dem Pflanzer, 16 Tagebuchseiten, Aufträge gegen Zähne, goldenes Licht zum
           Ziel, zwei Enden (Same verbrennen oder einpflanzen)
     - [x] Karte, die sich beim Laufen aufdeckt, mit eigenem Zeichen
-    - [ ] Höhlen unter Ruinen
+    - [x] Höhlen unter Ruinen: reines Erz, leuchtende Kristalle, Fallen und der Horcher, der nur hört
     - [ ] Rätsel in Ruinen und Hinweise auf die geheimen Morse-Kombos
     - [ ] Maskierter Händler am Wegrand
     - [ ] Runen und Opfer am Ritualaltar

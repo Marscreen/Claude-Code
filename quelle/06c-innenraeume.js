@@ -9,6 +9,14 @@ RUIN_KINDS.push(...[ // floor = fünf Stufen für den Boden, wie bei den Ruinen
 const ROOM_KIND = 8; // ab hier sind es keine Ruinen mehr
 for (const kind of RUIN_KINDS.slice(ROOM_KIND, ROOM_KIND + 3)) Object.assign(kind.colors, { M: "#a87a50", c: "#835a3a", C: "#62432c", p: "#3a281f" }); // warmes Holz im Licht
 
+RUIN_KINDS.push(...[ // Höhlen unter den Ruinen, eine Art je Gegend. names = so können sie heißen
+  { id: "wurzelhoehle", name: "Wurzelhöhle", zone: 0, marks: ["#6a9050", "#44683a"], floor: ["#12171a", "#232b2c", "#2f3937", "#3b4742", "#566258"], names: ["Wurzelkeller", "Moosschlund", "Das nasse Loch", "Tropfkammer", "Dachsgrab", "Lehmgrube", "Flüsterstollen", "Der Hohlweg"] },
+  { id: "grauschacht", name: "Grauschacht", zone: 1, marks: ["#c8e4f4", "#6c94b0"], floor: ["#10141e", "#20273a", "#2c3448", "#384258", "#566480"], names: ["Grauschacht", "Kalter Stollen", "Echogrube", "Die taube Mine", "Zinnloch", "Atemkluft", "Nebelschacht", "Der stille Stollen"] },
+  { id: "ader", name: "Ader", zone: 2, marks: ["#c8323f", "#8c1f34"], floor: ["#180a10", "#2e161e", "#3c1e28", "#4c2832", "#6c3c46"], names: ["Rote Kehle", "Die Ader", "Egelschlund", "Der warme Schacht", "Das pochende Loch", "Schlachtkluft", "Fleischgrube", "Aderlass"] },
+  { id: "goldkehle", name: "Goldkehle", zone: 3, marks: ["#ffd34c", "#a87020"], floor: ["#0e0b15", "#1d1828", "#282236", "#342c44", "#74562c"], names: ["Goldkehle", "Sonnengrab", "Saatkammer", "Die letzte Mine", "Kronengrab", "Der leuchtende Schlund", "Herzwurzelgang", "Unter allem"] },
+].map(finishKind));
+const CAVE_KIND = 12;
+
 const HALLS = [
   { id: "huette", name: "Deine Hütte", place: 0, kind: 8, lit: true, dark: 0.74, wall: "holz", ground: "boards", rows: [
     "#########",

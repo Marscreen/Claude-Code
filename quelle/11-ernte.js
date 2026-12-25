@@ -70,6 +70,7 @@ function usableAt(x, y) {
   if (tile.thing?.id === "ritualaltar" && story.step === 8) return { ...here, use: () => askSeed(x, y), icon: "goldsame" };
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, wide: THINGS[tile.thing.id].wide ?? 1, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
+  if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
@@ -207,12 +208,14 @@ function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Sta
 function breakRock({ kind, tile, left, top, wide, high, key }, cx, cy) {
   taken.add(key); damage.delete(key);
   for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) refreshTile(x, y);
-  burst(cx, cy, 6, ["#b4b4c6", "#8c8c9c", "#64647a"], 8 + wide * high * 5, 1.3);
+  const { gives } = HARVEST[kind], tones = gives ? TONES[gives] : null;
+  burst(cx, cy, 6, tones ? [tones.M, tones.c, tones.C] : ["#b4b4c6", "#8c8c9c", "#64647a"], 8 + wide * high * 5, 1.3);
+  if (gives) dropItem(gives, 1 + (Math.random() < 0.4 ? 1 : 0), cx, cy);
   if (tile.stage !== undefined) {
     dropItem(kind + "erz", ORE_YIELD[tile.stage], cx, cy);
     if (Math.random() < 0.6) dropItem("kohle", 1 + Math.round(Math.random()), cx, cy);
   }
-  shakeScreen(3); sound("break");
+  shakeScreen(3); sound(HARVEST[kind].sound ?? "break");
 }
 
 // Lose Gegenstände: hüpfen heraus, bleiben liegen und fliegen zur Figur, wenn sie nahe ist

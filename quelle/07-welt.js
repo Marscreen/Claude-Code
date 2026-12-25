@@ -44,7 +44,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 
 function newWorld(newSeed) {
   seed = newSeed;
-  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set();
+  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map();
   taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
@@ -194,7 +194,7 @@ function generateTile(x, y) {
   }
 
   const ruin = ruinAt(x, y);
-  if (ruin && ruinTile(tile, x, y, ruin)) return tile;
+  if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";

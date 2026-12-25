@@ -17,7 +17,9 @@ const L = require("./lib");
           if (what === "act") { pressAction(); setTimeout(() => {}, 0); } else releaseAction(); if (what === "sword") pressSword(); else releaseSword(); if (what === "guard") pressGuard(); else releaseGuard();
           if (what === "roll") startRoll(pick([1, 0, -1]), pick([1, 0, -1]) || 1); if (what === "item") { selected = Math.floor(rnd() * 5); } if (what === "use") useSlot(Math.floor(rnd() * SLOTS)); if (what === "give") bot.give({ [pick(ids.filter(id => !["funke", "hueterherz"].includes(id)))]: 1 + Math.floor(rnd() * 3), fackel: 1, braten: 1 });
           if (what === "wall") { pressWall(); releaseWall(); } if (what === "ask" && panel === "ask") { out.asks++; pick([...$("askButtons").children]).click(); } if (what === "panel") panel ? closePanel() : openPanel(pick(["inventory", "craft", "book"])); if (what === "build") building ? stopBuilding() : null; }
-        if (i % 6000 === 5999) { stick.x = stick.y = 0; hero.x = (hx + 2) * 16; hero.y = (hy + 2) * 16; freeHero(); horror.knockIn = Math.min(horror.knockIn, 200); } // nach Hause
+        if (i % 13000 === 6500 && !vitals.dead && !sleeping && !travel) { const [cx, cy] = inside ? inside.above ?? [0, 0] : [Math.floor(hero.x / 16), Math.floor(hero.y / 16)], near = ruinsAround(cx, cy, 3).filter(ruin => mouthOf(ruin)); if (near.length) { const cave = caveOf(pick(near)), [x, y] = pick([cave.exit, cave.back, cave.lairs[0].at]); arrive(...stepOff(x, y)); out.caves = (out.caves ?? 0) + 1; } } // hinunter
+        if (inside?.cave && !vitals.dead) out.below = (out.below ?? 0) + 1;
+        if (i % 6000 === 5999) { stick.x = stick.y = 0; if (inside && !vitals.dead) arrive(hx + 2, hy + 2); hero.x = (hx + 2) * 16; hero.y = (hy + 2) * 16; freeHero(); horror.knockIn = Math.min(horror.knockIn, 200); } // nach Hause
         if (i % 9000 === 8999 && !sleeping && !vitals.dead) goToSleep(hx + 1, hy + 1);
         const t = i % 500 === 0 ? performance.now() : 0; update(); if (t) out.slow = Math.max(out.slow, performance.now() - t);
         if (i % 45 === 0) draw(); if (i % 2000 === 0) { writeSave(); await new Promise(done => setTimeout(done)); }
@@ -30,6 +32,7 @@ const L = require("./lib");
     }, [seedling, round]);
     if (process.argv[2]) console.log(r);
     L.ok(`Welt ${seedling}: 22 Minuten ohne Absturz`, !errs.length && !r.kaputt && r.loads, [errs.slice(0, 3), r]);
+    L.ok(`Welt ${seedling}: war auch unter der Erde`, r.caves > 2 && r.below > 1200, r);
     L.ok(`Welt ${seedling}: nichts läuft über`, r.foes < 40 && r.particles < 700 && r.dolls <= 3 && r.walkers <= 9 && r.save < 900000, r);
     await b.close();
   }));

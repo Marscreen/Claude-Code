@@ -237,7 +237,7 @@ function hallImage(hall) { // Boden und Wände eines Zimmers als ein Bild
 function paintInside(chunk) { // Boden eines fernen Weltstücks
   const size = CHUNK * TILE, image = newCanvas(size, size), c = image.getContext("2d"), cell = cellAt(chunk.cx * CHUNK, chunk.cy * CHUNK);
   c.fillStyle = NOTHING; c.fillRect(0, 0, size, size);
-  if (cell?.cave) paintCave(cell, chunk, c, image); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
+  if (cell?.cave) paintCave(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
   chunk.image = image;
 }
 function roomView(camX, camY) { // kleine Zimmer stehen ruhig in der Mitte des Bildes, in großen läuft es mit
@@ -257,6 +257,7 @@ function windowView(x) { // 0 = Nacht, 1 = Blitz, 2 = jemand sieht herein
 }
 function mirrorView() { return vitals.mind < 45 && mix(clock >> 7, 3, 19) < 0.5 ? 1 : 0; }
 function updateInside() {
+  if (inside?.cave) updateCave();
   if (!inside || inside.cave) return;
   if (inside.hall === 1) { // Bram kommt zu dir, sonst poliert er am einen oder anderen Ende
     const home = (inside.left + 3) * TILE + 8, near = hero.y < (inside.top + 6) * TILE && hero.x < (inside.left + 7) * TILE, goal = near ? Math.max(-24, Math.min(8, hero.x + 8 - home)) : clock % 1100 < 560 ? -20 : 6;
@@ -274,4 +275,3 @@ function playPiano() { // ein paar Takte, die du nie gelernt hast
   notes.forEach((note, i) => { tune.push([at, note * (i > 8 && Math.random() < 0.6 ? 0.944 : 1), 0.16]); at += [18, 18, 34][i % 3]; });
   toast(["Deine Finger kennen das Lied. Du nicht.", "Am Tisch hinter dir summt jemand mit.", "Eine Taste klemmt. Darunter liegt ein Zahn."][Math.floor(Math.random() * 3)], 3000); calmMind(6);
 }
-function caveAt() { return null; } function caveMouth() { return null; } function caveExit() { return null; } function caveTile(tile) { return tile; } function paintCave() {}

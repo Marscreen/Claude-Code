@@ -2363,6 +2363,94 @@ Object.assign(ICONS, {
 });
 ICONS.map = ["................", "..kk......kkk...", ".keeekk.kkeeek..", ".keeeeekeeeeek..", ".keGeeEkEeeeek..", ".keeGeEkEee8ek..", ".keeeGEkE8e8ek..", ".keeeeGkEe8eek..", ".keeeeEGE8e8ek..", ".kejjeEkGeeeek..", ".kejjjEkEGGeek..", ".keejeEkEeeeek..", ".kkkeeEkEeekkk..", "....kkkkkkk.....", "................", "................"];
 
+// ===== 05I-HOEHLENBILDER =====
+// HÖHLEN: alles, was unter der Erde steht, wächst oder zuschnappt. Steinfarben J q Q W kommen von der Gegend
+const CRYSTALS = { // hell, mittel, dunkel, Schatten
+  glut: ["#fff0b0", "#ffb040", "#d8602c", "#7c2a20"], frost: ["#f0fcff", "#98dcf4", "#4c94c8", "#28507c"], blut: ["#ffd0d0", "#f05060", "#b01c3c", "#5c1028"],
+};
+function paintCrystal([light, mid, dark, deep], variant) { // Büschel aus schrägen Prismen
+  const p = new Painter(22, 27, variant + 5), list = [[[11, 24, 11, 4, 6], [6, 24, 3, 12, 4.4], [16, 24, 19, 11, 4.6]], [[8, 24, 6, 6, 5.6], [14, 24, 17, 9, 5], [11, 25, 12, 15, 4]], [[12, 24, 14, 3, 5.4], [7, 24, 6, 13, 5], [17, 25, 20, 17, 3.6], [3, 25, 1, 19, 3]]][variant % 3];
+  for (let x = 2; x < 20; x++) { const h = 1 + mix(x, variant, 6) * 3; p.rect(x, 25 - h, 1, h, mix(x, variant, 7) < 0.5 ? "Q" : "W"); }
+  for (const [x0, y0, x1, y1, w] of list) {
+    const dx = (x1 - x0) / (y0 - y1);
+    for (let y = y1; y <= y0; y++) { const cx = x0 + (y0 - y) * dx, tip = Math.min(1, (y - y1 + 0.6) / 4), half = w / 2 * tip; for (let x = Math.round(cx - half); x < cx + half; x++) { const t = (x - cx + half) / (half * 2); p.put(x, y, y > y0 - 2 ? deep : t < 0.3 ? light : t < 0.62 ? mid : dark); } if (y % 7 === 3) p.put(Math.round(cx - half * 0.2), y, light); }
+  }
+  return p.outline().shadow(11, 25, 9, 1).rows;
+}
+Object.assign(RUIN_ART, {
+  glutkristall: variant => paintCrystal(CRYSTALS.glut, variant), frostkristall: variant => paintCrystal(CRYSTALS.frost, variant), blutkristall: variant => paintCrystal(CRYSTALS.blut, variant),
+  tropfstein(variant) { // wächst seit tausend Jahren
+    const p = new Painter(18, 30, variant + 11), list = [[[9, 27, 21, 5.4]], [[6, 26, 14, 4.4], [12, 27, 20, 4.2]], [[9, 27, 12, 6]], [[5, 26, 9, 3.4], [10, 27, 23, 4.6], [14, 26, 7, 2.8]], [[8, 27, 17, 5]], [[6, 27, 21, 4.4], [13, 27, 11, 3.8]]][variant % 6];
+    for (const [cx, foot, tall, wide] of list) for (let i = 0; i <= tall; i++) { const t = i / tall, half = wide * (1 - t) ** 0.62 + 0.5, wobble = Math.sin(i * 0.9 + variant) * 0.5; for (let x = Math.round(cx - half + wobble); x <= cx + half + wobble; x++) { const s = (x - cx - wobble + half) / (half * 2 + 1); p.put(x, foot - i, i % 6 === 5 && s > 0.2 ? "W" : s < 0.25 ? "J" : s < 0.55 ? "q" : s < 0.8 ? "Q" : "W"); } if (mix(i, cx, variant) < 0.12) p.put(Math.round(cx - half + wobble), foot - i, "m"); }
+    return p.outline().shadow(9, 27, 7, 1).rows;
+  },
+  leuchtpilz(variant) { // leuchtet, wo sonst nichts mehr leuchtet
+    const p = new Painter(20, 20, variant + 21), caps = [["#d8ffd8", "#7ce8b0", "#3c9c80"], ["#e0f4ff", "#80d0e8", "#3c80a8"], ["#f0ffd0", "#b8e868", "#64983c"]][variant % 3];
+    for (const [x, top, r, foot] of [[[10, 5, 5, 18], [4, 11, 3, 18], [16, 12, 2.6, 17]], [[6, 7, 4.4, 18], [13, 10, 4, 18], [17, 15, 2, 18]], [[9, 9, 4.6, 18], [15, 6, 3.6, 17], [3, 13, 2.6, 18]]][variant % 3]) {
+      p.rect(Math.round(x) - 1, top + 1, 2, foot - top - 1, i => i ? "E" : "e");
+      for (let y = 0; y <= r * 0.8; y++) { const w = Math.sqrt(1 - (1 - y / (r * 0.8)) ** 2) * r + 0.4; for (let i = Math.round(x - w); i < x + w; i++) p.put(i, top - Math.ceil(r * 0.8) + 2 + y, i < x - w * 0.3 ? caps[0] : i < x + w * 0.4 ? caps[1] : caps[2]); }
+      p.put(Math.round(x), top, "#ffffff"); p.put(Math.round(x + r * 0.5), top + 1, caps[0]);
+    }
+    return p.outline().shadow(10, 18, 8, 1).rows;
+  },
+  kokon(variant) { // darin zuckt etwas
+    const p = new Painter(18, 30, variant + 31), tall = 22 + variant % 3 * 2;
+    ball(p, 9, 27 - tall / 2, 6.4, tall / 2, ["w", "e", "E"], 0.5); for (let i = 0; i < 9; i++) { const y = 27 - tall + 3 + i * 2.6; p.line(3, y + 2, 14, y - 1, i % 2 ? "E" : "w"); }
+    if (variant % 3 === 0) { p.rect(6, 12, 6, 6, "k"); p.rect(7, 13, 1, 2, "w"); p.rect(10, 13, 1, 2, "w"); p.rect(7, 16, 4, 1, "9"); } else if (variant % 3 === 1) { p.rect(11, 15, 5, 2, "S"); p.rect(15, 14, 2, 1, "S"); p.rect(15, 17, 2, 1, "S"); } else { p.rect(6, 18, 3, 5, "k"); p.put(7, 19, "9"); }
+    p.line(2, 28, 6, 24, "e"); p.line(16, 28, 12, 24, "E"); p.line(9, 1, 9, 29 - tall, "e");
+    return p.outline().shadow(9, 28, 6, 1).rows;
+  },
+  lore() { // Grubenwagen
+    const p = new Painter(24, 20, 41);
+    p.poly([[2, 6], [22, 6], [19, 15], [5, 15]], (x, y) => x < 5 ? "q" : x > 18 ? "W" : y === 14 ? "W" : (x + y * 2) % 7 === 0 ? "T" : "Q"); p.rect(1, 5, 22, 2, (x, y) => y ? "Q" : "J"); for (const x of [6, 15]) { p.rect(x, 14, 4, 4, "W"); p.rect(x + 1, 15, 2, 2, "J"); }
+    for (const [x, y, k] of [[5, 3, "q"], [9, 2, "J"], [13, 3, "Q"], [17, 3, "q"], [11, 4, "k"], [7, 4, "k"]]) p.rect(x, y, 3, 2, k);
+    return p.outline().shadow(12, 18, 10, 1).rows;
+  },
+  strickleiter() { const p = new Painter(14, 48, 43); for (const x of [2, 10]) for (let y = 0; y < 46; y++) p.put(x + (Math.sin(y / 7 + x) > 0.6 ? 1 : 0), y, y % 4 < 2 ? "y" : "Y"); for (let y = 5; y < 44; y += 7) p.rect(2, y, 10, 2, (x, j) => j ? "U" : "T"); for (let y = 0; y < 9; y++) for (let x = 0; x < 14; x++) if (p.rows[y][x] !== "." && mix(x, y, 4) > y / 9) p.put(x, y, "k"); return p.outline().rows; },
+  kristallaltar(variant) { // Sockel, über dem ein Splitter schwebt
+    const p = new Painter(24, 34, 45), [light, mid, dark, deep] = Object.values(CRYSTALS)[variant % 3];
+    p.rect(3, 23, 18, 8, (x, y) => y === 0 ? "J" : y === 7 ? "W" : x < 3 ? "q" : x > 14 ? "W" : "Q"); p.rect(1, 20, 22, 3, (x, y) => y === 0 ? "J" : y === 1 ? "q" : "W"); for (const x of [6, 11, 16]) p.rect(x, 25, 2, 4, (i, y) => y % 2 ? deep : mid);
+    for (let y = 0; y < 15; y++) { const half = y < 9 ? y * 0.46 + 0.5 : (15 - y) * 0.7; for (let x = Math.round(12 - half); x < 12 + half; x++) p.put(x, 3 + y, x < 11 ? light : x < 13 ? mid : dark); }
+    return p.outline().shadow(12, 31, 10, 1).rows;
+  },
+  altarLeer: () => { const p = new Painter(24, 34, 45); p.rect(3, 23, 18, 8, (x, y) => y === 0 ? "J" : y === 7 ? "W" : x < 3 ? "q" : x > 14 ? "W" : "Q"); p.rect(1, 20, 22, 3, (x, y) => y === 0 ? "J" : y === 1 ? "q" : "W"); for (const x of [6, 11, 16]) p.rect(x, 25, 2, 4, "k"); p.rect(9, 19, 7, 1, "k"); return p.outline().shadow(12, 31, 10, 1).rows; },
+});
+Object.assign(RUIN_FLAT, {
+  stufen(_, wooden) { // Abstieg: aus Stein eine Treppe, aus Holz eine Luke
+    const p = new Painter(18, 20, 51), M = wooden ? "M" : "J", c = wooden ? "c" : "q", C = wooden ? "C" : "Q", d = wooden ? "p" : "W";
+    p.rect(0, 0, 18, 20, (x, y) => x === 0 || y === 0 ? M : x === 17 || y === 19 ? d : x < 3 || y < 3 ? c : x > 14 || y > 16 ? C : "k"); if (mix(1, 2, 3) < 2) for (const [x, y] of [[1, 6], [16, 11], [8, 1], [5, 18]]) p.put(x, y, "k");
+    for (let i = 0; i < 4; i++) p.rect(3, 14 - i * 3, 12, 2, (x, y) => y ? "k" : i > 2 ? "k" : [c, C, d][i]);
+    return p.rows;
+  },
+  stachel(up) { // 0 = nur Löcher, 1 = halb, 2 = ganz oben
+    const p = new Painter(16, 20, 53);
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = 2 + i * 5, y = 8 + j * 5; p.rect(x, y, 3, 2, "k"); if (up) { const high = up * 4; for (let n = 0; n < high; n++) p.rect(x + (n > high - 3 ? 1 : 0), y + 1 - n, n > high - 3 ? 1 : 2, 1, n > high - 3 ? "w" : i % 2 ? "Q" : "q"); if (up > 1 && (i + j) % 3 === 0) p.put(x + 1, y - 3, "9"); } }
+    return p.rows;
+  },
+  faden() { // gespannte Schnur mit einem Glöckchen
+    const p = new Painter(18, 12, 55); for (let x = 0; x < 18; x++) p.put(x, 4 + Math.round(Math.sin(x / 17 * 3.14) * 2), x % 3 ? "e" : "E"); p.rect(12, 6, 4, 4, (x, y) => x === 0 ? "z" : x === 3 || y === 3 ? "F" : "f"); p.put(13, 10, "k"); p.put(14, 10, "k"); return p.rows;
+  },
+  riss() { // über dieser Stelle bröckelt die Decke
+    const p = new Painter(16, 14, 57); for (const [x0, y0, x1, y1] of [[3, 7, 8, 6], [8, 6, 12, 9], [8, 6, 9, 2], [12, 9, 14, 7], [6, 7, 5, 11]]) p.line(x0, y0, x1, y1, "k"); for (const [x, y, k] of [[2, 4, "q"], [6, 3, "Q"], [11, 5, "J"], [13, 11, "Q"], [4, 12, "q"], [9, 11, "Q"]]) p.rect(x, y, 2, 1, k); return p.rows;
+  },
+  zapfen() { const p = new Painter(12, 26, 59); for (let y = 0; y < 24; y++) { const half = (1 - y / 25) ** 0.7 * 5; for (let x = Math.round(6 - half); x <= 6 + half - 0.5; x++) p.put(x, y, x < 4 ? "J" : x < 7 ? "q" : x < 9 ? "Q" : "W"); } return p.outline().rows; },
+});
+
+// DER HORCHER: blass, ohne Augen, mit riesigen Ohren. Er findet dich nur, wenn du dich bewegst
+FOE_ART.horcher = (pose, frame, back) => {
+  const p = new Painter(40, 34, 61), step = gait(frame), tones = ["M", "c", "C"], low = pose === "wind" ? 3 : pose === "hit" ? -2 : frame % 2, reach = pose === "hit" ? 7 : pose === "wind" ? -3 : 0, y = 14 + low;
+  bone(p, 25, y + 5, 30 - step, y + 9, 4, 3, tones); bone(p, 30 - step, y + 9, 27 - step * 2, 31, 3, 2.2, ["c", "C", "p"]); bone(p, 15, y + 6, 11 + step, y + 11, 4, 3, tones); bone(p, 11 + step, y + 11, 13 + step * 2, 31, 3, 2.2, ["c", "C", "p"]); // Beine wie bei einer Spinne
+  ball(p, 20, y + 3, 7.5, 5.6, tones, 0.5); for (let i = 0; i < 4; i++) p.line(15 + i * 3, y - 1, 16 + i * 3, y + 5, i % 2 ? "C" : "p"); // Rippen
+  for (const s of [-1, 1]) { const ex = 20 + s * (9 + (pose === "wind" ? 3 : 0)), hx = 20 + s * (pose === "wind" ? 13 : 7) + (s > 0 ? step : -step), hy = pose === "wind" ? y - 6 : pose === "hit" ? 27 + reach * 0.4 : 30; bone(p, 20 + s * 6, y + 1, ex, y + 6, 3.4, 2.8, tones); bone(p, ex, y + 6, hx, hy, 2.8, 2, tones); for (const a of [-2, 0, 2]) p.line(hx, hy, hx + a, hy + (pose === "wind" ? -4 : 2), "e"); } // lange Arme
+  const hy = y - 6 + (pose === "hit" ? 3 : 0); ball(p, 20, hy, 5, 5.6, tones, 0.2);
+  for (const s of [-1, 1]) { p.poly([[20 + s * 3, hy - 3], [20 + s * 9, hy - 8 - (frame % 2)], [20 + s * 15, hy - 8], [20 + s * 11, hy - 3], [20 + s * 12, hy], [20 + s * 6, hy + 2]], (x, j) => { const far = Math.abs(x - 20); return far > 5 && j > hy - 7 && j < hy - far * 0.2 + 1 && far < 12 ? (x + j) % 3 ? "x" : "9" : far > 9 ? "p" : "C"; }); } // zerfranste Ohren
+  if (!back) { // wo die Augen waren, ist glatte Haut. Der Mund steht senkrecht
+    p.rect(16, hy - 2, 3, 1, "C"); p.rect(22, hy - 2, 3, 1, "C"); p.put(17, hy - 1, "p"); p.put(23, hy - 1, "p"); const wide = pose === "walk" || pose === "stun" ? 2 : 4, tall = pose === "walk" ? 6 : pose === "stun" ? 4 : 8;
+    p.rect(20 - (wide >> 1), hy - 1, wide + 1, tall, "k"); for (let i = 0; i < tall; i += 2) { p.put(20 - (wide >> 1), hy - 1 + i, "w"); p.put(20 + (wide >> 1), hy + i, "w"); } if (wide > 2) p.rect(20, hy + 2, 1, 4, "9");
+  }
+  return p.outline().rows;
+};
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -2596,6 +2684,14 @@ RUIN_KINDS.push(...[ // floor = fünf Stufen für den Boden, wie bei den Ruinen
 const ROOM_KIND = 8; // ab hier sind es keine Ruinen mehr
 for (const kind of RUIN_KINDS.slice(ROOM_KIND, ROOM_KIND + 3)) Object.assign(kind.colors, { M: "#a87a50", c: "#835a3a", C: "#62432c", p: "#3a281f" }); // warmes Holz im Licht
 
+RUIN_KINDS.push(...[ // Höhlen unter den Ruinen, eine Art je Gegend. names = so können sie heißen
+  { id: "wurzelhoehle", name: "Wurzelhöhle", zone: 0, marks: ["#6a9050", "#44683a"], floor: ["#12171a", "#232b2c", "#2f3937", "#3b4742", "#566258"], names: ["Wurzelkeller", "Moosschlund", "Das nasse Loch", "Tropfkammer", "Dachsgrab", "Lehmgrube", "Flüsterstollen", "Der Hohlweg"] },
+  { id: "grauschacht", name: "Grauschacht", zone: 1, marks: ["#c8e4f4", "#6c94b0"], floor: ["#10141e", "#20273a", "#2c3448", "#384258", "#566480"], names: ["Grauschacht", "Kalter Stollen", "Echogrube", "Die taube Mine", "Zinnloch", "Atemkluft", "Nebelschacht", "Der stille Stollen"] },
+  { id: "ader", name: "Ader", zone: 2, marks: ["#c8323f", "#8c1f34"], floor: ["#180a10", "#2e161e", "#3c1e28", "#4c2832", "#6c3c46"], names: ["Rote Kehle", "Die Ader", "Egelschlund", "Der warme Schacht", "Das pochende Loch", "Schlachtkluft", "Fleischgrube", "Aderlass"] },
+  { id: "goldkehle", name: "Goldkehle", zone: 3, marks: ["#ffd34c", "#a87020"], floor: ["#0e0b15", "#1d1828", "#282236", "#342c44", "#74562c"], names: ["Goldkehle", "Sonnengrab", "Saatkammer", "Die letzte Mine", "Kronengrab", "Der leuchtende Schlund", "Herzwurzelgang", "Unter allem"] },
+].map(finishKind));
+const CAVE_KIND = 12;
+
 const HALLS = [
   { id: "huette", name: "Deine Hütte", place: 0, kind: 8, lit: true, dark: 0.74, wall: "holz", ground: "boards", rows: [
     "#########",
@@ -2721,7 +2817,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 
 function newWorld(newSeed) {
   seed = newSeed;
-  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set();
+  chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map();
   taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
@@ -2871,7 +2967,7 @@ function generateTile(x, y) {
   }
 
   const ruin = ruinAt(x, y);
-  if (ruin && ruinTile(tile, x, y, ruin)) return tile;
+  if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";
@@ -3117,6 +3213,8 @@ function ruinTile(tile, x, y, ruin) { // legt fest, was auf dieser Kachel der Ru
   if (letter === " ") return false;
   const wild = "Ff,+pT".includes(letter) && letter !== "f", hole = !WALLS.includes(letter) && random(x, y, 840) < 0.1 && !"nXCO".includes(letter);
   tile.ruin = ruin; tile.zone = Math.max(tile.zone, zone);
+  const mouth = letter === "." && mouthOf(ruin); // hier geht es hinunter
+  if (mouth && mouth[0] === x && mouth[1] === y) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; tile.part = "stufen"; return true; }
   if (letter === "=") { tile.ground = "water"; return true; }
   if (!wild && !hole) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; }
   if (WALLS.includes(letter)) { tile.wall = letter; if (letter !== ":" && letter !== "D") tile.object = "wall"; return true; }
@@ -3129,6 +3227,10 @@ function ruinTile(tile, x, y, ruin) { // legt fest, was auf dieser Kachel der Ru
   else if (wild || hole) { addDecor(tile, x, y, 1 + Math.floor(random(x, y, 9) * 2.6), 0.12); }
   else if (letter === "." && random(x, y, 841) < 0.2) { const r = random(x, y, 842); tile.decor.push({ image: ["pebbles", "pebblesB", "leaves", "leavesB", "twig", "bone", "pebblesC"][Math.floor(r * 7)] + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: 4 }); }
   return true;
+}
+function narrowIn({ plan: { rows }, left, top }, x, y) { // schmaler Durchgang zwischen zwei Mauern: hier darf nichts Festes wachsen
+  const shut = (i, j) => { const letter = rows[y - top + j]?.[x - left + i] ?? " "; return "#%=FT".includes(letter) || !!RUIN_PARTS[letter]?.solid; };
+  return (shut(0, -1) && shut(0, 1)) || (shut(-1, 0) && shut(1, 0));
 }
 const partArt = (part, kind) => RUIN_KINDS[kind].wooden && part.woodArt || part.art;
 
@@ -3160,7 +3262,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone;
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y); findPage(tile.ruin, part.loot); jobSearch(tile.ruin);
-    const found = rollLoot(part.loot, zone);
+    const found = rollLoot(part.loot === "chest" && tile.ruin.cave ? "hort" : part.loot, zone);
     sound(part.loot === "chest" ? "chest" : "cut");
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
@@ -3172,11 +3274,11 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (lines) toast(lines[Math.floor(random(x, y, 843) * lines.length)], 2600);
 }
 function breakPart(x, y) { // Kiste, Urne, Stuhl zerschlagen
-  const tile = tileAt(x, y), { breaks } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
+  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
   taken.add(x + "," + y); refreshTile(x, y);
-  burst(x * TILE + 8, y * TILE + 10, 6, breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p], 12, 1.1);
+  burst(x * TILE + 8, y * TILE + 10, 6, crumbs ?? (breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p]), 12, 1.1);
   for (const [id, count] of rollLoot(breaks, zone)) dropItem(id, count, x * TILE + 8, y * TILE + 10);
-  sound(breaks === "urn" ? "shatter" : "break"); makeNoise(5); save();
+  sound(breaks === "urn" ? "shatter" : crumbs ? "cut" : "break"); makeNoise(5); after?.(x, y, zone); save();
 }
 const gonePart = (tile, x, y) => RUIN_PARTS[tile.part]?.breaks && taken.has(x + "," + y); // zerschlagen
 
@@ -3237,7 +3339,7 @@ function visibleRuins(margin = 40) {
 }
 function drawPartFlat(tile, x, y, left, bottom) { // Knochen, Nester, Spinnweben
   if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
-  const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind);
+  const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind, part.state?.(x, y) ?? 0);
   ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - 8 - (image.height >> 1));
 }
 function drawPartUp(tile, x, y, left, bottom) {
@@ -3254,6 +3356,7 @@ function drawPartUp(tile, x, y, left, bottom) {
     addLight("candle", x * TILE + 8, y * TILE + 7);
     for (const [cx, h] of [[[3, 5], [6, 7], [9, 4]], [[2, 4], [5, 6], [8, 5], [11, 3]]][variant % 2]) { ctx.fillStyle = mix(clock >> 2, x + cx, y) < 0.3 ? "#e89838" : "#ffd866"; ctx.fillRect(left + 1 + cx, bottom - h - 4 - (mix(clock >> 3, cx, x) < 0.4 ? 1 : 0), 1, 2); }
   } else if (part.light && lanternLit(x, y)) addLight("lantern", x * TILE + 8, y * TILE - 6);
+  const glow = typeof part.glow === "function" ? part.glow(x, y) : part.glow; if (glow) addLight(glow, x * TILE + 8, y * TILE + 6);
 }
 const lanternLit = (x, y) => mix(clock >> 2, x, y) > 0.12 && mix(clock >> 6, x, y + 7) > 0.25; // flackert und fällt manchmal aus
 
@@ -3926,6 +4029,9 @@ const BOOK_PAGES = {
     page("Schnelle Wand", "Die Taste mit der Wand stellt sofort eine Wand vor dich. Noch einmal drücken nimmt sie wieder weg. Halten baut drei nebeneinander."),
     page("Licht", "Wähle eine Fackel in der Leiste unten, dann trägst du sie. Tippe auf den Boden, um sie aufzustellen, und auf die Fackel, um sie mitzunehmen."),
     page("Ruinen", "Überall im Wald stehen verlassene Bauten. Truhen, Regale, Särge und Kamine kannst du einmal durchsuchen. Kisten, Fässer, Urnen und Stühle zerschlägst du, manchmal steckt etwas darin. In den größten Hallen ist ein Zeichen in den Boden geritzt."),
+    page("Höhlen", "Unter manchen Ruinen führt eine Treppe nach unten. Dort liegen reines Erz, leuchtende Kristalle und die besten Truhen. Nimm Fackeln mit, unten ist es stockdunkel. Es gibt immer zwei Leitern nach oben."),
+    page("Fallen", "Löcher im Boden heißen Stacheln: Warte, bis sie einmal hochgekommen sind, und geh dann schnell. Tippe gespannte Fäden an, um sie zu lösen, sonst weckt das Glöckchen alles auf. Wo der Boden Risse hat, bröckelt die Decke. Alle Fallen treffen auch Monster."),
+    page("Der Horcher", "Er lebt tief unter der Erde und hat keine Augen. Er hört dich laufen und zuschlagen. Halte beim Gehen die Taste mit dem Schild, dann schleichst du lautlos."),
     page("Leben und Hunger", "Oben links siehst du Herzen, Hunger und Ausdauer. Bist du satt, heilen die Herzen langsam von selbst. Hast du lange nichts gegessen, verlierst du Leben. Beeren wachsen an Büschen. Essen, Verband und Rüstung: Gegenstand wählen und noch einmal antippen."),
     page("Kämpfen", "Mit dem ersten Schwert oder dem ersten Monster erscheinen zwei Tasten: Schlagen und Blocken. Übe an der Strohpuppe neben deiner Hütte. Ohne Schwert schlägst du mit der Axt oder der Faust zu."),
     page("Ausweichen", "Wische kurz und schnell über den Bildschirm. Du rollst dich ab, und in dem Moment trifft dich nichts. Das kostet Ausdauer."),
@@ -4646,7 +4752,7 @@ function hallImage(hall) { // Boden und Wände eines Zimmers als ein Bild
 function paintInside(chunk) { // Boden eines fernen Weltstücks
   const size = CHUNK * TILE, image = newCanvas(size, size), c = image.getContext("2d"), cell = cellAt(chunk.cx * CHUNK, chunk.cy * CHUNK);
   c.fillStyle = NOTHING; c.fillRect(0, 0, size, size);
-  if (cell?.cave) paintCave(cell, chunk, c, image); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
+  if (cell?.cave) paintCave(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
   chunk.image = image;
 }
 function roomView(camX, camY) { // kleine Zimmer stehen ruhig in der Mitte des Bildes, in großen läuft es mit
@@ -4666,6 +4772,7 @@ function windowView(x) { // 0 = Nacht, 1 = Blitz, 2 = jemand sieht herein
 }
 function mirrorView() { return vitals.mind < 45 && mix(clock >> 7, 3, 19) < 0.5 ? 1 : 0; }
 function updateInside() {
+  if (inside?.cave) updateCave();
   if (!inside || inside.cave) return;
   if (inside.hall === 1) { // Bram kommt zu dir, sonst poliert er am einen oder anderen Ende
     const home = (inside.left + 3) * TILE + 8, near = hero.y < (inside.top + 6) * TILE && hero.x < (inside.left + 7) * TILE, goal = near ? Math.max(-24, Math.min(8, hero.x + 8 - home)) : clock % 1100 < 560 ? -20 : 6;
@@ -4683,7 +4790,6 @@ function playPiano() { // ein paar Takte, die du nie gelernt hast
   notes.forEach((note, i) => { tune.push([at, note * (i > 8 && Math.random() < 0.6 ? 0.944 : 1), 0.16]); at += [18, 18, 34][i % 3]; });
   toast(["Deine Finger kennen das Lied. Du nicht.", "Am Tisch hinter dir summt jemand mit.", "Eine Taste klemmt. Darunter liegt ein Zahn."][Math.floor(Math.random() * 3)], 3000); calmMind(6);
 }
-function caveAt() { return null; } function caveMouth() { return null; } function caveExit() { return null; } function caveTile(tile) { return tile; } function paintCave() {}
 
 // ===== 10H-GESCHICHTE =====
 // GESCHICHTE: was in diesem Wald geschehen ist und in welcher Reihenfolge du es erfährst. Dazu die Aufträge vom Brett.
@@ -5002,7 +5108,7 @@ newItem("zahn", { name: "Zähne", text: "Hier bezahlt man damit. Niemand fragt, 
 // ===== 10I-KARTE =====
 // KARTE: deckt sich beim Laufen auf. Gemerkt wird je Weltstück (8 x 8 Kacheln) ein Bit, gemalt wird erst beim Ansehen.
 let explored = new Map(), mapPaint = new Map(); // Block "bx,by" aus 8 x 8 Weltstücken → acht Bytes, gemalte Blöcke → { image, done }
-let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 3 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
+let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 3 }, mapZooms = { world: 3, cave: 6 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
 const MAP_ZOOM = [1, 2, 3, 4, 6], BLOCK = CHUNK * 8;
 const seenAt = (cx, cy) => ((explored.get((cx >> 3) + "," + (cy >> 3))?.[cy & 7] ?? 0) >> (cx & 7) & 1) === 1;
 const seenTile = (x, y) => seenAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
@@ -5031,6 +5137,7 @@ function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
   if (thing) return THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
+  if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
   if (tile.floor) return "#8a6442";
   if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
@@ -5064,6 +5171,7 @@ const MAP_ICONS = {
   cave: mapIcon(p => { p.poly([[1, 11], [2, 4], [6, 1], [11, 4], [12, 11]], "Q"); p.rect(4, 6, 5, 5, "k"); p.rect(4, 9, 5, 1, "q"); p.rect(5, 7, 4, 1, "W"); }), ghost: mapIcon(p => { p.rect(3, 1, 6, 6, "0"); p.rect(2, 7, 8, 4, "1"); p.put(4, 4, "k"); p.put(7, 4, "k"); p.put(3, 11, "1"); p.put(6, 11, "1"); }),
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
+  chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -5073,7 +5181,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
   else {
     if (ruinMarks.count !== key) { // entdeckte Ruinen und Hallen
       const found = new Set(), marks = [];
-      for (const block of explored.keys()) { const [bx, by] = block.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const ruin of ruinsAround(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2, 2)) if (!found.has(ruin.id) && seenTile((ruin.left + ruin.right) >> 1, (ruin.top + ruin.bottom) >> 1)) { found.add(ruin.id); marks.push({ icon: ruin.guard ? defeated.has(ruin.kind) ? "beaten" : "hall" : "ruin", x: (ruin.left + ruin.right + 1) / 2, y: (ruin.top + ruin.bottom + 1) / 2, name: ruin.plan.name, ruin }); } }
+      for (const block of explored.keys()) { const [bx, by] = block.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const ruin of ruinsAround(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2, 2)) if (!found.has(ruin.id) && seenTile((ruin.left + ruin.right) >> 1, (ruin.top + ruin.bottom) >> 1)) { found.add(ruin.id); const mouth = mouthOf(ruin); marks.push({ icon: ruin.guard ? defeated.has(ruin.kind) ? "beaten" : "hall" : mouth ? "cave" : "ruin", x: (ruin.left + ruin.right + 1) / 2, y: (ruin.top + ruin.bottom + 1) / 2, name: ruin.plan.name + (mouth ? " mit Höhle" : ""), ruin }); } }
       ruinMarks = { count: key, list: marks };
     }
     list.push(...ruinMarks.list); for (const mark of worldMarks()) list.push(mark);
@@ -5082,7 +5190,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     for (const room of rooms) if (room.tiles.size > 5) add("home", (room.left + room.right + 1) / 2, (room.top + room.bottom + 1) / 2, "Dein Haus");
     for (const [place, { id }] of placed) if (id === "ritualaltar") { const [x, y] = place.split(",").map(Number); if (x < FAR) add("altar", x + 0.5, y + 0.5, "Ritualaltar"); }
     const at = bedSpot(); if (at && at[0] / TILE < FAR) add("bed", at[0] / TILE + 0.5, at[1] / TILE + 0.5, "Dein Bett");
-    for (const ghost of ghosts) if (ghost.x / TILE < FAR) add("ghost", ghost.x / TILE, ghost.y / TILE, "Dein altes Ich");
+    for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
   }
   if (pin && (pin.x > FAR) === !!inside?.cave) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
@@ -5090,7 +5198,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
   return list;
 }
 const mapHero = () => inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
-function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); sound("page"); }
+function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"]; zoomMap(0); sound("page"); }
 function showMap() { // Zeile unter der Karte
   const [hx, hy] = mapHero(), text = $("mapText"), button = $("mapGo"), drop = $("mapDrop");
   if (!marked) { text.textContent = "Zieh die Karte mit dem Finger. Tippe auf ein Zeichen oder setz dir selbst eins."; button.hidden = drop.hidden = true; return; }
@@ -5101,7 +5209,7 @@ function showMap() { // Zeile unter der Karte
 const tracked = mark => mark.quest ? story.track === "story" : story.track?.x === mark.x && story.track?.y === mark.y;
 $("mapGo").addEventListener("click", () => { if (!marked) return; story.track = tracked(marked) || marked.quest ? "story" : { x: marked.x, y: marked.y, name: marked.name }; save(); showMap(); sound("slot"); });
 $("mapDrop").addEventListener("click", () => { if (story.track?.name === marked?.name) story.track = "story"; pin = marked = null; save(); showMap(); });
-function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (MAP_ZOOM[i]) { mapView.zoom = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
+function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
 $("mapIn").addEventListener("click", () => zoomMap(1)); $("mapOut").addEventListener("click", () => zoomMap(-1));
 
 // Ziehen, Tippen und mit zwei Fingern vergrößern
@@ -5142,8 +5250,8 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-// Platzhalter, bis es Höhlen, Händler und Baumriesen gibt
-function caveMarks() { return []; } function worldMarks() { return []; }
+// Platzhalter, bis es Händler und Baumriesen gibt
+function worldMarks() { return []; }
 
 // ===== 10J-ENDE =====
 // DAS ENDE: Was mit dem goldenen Samen geschieht, entscheidest du. Beide Wege werden in Bildern erzählt.
@@ -5237,6 +5345,217 @@ function finale(ending) {
 }
 const woodKin = foe => story.ending === "gaertner" && !foe.provoked && !foe.siege && !foe.boss && ["wurzling", "moosling", "astlaeufer"].includes(foe.type); // gehorcht dem Gärtner
 
+// ===== 10K-HOEHLEN =====
+// HÖHLEN: Unter manchen Ruinen geht es weiter. Eine Höhle entsteht ganz aus dem Feld ihrer Ruine und liegt in einer eigenen fernen Zelle.
+// Zwischen zwei Höhlen bleibt immer eine Zelle frei, damit man nie in die nächste hineinsieht.
+// # = Fels, . = Boden, = ist Wasser, 1 und 2 = reines Erz, 0 = Felsbrocken, t = Tropfstein, G I R = Kristalle, m = Pilz, alles andere steht in CAVE_THINGS
+const CAVE_SHARE = 0.42, CAVE_WIDE = 44, CAVE_HIGH = 40, CLIFF = 26; // Anteil der Ruinen mit Höhle, Größe in Kacheln, Höhe der Felswand in Bildpunkten
+const CAVE_THINGS = { C: "C", K: "K", S: "S", B: "B", v: "v", k: "k", u: "u", o: "o", y: "y", n: "n", d: "d", l: "l", p: "leuchtpilz", c: "kokon", L: "lore", A: "kristallaltar", x: "stachel", z: "riss", f: "faden", H: "leiter", h: "strickleiter" };
+const CAVE_ROCKS = { G: "glutkristall", I: "frostkristall", R: "blutkristall", t: "tropfstein" }; // lässt sich mit der Spitzhacke abbauen
+const CAVE_CRYSTALS = ["GGGIIIR", "IIIIGGR", "RRRRRGI", "GGGRRII"], CAVE_ELITE = ["moosling", "nebelfrau", "genaehter", "maskentraeger"];
+const CAVE_WATER = [ZONES[0].pixels.water, ["#0e1c28", "#132a38", "#19394a", "#265468", "#86c0d0"].map(ink), ZONES[2].pixels.water, ["#040309", "#08060f", "#0d0a18", "#3a2c46", "#e0b048"].map(ink)];
+let caves = new Map(); // berechnete Höhlen, "fx,fy" der Ruine
+
+function mouthOf(ruin) { // Kachel, an der es in dieser Ruine hinuntergeht, oder null
+  if (ruin.mouth !== undefined) return ruin.mouth;
+  ruin.mouth = null;
+  if (ruin.kind >= ROOM_KIND || ruin.guard) return null;
+  const { rows, width, height } = ruin.plan, [fx, fy] = ruin.id.split(",").map(Number), old = rows.findIndex(row => row.includes("E")), around = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  if (old >= 0) return ruin.mouth = [ruin.left + rows[old].indexOf("E"), ruin.top + old]; // die Rote Treppe
+  if (random(fx, fy, 870) > CAVE_SHARE) return null;
+  const at = (x, y) => rows[y]?.[x] ?? " ", free = (x, y) => { const letter = at(x, y); return !"#%=FT".includes(letter) && !RUIN_PARTS[letter]?.solid; };
+  const reach = skip => { // welche Kacheln erreicht man von außen, wenn eine davon fehlt?
+    const seen = new Set(["-1,-1"]), list = [[-1, -1]];
+    for (const [x, y] of list) for (const [dx, dy] of around) {
+      const nx = x + dx, ny = y + dy, key = nx + "," + ny;
+      if (nx < -1 || ny < -1 || nx > width || ny > height || seen.has(key) || key === skip || !free(nx, ny)) continue;
+      seen.add(key); list.push([nx, ny]);
+    }
+    return seen;
+  };
+  const whole = reach(), spots = [];
+  rows.forEach((row, y) => [...row].forEach((letter, x) => {
+    if (letter !== "." || !whole.has(x + "," + y)) return;
+    const shut = around.filter(([dx, dy]) => !free(x + dx, y + dy)).length, busy = around.some(([dx, dy]) => "DnX".includes(at(x + dx, y + dy)));
+    spots.push({ x, y, worth: shut + random(ruin.left + x, ruin.top + y, 872) * 1.4 - (busy ? 3 : 0) }); // am liebsten in einer Ecke
+  }));
+  const spot = spots.sort((a, b) => b.worth - a.worth).find(({ x, y }) => reach(x + "," + y).size === whole.size - 1);
+  return ruin.mouth = spot ? [ruin.left + spot.x, ruin.top + spot.y] : null;
+}
+function caveAt(i, j) { // Höhle in dieser Zelle, nur jede zweite ist belegt
+  if (i & 1 || j & 1) return null;
+  const id = (i >> 1) + "," + (j >> 1);
+  let cave = caves.get(id);
+  if (cave === undefined) {
+    const ruin = ruinField(i >> 1, j >> 1), above = ruin && mouthOf(ruin);
+    if (caves.size > 60) for (const [old, one] of caves) if (one !== inside && !leftBehind.has(one?.id)) { caves.delete(old); break; }
+    caves.set(id, cave = above ? makeCave(ruin, above) : null);
+  }
+  return cave;
+}
+const caveOf = ruin => { const [fx, fy] = ruin.id.split(",").map(Number); return caveAt(fx * 2, fy * 2); };
+function stepOff(x, y) { // freie Kachel neben Treppe oder Leiter
+  for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) if (!isSolid(x + dx, y + dy) && !wayAt(x + dx, y + dy)) return [x + dx, y + dy];
+  return [x, y];
+}
+function caveMouth(x, y) { // von oben
+  const { part, ruin } = tileAt(x, y);
+  return part === "stufen" || part === "E" ? { solid: part === "E", sound: "creak", to: () => { const [ex, ey] = caveOf(ruin).exit; return [ex, ey + 1, "down"]; } } : null;
+}
+function caveExit(cave, x, y) { // von unten: zwei Leitern, beide führen zur Ruine
+  return [cave.exit, cave.back].some(spot => spot && spot[0] === x && spot[1] === y) ? { solid: true, dir: "up", sound: "creak", to: () => [...stepOff(...cave.above), "down"] } : null;
+}
+
+// BAUPLAN: Kammern werden mit Gängen verbunden, danach eingerichtet
+function makeCave(ruin, above) {
+  const [fx, fy] = ruin.id.split(",").map(Number), zone = zoneAt(depth(...above)), left = CAVES + fx * 2 * CELL + 2, top = fy * 2 * CELL + 4, W = CAVE_WIDE, H = CAVE_HIGH;
+  let n = 0; const next = () => mix(fx * 977 + n++, fy * 1013, seed + 873), roll = size => Math.floor(next() * size), mixed = list => list.map(one => [next(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+  const grid = Array.from({ length: H }, () => Array(W).fill("#")), at = (x, y) => grid[y]?.[x] ?? "#", open = (x, y) => at(x, y) !== "#", dig = (x, y) => { if (x >= 2 && x < W - 2 && y >= 5 && y < H - 2) grid[y][x] = "."; };
+  const chambers = [], most = 5 + roll(3) + (zone > 1 ? 1 : 0);
+  for (let tries = 0; tries < 300 && chambers.length < most; tries++) {
+    const rx = 3 + next() * 2.4, ry = 2.4 + next() * 1.9, x = 3 + rx + next() * (W - 6 - rx * 2), y = 6 + ry + next() * (H - 9 - ry * 2);
+    if (chambers.every(o => Math.abs(o.x - x) > o.rx + rx + 2 || Math.abs(o.y - y) > o.ry + ry + 3)) chambers.push({ x, y, rx, ry });
+  }
+  const within = (c, x, y, more) => ((x + 0.5 - c.x) / (c.rx + more)) ** 2 + ((y + 0.5 - c.y) / (c.ry + more)) ** 2, each = (c, run) => { for (let y = Math.floor(c.y - c.ry - 1); y <= c.y + c.ry + 1; y++) for (let x = Math.floor(c.x - c.rx - 1); x <= c.x + c.rx + 1; x++) run(x, y); };
+  for (const c of chambers) each(c, (x, y) => { if (within(c, x, y, 0) + (noise((left + x) / 2.3, (top + y) / 2.3, 874) - 0.5) * 0.9 < 1) dig(x, y); });
+  const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), links = [], linked = [chambers[0]], rest = chambers.slice(1);
+  while (rest.length) { // immer die kürzeste neue Verbindung
+    let best = null;
+    for (const a of linked) for (const b of rest) if (!best || far(a, b) < far(...best)) best = [a, b];
+    links.push(best); linked.push(best[1]); rest.splice(rest.indexOf(best[1]), 1);
+  }
+  const more = chambers.flatMap((a, i) => chambers.slice(i + 1).map(b => [a, b])).filter(([a, b]) => !links.some(link => link.includes(a) && link.includes(b))).sort((a, b) => far(...a) - far(...b));
+  if (more.length) links.push(more[0]); // ein Rundweg, damit man ausweichen kann
+  for (const [a, b] of links) {
+    const long = far(a, b), bend = (next() - 0.5) * Math.min(9, long * 0.5), wide = 1.2 + next() * 0.4;
+    for (let t = 0; t <= 1; t += 0.4 / long) {
+      const s = Math.sin(t * Math.PI) * bend, x = a.x + (b.x - a.x) * t - (b.y - a.y) / long * s, y = a.y + (b.y - a.y) * t + (b.x - a.x) / long * s;
+      for (let j = Math.floor(y) - 2; j <= y + 2; j++) for (let i = Math.floor(x) - 2; i <= x + 2; i++) if (Math.hypot(i + 0.5 - x, j + 0.5 - y) < wide) dig(i, j);
+    }
+  }
+  for (let pass = 0; pass < 4; pass++) for (let y = 5; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const sides = open(x - 1, y) + open(x + 1, y) + open(x, y - 1) + open(x, y + 1);
+    if (!open(x, y) ? sides > 2 || (open(x, y - 1) && open(x, y + 1)) : false) grid[y][x] = "."; // eine Felswand braucht zwei Kacheln Höhe, einzelne Zapfen fallen weg
+    else if (open(x, y) && sides < 2 && pass < 2) grid[y][x] = "#"; // Nischen, in die niemand passt
+  }
+  for (let y = 5; y < H - 2; y++) for (let x = 2; x < W - 2; x++) if (!open(x, y) && open(x, y - 1) && open(x, y + 1)) grid[y][x] = ".";
+  // Leitern lehnen an einer geraden Felswand
+  const steps = [[0, 1], [1, 0], [-1, 0], [0, -1]], shut = (x, y) => [1, 2, 3].every(d => !open(x, y - d));
+  const wall = (c, strict) => { let best = null; each(c, (x, y) => { if (open(x, y) && open(x, y + 1) && shut(x, y) && (!strict || [-1, 1].every(d => open(x + d, y) && shut(x + d, y))) && (!best || Math.abs(x - c.x) < Math.abs(best[0] - c.x))) best = [x, y]; }); return best; };
+  const ladder = c => wall(c, true) ?? wall(c, false);
+  const flood = ([x, y]) => { const seen = new Map([[x + "," + y, 0]]), list = [[x, y]]; for (const [cx, cy] of list) for (const [dx, dy] of steps) { const key = cx + dx + "," + (cy + dy); if (!open(cx + dx, cy + dy) || seen.has(key)) continue; seen.set(key, seen.get(cx + "," + cy) + 1); list.push([cx + dx, cy + dy]); } return seen; };
+  const order = mixed(chambers), first = order.find(ladder), foot = ladder(first), dist = flood(foot);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (open(x, y) && !dist.has(x + "," + y)) grid[y][x] = "#"; // abgeschnittene Reste zuschütten
+  const depthOf = c => { let best = 0; each(c, (x, y) => { best = Math.max(best, dist.get(x + "," + y) ?? 0); }); return best; }, last = chambers.filter(c => c !== first).sort((a, b) => depthOf(b) - depthOf(a)).find(ladder) ?? first, heel = last === first ? null : ladder(last);
+  const way = []; if (heel) for (let spot = heel; dist.get(spot + "") > 0;) { way.unshift(spot); spot = steps.map(([dx, dy]) => [spot[0] + dx, spot[1] + dy]).find(next => dist.get(next + "") === dist.get(spot + "") - 1); }
+
+  // Einrichten. Festes darf nie einen Weg versperren.
+  const keep = new Set(), solid = letter => "#=012GIRt".includes(letter) || !!RUIN_PARTS[CAVE_THINGS[letter]]?.solid, free = (x, y) => !solid(at(x, y));
+  const ring = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+  const safe = (x, y) => { const go = ring.map(([dx, dy]) => free(x + dx, y + dy)); let parts = 0; for (let i = 0; i < 8; i += 2) if (go[i] && !(go[i + 1] && go[(i + 2) % 8])) parts++; return parts < 2; };
+  const lonely = (x, y) => steps.some(([dx, dy]) => "CKAL".includes(at(x + dx, y + dy)) && steps.filter(([ex, ey]) => free(x + dx + ex, y + dy + ey)).length < 2); // würde einer Truhe den letzten freien Platz nehmen
+  const put = (x, y, letter) => { if (at(x, y) !== "." || keep.has(x + "," + y) || (solid(letter) && (!safe(x, y) || lonely(x, y)))) return false; grid[y][x] = letter; return true; };
+  const guard = ([x, y], size) => { for (let j = -1; j <= size; j++) for (let i = -size; i <= size; i++) keep.add(x + i + "," + (y + j)); };
+  grid[foot[1] - 1][foot[0]] = "H"; guard(foot, 1); if (heel) { grid[heel[1] - 1][heel[0]] = "h"; guard(heel, 1); }
+  const inRoom = (x, y) => chambers.some(c => within(c, x, y, 0.8) < 1), beats = new Map(), spikes = [];
+  let traps = 0, before = 0; const types = mixed(["x", "z", "f", "x"]), limit = 2 + roll(2) + (zone > 1 ? 1 : 0);
+  way.forEach(([x, y], i) => {
+    if (i < 7 || i - before < 7 || way.length - i < 4 || traps >= limit || inRoom(x, y)) return;
+    const line = (dx, dy) => { const list = [[x, y]]; for (const s of [-1, 1]) for (let k = 1; open(x + dx * k * s, y + dy * k * s); k++) list.push([x + dx * k * s, y + dy * k * s]); return list; }, across = line(1, 0), down = line(0, 1), tiles = across.length <= down.length ? across : down;
+    let type = types[traps % types.length]; if (type === "f" && tiles !== across) type = "x";
+    if (type === "z") tiles.length = 1;
+    if (tiles.length > 4 || tiles.some(([i, j]) => at(i, j) !== "." || keep.has(i + "," + j))) return;
+    const phase = roll(160); for (const [i, j] of tiles) { grid[j][i] = type; if (type === "x") beats.set(left + i + "," + (top + j), phase); }
+    if (type === "x") spikes.push({ x: (left + x) * TILE + 8, y: (top + y) * TILE + 8, phase });
+    for (const spot of tiles) guard(spot, 1);
+    traps++; before = i;
+  });
+  const tilesOf = c => { const list = []; each(c, (x, y) => { if (at(x, y) === "." && within(c, x, y, 0.8) < 1.1) list.push([x, y]); }); return mixed(list); };
+  const strew = (tiles, letter, count, where) => { for (const [x, y] of tiles) { if (count < 1) break; const back = !open(x, y - 1), edge = back || !open(x - 1, y) || !open(x + 1, y); if ((where === "wall" && !edge) || (where === "back" && !back) || (where === "middle" && edge)) continue; if (put(x, y, typeof letter === "function" ? letter() : letter)) count--; } };
+  const crystal = () => { const list = CAVE_CRYSTALS[zone]; return list[roll(list.length)]; };
+  const THEMES = {
+    erz: t => { strew(t, "1", 3 + roll(3), "wall"); strew(t, "0", 1 + roll(2)); strew(t, "L", roll(2), "wall"); },
+    nest: t => { strew(t, "n", 1 + roll(2), "middle"); strew(t, "v", 2, "wall"); strew(t, "B", 2); strew(t, "c", 1 + roll(2), "wall"); strew(t, "1", 1, "wall"); },
+    kristall: t => { strew(t, crystal, 2 + roll(2), "wall"); strew(t, "t", 2, "wall"); strew(t, "p", 1); },
+    pilz: (t, c) => { each(c, (x, y) => { if (within(c, x, y, -1.4 - next() * 0.4) < 1) put(x, y, "="); }); strew(t, "p", 3 + roll(2)); strew(t, "m", 2 + roll(3)); },
+    knochen: t => { strew(t, "S", 2); strew(t, "B", 3); strew(t, "u", 2, "wall"); strew(t, "n", 1, "middle"); strew(t, "K", roll(2), "back"); },
+    lager: t => { strew(t, "k", 2 + roll(2), "wall"); strew(t, "o", 2, "wall"); strew(t, "L", 1, "wall"); strew(t, "l", 1, "wall"); strew(t, "S", 1); },
+    start: t => { strew(t, "l", next() < 0.7 ? 1 : 0, "back"); strew(t, "B", 1); strew(t, "t", 2, "wall"); strew(t, "p", roll(2)); strew(t, "0", 1); },
+    schatz: t => { strew(t, "C", 2, "back"); strew(t, "u", 2, "wall"); strew(t, "y", 2); strew(t, "S", 1); strew(t, "1", 2, "wall"); },
+    gruft: t => { strew(t, "K", 3 + roll(2), "back"); strew(t, "C", 1, "wall"); strew(t, "y", 3); strew(t, "S", 2); },
+    altar: (t, c) => { put(Math.floor(c.x), Math.floor(c.y), "A") || strew(t, "A", 1, "middle"); strew(t, crystal, 3, "wall"); strew(t, "C", 1, "back"); strew(t, "y", 2); },
+    brut: t => { strew(t, "n", 2, "middle"); strew(t, "c", 3 + roll(2), "wall"); strew(t, "v", 3, "wall"); strew(t, "C", 1, "back"); strew(t, "B", 3); },
+  };
+  const inner = order.filter(c => c !== first && c !== last), themes = [...mixed(["erz", "nest", "kristall"]), ...mixed(["pilz", "knochen", "lager", "erz"])], end = ["schatz", "gruft", "altar", "brut"][roll(4)];
+  if (heel) THEMES[end](tilesOf(last), last); THEMES.start(tilesOf(first), first);
+  inner.forEach((c, i) => { const tiles = tilesOf(c); THEMES[themes[i % themes.length]](tiles, c); if (next() < 0.3) strew(tiles, "C", 1, "back"); });
+  const all = mixed([...dist.keys()].map(key => key.split(",").map(Number)));
+  strew(all, "t", 8 + roll(6), "wall"); strew(all, "1", 2 + roll(3), "wall"); if (zone) strew(all, "2", 2 + roll(2), "wall"); strew(all, "p", 2 + roll(3), "wall"); strew(all, crystal, 1, "wall"); strew(all, "z", 1 + roll(2), "middle"); strew(all, "0", 2);
+
+  const rows = grid.map(row => row.join("")), spot = (list, letter) => { rows.forEach((row, y) => [...row].forEach((one, x) => { if (one === letter) list.push([left + x, top + y]); })); return list; };
+  const middle = c => { let best = null; each(c, (x, y) => { if (free(x, y) && (!best || within(c, x, y, 0) < within(c, ...best, 0))) best = [x, y]; }); return best && [left + best[0], top + best[1]]; };
+  const id = "cave" + ruin.id, names = RUIN_KINDS[CAVE_KIND + zone].names, right = left + W - 1, bottom = top + H - 1, lairs = [];
+  if (heel && middle(last)) lairs.push({ key: id + ":elite", type: CAVE_ELITE[zone], at: middle(last), elite: true });
+  if (inner.length && random(fx, fy, 876) < [0.35, 0.6, 0.6, 0.75][zone]) { const at = middle(inner[roll(inner.length)]); if (at) lairs.push({ key: id + ":horcher", type: "horcher", at }); }
+  const cave = { id, cave: true, zone, above, end, kind: CAVE_KIND + zone, index: 0, flip: false, guard: null, left, top, right, bottom, exit: [left + foot[0], top + foot[1] - 1], back: heel && [left + heel[0], top + heel[1] - 1], beats, spikes, lairs,
+    nests: spot([], "n"), chests: spot([], "C"), plan: { name: names[Math.floor(random(fx, fy, 875) * names.length)], rows, width: W, height: H } };
+  cave.room = { cave, tiles: new Set(), walls: new Set(), left, top, right, bottom, alpha: 0, lit: false };
+  return cave;
+}
+function caveTile(tile, cave, x, y) { // was auf dieser Kachel steht
+  const letter = cave.plan.rows[y - cave.top][x - cave.left], { zone } = cave, part = CAVE_THINGS[letter];
+  Object.assign(tile, { zone, kindOf: cave.kind, ground: "gravel" });
+  if (letter === "#") return tile;
+  tile.object = null;
+  if (letter === "=") tile.ground = "water";
+  else if (letter === "1" || letter === "2") Object.assign(tile, oreAt(ZONES[letter === "1" || !zone ? zone : zone - 1].ore, 3, x, y));
+  else if (letter === "0") Object.assign(tile, rockAt(0, x, y));
+  else if (CAVE_ROCKS[letter]) { const kind = CAVE_ROCKS[letter]; Object.assign(tile, { kind, object: kind === "tropfstein" ? kind + zone + Math.floor(random(x, y, 8) * 6) : kind + Math.floor(random(x, y, 8) * 3) }); }
+  else if (letter === "m") tile.item = "mushroom";
+  else if (part && !(RUIN_PARTS[part].once && taken.has(x + "," + y))) { tile.part = part; if (RUIN_PARTS[part].solid) tile.object = "part"; }
+  else if (letter === "." && random(x, y, 841) < 0.2) tile.decor.push({ image: ["pebbles", "pebblesB", "pebblesC", "bone", "pebbles"][Math.floor(random(x, y, 842) * 5)] + zone, x: Math.floor(random(x, y, 9) * 5), y: 5 });
+  return tile;
+}
+
+// ZEICHNEN: Boden mit gewachsenen Kanten, darüber die Felswand von vorne, oben auf dem Fels ist nichts als Dunkelheit
+function paintCave(cave, chunk, c) {
+  const size = CHUNK * TILE, pad = 4, wide = size + pad * 2, high = size + pad + CLIFF + 12, x0 = chunk.cx * size - pad, y0 = chunk.cy * size - pad, { rows } = cave.plan, { colors, pixels } = RUIN_KINDS[cave.kind], water = CAVE_WATER[cave.zone], map = new Uint8Array(wide * high);
+  for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { // 0 = Fels, 1 = Boden, 2 = Wasser
+    const px = x0 + i, py = y0 + j, e = (py & 63) * TEX + (px & 63), letter = rows[(py + EDGE_Y[e] >> 4) - cave.top]?.[(px + EDGE_X[e] >> 4) - cave.left] ?? "#";
+    map[j * wide + i] = letter === "=" ? 2 : "#Hh".includes(letter) ? 0 : 1;
+  }
+  const data = c.createImageData(size, size), out = new Uint32Array(data.data.buffer), tones = Object.fromEntries(["J", "q", "Q", "W", "m", "d", "k"].map(key => [key, ink(colors[key])])), dark = ink(NOTHING), dust = ink("#0d0c15"), salt = cave.kind * 7;
+  for (let i = 0; i < size; i++) {
+    const px = x0 + pad + i, rise = CLIFF + (EDGE_Y[px & 63] >> 1), drip = mix(px >> 1, 5, salt) * 13, wave = Math.sin(px / 13) * 2.2 + Math.sin(px / 5.3) * 0.9; let run = 99;
+    for (let j = high - pad - 1; j >= 0; j--) {
+      const at = (j + pad) * wide + i + pad, kind = map[at]; run = kind ? 0 : run + 1;
+      if (j >= size) continue;
+      const py = y0 + pad + j, e = (py & 63) * TEX + (px & 63); let color = dark;
+      if (kind) {
+        const up = d => map[at - wide * Math.min(d, j + pad)], near = !up(1) || !up(2), soon = !up(3) || !up(4), side = !map[at - 1] || !map[at - 2] || !map[at + 1] || !map[at + 2];
+        if (kind === 2) color = up(1) === 1 || up(2) === 1 ? pixels[0] : up(5) === 1 ? water[0] : map[at - 1] === 1 || map[at + 1] === 1 || map[at + wide] === 1 ? water[4] : map[at - 3] === 1 || map[at + 3] === 1 ? water[3] : water[TEXTURES.water[e]];
+        else { const level = TEXTURES.gravel[e]; color = pixels[near ? 0 : soon || side ? Math.min(1, level) : level]; }
+      } else if (run <= rise) { // Felswand
+        const s = py + Math.round(wave), band = loop(s, 9), t = run / rise; let level = t > 0.9 ? 3 : t > 0.55 ? 2 : t > 0.2 ? 1 : 0;
+        if (band === 0 || ((px & 7) === 0 && mix(px >> 3, Math.floor(s / 9), salt + 1) < 0.5)) level--; else if (band === 8 && mix(px >> 2, s, salt + 2) < 0.6) level++; else if (mix(px, py, salt + 3) < 0.07) level += mix(px, py, 4) < 0.5 ? 1 : -1;
+        let key = "WQqJ"[Math.max(0, Math.min(3, level))];
+        if (run < 3) key = run < 2 ? "k" : "W";
+        else if (cave.zone === 0) { if (run > rise - drip * 0.8 && mix(px >> 2, 7, salt) < 0.62) key = mix(px, py, 5) < 0.5 ? "m" : "d"; }
+        else if (cave.zone === 1) { if (run > rise - drip * 0.55 && mix(px >> 1, 7, salt) < 0.3) key = run > rise - drip * 0.25 ? "m" : "d"; }
+        else if (cave.zone === 2) { const v = Math.abs(run - 12 - Math.sin(px / 9.5) * 6 - Math.sin(px / 3.7) * 1.4); if (v < 0.8 || (mix(px >> 1, 3, salt) < 0.08 && run < 12 + Math.sin(px / 9.5) * 6)) key = v < 0.8 && mix(px, py, 6) < 0.6 ? "m" : "d"; }
+        else if (loop(px + s * 2, 53) < 2 && mix(px >> 3, s >> 3, salt) < 0.75) key = mix(px, py, 6) < 0.5 ? "m" : "d";
+        color = tones[key];
+      } else { // Oberkante des Felsens
+        const edge = d => map[at - d] || map[at + d] || map[at - wide * Math.min(d, j + pad)];
+        color = run < rise + 2 ? tones.q : run < rise + 4 || edge(1) ? tones.Q : edge(2) || run < rise + 6 ? tones.W : edge(3) && (px + py) % 2 ? tones.W : mix(px >> 1, py >> 1, salt + 9) < 0.05 ? dust : dark;
+      }
+      out[j * size + i] = color;
+    }
+  }
+  c.putImageData(data, 0, 0);
+  chunk.tiles.forEach((tile, i) => { for (const { image, x, y } of tile.decor) c.drawImage(images[image], i % CHUNK * TILE + x, Math.floor(i / CHUNK) * TILE + y); });
+}
+
 // ===== ERNTE =====
 // Bäume fällen, Felsen und Erz abbauen, lose Gegenstände
 const FACING = { right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1] };
@@ -5310,6 +5629,7 @@ function usableAt(x, y) {
   if (tile.thing?.id === "ritualaltar" && story.step === 8) return { ...here, use: () => askSeed(x, y), icon: "goldsame" };
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, wide: THINGS[tile.thing.id].wide ?? 1, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
+  if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
@@ -5447,12 +5767,14 @@ function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Sta
 function breakRock({ kind, tile, left, top, wide, high, key }, cx, cy) {
   taken.add(key); damage.delete(key);
   for (let y = top; y < top + high; y++) for (let x = left; x < left + wide; x++) refreshTile(x, y);
-  burst(cx, cy, 6, ["#b4b4c6", "#8c8c9c", "#64647a"], 8 + wide * high * 5, 1.3);
+  const { gives } = HARVEST[kind], tones = gives ? TONES[gives] : null;
+  burst(cx, cy, 6, tones ? [tones.M, tones.c, tones.C] : ["#b4b4c6", "#8c8c9c", "#64647a"], 8 + wide * high * 5, 1.3);
+  if (gives) dropItem(gives, 1 + (Math.random() < 0.4 ? 1 : 0), cx, cy);
   if (tile.stage !== undefined) {
     dropItem(kind + "erz", ORE_YIELD[tile.stage], cx, cy);
     if (Math.random() < 0.6) dropItem("kohle", 1 + Math.round(Math.random()), cx, cy);
   }
-  shakeScreen(3); sound("break");
+  shakeScreen(3); sound(HARVEST[kind].sound ?? "break");
 }
 
 // Lose Gegenstände: hüpfen heraus, bleiben liegen und fliegen zur Figur, wenn sie nahe ist
@@ -6238,6 +6560,7 @@ function thinkFoe(foe) {
   foe.t++; if (foe.cool > 0) foe.cool--; if (foe.flash > 0) foe.flash--;
   if (foe.vx || foe.vy) { pushFoe(foe, foe.vx, foe.vy); foe.vx *= 0.8; foe.vy *= 0.8; if (Math.hypot(foe.vx, foe.vy) < 0.1) foe.vx = foe.vy = 0; }
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
+  if (kind.hears && listen(foe, far)) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
@@ -6256,7 +6579,7 @@ function thinkFoe(foe) {
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
       if (foe.t % 110 < 60) walkFoe(foe, foe.wx, foe.wy);
-      if (!vitals.dead && !woodKin(foe) && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
+      if (!vitals.dead && !woodKin(foe) && !kind.hears && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
       return;
     case "wind":
       if (foe.t < foe.move.wind * 0.6 && foe.move.type !== "slam") { const length = far || 1; foe.ax = (hx - foe.x) / length; foe.ay = (hy - foe.y) / length; turnTo(foe, hx); } // zielt noch
@@ -6336,7 +6659,7 @@ function killFoe(foe, info) {
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { bossFalls(foe); return; }
-  rollFoeLoot(foe); jobKill(foe.type);
+  rollFoeLoot(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
     nestLeft.set(foe.nest, left);
@@ -6447,7 +6770,7 @@ function addMark(foe, x, y, { r = 13, delay = 46, kind = "root", power = foe.pow
 function updateMarks() {
   for (const mark of marks) {
     if (++mark.t !== mark.delay || mark.kind === "warn") continue;
-    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"] }[mark.kind], 10, 1.2);
+    shakeScreen(3); sound("erupt", mark, 1.2); burst(mark.x, mark.y, 2, { root: ["#8a5c38", "#66412a", "#452a20"], stone: ["#b4b4c6", "#8c8c9c", "#64647a"], blood: ["#f07078", "#c8323f", "#8c1f34"], sun: ["#fffbe8", "#ffe88c", "#e0a834"], zapfen: ["#b4b4c6", "#8c8c9c", "#64647a"] }[mark.kind], 10, 1.2); mark.after?.();
     if (Math.hypot(hero.x + 8 - mark.x, (hero.y + 11 - mark.y) * 1.2) < mark.r + 3) hurtHero(mark.power, mark.x, mark.y, { pierce: true, push: 2, cause: mark.foe.kind.name });
   }
   marks = marks.filter(mark => mark.t < mark.delay + (mark.kind === "warn" ? 0 : 22) && !(mark.kind === "warn" && (mark.foe.gone || mark.foe.state === "stun")));
@@ -6747,7 +7070,7 @@ function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schl
     if (foe.glare && clock - foe.glare < 26) { ctx.fillStyle = `rgba(255, 248, 214, ${0.85 * (1 - (clock - foe.glare) / 26)})`; ctx.fillRect(0, 0, viewW, viewH); }
   }
 }
-const MARK_TONES = { warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102" };
+const MARK_TONES = { warn: "200, 50, 63", root: "168, 112, 60", stone: "150, 150, 170", blood: "200, 50, 63", sun: "255, 216, 102", zapfen: "150, 150, 170" };
 function drawMarks() { // Kreise am Boden: Hier trifft gleich etwas
   for (const { x, y, r, t, delay, kind } of marks) {
     const px = Math.round(x - camera.x), py = Math.round(y - camera.y), share = Math.min(1, t / delay), tone = MARK_TONES[kind];
@@ -6760,6 +7083,7 @@ function drawMarks() { // Kreise am Boden: Hier trifft gleich etwas
 function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdornen, Licht
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), age = t - delay;
   if (kind === "stone" && age < 0 && age > -16) { ctx.drawImage(PROPS.rock00, px - (PROPS.rock00.width >> 1), py - PROPS.rock00.height + 4 + age * 9); return; }
+  if (kind === "zapfen") { if (age < -13 || age > 14) return; const image = ruinImage("zapfen", inside?.kind ?? CAVE_KIND); ctx.globalAlpha = age > 4 ? 1 - (age - 4) / 10 : 1; ctx.drawImage(image, px - 6, py - 22 + Math.min(0, age) * 11); ctx.globalAlpha = 1; return; }
   if (age < 0 || kind === "warn") return;
   const high = Math.sin(Math.min(1, (age + 3) / 22) * Math.PI);
   if (kind === "stone") { if (age < 12) { ctx.globalAlpha = 1 - age / 12; ctx.drawImage(PROPS.rock00, px - (PROPS.rock00.width >> 1), py - PROPS.rock00.height + 4); ctx.globalAlpha = 1; } return; }
@@ -7196,6 +7520,11 @@ const SOUNDS = {
   crow: [0.5, 0.7, () => [...caw(0, 0.5), ...caw(0.32, 0.45), ...(Math.random() < 0.5 ? caw(0.66, 0.4) : [])]],
   owl: [0.32, 0.85, sing("sine", 380, 360, 0.24, 0.5, { attack: 0.06 }), sing("sine", 372, 350, 0.16, 0.36, { at: 0.42, attack: 0.05 }), sing("sine", 392, 345, 0.7, 0.55, { at: 0.64, attack: 0.09, vib: [6, 6] })],
   twig: [0.5, 0.4, rush(2500, 1300, 0.03, 1.4, { q: 2 }), rush(1500, 700, 0.05, 1, { at: 0.03 })],
+  drip: [0.4, 0.95, () => [sing("sine", chance(1100, 1500), chance(620, 760), 0.05, 0.7), sing("sine", chance(1700, 2100), 1200, 0.04, 0.3, { at: 0.05 })]],
+  klick: [0.45, 0.5, ...series(5, i => [rush(3400 - i * 160, 2300, 0.016, 1.3, { at: i * 0.075, q: 5 })])],
+  crack: [0.6, 0.4, rush(1900, 700, 0.05, 1.3), rush(900, 300, 0.12, 0.9, { at: 0.05 }), ...series(6, i => [rush(2400 - i * 180, 900, 0.03, 0.4, { at: 0.16 + i * 0.06 })])],
+  chime: [0.5, 0.8, ...metal(1568, 1.2, 0.3), ...metal(2093, 1.4, 0.24, 0.06), ...metal(2637, 1.1, 0.16, 0.13), rush(5200, 2600, 0.12, 0.6, { q: 1.5 })],
+  glocke: [0.55, 0.85, ...[0, 0.13, 0.27, 0.42].flatMap((at, i) => metal(i % 2 ? 2093 : 2349, 0.7, 0.3 - i * 0.04, at))],
   dig: [0.8, 0.3, rush(340, 120, 0.4, 1.2, { attack: 0.05, ...low }), ...series(5, i => [rush(700 - i * 60, 260, 0.07, 0.5, { at: 0.08 + i * 0.09, ...low })])],
   root: [0.7, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 760, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
   gulp: [0.5, 0.2, sing("sine", 140, 62, 0.3, 0.9, { vib: [14, 16] }), rush(500, 200, 0.25, 0.7, low)],
@@ -7271,7 +7600,7 @@ function buildMixer(context) {
 }
 
 // Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
-const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
@@ -7287,14 +7616,14 @@ function updateKlang() {
   if (clock % 5 === 0 && Math.random() < 0.3) { const fire = lights.find(([kind, x, y]) => /^(torch|fire|heldTorch)/.test(kind) && heroFrom({ x, y }) < 110); if (fire) sound("crackle", { x: fire[1], y: fire[2] }, 0.6 + Math.random()); }
   if (tune.length && clock >= tune[0][0]) { const [, from, loud] = tune.shift(), bus = audio.createGain(); bus.gain.value = loud; bus.connect(mixer.hall); playLayers(audio, bell(from, 2.6, 0.5), bus, audio.currentTime + 0.01); }
   if (clock % 20) return;
-  const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), inside = heroRoom ? 0.4 : 1, fear = dread(), rain = rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
+  const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), deep = !!heroRoom?.cave, inside = deep ? 0.22 : heroRoom ? 0.4 : 1, fear = dread(), rain = deep ? 0 : rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
   set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
   mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
   if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
   if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
-    nextCall = clock + 60 * (9 + Math.random() * 24);
-    const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted([["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
-    if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : 1.3);
+    nextCall = clock + 60 * (deep ? 2 + Math.random() * 7 : 9 + Math.random() * 24);
+    const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted(deep ? [["drip", 9], ["creak", 0.5], ["crack", 0.7], ["rumble", 0.5], ["knock", 0.35], ["whisper", fear > 0.3 ? 2 : 0.3]] : [["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
+    if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : name === "knock" ? 0.7 : 1.3);
   }
   if (clock >= nextTune && !wakeful() && !siege) { // drei bis sechs einsame Töne
     nextTune = clock + 60 * (16 + Math.random() * 26);
@@ -7315,12 +7644,13 @@ let nextMurmur = 0, nextShade = 0, nextPhantom = 0, nextBeat = 0;
 function calmHorror() { murmurs = []; shades = []; flock = []; racket = 0; storm = bolt = stalker = screamer = visit = null; blackout = 0; wet = false; hideFace(); } // nach Tod, Laden, neuer Welt
 
 // Wie hell ist es hier? 0 = stockdunkel, 1 = direkt an der Flamme. own = auch das Licht in deiner Hand zählt
+const CALM_LIGHT = { mushroom: 0.4, pilz: 0.6, blut: 0 }; // manches Licht beruhigt weniger, Blutkristalle gar nicht
 function lightAt(x, y, own = true) {
   let best = 0;
   if (blackout > clock) return 0;
   for (const [kind, lx, ly] of lights) {
     if (kind === "hero" || (!own && kind.startsWith("held"))) continue;
-    const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (kind === "mushroom" ? 0.4 : 1);
+    const share = (1 - Math.hypot(lx - x, ly - y) / (LIGHTS[kind].width / 2)) * (CALM_LIGHT[kind] ?? 1);
     if (share > best) best = share;
   }
   return best;
@@ -7847,6 +8177,136 @@ function fellWalker(key, x, y) { // er blutet, und manchmal war jemand darin
   return true;
 }
 
+// ===== 11M-HOEHLENLEBEN =====
+// LEBEN IN DEN HÖHLEN: Kristalle, Fallen, der Horcher und die Wächter
+// WAS UNTEN STEHT. once = verschwindet nach dem Auslösen, state = welches Bild gerade gilt, tap = was beim Benutzen geschieht, glow = leuchtet
+Object.assign(RUIN_PARTS, {
+  stufen: { art: "stufen", flat: true, variants: 1 }, strickleiter: piece("strickleiter", { light: "gleam" }),
+  leuchtpilz: { art: "leuchtpilz", solid: true, variants: 3, breaks: "leuchtpilz", glow: "pilz", crumbs: ["#7ce8b0", "#d8ffd8", "#b8a888"] },
+  kokon: { art: "kokon", solid: true, variants: 3, breaks: "kokon", crumbs: ["#f0ece0", "#b8a888", "#8c7c64"], after: hatch },
+  lore: { art: "lore", solid: true, variants: 1, loot: "lore", use: ["Leer. Die Räder drehen sich noch."] },
+  kristallaltar: { art: "kristallaltar", solid: true, variants: 3, opened: "altarLeer", tap: takeShard, glow: (x, y) => taken.has(x + "," + y) ? null : ["glut", "frost", "blut"][shardAt(x, y)] },
+  stachel: { art: "stachel", flat: true, variants: 1, state: spikesUp }, riss: { art: "riss", flat: true, variants: 1, once: true }, faden: { art: "faden", flat: true, variants: 1, once: true, tap: cutThread },
+});
+Object.assign(LOOT, {
+  hort: { rolls: 5, items: [["barren", 2, 4, 5], ["erz", 3, 6, 3], ["kristall", 1, 3, 4], ["zahn", 4, 9, 4], ["verband", 1, 2, 2], ["fackel", 3, 6, 2]] }, // Truhen in Höhlen
+  lore: { rolls: 2, items: [["erz", 2, 4, 5], ["kohle", 3, 6, 4], ["barren", 1, 1, 1]] }, leuchtpilz: { rolls: 1, items: [["mushroom", 1, 2, 1]] },
+  kokon: { rolls: 2, none: 2, items: [["fetzen", 1, 3, 4], ["zahn", 1, 3, 3], ["knochen", 1, 2, 3], ["verband", 1, 1, 2], ["kristall", 1, 1, 1]] },
+});
+HERE.kristall = byZone("frostkristall", "frostkristall", "blutkristall", "glutkristall");
+[[["wurzling", 0.55], ["moosling", 0.45]], [["verlorener", 0.45], ["nebelfrau", 0.3], ["moosling", 0.25]], [["egelbrut", 0.6], ["genaehter", 0.4]], [["maskentraeger", 0.5], ["genaehter", 0.25], ["egelbrut", 0.25]]].forEach((list, zone) => { RUIN_FOES[CAVE_KIND + zone] = list; });
+for (const [id, [M, c, C, p]] of Object.entries(CRYSTALS)) {
+  const kind = id + "kristall"; TONES[kind] = { M, c, C, p };
+  Object.assign(LIGHTS, { [id]: makeLight(36, [0, 0, 0], 0.84), [id + "Glow"]: makeLight(36, { glut: [255, 130, 40], frost: [110, 190, 255], blut: [255, 50, 80] }[id], 0.26) });
+  for (let v = 0; v < 3; v++) PROPS[kind + v] = ruinImage(kind, CAVE_KIND + 1, v);
+}
+for (let zone = 0; zone < 4; zone++) for (let v = 0; v < 6; v++) PROPS["tropfstein" + zone + v] = ruinImage("tropfstein", CAVE_KIND + zone, v);
+Object.assign(LIGHTS, { pilz: makeLight(34, [0, 0, 0], 0.8), pilzGlow: makeLight(34, [90, 230, 180], 0.17) });
+const KIND_LIGHT = { glutkristall: "glut", frostkristall: "frost", blutkristall: "blut" };
+Object.assign(HARVEST, { tropfstein: { tool: "pick", level: 2, hits: 5, stones: 3 }, ...Object.fromEntries(Object.keys(KIND_LIGHT).map(kind => [kind, { tool: "pick", level: 2, hits: 10, gives: kind, sound: "chime" }])) });
+Object.assign(MAP_ORE, { tropfstein: "#5c5e6c", glutkristall: "#ff9840", frostkristall: "#98dcf4", blutkristall: "#f05060" });
+const shardArt = variant => icon16(p => { for (let y = 0; y < 13; y++) { const half = y < 4 ? y * 0.9 + 0.6 : 3.6 - (y - 4) * 0.12; for (let x = Math.round(8 - half + (y - 6) * -0.25); x < 8 + half - (y - 6) * 0.25; x++) p.put(x, y + 1, x < 7 - (y - 6) * 0.25 ? "M" : x < 9 - (y - 6) * 0.25 ? "c" : "C"); } p.line(9, 5, 7, 12, "p"); p.rect(3, 9, 3, 5, x => x ? "C" : "M"); p.put(4, 8, "M"); p.rect(11, 10, 3, 4, x => x > 1 ? "p" : "c"); p.put(12, 9, "M"); });
+for (const [id, name, text] of [["glutkristall", "Glutkristall", "Innen brennt etwas, das nie ausgeht."], ["frostkristall", "Frostkristall", "Er wird in der Hand nicht warm. Deine Hand wird kalt."], ["blutkristall", "Blutkristall", "Hält man ihn ans Ohr, hört man ein Herz."]])
+  newItem(id, { name, text: text + " Der Ritualaltar will so etwas haben.", art: shardArt(), tones: TONES[id] });
+
+// FALLEN: Stacheln im Takt, Fäden mit Glöckchen, eine Decke, die bröckelt
+const SPIKE_TIME = 160, SPIKE_WARN = 84, SPIKE_UP = 104, spikeBeat = (x, y) => loop(clock + (inside?.beats?.get(x + "," + y) ?? 0), SPIKE_TIME);
+function spikesUp(x, y) { const t = spikeBeat(x, y); return t < SPIKE_WARN ? 0 : t < SPIKE_UP ? 1 : 2; } // unten, Warnung, oben
+function threadAt(x, y) { // alle Kacheln desselben Fadens, entfernt ihn
+  const list = []; let i = x; while (tileAt(i - 1, y).part === "faden") i--;
+  while (tileAt(i, y).part === "faden") { list.push([i, y]); taken.add(i + "," + y); refreshTile(i, y); i++; }
+  return list;
+}
+function cutThread(x, y) { threadAt(x, y); dropItem("fetzen", 1, x * TILE + 8, y * TILE + 8); sound("cut"); toast("Vorsichtig löst du den Faden. Das Glöckchen bleibt still.", 2600); save(); }
+function ringThread(x, y) { // jetzt wissen alle, dass du da bist
+  threadAt(x, y); sound("glocke"); shakeScreen(2); shockMind(4); toast("Ein Glöckchen. Weit hinten antwortet etwas.", 3200);
+  const [hx, hy] = feet(), near = inside.nests.map(([nx, ny]) => ({ x: nx * TILE + 8, y: ny * TILE + 9, key: nx + "," + ny })).filter(nest => heroFrom(nest) > 40 && heroFrom(nest) < 300).sort((a, b) => heroFrom(a) - heroFrom(b)).slice(0, 2);
+  for (const { x: nx, y: ny, key } of near) { nestRest.delete(key); if (!nestLeft.has(key)) nestLeft.set(key, 1); spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), nx, ny, { level: inside.zone, ruin: inside, nest: key, hunt: true }); }
+  for (let n = near.length; n < 2; n++) { const spot = caveSpot(hx, hy, 90, 210); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
+  for (const foe of foes) if (foe.kind.hears) { foe.heard = clock; foe.ear = [hx, hy]; if (foe.state === "idle") setFoe(foe, "chase"); }
+  save();
+}
+function caveSpot(x, y, from, to) { // freier Boden in dieser Entfernung
+  for (let n = 0; n < 60; n++) {
+    const a = Math.random() * 6.28, r = from + Math.random() * (to - from), tx = Math.floor((x + Math.cos(a) * r) / TILE), ty = Math.floor((y + Math.sin(a) * r) / TILE);
+    if (inside && within(inside, tx, ty) && !isSolid(tx, ty) && !tileAt(tx, ty).part) return [tx * TILE + 8, ty * TILE + 9];
+  }
+  return null;
+}
+function crumble(x, y) { // erst rieselt Staub, dann fällt der Zapfen
+  const cx = x * TILE + 8, cy = y * TILE + 9, { zone } = inside;
+  taken.add(x + "," + y); refreshTile(x, y); sound("crack"); burst(cx, cy, 40, ["#8c8c9c", "#64647a", "#40404e"], 10, 0.5);
+  marks.push({ x: cx, y: cy, r: 14, t: 0, delay: 46, kind: "zapfen", power: 1.5 * LEVEL_POWER[zone], foe: { kind: { name: "Ein Stein von der Decke" } }, after() {
+    for (const foe of foes) if (!foe.gone && Math.hypot(foe.x - cx, foe.y - cy) < 14 + foe.r) foe.hurt(7 * LEVEL_HP[zone], (foe.x - cx) / 6, (foe.y - cy) / 6, {});
+    dropItem("pebble", 1 + Math.floor(Math.random() * 3), cx, cy);
+  } });
+  save();
+}
+const shardAt = (x, y) => Math.floor(random(x, y, 844) * 3); // welcher Kristall über dem Altar schwebt
+function takeShard(x, y) { // drei Kristalle auf einmal, aber dann geht das Licht aus
+  if (taken.has(x + "," + y)) { toast("Der Sockel ist leer. Trotzdem ist er warm.", 2400); return; }
+  taken.add(x + "," + y); refreshTile(x, y); dropItem(["glut", "frost", "blut"][shardAt(x, y)] + "kristall", 4, x * TILE + 8, y * TILE + 18, { vy: 0.5 });
+  blackout = clock + 60 * 5; sound("chime"); sound("roar", null, 0.6); shakeScreen(8); shockMind(8); toast("Alle Lichter gehen aus. Etwas steht auf.", 3400);
+  for (let n = 0; n < 2 + (inside?.zone > 1 ? 1 : 0); n++) { const spot = caveSpot(x * TILE + 8, y * TILE + 8, 40, 100); if (spot) spawnFoe(pickWeighted(RUIN_FOES[inside.kind]), ...spot, { level: inside.zone, hunt: true }); }
+  save();
+}
+function hatch(x, y, zone) { // was im Kokon war
+  if (Math.random() > 0.42) return;
+  const foe = spawnFoe(zone > 1 ? "egelbrut" : "wurzling", x * TILE + 8, y * TILE + 11, { level: zone, state: "chase", hunt: true }); foe.vy = 1.5; sound("scream", foe, 0.7); shockMind(5); toast("Der Kokon war nicht leer.", 2200);
+}
+
+// DER HORCHER: Er findet dich nur, wenn du Lärm machst. Stehen bleiben oder mit erhobener Deckung schleichen hilft.
+FOES.horcher = { name: "Horcher", hp: 20, power: 2.4, speed: 0.92, r: 8, tall: 32, weight: 2.2, sight: 128, hears: true, colors: ["#e4dcd0", "#b4a69c", "#8c1f34"],
+  moves: [{ type: "swipe", from: 0, to: 30, wind: 22, time: 16, rest: 44, range: 34, angle: 80 }, { type: "leap", from: 34, to: 92, wind: 26, time: 18, speed: 3.6, rest: 54, reach: 13 }], loot: [["zahn", 3, 6, 0.9], ["knochen", 1, 3, 0.7], ["fleisch", 1, 2, 0.6], ["kristall", 1, 1, 0.5]] };
+FOE_TONES.horcher = { M: "#e4dcd0", c: "#b4a69c", C: "#84747a", p: "#54424e" };
+function listen(foe, far) { // true = sucht gerade die Stelle ab, an der er dich zuletzt gehört hat
+  const loud = !!swing || (hero.moving && !guarding()) || !!roll, { kind } = foe;
+  if (!vitals.dead && (far < 15 || (loud && far < kind.sight * (swing || roll ? 1.5 : 1)))) {
+    foe.heard = clock; foe.ear = feet();
+    if (foe.state === "idle") { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.5); hint("horcher", "Er hat keine Augen, aber er hört dich. Schleich mit erhobener Deckung weg. Er sucht dort, wo es zuletzt laut war.", 6400); }
+    return false;
+  }
+  const quiet = clock - (foe.heard ?? -999);
+  if (foe.state !== "chase" || quiet < 10) return false;
+  const dx = (foe.ear?.[0] ?? foe.x) - foe.x, dy = (foe.ear?.[1] ?? foe.y) - foe.y, n = Math.hypot(dx, dy);
+  if (n > 8) walkFoe(foe, dx / n * kind.speed * 0.8, dy / n * kind.speed * 0.8); else if (foe.t % 40 === 0) { foe.dir *= -1; sound("klick", foe, 1.2); }
+  if (quiet > 170 || (n <= 8 && quiet > 110)) { setFoe(foe, "idle"); foe.homeX = foe.x; foe.homeY = foe.y; foe.hunt = false; }
+  return true;
+}
+
+function updateCave() { // läuft in jedem Schritt, solange du unten bist
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), { part } = tileAt(x, y), { zone } = inside;
+  if (clock % 60 === 0) for (const { key, type, at, elite } of inside.lairs) { // feste Bewohner, sie warten außer Sicht
+    const spot = { x: at[0] * TILE + 8, y: at[1] * TILE + 10 }, far = heroFrom(spot);
+    if (nestRest.get(key) > clock || far < 140 || far > 25 * TILE || foes.some(foe => foe.lair === key && !foe.gone)) continue;
+    const foe = spawnFoe(type, spot.x, spot.y, { level: zone, state: "idle" }); foe.lair = key;
+    if (elite) { foe.elite = true; foe.hp = foe.max *= 2.4; foe.power *= 1.2; }
+  }
+  if (!vitals.dead && !roll) {
+    if (part === "stachel" && spikesUp(x, y) === 2) hurtHero(1.2 * LEVEL_POWER[zone], x * TILE + 8, y * TILE + 8, { pierce: true, push: 3, cause: "Stacheln im Boden" });
+    else if (part === "riss") crumble(x, y); else if (part === "faden") ringThread(x, y);
+  }
+  for (const group of inside.spikes) { const t = loop(clock + group.phase, SPIKE_TIME); if (t === SPIKE_WARN) sound("klick", group, 0.6); else if (t === SPIKE_UP) sound("trap", group, 0.7); }
+  for (const foe of foes) if (!foe.gone) {
+    if (foe.elite && clock % 5 === 0) particles.push({ x: foe.x + (Math.random() - 0.5) * 22, y: foe.y - Math.random() * foe.kind.tall, z: 0, vx: 0, vy: -0.35, vz: 0, fall: 0, life: 24, color: Object.values(CRYSTALS)[Math.min(2, zone === 3 ? 0 : zone)][clock % 2], size: 1, glow: true });
+    if (foe.kind.flies || foe.kind.ghostly || foe.hidden || foe.z > 2 || clock < (foe.pricked ?? 0)) continue;
+    const i = Math.floor(foe.x / TILE), j = Math.floor(foe.y / TILE);
+    if (tileAt(i, j).part === "stachel" && spikesUp(i, j) === 2) { foe.pricked = clock + 60; foe.hurt(4 * LEVEL_HP[zone], 0, -0.4, {}); }
+  }
+}
+function lairFalls(foe) { // Wächter und Horcher kommen erst nach langer Zeit wieder
+  nestRest.set(foe.lair, clock + NEST_REST * 2);
+  if (!foe.elite) return;
+  dropItem(HERE.kristall[foe.level], 2 + Math.floor(Math.random() * 2), foe.x, foe.y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), foe.x, foe.y); sound("quiet"); toast("Was hier unten Wache hielt, hält jetzt still.", 3200);
+}
+function caveMarks(cave) { // Zeichen auf der Karte
+  const list = [];
+  for (const [i, spot] of [cave.exit, cave.back].entries()) if (spot && seenTile(spot[0], spot[1] + 1)) list.push({ icon: "cave", x: spot[0] + 0.5, y: spot[1] + 0.9, name: i ? "Strickleiter nach oben" : "Leiter nach oben" });
+  for (const [x, y] of cave.chests) if (seenTile(x, y) && !taken.has(x + "," + y)) list.push({ icon: "chest", x: x + 0.5, y: y + 0.5, name: "Truhe" });
+  for (const ghost of ghosts) if (cellAt(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)) === cave) list.push({ icon: "ghost", x: ghost.x / TILE, y: ghost.y / TILE, name: "Dein altes Ich" });
+  return list;
+}
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -7886,7 +8346,7 @@ function load() {
     floors = new Map(data.floors); woodPick = WOODS.includes(data.woodPick) ? data.woodPick : "lindrel";
     ruinFree = new Set(data.ruinFree ?? [...placed.keys(), ...floors.keys()].filter(key => parseInt(key) < FAR).map(key => { const [x, y] = key.split(",").map(Number); return Math.floor(x / RUIN_FIELD) + "," + Math.floor(y / RUIN_FIELD); })); // alte Spielstände: keine Ruine im eigenen Haus
     unpackMap(data.explored); pin = data.pin ?? null;
-    ruinFields.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
+    ruinFields.clear(); caves.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
     if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
     settle(); freeHero(); if (vitals.dead) respawn();
     return true;
@@ -8363,7 +8823,7 @@ function draw() {
       const sway = SWAY[tile.kind] ?? (tile.object.startsWith("bush") ? SWAY.bush : 0), bend = sway ? bendOf(tile, x, y, sway) : 0;
       drawBent(image, left + 8 - (image.width >> 1) + shift, bottom - image.height + (isOre || tile.kind === "rock0" ? 2 : 1), bend);
       ctx.globalAlpha = 1;
-      if (isOre) glints.push([x, y, tile.kind, stage]);
+      if (isOre) glints.push([x, y, tile.kind, stage]); else if (KIND_LIGHT[tile.kind]) addLight(KIND_LIGHT[tile.kind], x * TILE + 8, y * TILE + 5);
       if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
     const over = overRows.get(y);

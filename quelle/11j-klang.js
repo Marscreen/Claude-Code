@@ -126,6 +126,11 @@ const SOUNDS = {
   crow: [0.5, 0.7, () => [...caw(0, 0.5), ...caw(0.32, 0.45), ...(Math.random() < 0.5 ? caw(0.66, 0.4) : [])]],
   owl: [0.32, 0.85, sing("sine", 380, 360, 0.24, 0.5, { attack: 0.06 }), sing("sine", 372, 350, 0.16, 0.36, { at: 0.42, attack: 0.05 }), sing("sine", 392, 345, 0.7, 0.55, { at: 0.64, attack: 0.09, vib: [6, 6] })],
   twig: [0.5, 0.4, rush(2500, 1300, 0.03, 1.4, { q: 2 }), rush(1500, 700, 0.05, 1, { at: 0.03 })],
+  drip: [0.4, 0.95, () => [sing("sine", chance(1100, 1500), chance(620, 760), 0.05, 0.7), sing("sine", chance(1700, 2100), 1200, 0.04, 0.3, { at: 0.05 })]],
+  klick: [0.45, 0.5, ...series(5, i => [rush(3400 - i * 160, 2300, 0.016, 1.3, { at: i * 0.075, q: 5 })])],
+  crack: [0.6, 0.4, rush(1900, 700, 0.05, 1.3), rush(900, 300, 0.12, 0.9, { at: 0.05 }), ...series(6, i => [rush(2400 - i * 180, 900, 0.03, 0.4, { at: 0.16 + i * 0.06 })])],
+  chime: [0.5, 0.8, ...metal(1568, 1.2, 0.3), ...metal(2093, 1.4, 0.24, 0.06), ...metal(2637, 1.1, 0.16, 0.13), rush(5200, 2600, 0.12, 0.6, { q: 1.5 })],
+  glocke: [0.55, 0.85, ...[0, 0.13, 0.27, 0.42].flatMap((at, i) => metal(i % 2 ? 2093 : 2349, 0.7, 0.3 - i * 0.04, at))],
   dig: [0.8, 0.3, rush(340, 120, 0.4, 1.2, { attack: 0.05, ...low }), ...series(5, i => [rush(700 - i * 60, 260, 0.07, 0.5, { at: 0.08 + i * 0.09, ...low })])],
   root: [0.7, 0.4, sing("sawtooth", 62, 104, 0.9, 0.4, { cut: 760, trem: [9, 0.95], attack: 0.2 }), rush(300, 160, 0.9, 0.9, { attack: 0.3, ...low })],
   gulp: [0.5, 0.2, sing("sine", 140, 62, 0.3, 0.9, { vib: [14, 16] }), rush(500, 200, 0.25, 0.7, low)],
@@ -201,7 +206,7 @@ function buildMixer(context) {
 }
 
 // Jedes Monster klingt anders. Oft hört man es, bevor man es sieht.
-const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
+const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: ["breath", 1.3], aaskraehe: ["crow", 1.4], nebelfrau: ["ghost", 1.4], genaehter: ["scratch", 1.3], egelbrut: ["gulp", 1.3], maskentraeger: ["giggle", 1.3], astlaeufer: ["creak", 1.3], horcher: ["klick", 1.6], altesich: ["whisper", 1.5], ertrunkener: ["gulp", 1.6] };
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
@@ -217,14 +222,14 @@ function updateKlang() {
   if (clock % 5 === 0 && Math.random() < 0.3) { const fire = lights.find(([kind, x, y]) => /^(torch|fire|heldTorch)/.test(kind) && heroFrom({ x, y }) < 110); if (fire) sound("crackle", { x: fire[1], y: fire[2] }, 0.6 + Math.random()); }
   if (tune.length && clock >= tune[0][0]) { const [, from, loud] = tune.shift(), bus = audio.createGain(); bus.gain.value = loud; bus.connect(mixer.hall); playLayers(audio, bell(from, 2.6, 0.5), bus, audio.currentTime + 0.01); }
   if (clock % 20) return;
-  const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), inside = heroRoom ? 0.4 : 1, fear = dread(), rain = rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
+  const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), deep = !!heroRoom?.cave, inside = deep ? 0.22 : heroRoom ? 0.4 : 1, fear = dread(), rain = deep ? 0 : rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
   set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
   mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
   if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
   if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
-    nextCall = clock + 60 * (9 + Math.random() * 24);
-    const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted([["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
-    if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : 1.3);
+    nextCall = clock + 60 * (deep ? 2 + Math.random() * 7 : 9 + Math.random() * 24);
+    const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted(deep ? [["drip", 9], ["creak", 0.5], ["crack", 0.7], ["rumble", 0.5], ["knock", 0.35], ["whisper", fear > 0.3 ? 2 : 0.3]] : [["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
+    if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : name === "knock" ? 0.7 : 1.3);
   }
   if (clock >= nextTune && !wakeful() && !siege) { // drei bis sechs einsame Töne
     nextTune = clock + 60 * (16 + Math.random() * 26);

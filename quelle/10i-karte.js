@@ -1,6 +1,6 @@
 // KARTE: deckt sich beim Laufen auf. Gemerkt wird je Weltstück (8 x 8 Kacheln) ein Bit, gemalt wird erst beim Ansehen.
 let explored = new Map(), mapPaint = new Map(); // Block "bx,by" aus 8 x 8 Weltstücken → acht Bytes, gemalte Blöcke → { image, done }
-let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 3 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
+let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 3 }, mapZooms = { world: 3, cave: 6 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
 const MAP_ZOOM = [1, 2, 3, 4, 6], BLOCK = CHUNK * 8;
 const seenAt = (cx, cy) => ((explored.get((cx >> 3) + "," + (cy >> 3))?.[cy & 7] ?? 0) >> (cx & 7) & 1) === 1;
 const seenTile = (x, y) => seenAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
@@ -29,6 +29,7 @@ function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
   if (thing) return THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
+  if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
   if (tile.floor) return "#8a6442";
   if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
@@ -62,6 +63,7 @@ const MAP_ICONS = {
   cave: mapIcon(p => { p.poly([[1, 11], [2, 4], [6, 1], [11, 4], [12, 11]], "Q"); p.rect(4, 6, 5, 5, "k"); p.rect(4, 9, 5, 1, "q"); p.rect(5, 7, 4, 1, "W"); }), ghost: mapIcon(p => { p.rect(3, 1, 6, 6, "0"); p.rect(2, 7, 8, 4, "1"); p.put(4, 4, "k"); p.put(7, 4, "k"); p.put(3, 11, "1"); p.put(6, 11, "1"); }),
   goal: mapIcon(p => p.poly([[6.5, 0.5], [8.2, 4.4], [12.5, 4.8], [9.2, 7.6], [10.3, 12], [6.5, 9.6], [2.7, 12], [3.8, 7.6], [0.5, 4.8], [4.8, 4.4]], (x, y) => x + y < 11 ? "g" : "G")), pin: mapIcon(p => { p.line(3, 3, 9, 9, "8"); p.line(9, 3, 3, 9, "8"); p.line(4, 3, 10, 9, "7"); p.line(10, 3, 4, 9, "7"); }),
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
+  chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
@@ -71,7 +73,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
   else {
     if (ruinMarks.count !== key) { // entdeckte Ruinen und Hallen
       const found = new Set(), marks = [];
-      for (const block of explored.keys()) { const [bx, by] = block.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const ruin of ruinsAround(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2, 2)) if (!found.has(ruin.id) && seenTile((ruin.left + ruin.right) >> 1, (ruin.top + ruin.bottom) >> 1)) { found.add(ruin.id); marks.push({ icon: ruin.guard ? defeated.has(ruin.kind) ? "beaten" : "hall" : "ruin", x: (ruin.left + ruin.right + 1) / 2, y: (ruin.top + ruin.bottom + 1) / 2, name: ruin.plan.name, ruin }); } }
+      for (const block of explored.keys()) { const [bx, by] = block.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const ruin of ruinsAround(bx * BLOCK + BLOCK / 2, by * BLOCK + BLOCK / 2, 2)) if (!found.has(ruin.id) && seenTile((ruin.left + ruin.right) >> 1, (ruin.top + ruin.bottom) >> 1)) { found.add(ruin.id); const mouth = mouthOf(ruin); marks.push({ icon: ruin.guard ? defeated.has(ruin.kind) ? "beaten" : "hall" : mouth ? "cave" : "ruin", x: (ruin.left + ruin.right + 1) / 2, y: (ruin.top + ruin.bottom + 1) / 2, name: ruin.plan.name + (mouth ? " mit Höhle" : ""), ruin }); } }
       ruinMarks = { count: key, list: marks };
     }
     list.push(...ruinMarks.list); for (const mark of worldMarks()) list.push(mark);
@@ -80,7 +82,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     for (const room of rooms) if (room.tiles.size > 5) add("home", (room.left + room.right + 1) / 2, (room.top + room.bottom + 1) / 2, "Dein Haus");
     for (const [place, { id }] of placed) if (id === "ritualaltar") { const [x, y] = place.split(",").map(Number); if (x < FAR) add("altar", x + 0.5, y + 0.5, "Ritualaltar"); }
     const at = bedSpot(); if (at && at[0] / TILE < FAR) add("bed", at[0] / TILE + 0.5, at[1] / TILE + 0.5, "Dein Bett");
-    for (const ghost of ghosts) if (ghost.x / TILE < FAR) add("ghost", ghost.x / TILE, ghost.y / TILE, "Dein altes Ich");
+    for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
   }
   if (pin && (pin.x > FAR) === !!inside?.cave) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
@@ -88,7 +90,7 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
   return list;
 }
 const mapHero = () => inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
-function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); sound("page"); }
+function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"]; zoomMap(0); sound("page"); }
 function showMap() { // Zeile unter der Karte
   const [hx, hy] = mapHero(), text = $("mapText"), button = $("mapGo"), drop = $("mapDrop");
   if (!marked) { text.textContent = "Zieh die Karte mit dem Finger. Tippe auf ein Zeichen oder setz dir selbst eins."; button.hidden = drop.hidden = true; return; }
@@ -99,7 +101,7 @@ function showMap() { // Zeile unter der Karte
 const tracked = mark => mark.quest ? story.track === "story" : story.track?.x === mark.x && story.track?.y === mark.y;
 $("mapGo").addEventListener("click", () => { if (!marked) return; story.track = tracked(marked) || marked.quest ? "story" : { x: marked.x, y: marked.y, name: marked.name }; save(); showMap(); sound("slot"); });
 $("mapDrop").addEventListener("click", () => { if (story.track?.name === marked?.name) story.track = "story"; pin = marked = null; save(); showMap(); });
-function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (MAP_ZOOM[i]) { mapView.zoom = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
+function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
 $("mapIn").addEventListener("click", () => zoomMap(1)); $("mapOut").addEventListener("click", () => zoomMap(-1));
 
 // Ziehen, Tippen und mit zwei Fingern vergrößern
@@ -140,5 +142,5 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   c.fillStyle = "#15121c"; c.beginPath(); c.arc(px, py, 7, 0, 7); c.fill(); c.fillStyle = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; c.beginPath(); c.moveTo(px + dx * 6, py + dy * 6); c.lineTo(px - dx * 4 + dy * 4, py - dy * 4 + dx * 4); c.lineTo(px - dx * 4 - dy * 4, py - dy * 4 - dx * 4); c.fill();
 }
-// Platzhalter, bis es Höhlen, Händler und Baumriesen gibt
-function caveMarks() { return []; } function worldMarks() { return []; }
+// Platzhalter, bis es Händler und Baumriesen gibt
+function worldMarks() { return []; }

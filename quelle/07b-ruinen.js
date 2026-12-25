@@ -100,6 +100,8 @@ function ruinTile(tile, x, y, ruin) { // legt fest, was auf dieser Kachel der Ru
   if (letter === " ") return false;
   const wild = "Ff,+pT".includes(letter) && letter !== "f", hole = !WALLS.includes(letter) && random(x, y, 840) < 0.1 && !"nXCO".includes(letter);
   tile.ruin = ruin; tile.zone = Math.max(tile.zone, zone);
+  const mouth = letter === "." && mouthOf(ruin); // hier geht es hinunter
+  if (mouth && mouth[0] === x && mouth[1] === y) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; tile.part = "stufen"; return true; }
   if (letter === "=") { tile.ground = "water"; return true; }
   if (!wild && !hole) { tile.ground = wooden ? "boards" : "flags"; tile.kindOf = ruin.kind; }
   if (WALLS.includes(letter)) { tile.wall = letter; if (letter !== ":" && letter !== "D") tile.object = "wall"; return true; }
@@ -112,6 +114,10 @@ function ruinTile(tile, x, y, ruin) { // legt fest, was auf dieser Kachel der Ru
   else if (wild || hole) { addDecor(tile, x, y, 1 + Math.floor(random(x, y, 9) * 2.6), 0.12); }
   else if (letter === "." && random(x, y, 841) < 0.2) { const r = random(x, y, 842); tile.decor.push({ image: ["pebbles", "pebblesB", "leaves", "leavesB", "twig", "bone", "pebblesC"][Math.floor(r * 7)] + tile.zone, x: Math.floor(random(x, y, 9) * 5), y: 4 }); }
   return true;
+}
+function narrowIn({ plan: { rows }, left, top }, x, y) { // schmaler Durchgang zwischen zwei Mauern: hier darf nichts Festes wachsen
+  const shut = (i, j) => { const letter = rows[y - top + j]?.[x - left + i] ?? " "; return "#%=FT".includes(letter) || !!RUIN_PARTS[letter]?.solid; };
+  return (shut(0, -1) && shut(0, 1)) || (shut(-1, 0) && shut(1, 0));
 }
 const partArt = (part, kind) => RUIN_KINDS[kind].wooden && part.woodArt || part.art;
 
@@ -143,7 +149,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone;
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y); findPage(tile.ruin, part.loot); jobSearch(tile.ruin);
-    const found = rollLoot(part.loot, zone);
+    const found = rollLoot(part.loot === "chest" && tile.ruin.cave ? "hort" : part.loot, zone);
     sound(part.loot === "chest" ? "chest" : "cut");
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
@@ -155,11 +161,11 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (lines) toast(lines[Math.floor(random(x, y, 843) * lines.length)], 2600);
 }
 function breakPart(x, y) { // Kiste, Urne, Stuhl zerschlagen
-  const tile = tileAt(x, y), { breaks } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
+  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
   taken.add(x + "," + y); refreshTile(x, y);
-  burst(x * TILE + 8, y * TILE + 10, 6, breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p], 12, 1.1);
+  burst(x * TILE + 8, y * TILE + 10, 6, crumbs ?? (breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p]), 12, 1.1);
   for (const [id, count] of rollLoot(breaks, zone)) dropItem(id, count, x * TILE + 8, y * TILE + 10);
-  sound(breaks === "urn" ? "shatter" : "break"); makeNoise(5); save();
+  sound(breaks === "urn" ? "shatter" : crumbs ? "cut" : "break"); makeNoise(5); after?.(x, y, zone); save();
 }
 const gonePart = (tile, x, y) => RUIN_PARTS[tile.part]?.breaks && taken.has(x + "," + y); // zerschlagen
 
@@ -220,7 +226,7 @@ function visibleRuins(margin = 40) {
 }
 function drawPartFlat(tile, x, y, left, bottom) { // Knochen, Nester, Spinnweben
   if (RUIN_PARTS[tile.part].inner) { drawInner(tile, x, y); return; }
-  const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind);
+  const part = RUIN_PARTS[tile.part], image = ruinImage(part.art, tile.ruin.kind, part.state?.(x, y) ?? 0);
   ctx.drawImage(image, left + 8 - (image.width >> 1), bottom - 8 - (image.height >> 1));
 }
 function drawPartUp(tile, x, y, left, bottom) {
@@ -237,5 +243,6 @@ function drawPartUp(tile, x, y, left, bottom) {
     addLight("candle", x * TILE + 8, y * TILE + 7);
     for (const [cx, h] of [[[3, 5], [6, 7], [9, 4]], [[2, 4], [5, 6], [8, 5], [11, 3]]][variant % 2]) { ctx.fillStyle = mix(clock >> 2, x + cx, y) < 0.3 ? "#e89838" : "#ffd866"; ctx.fillRect(left + 1 + cx, bottom - h - 4 - (mix(clock >> 3, cx, x) < 0.4 ? 1 : 0), 1, 2); }
   } else if (part.light && lanternLit(x, y)) addLight("lantern", x * TILE + 8, y * TILE - 6);
+  const glow = typeof part.glow === "function" ? part.glow(x, y) : part.glow; if (glow) addLight(glow, x * TILE + 8, y * TILE + 6);
 }
 const lanternLit = (x, y) => mix(clock >> 2, x, y) > 0.12 && mix(clock >> 6, x, y + 7) > 0.25; // flackert und fällt manchmal aus

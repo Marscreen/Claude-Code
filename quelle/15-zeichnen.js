@@ -211,7 +211,7 @@ function draw() {
       const sway = SWAY[tile.kind] ?? (tile.object.startsWith("bush") ? SWAY.bush : 0), bend = sway ? bendOf(tile, x, y, sway) : 0;
       drawBent(image, left + 8 - (image.width >> 1) + shift, bottom - image.height + (isOre || tile.kind === "rock0" ? 2 : 1), bend);
       ctx.globalAlpha = 1;
-      if (isOre) glints.push([x, y, tile.kind, stage]);
+      if (isOre) glints.push([x, y, tile.kind, stage]); else if (KIND_LIGHT[tile.kind]) addLight(KIND_LIGHT[tile.kind], x * TILE + 8, y * TILE + 5);
       if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
     const over = overRows.get(y);
