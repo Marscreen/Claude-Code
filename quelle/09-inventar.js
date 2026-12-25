@@ -1,0 +1,144 @@
+// Inventar: die ersten 5 Plätze sind die Schnellleiste
+const HOTBAR = 5, SLOTS = 25;
+let slots = Array(SLOTS).fill(null), selected = 0, picked = null, drag = null;
+const $ = id => document.getElementById(id);
+
+const GROUPS = { holz: ["lindrelholz", "eldgreyholz", "greyredholz", "aurgreyholz"] }; // Rezepte, bei denen die Sorte egal ist
+const GROUP_NAMES = { holz: "Holz, egal welches" };
+const nameOf = id => GROUP_NAMES[id] ?? ITEMS[id].name;
+const stackSize = id => ITEMS[id].stack ?? 99;
+
+function addItem(id, count = 1, extra) { // gibt zurück, wie viele nicht mehr hineingepasst haben
+  const size = stackSize(id);
+  if (size > 1) for (const slot of slots) if (slot?.id === id && slot.count < size) {
+    const moved = Math.min(count, size - slot.count);
+    slot.count += moved; count -= moved;
+  }
+  for (let i = slots.indexOf(null); count > 0 && i >= 0; i = slots.indexOf(null)) {
+    slots[i] = { id, count: Math.min(count, size), ...extra };
+    count -= slots[i].count;
+  }
+  return count;
+}
+const hasRoom = id => slots.some(slot => !slot || (slot.id === id && slot.count < stackSize(id)));
+const countItem = id => (GROUPS[id] ?? [id]).reduce((sum, one) => sum + slots.reduce((n, slot) => n + (slot?.id === one ? slot.count : 0), 0), 0);
+function takeItems(id, count) {
+  for (const one of GROUPS[id] ?? [id]) for (let i = SLOTS - 1; i >= 0 && count > 0; i--) {
+    if (slots[i]?.id !== one) continue;
+    const moved = Math.min(count, slots[i].count);
+    count -= moved;
+    if (!(slots[i].count -= moved)) slots[i] = null;
+  }
+}
+const hasAll = needs => Object.entries(needs).every(([id, count]) => countItem(id) >= count);
+const takeAll = needs => { for (const [id, count] of Object.entries(needs)) takeItems(id, count); };
+function moveItem(from, to) { // stapeln oder tauschen
+  const a = slots[from], b = slots[to];
+  if (!a || from === to) return;
+  if (b?.id === a.id && stackSize(a.id) > 1) {
+    const moved = Math.min(a.count, stackSize(a.id) - b.count);
+    b.count += moved; a.count -= moved;
+    if (!a.count) slots[from] = null;
+  } else { slots[to] = a; slots[from] = b; }
+}
+function throwAway(from) { // Gegenstand aus dem Inventar auf den Boden werfen
+  const slot = slots[from];
+  if (!slot) return;
+  const { id, count, ...extra } = slot, [dx, dy] = FACING[hero.dir];
+  slots[from] = null;
+  dropItem(id, count, hero.x + 8, hero.y + 12, { vx: dx * 1.1, vy: dy * 1.1, away: true, extra });
+}
+const slotButtons = slots.map((_, i) => {
+  const button = document.createElement("button");
+  button.type = "button"; button.className = "slot"; button.dataset.slot = i;
+  $(i < HOTBAR ? "hotbar" : "grid").append(button);
+  return button;
+});
+function fillSlot(button, id, count = 1) { // Bild und Anzahl in einen Knopf setzen
+  const icon = new Image(), number = document.createElement("span");
+  icon.src = ITEMS[id]?.icon ?? icons[id]; icon.alt = ""; icon.draggable = false;
+  number.textContent = count > 1 ? count : "";
+  button.replaceChildren(icon, number);
+}
+function showInventory() {
+  slotButtons.forEach((button, i) => {
+    const slot = slots[i];
+    button.classList.toggle("selected", i === selected);
+    button.classList.toggle("picked", i === picked);
+    button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
+    if (slot) fillSlot(button, slot.id, slot.count); else button.replaceChildren();
+  });
+  const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
+  $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
+}
+function inventoryChanged() { showInventory(); if (panel === "craft") showCraft(); checkNews(); save(); }
+
+// Es ist immer höchstens ein Fenster offen
+const PANELS = ["inventory", "craft"];
+let panel = null;
+function openPanel(id) {
+  if (panel === id) return;
+  panel = id;
+  for (const name of PANELS) $(name).hidden = name !== id;
+  document.body.classList.toggle("menu", id !== null); document.body.classList.toggle("bag", id === "inventory");
+  picked = null; endDrag(); resetNewWorldButton(); releaseAction();
+  showInventory();
+  if (id === "craft") showCraft();
+}
+const closePanel = () => openPanel(null);
+const inventoryOpen = () => panel === "inventory";
+function endDrag() { drag = null; $("ghost").hidden = true; }
+function tapSlot(i) {
+  if (!inventoryOpen()) selected = i;
+  else if (picked === null) picked = slots[i] ? i : null;
+  else { moveItem(picked, i); picked = null; }
+  showInventory(); save();
+}
+addEventListener("pointerdown", e => {
+  const button = e.target.closest?.(".slot[data-slot]");
+  if (!button || drag) return;
+  drag = { id: e.pointerId, from: +button.dataset.slot, x: e.clientX, y: e.clientY, moved: false };
+});
+addEventListener("pointermove", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8 && inventoryOpen() && slots[drag.from]) {
+    drag.moved = true;
+    $("ghost").src = ITEMS[slots[drag.from].id].icon; $("ghost").hidden = false;
+  }
+  if (drag.moved) { $("ghost").style.left = e.clientX + "px"; $("ghost").style.top = e.clientY + "px"; }
+});
+addEventListener("pointerup", e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { from, moved } = drag, element = document.elementFromPoint(e.clientX, e.clientY), target = element?.closest(".slot[data-slot]");
+  endDrag();
+  if (moved) {
+    if (target) moveItem(from, +target.dataset.slot);
+    else if (element === canvas) throwAway(from);
+    picked = null; inventoryChanged();
+  } else if (target && +target.dataset.slot === from) tapSlot(from);
+});
+addEventListener("pointercancel", e => { if (e.pointerId === drag?.id) endDrag(); });
+$("bag").addEventListener("click", () => { openPanel(inventoryOpen() ? null : "inventory"); $("bag").blur(); });
+for (const button of document.querySelectorAll(".close")) button.addEventListener("click", closePanel);
+{ // Taschen-Symbol
+  const icon = new Image();
+  icon.src = toImage([
+    "................", ".....kkkkkk.....", "....kTkkkkTk....", "....kTk..kTk....", "...kkkkkkkkkk...", "..kttttttttTTk..",
+    ".kttttttttttTTk.", ".kttttttttttTTk.", ".kUUUUUzzUUUUUk.", ".kttttkZZkttTTk.", ".kttttkkkkttTTk.", ".ktttttttttTTTk.",
+    ".kttttttttTTTTk.", ".kTttttttTTTTUk.", "..kkkkkkkkkkkk..", "................"]).toDataURL();
+  icon.alt = ""; $("bag").append(icon);
+}
+
+// Kurze Meldungen. Aufgesammeltes wird zusammengefasst, sonst flackert der Text.
+let toastTimer = 0, gained = new Map(), gainedAt = 0;
+function toast(text, time = 1600) {
+  $("toast").textContent = text; $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("show"), time);
+}
+function toastGain(id, count) {
+  if (performance.now() - gainedAt > 1400) gained.clear();
+  gainedAt = performance.now();
+  gained.set(id, (gained.get(id) ?? 0) + count);
+  toast([...gained].slice(-3).map(([one, n]) => `+${n} ${ITEMS[one].name}`).join(", "));
+}

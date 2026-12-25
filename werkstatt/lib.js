@@ -1,5 +1,43 @@
-const {chromium,devices}=require('playwright');
-exports.open=async(opts={},url='file:///home/user/Claude-Code/index.html')=>{const b=await chromium.launch();const c=await b.newContext(opts);const p=await c.newPage();const errs=[];
-p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()=='error'&&!/manifest|ERR_INTERNET|Failed to load/.test(m.text())&&errs.push(m.text()));await p.goto(url);await p.waitForTimeout(300);return{b,c,p,errs}};
-exports.iphone=devices['iPhone 13'];
-let bad=0;exports.ok=(name,cond,info='')=>{if(!cond)bad++;console.log((cond?'ok   ':'FEHLER ')+name,cond?'':JSON.stringify(info))};exports.end=()=>console.log(bad?bad+' FEHLER':'alles ok');
+// Hilfen für die Tests. SPIEL=Pfad wählt eine andere Datei als index.html.
+const { chromium, devices } = require("playwright"), path = require("path");
+const url = process.env.SPIEL || path.join(__dirname, "..", "index.html");
+exports.open = async (options = {}, address = "file://" + url, before) => {
+  const b = await chromium.launch(), c = await b.newContext(options), p = await c.newPage(), errs = [];
+  p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
+  p.on("console", m => m.type() === "error" && !/manifest|ERR_INTERNET|Failed to load/.test(m.text()) && errs.push(m.text()));
+  p.setDefaultTimeout(4000);
+  if (before) await c.addInitScript(before);
+  await c.addInitScript(() => { // kleine Helfer im Spiel
+    window.bot = {
+      steps(n, until) { for (let i = 0; i < n; i++) { update(); if (until?.()) return i + 1; } return until ? -1 : n; },
+      find(test, r = 60, cx = Math.round(hero.x / 16), cy = Math.round(hero.y / 16)) { // nächste Kachel, auf die test zutrifft
+        for (let d = 0; d <= r; d++) for (let j = -d; j <= d; j++) for (let i = -d; i <= d; i += Math.abs(j) === d ? 1 : 2 * d || 1) if (test(tileAt(cx + i, cy + j), cx + i, cy + j)) return [cx + i, cy + j];
+        return null;
+      },
+      beside(x, y) { // stellt die Figur auf einen freien Platz neben der Kachel
+        for (const [dx, dy, dir] of [[-1, 0, "right"], [1, 0, "left"], [0, 1, "up"], [0, -1, "down"]])
+          if (!blocked((x + dx) * 16, (y + dy) * 16)) { Object.assign(hero, { x: (x + dx) * 16, y: (y + dy) * 16, dir }); return true; }
+        return false;
+      },
+      clearing(r = 1) { // freier Platz, auch rundherum
+        const free = (x, y) => !isSolid(x, y) && !tileAt(x, y).item;
+        const s = bot.find((t, x, y) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!free(x + i, y + j)) return false; return true; }, 60);
+        hero.x = s[0] * 16; hero.y = s[1] * 16; return s;
+      },
+      give(items) { for (const [id, n] of Object.entries(items)) addItem(id, n); inventoryChanged(); },
+      harvest(kind, minStage = 0) { // sucht, stellt sich daneben und baut ab
+        const spot = bot.find((t, x, y) => t.kind === kind && !t.thing && (t.stage ?? 9) >= minStage && [[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => !blocked((x + a) * 16, (y + b) * 16)), 90);
+        if (!spot || !bot.beside(...spot)) return "nichts gefunden: " + kind;
+        const key = harvestAt(...spot).key; pressAction(spot);
+        const n = bot.steps(4000, () => !action.held || harvestAt(...spot)?.key !== key);
+        releaseAction(); bot.steps(90); return n;
+      },
+    };
+  });
+  await p.goto(address); await p.waitForTimeout(300);
+  return { b, c, p, errs };
+};
+exports.iphone = devices["iPhone 13"];
+let bad = 0;
+exports.ok = (name, cond, info = "") => { if (!cond) bad++; console.log((cond ? "ok     " : "FEHLER ") + name, cond ? "" : JSON.stringify(info)); };
+exports.end = () => { console.log(bad ? bad + " FEHLER" : "alles ok"); process.exitCode = bad ? 1 : 0; };

@@ -1,0 +1,177 @@
+// Baumenü: Stationen aufstellen, Werkzeuge herstellen, Erz schmelzen
+const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim Schmelzen
+  werkbank: { name: "Werkbank", text: "Hier baust du bessere Äxte und Spitzhacken.", needs: { lindrelholz: 6, stick: 2 }, station: true },
+  schmelzofen: { name: "Schmelzofen", text: "Macht aus Erz Barren und aus Holz Kohle.", needs: { pebble: 12 }, station: true, oven: 1 },
+  harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
+  ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
+};
+const FURNACES = ["schmelzofen", "harzofen"];
+// at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
+const RECIPES = [
+  { id: "zweigbeisser", at: [], needs: { stick: 5 } },
+  { id: "kieselzahn", at: ["werkbank"], needs: { pebble: 4, lindrelholz: 2 } },
+  { id: "kieselpicke", at: ["werkbank"], needs: { pebble: 5, lindrelholz: 2 } },
+  { id: "eldspalter", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
+  { id: "grubenzahn", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
+  { id: "kohle", at: FURNACES, needs: { holz: 2 }, seconds: 3 },
+  { id: "mooskupferbarren", at: FURNACES, needs: { mooskupfererz: 2, kohle: 1 }, seconds: 4 },
+  { id: "greyeisenbarren", at: FURNACES, needs: { greyeisenerz: 2, kohle: 1 }, seconds: 6 },
+  { id: "blutsteinbarren", at: FURNACES, needs: { blutsteinerz: 2, kohle: 1 }, seconds: 8 },
+  { id: "auritbarren", at: FURNACES, needs: { auriterz: 2, kohle: 1 }, seconds: 10 },
+  { id: "rotreisser", at: ["harzofen"], needs: { greyeisenbarren: 3, eldgreyholz: 3 } },
+  { id: "greydorn", at: ["harzofen"], needs: { greyeisenbarren: 3, eldgreyholz: 3 } },
+  { id: "aurbrecher", at: ["ritualaltar"], needs: { blutsteinbarren: 4, greyredholz: 3 } },
+  { id: "blutdorn", at: ["ritualaltar"], needs: { blutsteinbarren: 4, greyredholz: 3 } },
+  { id: "seelenfaeller", at: ["ritualaltar"], needs: { auritbarren: 5, aurgreyholz: 4 } },
+  { id: "seelendorn", at: ["ritualaltar"], needs: { auritbarren: 5, aurgreyholz: 3 } },
+];
+const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
+const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
+const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
+const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
+const infoOf = id => THINGS[id] ?? ITEMS[id];
+
+let craftTab = "bauen", craftPick = 0;
+let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
+let placing = null;     // Station, die gerade aufgestellt wird
+
+function nearThing(test, reach = 52) { // nächstes aufgestelltes Ding in Reichweite, auf das test zutrifft
+  let best = null, bestDistance = reach;
+  for (const [key, thing] of placed) {
+    if (!test(thing)) continue;
+    const [x, y] = key.split(",").map(Number), distance = Math.hypot(x * TILE + 8 - hero.x - 8, y * TILE + 8 - hero.y - 11);
+    if (distance < bestDistance) { bestDistance = distance; best = { x, y, key, thing }; }
+  }
+  return best;
+}
+const stationFor = recipe => nearThing(thing => recipe.at.includes(thing.id));
+
+function checkNews() { // meldet Rezepte, sobald man zum ersten Mal alles dafür hat
+  const fresh = [...buildables, ...RECIPES].filter(r => !known.has(recipeKey(r)) && hasAll(r.needs));
+  if (!fresh.length) return;
+  for (const r of fresh) known.add(recipeKey(r));
+  $("build").classList.add("news");
+  setTimeout(() => toast("Neu im Baumenü: " + [...new Set(fresh.map(r => infoOf(r.id).name))].slice(0, 3).join(", "), 2600), 900);
+}
+function openCraft(tab = "bauen") {
+  craftTab = tab; craftPick = 0;
+  $("build").classList.remove("news");
+  openPanel("craft"); showCraft();
+}
+function element(tag, text, className) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (className) e.className = className;
+  if (tag === "button") e.type = "button";
+  return e;
+}
+function showCraft() {
+  $("craftTitle").textContent = craftTab === "bauen" ? "Baumenü" : THINGS[craftTab].name;
+  $("tabs").replaceChildren(...TABS.map(([tab, icon]) => {
+    const button = element("button", undefined, "tab" + (tab === craftTab ? " selected" : ""));
+    fillSlot(button, icon); button.setAttribute("aria-label", tab === "bauen" ? "Bauen" : THINGS[tab].name);
+    button.addEventListener("click", () => { craftTab = tab; craftPick = 0; showCraft(); });
+    return button;
+  }));
+  const recipes = recipesOf(craftTab), recipe = recipes[craftPick];
+  $("recipes").replaceChildren(...recipes.map((r, i) => {
+    const button = element("button", undefined, "slot" + (i === craftPick ? " selected" : "") + (hasAll(r.needs) ? "" : " missing"));
+    fillSlot(button, r.id); button.setAttribute("aria-label", infoOf(r.id).name);
+    button.addEventListener("click", () => { craftPick = i; showCraft(); });
+    return button;
+  }));
+  const station = recipe.at.length ? stationFor(recipe) : null, away = recipe.at.length > 0 && !station;
+  const here = craftTab === "bauen" ? null : nearThing(thing => thing.id === craftTab);
+  const needs = element("ul");
+  for (const [id, count] of Object.entries(recipe.needs)) needs.append(element("li", `${nameOf(id)} ${Math.min(countItem(id), 999)}/${count}`, countItem(id) >= count ? "enough" : "lacking"));
+  const note = away ? `Stell dich dafür an: ${recipe.at.map(id => THINGS[id].name).join(" oder ")}.` : recipe.seconds ? `Dauert ${Math.ceil(recipe.seconds / THINGS[station.thing.id].oven)} Sekunden.` : "";
+  $("recipe").replaceChildren(element("h3", infoOf(recipe.id).name), element("p", infoOf(recipe.id).text), needs, element("p", note, "note"));
+  const buttons = [], add = (text, run, disabled) => {
+    const button = element("button", text);
+    button.disabled = !!disabled; button.addEventListener("click", run); buttons.push(button);
+  };
+  if (here) add("Abbauen", () => { dismantle(here); closePanel(); });
+  const short = away || !hasAll(recipe.needs);
+  if (recipe.seconds) add("5 ×", () => { for (let i = 0; i < 5 && hasAll(recipe.needs); i++) smelt(recipe, station.thing); inventoryChanged(); }, short);
+  add(recipe.build ? "Aufstellen" : recipe.seconds ? "Schmelzen" : "Herstellen", () => craft(recipe), short);
+  $("craftButtons").replaceChildren(...buttons);
+  showOven();
+}
+function showOven() { // Fortschritt des Ofens, wird laufend aufgefrischt
+  const oven = THINGS[craftTab]?.oven && nearThing(thing => thing.id === craftTab)?.thing, job = oven?.queue?.[0];
+  $("oven").hidden = !job;
+  if (!job) return;
+  $("ovenText").textContent = `Im Ofen: ${ITEMS[job].name}${oven.queue.length > 1 ? ` und ${oven.queue.length - 1} weitere` : ""}`;
+  $("ovenBar").style.width = oven.done / ovenTime(oven) * 100 + "%";
+}
+function craft(recipe) {
+  if (!hasAll(recipe.needs)) return;
+  if (recipe.build) { startPlacing(recipe.id); return; }
+  if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
+  else {
+    takeAll(recipe.needs);
+    if (addItem(recipe.id, recipe.count ?? 1)) dropItem(recipe.id, 1, hero.x + 8, hero.y + 14);
+    toast(ITEMS[recipe.id].name + " hergestellt");
+    sound("craft");
+  }
+  inventoryChanged();
+}
+
+// Öfen arbeiten eine Warteschlange ab, Fertiges fällt vorne heraus
+const ovenTime = oven => RECIPES.find(r => r.id === oven.queue[0] && r.seconds).seconds * 60 / THINGS[oven.id].oven;
+function smelt(recipe, oven) {
+  takeAll(recipe.needs);
+  (oven.queue ??= []).push(recipe.id); oven.done ??= 0;
+  sound("fire");
+}
+function updateOvens() {
+  for (const [key, thing] of placed) {
+    if (!thing.queue?.length || ++thing.done < ovenTime(thing)) continue;
+    const [x, y] = key.split(",").map(Number);
+    dropItem(thing.queue.shift(), 1, x * TILE + 8, y * TILE + 19, { vy: 0.4 });
+    thing.done = 0;
+    sound("pop"); save();
+    if (panel === "craft") showCraft();
+  }
+  if (panel === "craft" && clock % 10 === 0) showOven();
+}
+
+// Aufstellen: Vorschau vor der Figur, ein Tipp auf den Hammer oder auf eine Kachel stellt es hin
+function startPlacing(id) {
+  closePanel(); placing = id;
+  document.body.classList.add("placing");
+  toast("Such dir einen freien Platz und tippe auf den Hammer.", 3000);
+}
+function stopPlacing() { placing = null; document.body.classList.remove("placing"); }
+function placeSpot() { // Kachel vor der Figur
+  const [dx, dy] = FACING[hero.dir];
+  return [Math.floor((hero.x + 8 + dx * 17) / TILE), Math.floor((hero.y + 11 + dy * 17) / TILE)];
+}
+function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
+  return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
+}
+const canPlace = (x, y) => !isSolid(x, y) && !heroOn(x, y) && !tileAt(x, y).item;
+function setThing(x, y, thing) {
+  const key = x + "," + y;
+  placed.set(key, thing);
+  if (felled.delete(key)) taken.add(key); // wo etwas steht, wächst kein Baum mehr nach
+  refreshTile(x, y);
+}
+function placeThing([x, y] = placeSpot()) {
+  const { needs, name } = THINGS[placing];
+  if (!canPlace(x, y)) { toast("Hier ist kein Platz."); return; }
+  if (!hasAll(needs)) { stopPlacing(); return; }
+  takeAll(needs);
+  setThing(x, y, { id: placing });
+  burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
+  toast(name + " aufgestellt"); sound("place");
+  stopPlacing(); inventoryChanged();
+}
+function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch im Ofen liegt
+  const back = { ...THINGS[thing.id].needs };
+  for (const job of thing.queue ?? []) for (const [id, count] of Object.entries(RECIPES.find(r => r.id === job && r.seconds).needs)) back[id] = (back[id] ?? 0) + count;
+  placed.delete(key); refreshTile(x, y);
+  for (const [id, count] of Object.entries(back)) dropItem(GROUPS[id]?.[0] ?? id, count, x * TILE + 8, y * TILE + 10);
+  burst(x * TILE + 8, y * TILE + 10, 6, ["#b8a888", "#7c6c5c"], 12);
+  sound("break"); inventoryChanged();
+}

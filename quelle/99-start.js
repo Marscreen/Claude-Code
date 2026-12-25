@@ -1,0 +1,38 @@
+// Start und Spielschleife
+function startWorld() {
+  newWorld(Math.floor(Math.random() * 1e9));
+  Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
+  slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
+  drops = []; fallers = []; particles = []; swing = target = null; known = new Set();
+  stopPlacing(); $("build").classList.remove("news");
+  writeSave();
+}
+// "Neue Welt" löscht den Spielstand, deshalb muss man zweimal tippen
+let confirmNewWorld = false;
+function resetNewWorldButton() { confirmNewWorld = false; $("newWorld").textContent = "Neue Welt"; }
+$("newWorld").addEventListener("click", () => {
+  if (!confirmNewWorld) { confirmNewWorld = true; $("newWorld").textContent = "Alles löschen?"; return; }
+  startWorld();
+  closePanel();
+});
+if (!load()) startWorld();
+showInventory();
+addEventListener("resize", resize);
+resize();
+setInterval(writeSave, 5000);
+setInterval(() => { if (unsaved) writeSave(); }, 1000);
+try { // Offline-Betrieb, sobald das Spiel über einen Link läuft
+  if (location.protocol.startsWith("http")) navigator.serviceWorker?.register("sw.js").catch(() => {});
+} catch { /* in Vorschaufenstern gesperrt */ }
+
+const STEP = 1000 / 60;
+let last = performance.now(), pending = 0;
+function frame(now) {
+  pending = Math.min(pending + Math.max(0, now - last), 100);
+  last = now;
+  while (pending >= STEP) { update(); pending -= STEP; }
+  draw();
+  prepareAhead();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

@@ -1,0 +1,125 @@
+// Tastatur, Steuerstick und Knöpfe
+const KEYS = {
+  ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right",
+  ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
+};
+const held = new Set();
+addEventListener("keydown", e => {
+  if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
+  else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
+  else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
+  else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
+  else if (e.code === "KeyB") toggleBuildMenu();
+  else if (e.code === "Escape") { closePanel(); stopPlacing(); }
+  else if (/^Digit[1-5]$/.test(e.code)) { selected = e.code[5] - 1; showInventory(); }
+});
+addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); });
+
+// Steuerstick: irgendwo auf die Welt tippen und ziehen, er erscheint unter dem Finger.
+// Ohne Ziehen gilt der Finger der Kachel darunter: kurz tippen = einmal, halten = weitermachen.
+const STICK_REACH = 44, STICK_DEAD = 10, HOLD_TIME = 220;
+const stick = { id: null, x: 0, y: 0, baseX: 0, baseY: 0, since: 0, moved: false, tile: null };
+const canvas = $("game"), ctx = canvas.getContext("2d");
+const camera = { x: 0, y: 0, zoom: 1 }; // zoom = Bildschirmpunkte pro Spielpixel
+function placeStick() { $("stick").style.left = stick.baseX + "px"; $("stick").style.top = stick.baseY + "px"; }
+const tileUnder = e => [Math.floor((camera.x + e.clientX / camera.zoom) / TILE), Math.floor((camera.y + e.clientY / camera.zoom) / TILE)];
+function reachable([x, y]) { // Kachel unter dem Finger; bei Bäumen zählt auch die Krone
+  const [fx, fy] = feet();
+  for (let down = 0; down < 3; down++) {
+    const nx = Math.max(x * TILE, Math.min(fx, (x + 1) * TILE)) - fx, ny = Math.max((y + down) * TILE, Math.min(fy, (y + down + 1) * TILE)) - fy;
+    if (Math.hypot(nx, ny) <= 15 && usableAt(x, y + down) && (!down || tileAt(x, y + down).kind in TREES)) return [x, y + down];
+  }
+  return null;
+}
+canvas.addEventListener("pointerdown", e => {
+  if (panel) { closePanel(); return; }
+  if (stick.id !== null) return;
+  Object.assign(stick, { id: e.pointerId, baseX: e.clientX, baseY: e.clientY, since: performance.now(), moved: false, tile: tileUnder(e) });
+  canvas.setPointerCapture(e.pointerId);
+  $("stick").classList.add("active");
+  placeStick();
+});
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== stick.id) return;
+  let dx = e.clientX - stick.baseX, dy = e.clientY - stick.baseY;
+  const distance = Math.hypot(dx, dy);
+  if (distance > STICK_REACH) { // der Stick wandert mit dem Finger mit
+    const extra = 1 - STICK_REACH / distance;
+    stick.baseX += dx * extra; stick.baseY += dy * extra;
+    dx -= dx * extra; dy -= dy * extra;
+    placeStick();
+  }
+  if (distance < STICK_DEAD) stick.x = stick.y = 0;
+  else { // auf 8 Richtungen einrasten
+    if (!stick.moved && action.tile) releaseAction();
+    stick.moved = true;
+    const angle = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+    stick.x = Math.round(Math.cos(angle)); stick.y = Math.round(Math.sin(angle));
+  }
+  $("knob").style.transform = `translate(${dx}px, ${dy}px)`;
+});
+function holdWorld() { // Finger liegt still auf einem Baum oder Felsen
+  if (stick.id === null || stick.moved || action.held || performance.now() - stick.since < HOLD_TIME) return;
+  const tile = !placing && reachable(stick.tile);
+  if (tile) pressAction(tile);
+}
+function tapWorld(tile) {
+  const [x, y] = tile;
+  if (placing) {
+    if (Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 72) { faceTo(x * TILE + 8, y * TILE + 8); placeThing(tile); }
+    return;
+  }
+  const near = reachable(tile);
+  if (near) { pressAction(near); action.held = false; }
+}
+function releaseStick() {
+  if (action.tile && !stick.moved) releaseAction();
+  stick.id = null; stick.x = stick.y = 0;
+  $("knob").style.transform = ""; $("stick").classList.remove("active");
+}
+canvas.addEventListener("pointerup", e => {
+  if (e.pointerId === stick.id && !stick.moved && performance.now() - stick.since < HOLD_TIME) { const { tile } = stick; releaseStick(); tapWorld(tile); }
+});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  canvas.addEventListener(type, e => { if (e.pointerId === stick.id) releaseStick(); });
+
+// Große Aktionstaste: gedrückt halten zum Fällen und Abbauen
+function holdButton(id, press, release) {
+  const button = $(id);
+  button.addEventListener("pointerdown", e => { e.preventDefault(); button.setPointerCapture(e.pointerId); button.classList.add("down"); press(); });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    button.addEventListener(type, () => { if (button.classList.contains("down")) { button.classList.remove("down"); release(); } });
+}
+holdButton("act", () => pressAction(), releaseAction);
+function toggleBuildMenu() {
+  if (placing) stopPlacing();
+  else if (panel === "craft") closePanel();
+  else openCraft();
+}
+$("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(); });
+
+let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
+function showAction() {
+  const icon = placing ? "hammer" : target?.icon ?? "hand", state = icon + !!(target || placing) + !!target?.weak + !!placing;
+  if (state === shownAction) return;
+  shownAction = state;
+  fillSlot($("act"), icon);
+  $("act").classList.toggle("idle", !target && !placing); $("act").classList.toggle("weak", !!target?.weak);
+  fillSlot($("build"), placing ? "cancel" : "hammer");
+}
+
+function releaseAll() { held.clear(); releaseStick(); releaseAction(); endDrag(); writeSave(); }
+addEventListener("blur", releaseAll);
+addEventListener("pagehide", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+for (const type of ["contextmenu", "gesturestart"]) document.addEventListener(type, e => e.preventDefault());
+document.addEventListener("touchmove", e => { if (!e.target.closest?.(".scroll")) e.preventDefault(); }, { passive: false });
+
+function readInput() {
+  if (panel) return { x: 0, y: 0 };
+  const on = dir => [...held].some(code => KEYS[code] === dir) ? 1 : 0;
+  return {
+    x: Math.sign(on("right") - on("left") + stick.x),
+    y: Math.sign(on("down") - on("up") + stick.y),
+  };
+}

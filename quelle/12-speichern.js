@@ -1,0 +1,44 @@
+// Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
+const SAVE_KEY = "sandbox-save-1";
+let unsaved = false;
+const save = () => { unsaved = true; }; // geschrieben wird gesammelt, siehe writeSave
+function writeSave() {
+  unsaved = false;
+  const round = n => Math.round(n * 100) / 100;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
+      placed: [...placed], known: [...known], drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+    }));
+  } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
+}
+function load() {
+  let text = null;
+  try {
+    text = localStorage.getItem(SAVE_KEY);
+    const data = JSON.parse(text);
+    if (!data || !Number.isFinite(data.seed + data.x + data.y)) return false;
+    newWorld(data.seed);
+    clock = data.clock ?? 0;
+    slots = Array.from({ length: SLOTS }, (_, i) => ITEMS[data.slots[i]?.id] ? data.slots[i] : null);
+    selected = data.selected ?? 0;
+    taken = new Set(data.taken); felled = new Map(data.felled); damage = new Map(data.damage);
+    placed = new Map((data.placed ?? []).filter(([, thing]) => THINGS[thing.id]));
+    known = new Set(data.known);
+    drops = (data.drops ?? []).filter(drop => ITEMS[drop.id]).map(drop => ({ ...drop, z: 0, vx: 0, vy: 0, vz: 0, t: 30 }));
+    Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
+    chunks.clear();
+    freeHero();
+    return true;
+  } catch (error) {
+    if (text) try { localStorage.setItem(SAVE_KEY + "-sicherung", text); } catch { /* kein Platz */ }
+    console.warn("Spielstand nicht lesbar", error);
+    return false;
+  }
+}
+function freeHero() { // steckt die Figur fest, kommt sie auf den nächsten freien Platz
+  if (!blocked(hero.x, hero.y)) return;
+  const x = Math.round(hero.x / TILE), y = Math.round(hero.y / TILE);
+  for (let r = 1; r < 40; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++)
+    if (Math.max(Math.abs(i), Math.abs(j)) === r && !blocked((x + i) * TILE, (y + j) * TILE)) { hero.x = (x + i) * TILE; hero.y = (y + j) * TILE; return; }
+}

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Sandbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sandbox">
+<meta name="theme-color" content="#0b0a12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root { --slot: min(48px, calc((100vw - 62px) / 6)); --bottom: calc(env(safe-area-inset-bottom) + 12px); --top: calc(env(safe-area-inset-top) + 12px); --big: clamp(54px, 17vmin, 68px); --small: 46px; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body {
+    height: 100%; overflow: hidden; background: #0b0a12; color: #e4dcc8;
+    font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace;
+    touch-action: none; overscroll-behavior: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  [hidden] { display: none !important; }
+  canvas { position: fixed; left: 0; top: 0; image-rendering: pixelated; touch-action: none; }
+  img { image-rendering: pixelated; pointer-events: none; }
+  #place, #toast { position: fixed; left: 70px; right: 70px; text-align: center; pointer-events: none; text-shadow: 0 2px 0 #0b0a12, 0 0 6px #0b0a12, 0 0 3px #0b0a12; }
+  #place { top: var(--top); }
+  #toast { top: calc(var(--top) + 30px); color: #ffd866; opacity: 0; transition: opacity .4s; z-index: 4; }
+  #toast.show { opacity: 1; transition: none; }
+  body.menu #toast { top: var(--top); left: 0; right: 0; width: fit-content; max-width: 86vw; margin: 0 auto; padding: 6px 12px; background: #0b0a12f0; border-radius: 6px; }
+  #stick { position: fixed; width: 112px; height: 112px; margin: -56px; border-radius: 50%; background: #0b0a1266; border: 3px solid #e4dcc855; pointer-events: none; opacity: .55; }
+  #stick.active { opacity: 1; }
+  #stick:not(.active) { left: 84px !important; top: auto !important; bottom: calc(var(--bottom) + var(--slot) + 92px); }
+  #knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: #e4dcc8aa; }
+  .bar { position: fixed; z-index: 2; bottom: var(--bottom); left: 50%; transform: translateX(-50%); display: flex; gap: 5px; padding: 5px; background: #17141fd9; border-radius: 6px; }
+  #hotbar { display: flex; gap: 5px; }
+  button { font: inherit; color: inherit; white-space: nowrap; border: 0; border-radius: 4px; background: #3a3446; touch-action: manipulation; }
+  button:focus-visible { outline: 2px solid #ffd866; }
+  button:disabled { opacity: .45; }
+  .slot { position: relative; width: var(--slot); height: var(--slot); padding: 0; background: #2a2534; border: 2px solid #453e54; }
+  .bar .slot, #grid .slot { touch-action: none; }
+  .slot.selected, .tab.selected { border-color: #ffd866; }
+  .slot.picked { background: #5a4a2c; border-color: #ffd866; }
+  .slot.missing img { opacity: .4; }
+  .slot img, .tab img, #ghost, #bag img, #tools img { width: 32px; height: 32px; max-width: 80%; display: block; margin: auto; }
+  .slot span { position: absolute; right: 3px; bottom: 0; font-size: 13px; font-weight: bold; text-shadow: 1px 1px 0 #0b0a12, -1px -1px 0 #0b0a12, 1px -1px 0 #0b0a12, -1px 1px 0 #0b0a12; }
+  #bag { width: var(--slot); height: var(--slot); padding: 0; }
+  #ghost { position: fixed; z-index: 5; margin: -16px; }
+  /* Knöpfe rechts: unten die Daumentasten, oben die Menüs */
+  #pad { position: fixed; right: 12px; bottom: calc(var(--bottom) + var(--slot) + 30px); }
+  #pad button { width: var(--big); height: var(--big); border-radius: 50%; padding: 0; background: #17141fc8; border: 3px solid #8c7c64; touch-action: none; }
+  #pad button img { width: 60%; margin: auto; display: block; }
+  #pad button.down { background: #5a4a2c; border-color: #ffd866; }
+  #pad button.idle { opacity: .5; }
+  #pad button.weak { border-color: #c8323f; }
+  #tools { position: fixed; right: 12px; top: var(--top); display: grid; gap: 8px; }
+  #tools button { position: relative; width: var(--small); height: var(--small); padding: 0; background: #17141fd9; border: 2px solid #453e54; border-radius: 6px; }
+  #tools button.news::after { content: ""; position: absolute; right: -4px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ffd866; border: 2px solid #0b0a12; }
+  body.menu #stick, body.menu #pad, body.menu #tools { display: none; }
+  /* Fenster */
+  .panel { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: var(--bottom); padding: 12px; background: #17141ff2; border: 2px solid #453e54; border-radius: 6px; }
+  .panel header, .panel footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .panel h2 { font-size: 17px; }
+  .panel h3 { font-size: 15px; color: #ffd866; }
+  .panel header button, .panel footer button { min-height: 40px; padding: 0 14px; }
+  #inventory { width: min-content; bottom: calc(var(--bottom) + var(--slot) + 22px); }
+  #grid { display: grid; grid-template-columns: repeat(5, var(--slot)); gap: 5px; margin: 10px 0; }
+  #inventory footer { flex-wrap: wrap; justify-content: flex-end; }
+  #hint { flex: 1 1 100%; font-size: 13px; min-height: 2.7em; }
+  body.menu:not(.bag) .bar { display: none; }
+  #craft { width: min(calc(100vw - 16px), 420px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  #tabs { display: flex; gap: 5px; }
+  .tab { flex: 1; height: 44px; padding: 0; background: #2a2534; border: 2px solid transparent; }
+  .tab.selected { background: #453e54; }
+  .tab span { display: none; }
+  #recipes { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; min-height: calc(var(--slot) * 2 + 5px); }
+  #recipe { min-height: 10.6em; font-size: 14px; }
+  #recipe ul { list-style: none; padding: 0; margin: 6px 0; }
+  #recipe .enough { color: #9cc878; } #recipe .lacking { color: #e88880; }
+  .note { color: #b8a888; }
+  #oven { font-size: 13px; }
+  #oven div { height: 6px; background: #0b0a12; margin-top: 4px; } #ovenBar { display: block; height: 100%; background: #e89838; }
+  #craftButtons { display: flex; gap: 8px; justify-content: flex-end; }
+  #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; }
+  @media (orientation: landscape) and (max-height: 480px) {
+    #grid { grid-template-columns: repeat(10, var(--slot)); }
+    #inventory footer { flex-wrap: nowrap; }
+    #hint { flex: 1 1 0; min-width: 0; min-height: 0; }
+    #stick:not(.active) { bottom: calc(var(--bottom) + 70px); }
+    #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
+    #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
+    #craft { gap: 6px 10px; width: min(calc(100vw - 16px), 600px); grid-template: "head head" "tabs info" "list info" "oven info" "none foot" / minmax(0, 1fr) minmax(0, 1fr); }
+    #craft .slot { width: 44px; height: 44px; }
+    #craft header { grid-area: head; } #tabs { grid-area: tabs; } #recipes { grid-area: list; min-height: var(--slot); } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="place"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="pad"><button id="act" type="button" aria-label="Aktion"></button></div>
+<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button></div>
+<section id="inventory" class="panel" aria-label="Inventar" hidden>
+  <header><h2>Inventar</h2><button class="close" type="button">Schließen</button></header>
+  <div id="grid"></div>
+  <footer><p id="hint"></p><button id="newWorld" type="button">Neue Welt</button></footer>
+</section>
+<section id="craft" class="panel" aria-label="Baumenü" hidden>
+  <header><h2 id="craftTitle"></h2><button class="close" type="button">Schließen</button></header>
+  <div id="tabs"></div>
+  <div id="recipes"></div>
+  <div id="recipe"></div>
+  <div id="oven" hidden><span id="ovenText"></span><div><i id="ovenBar"></i></div></div>
+  <div id="craftButtons"></div>
+</section>
+<div class="bar"><div id="hotbar"></div><button id="bag" type="button" aria-label="Inventar öffnen"></button></div>
+<div id="toast" role="status"></div>
+<img id="ghost" alt="" hidden>
+<script>
+<!--SPIEL-->
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+// Alle Grafiken einmal vorbereiten
+const images = {};
+const withTones = tones => ({ colors: { ...COLORS, ...tones } });
+for (const [id, art] of Object.entries(HERO_ART)) {
+  images[id] = toImage(shadeHero(art));
+  images[id + "Mirror"] = toImage(shadeHero(art), { mirror: true });
+}
+for (const [id, item] of Object.entries(ITEMS)) { images[id] = toImage(item.art, withTones(item.tones)); item.icon = images[id].toDataURL(); }
+const icons = Object.fromEntries(Object.entries(ICONS).map(([id, art]) => [id, toImage(art, withTones(TONES.stone)).toDataURL()]));
+ZONES.forEach((zone, z) => {
+  const colors = { ...COLORS, ...zone.plants };
+  for (const [id, art] of Object.entries(CLUTTER)) images[id + z] = toImage(art, { colors });
+  FLOWERS.forEach((art, f) => FLOWER_COLORS.forEach(([c, C], i) => { images["flower" + f + i + z] = toImage(art, { colors: { ...colors, c, C } }); }));
+  for (let v = 0; v < 3; v++) PROPS["bush" + z + v] = toImage(paintBush(v), { colors });
+});
+for (const { tree, ore } of ZONES) {
+  for (let v = 0; v < TREE_VARIANTS; v++) PROPS[tree + v] = toImage(paintTree(tree, v));
+  images["growing" + tree] = [paintStump(tree), paintSprout(tree), paintSapling(tree), paintYoung(tree, 0.55), paintYoung(tree, 0.78)].map(rows => toImage(rows));
+  for (let stage = 0; stage < ORE_SHARE.length; stage++) for (let v = 0; v < ORE_VARIANTS; v++) PROPS[ore + stage + v] = toImage(paintOre(ore, stage, v), withTones(TONES[ore]));
+}
+for (let size = 0; size < ROCK_SIZE.length; size++) for (let v = 0; v < ROCK_VARIANTS; v++) PROPS["rock" + size + v] = toImage(paintRock(size, v));
+Object.assign(PROPS, {
+  lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
+  werkbank: toImage(paintWorkbench()), ritualaltar: toImage(paintAltar()),
+  schmelzofen: toImage(paintFurnace(false)), schmelzofenLit: toImage(paintFurnace(true)),
+  harzofen: toImage(paintResinKiln(false)), harzofenLit: toImage(paintResinKiln(true)),
+});
+for (let mask = 0; mask < 16; mask++) for (let v = 0; v < 3; v++) images["fence" + mask + v] = toImage(paintFence(mask & 1, mask & 2, mask & 4, mask & 8, v));
+PLACES.forEach((place, i) => { if (place.building) images["building" + i] = toImage(paintBuilding(place.building)); });
+
+// Lichtkreis mit gerasterten Stufen, wie bei alten Spielen
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function makeLight(radius, [r, g, b], strength) {
+  const image = newCanvas(radius * 2, radius * 2), c = image.getContext("2d"), data = c.createImageData(radius * 2, radius * 2);
+  for (let y = 0; y < radius * 2; y++) for (let x = 0; x < radius * 2; x++) {
+    const d = Math.hypot(x + 0.5 - radius, y + 0.5 - radius) / radius, t = Math.max(0, Math.min(1, (1 - d) * 1.6));
+    const level = Math.min(8, Math.floor(t * t * (3 - 2 * t) * 8 + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+    data.data.set([r, g, b, level / 8 * strength * 255], (y * radius * 2 + x) * 4);
+  }
+  c.putImageData(data, 0, 0);
+  return image;
+}
+// Jede Lichtart nimmt ein Stück Dunkelheit weg, "…Glow" legt einen farbigen Schein darüber
+const LIGHTS = {
+  hero: makeLight(84, [0, 0, 0], 0.95),
+  lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),
+  mushroom: makeLight(16, [0, 0, 0], 0.7), mushroomGlow: makeLight(16, [255, 190, 80], 0.22),
+  fire: makeLight(56, [0, 0, 0], 0.92), fireGlow: makeLight(56, [255, 120, 40], 0.26),
+  altar: makeLight(40, [0, 0, 0], 0.85), altarGlow: makeLight(40, [255, 200, 70], 0.2),
+};
+const FOG = 128;
+const fog = (() => {
+  const image = newCanvas(FOG, FOG), c = image.getContext("2d"), a = smooth(4, 600), b = smooth(8, 601);
+  for (let y = 0; y < FOG; y++) for (let x = 0; x < FOG; x++) {
+    const i = (y >> 1) * TEX + (x >> 1), n = a[i] * 0.65 + b[i] * 0.35;
+    const level = Math.max(0, Math.floor((n - 0.42) * 14 + BAYER[(y & 3) * 4 + (x & 3)] / 16));
+    if (level) { c.fillStyle = `rgba(150, 165, 190, ${Math.min(4, level) * 0.045})`; c.fillRect(x, y, 1, 1); }
+  }
+  return image;
+})();

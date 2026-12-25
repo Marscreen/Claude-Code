@@ -17,7 +17,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 - Stationen: Werkbank, Schmelzofen, Harzofen, Ritualaltar
 
 ## Bauplan (von oben nach unten, nach jeder Etappe testen und hochladen)
-1. [ ] **In Arbeit:** Bäume fällen, alle Äxte und Spitzhacken, kleine Steine, größere Felsen, Erzklumpen,
+1. [x] Bäume fällen, alle Äxte und Spitzhacken, kleine Steine, größere Felsen, Erzklumpen,
    Kohle (aus Bäumen und als Nebenprodukt vom Erz), Schmelzofen, Baumenü mit den Stationen
 2. [ ] Animationen: Bäume wackeln unregelmäßig, ab und zu fährt eine Windböe durch und alle wehen in eine Richtung.
    Eigene Schlaganimation für Axt und Spitzhacke. Bäume wachsen Stück für Stück nach.
@@ -38,4 +38,7 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 10. [ ] Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler,
     geheime Morse-Kombos und Morse-Rätsel in Ruinen, Runen und Opfer am Ritualaltar, Baumriesen
 
-`werkstatt/` enthält unfertige Zwischenstände und die Tests. Gespielt wird nur `index.html`.
+## Aufbau des Projekts
+- `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
+- `node werkstatt/bauen.js` macht daraus `index.html`. Nur diese Datei läuft auf dem Handy, sie wird erst nach den Tests neu gebaut.
+- `werkstatt/alle.sh` führt alle Tests aus, `werkstatt/bild.js` macht Bilderbögen zum Anschauen.

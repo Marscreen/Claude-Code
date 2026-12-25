@@ -1,0 +1,10 @@
+// Baut aus den Dateien in quelle/ die eine index.html, die gespielt wird.
+// Aufruf: node werkstatt/bauen.js [Zieldatei]   Ohne Angabe wird index.html überschrieben.
+const fs = require("fs"), path = require("path");
+const root = path.join(__dirname, ".."), source = path.join(root, "quelle");
+const files = fs.readdirSync(source).filter(name => name.endsWith(".js")).sort();
+const game = files.map(name => `// ===== ${name.replace(/^\d+-|\.js$/g, "").toUpperCase()} =====\n` + fs.readFileSync(path.join(source, name), "utf8").trimEnd()).join("\n\n");
+new (require("vm").Script)(game, { filename: "spiel.js" }); // bricht bei Schreibfehlern ab, bevor etwas überschrieben wird
+const page = fs.readFileSync(path.join(source, "seite.html"), "utf8").replace("<!--SPIEL-->", () => '"use strict";\n\n' + game);
+fs.writeFileSync(process.argv[2] || path.join(root, "index.html"), page);
+console.log(files.length + " Dateien, " + Math.round(page.length / 1024) + " KB");

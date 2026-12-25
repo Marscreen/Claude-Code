@@ -1,6 +1,39 @@
-const L=require('./lib');(async()=>{const sizes=[['se1',320,568,2],['safari',390,664,3],['app',390,844,3],['quer',844,390,3],['querklein',667,375,2],['ipad',768,1024,2],['pc',1440,900,1]];
-await Promise.all(sizes.map(async([n,w,h,d])=>{const{b,p,errs}=await L.open({viewport:{width:w,height:h},deviceScaleFactor:d,hasTouch:n!='pc'});
-await p.evaluate(()=>{newWorld(4711);hero.x=places[0].doorX*16;hero.y=(places[0].doorY+2)*16;hero.dir='down';for(let i=0;i<23;i++)addItem('stick');for(let i=0;i<5;i++)addItem('pebble');addItem('mushroom');showInventory()});await p.waitForTimeout(150);await p.screenshot({path:__dirname+'/l_'+n+'.png'});
-await p.evaluate(()=>{toggleInventory(true);tapSlot(1)});await p.waitForTimeout(60);await p.screenshot({path:__dirname+'/m_'+n+'.png'});
-const r=await p.evaluate(()=>{const R=e=>e.getBoundingClientRect(),W=innerWidth,H=innerHeight,out=[];for(const e of document.querySelectorAll('button,#inventory,.bar')){const q=R(e);if(q.left<0||q.top<0||q.right>W+.5||q.bottom>H+.5)out.push([e.id||e.dataset.slot||e.className,Math.round(q.left),Math.round(q.top),Math.round(q.right),Math.round(q.bottom)])}const i=R($('inventory')),bar=R(document.querySelector('.bar')),cv=R(canvas);return{out,gap:Math.round(bar.top-i.bottom),slot:Math.round(R(slotButtons[0]).width),voll:cv.width>=W&&cv.height>=H&&cv.width<W+12,view:viewW+'x'+viewH,scroll:document.documentElement.scrollWidth>W}});
-L.ok(`${n} ${w}x${h}`,!r.out.length&&r.gap>=0&&r.slot>=40&&r.voll&&!r.scroll&&!errs.length,[r,errs]);console.log('   ',n,r.view,'Slot',r.slot);await b.close()}));L.end()})()
+// Prüft auf vielen Bildschirmen, dass alle Knöpfe sichtbar, groß genug und frei erreichbar sind
+const L = require("./lib");
+const SCREENS = { se1: [320, 568], se: [375, 667], mini: [375, 812], iphone: [390, 844], max: [430, 932], ipad: [820, 1180], quer: [844, 390], querklein: [667, 375], querse1: [568, 320], pc: [1440, 900] };
+const out = process.argv[2];
+(async () => {
+  await Promise.all(Object.entries(SCREENS).map(async ([name, [width, height]]) => { try {
+    const { b, p, errs } = await L.open({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: width < 900 });
+    await p.evaluate(() => { newWorld(4711); bot.give({ stick: 12, lindrelholz: 40, pebble: 99, mooskupfererz: 20, kohle: 9, zweigbeisser: 1, greyeisenbarren: 3 }); hero.x = start.x * 16; hero.y = start.y * 16; bot.clearing(2); const x = Math.round(hero.x / 16), y = Math.round(hero.y / 16); setThing(x, y - 1, { id: "schmelzofen" }); hero.dir = "up"; });
+    await p.waitForTimeout(120);
+    const check = async (where, selectors) => {
+      const problems = await p.evaluate(selectors => {
+        const list = [], boxes = [];
+        for (const e of selectors.flatMap(s => [...document.querySelectorAll(s)])) {
+          const r = e.getBoundingClientRect(), id = e.id || e.getAttribute("aria-label") || e.textContent.slice(0, 12);
+          if (!r.width) continue;
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) list.push(id + " ragt heraus");
+          if (r.width < 40 || r.height < 40) list.push(id + " zu klein " + Math.round(r.width) + "x" + Math.round(r.height));
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (hit !== e && !e.contains(hit)) list.push(id + " verdeckt");
+          for (const [o, oid] of boxes) if (r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1) list.push(id + " über " + oid);
+          boxes.push([r, id]);
+        }
+        return list.slice(0, 6);
+      }, selectors);
+      L.ok(`${name} ${where}`, !problems.length, problems);
+      if (out) await p.screenshot({ path: `${out}/l_${name}_${where}.png` });
+    };
+    await check("Spiel", ["#hotbar .slot", "#bag", "#pad button", "#tools button"]);
+    await p.tap("#bag"); await check("Inventar", ["#hotbar .slot", "#bag", "#grid .slot", "#inventory button.close", "#newWorld"]); await p.tap("#bag");
+    await p.tap("#build"); await check("Baumenü", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
+    await p.tap('#tabs [aria-label="Schmelzofen"]'); await p.tap('#recipes [aria-label="Mooskupferbarren"]'); await p.tap("#craftButtons button:nth-child(2)"); await p.waitForTimeout(700);
+    await check("Ofen", ["#tabs button", "#recipes button", "#craftButtons button", "#craft .close"]);
+    const inside = await p.evaluate(() => { const c = $("craft").getBoundingClientRect(); return [...$("craft").querySelectorAll("*")].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > c.right + 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1); }).map(e => e.id || e.textContent.slice(0, 20)); });
+    L.ok(`${name} nichts läuft aus dem Fenster`, !inside.length, inside.slice(0, 4));
+    L.ok(`${name} ohne Fehler`, !errs.length, errs.slice(0, 2));
+    await b.close();
+  } catch (e) { L.ok(name, false, e.message.split("\n")[0]); } }));
+  L.end(); process.exit();
+})();
