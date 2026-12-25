@@ -1,6 +1,6 @@
 // WELCHES FENSTER WELCHES DING IST. Die Bilder richten sich danach, wo die Knöpfe im Fenster liegen.
 const partsIn = (spots, id) => spots.filter(({ part }) => part.id === id || part.closest("#" + id));
-const boundsOf = list => { const x = Math.min(...list.map(s => s.x)), y = Math.min(...list.map(s => s.y)); return { x, y, w: Math.max(...list.map(s => s.x + s.w)) - x, h: Math.max(...list.map(s => s.y + s.h)) - y }; };
+const boundsOf = list => { if (!list.length) return { x: 0, y: 0, w: 0, h: 0 }; const x = Math.min(...list.map(s => s.x)), y = Math.min(...list.map(s => s.y)); return { x, y, w: Math.max(...list.map(s => s.x + s.w)) - x, h: Math.max(...list.map(s => s.y + s.h)) - y }; };
 const isWide = () => innerWidth > innerHeight;
 function layCompartments(p, slots, salt = 0) { // genähte Fächer, dazwischen Lederstege und Nähte
   if (!slots.length) return; const { x, y, w, h } = boundsOf(slots); p.rect(x - 2, y - 2, w + 4, h + 4, "#120a08"); slots.forEach((s, n) => layPocket(p, s.x, s.y, s.w, s.h, n + salt));

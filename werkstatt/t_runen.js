@@ -73,8 +73,8 @@ const L = require("./lib");
 
   const gifts = await p.evaluate(() => {
     const out = {}, [x, y] = spot; closePanel(); clearFoes(); newWorld(4711); placed.set(`${x},${y - 1}`, { id: "ritualaltar" }); refreshTile(x, y - 1); hero.x = x * 16; hero.y = y * 16 + 4; freeHero(); vitals.hearts = 8; vitals.life = 16; vitals.buffs = {}; draw(); bot.give({ lindrelholz: 30, zahn: 9 }); trader = freshTrader(); trader.next = 1e12;
-    openAltar(); out.calm = press("Dem Wald zurückgeben: Opfern"); horror.grudge = 11; openAltar(); out.wood = press("Dem Wald zurückgeben: Opfern"); out.grudge = [horror.grudge, countItem("holz")];
-    openAltar(); out.call = press("Den Maskierten rufen: Opfern"); out.trader = [!!trader.here, countItem("zahn")]; openAltar(); out.again = press("Den Maskierten rufen: Opfern"); out.rage = press("Blutrausch: Opfern"); out.blood = [buffed("rage"), vitals.life]; openAltar(); out.twice = press("Blutrausch: Opfern"); bot.steps(30); draw(); return out;
+    openAltar(); out.calm = press("Holz zurückgeben: Opfern"); horror.grudge = 11; openAltar(); out.wood = press("Holz zurückgeben: Opfern"); out.grudge = [horror.grudge, countItem("holz")];
+    openAltar(); out.call = press("Händler rufen: Opfern"); out.trader = [!!trader.here, countItem("zahn")]; openAltar(); out.again = press("Händler rufen: Opfern"); out.rage = press("Blutrausch: Opfern"); out.blood = [buffed("rage"), vitals.life]; openAltar(); out.twice = press("Blutrausch: Opfern"); bot.steps(30); draw(); return out;
   });
   L.ok("Kleine Gaben: Wald besänftigen, Händler rufen, Blutrausch", !gifts.calm && gifts.wood && gifts.grudge.join() === "0,18" && gifts.call && gifts.trader.join() === "true,5" && !gifts.again && gifts.rage && gifts.blood.join() === "true,12" && !gifts.twice, gifts);
   L.ok("ohne Fehler", !errs.length, errs.slice(0, 3));

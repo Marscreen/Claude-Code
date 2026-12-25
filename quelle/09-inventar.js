@@ -128,7 +128,7 @@ const STATION_SKINS = { schmelzofen: "steinofen", harzofen: "harzstein", rituala
 const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte" };
 function dressPanel() { if (panel) { dress($(panel), skinOf[panel]()); paintDress($(panel)); } } // das offene Fenster sieht aus wie das Ding, das es ist
 function openPanel(id, box = null) { // box = offene Kiste
-  if (panel === id && box === chest) return;
+  if (panel === id && box === chest) { dressPanel(); return; }
   if (id) parkMessage();
   panel = id; chest = id === "inventory" ? box : null;
   document.body.classList.toggle("chest", !!chest);
@@ -190,7 +190,7 @@ addEventListener("pointerup", e => {
   if (moved) {
     if (target) moveItem(from, +target.dataset.slot);
     else if (ITEMS[slots[from]?.id]?.wear && element?.closest("[data-worn]")) wear(from);
-    else if (element === canvas) throwAway(from);
+    else if (!element?.closest("#inventory, .bar")) throwAway(from); // auch wenn der Finger über den Bildschirmrand rutscht
     picked = null; inventoryChanged();
   } else if (target && +target.dataset.slot === from) tapSlot(from);
 });

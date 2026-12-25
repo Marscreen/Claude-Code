@@ -43,7 +43,7 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
   L.ok("Weit weg hört man nichts", !far.away && far.near, far);
 
   // Einstellungen im Buch
-  await p.tap("#journal"); await p.tap('#bookTabs button:has-text("Optionen")'); await p.tap('.choice button:has-text("Leise")');
+  await p.tap("#journal"); await p.tap('#bookTabs [aria-label="Optionen"]'); await p.tap('.choice button:has-text("Leise")');
   const quiet = await p.evaluate(() => ({ ton: settings.ton, marked: document.querySelector(".choice .selected").textContent, saved: JSON.parse(localStorage.getItem(SETTINGS_KEY)).ton }));
   L.ok("Lautstärke umstellen", quiet.ton === "leise" && quiet.marked === "Leise" && quiet.saved === "leise", quiet);
   await p.tap('.choice:nth-of-type(2) button:has-text("Aus")').catch(() => p.tap('.choice >> nth=1 >> button:has-text("Aus")'));

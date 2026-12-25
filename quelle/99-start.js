@@ -11,7 +11,7 @@ function startWorld(once = false) { // once = nur ein Leben
   writeSave();
 }
 function freshStart(once) { startWorld(once); titleTicks = 0; askFigure(); if (once) cue(90, () => announce("Nur ein Leben. Pass auf dich auf!", 4200)); }
-const askNewWorld = () => ask("Neue Welt?", ["Deine Welt, dein Haus und alles, was du hast, sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]);
+const askNewWorld = () => ask("Neue Welt?", ["Dein Haus und alle Sachen sind dann weg.", "Mit nur einem Leben ist nach dem ersten Tod alles vorbei."], ["Hierbleiben"], ["Neue Welt", () => freshStart()], ["Neue Welt mit nur einem Leben", () => freshStart(true)]);
 function askFigure() { figureNew = true; closePanel(); openPanel("figure"); }
 if (!load()) { startWorld(); askFigure(); }
 showInventory(); showSword(); showParts();

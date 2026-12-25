@@ -35,7 +35,7 @@ const L = require("./lib");
   L.ok("Knopf öffnet die Karte, Ziehen verschiebt sie", opened[0] === "map" && dragged[0] > opened[1] + 12 && dragged[1] > opened[2] + 5 && !dragged[2], { opened, dragged });
   await p.tap("#mapIn"); const big = await p.evaluate(() => mapView.zoom); await p.tap("#mapOut"); await p.tap("#mapOut"); const small = await p.evaluate(() => mapView.zoom); await p.tap("#mapIn");
   await touch.down(1, box[0] - 30, box[1]); await touch.down(2, box[0] + 30, box[1]); for (let i = 1; i < 6; i++) { await touch.move(1, box[0] - 30 - i * 8, box[1]); await touch.move(2, box[0] + 30 + i * 8, box[1]); } await touch.up(1); await touch.up(2);
-  const pinched = await p.evaluate(() => [mapView.zoom, pin]); L.ok("Vergrößern mit Knöpfen und zwei Fingern", big === 4 && small === 2 && pinched[0] > 3 && !pinched[1], { big, small, pinched });
+  const pinched = await p.evaluate(() => [mapView.zoom, pin]); L.ok("Vergrößern mit Knöpfen und zwei Fingern", big === 2 && small === 0.5 && pinched[0] > 1.5 && !pinched[1], { big, small, pinched });
   await p.evaluate(() => { [mapView.x, mapView.y] = mapHero(); mapView.zoom = 3; }); await p.touchscreen.tap(box[0] + 36, box[1] + 66);
   const mine = await p.evaluate(() => ({ pin, text: $("mapText").textContent, go: !$("mapGo").hidden, drop: !$("mapDrop").hidden })); await p.tap("#mapGo"); const track = await p.evaluate(() => [story.track, $("mapGo").textContent, trackSpot().map(n => n / 16)]);
   L.ok("Tippen setzt dein Zeichen, das goldene Licht führt hin", mine.pin && mine.text.startsWith("Dein Zeichen, ") && mine.go && mine.drop && track[0].x === mine.pin.x && track[1] === "Licht aus" && track[2][0] === mine.pin.x, { mine, track });

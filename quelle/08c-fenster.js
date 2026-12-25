@@ -113,6 +113,7 @@ function fitWindows(...size) { // size = Breite und Höhe in echten Bildpunkten,
   if (size.length) screenIs = size; const [width, height, scale, dpr] = screenIs;
   const zoom = Math.max(1, Math.min(scale, Math.floor(Math.min(width, height) / 160), Math.floor(Math.max(width, height) / 284))), edge = getComputedStyle($("edge")), side = name => parseFloat(edge["padding" + name]) || 0; unit = zoom / dpr;
   const w = Math.floor((width / dpr - side("Left") - side("Right")) / unit), h = Math.floor((height / dpr - side("Top") - side("Bottom")) / unit), wide = width > height, set = (name, value) => document.documentElement.style.setProperty(name, value * unit + "px"), fit = (space, count, most, least = 20) => Math.max(least, Math.min(most, Math.floor(space / count)));
-  screenU = { w, h, wide }; set("--u", 1); set("--slot", wide ? fit(w - 52, 10, 28) : fit(w - 34, 5, 30)); set("--loop", wide ? 24 : fit(w - 38, 5, 28));
-  set("--row", chest ? wide ? fit(h - 87, 4, 28, 20) : fit(h - 106, 8, 29, 20) : wide ? fit(h - 110, 2, 28) : fit(h - 160, 4, 29)); trimAll(zoom); for (const node of dressed.keys()) if (node.isConnected) paintDress(node); else dressed.delete(node);
+  screenU = { w, h, wide }; set("--u", 1); set("--slot", wide ? fit(w - (chest ? 62 : 52), 10, 28) : fit(w - 34, 5, 30)); set("--loop", wide ? 24 : fit(w - 38, 5, 28));
+  set("--row", chest ? wide ? fit(h - 87, 4, 28, 20) : fit(h - 106, 8, 29, 20) : wide ? fit(h - 110, 2, 28) : fit(h - 160, 4, 29)); trimAll(zoom); dressPanel(); // erst umziehen, sonst wird der Rucksack als Kiste gemalt
+  for (const node of dressed.keys()) if (node.isConnected) paintDress(node); else dressed.delete(node);
 }
