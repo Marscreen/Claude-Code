@@ -16,6 +16,9 @@ Object.assign(SWINGS, {
   grave: { time: 38, hit: 18, cancel: 30, turn: [[0, 80], [0.34, 168], [0.48, -40], [0.8, -36], [1, 40]], line: [26, 13], mult: 1.6, knock: 2, shake: 6, shot: "bones" },
   reap: { time: 30, hit: 12, cancel: 24, flat: true, spin: true, turn: [[0, -110], [0.12, -130], [0.8, 220], [1, 230]], arc: [36, 181], mult: 1.7, knock: -2.4, trail: [4, 26], heal: 1, tint: "#f07078" },
   moon: { time: 24, hit: 9, cancel: 18, flat: true, turn: [[0, 100], [0.2, 126], [0.5, -92], [1, -60]], arc: [30, 84], mult: 1.2, knock: 1, trail: [4, 14], shot: "moon", tint: "#a8c0e4" },
+  guard: { time: 1, hit: 0, flat: true, turn: [[0, 74], [1, 74]], reach: [[0, 5], [1, 5]], lift: [[0, 0.5], [1, 0.5]] },
+  punch: { time: 15, hit: 5, cancel: 10, flat: true, turn: [[0, 0], [1, 0]], reach: [[0, -2], [0.34, 8], [0.6, 7], [1, 0]], line: [21, 9], mult: 1, knock: 1.5, push: 2 }, // ohne Schwert: Faust oder Axt
+  hack: { time: 24, hit: 10, cancel: 19, flat: true, turn: [[0, 100], [0.3, 132], [0.55, -60], [1, -30]], lift: [[0, 0.2], [1, 0.1]], arc: [28, 74], mult: 0.8, knock: 2, push: 2 },
   last: { time: 84, hit: 46, cancel: 78, flat: true, spin: true, turn: [[0, 110], [0.5, 130], [0.6, -260], [1, -270]], arc: [150, 181], mult: 6, knock: 7, trail: [40, 54], shake: 12, freeze: 8, ring: true, last: true },
 });
 const COMBOS = {
@@ -34,9 +37,15 @@ let found = new Set(); // entdeckte geheime Kombos
 const TAP_TIME = 200, CHARGE_TIME = 560, BEAT_GAP = 620; // Millisekunden
 const sword = { since: 0, last: 0, beats: "", history: "", gaps: [], queue: [], flip: false, lastCall: -99999 };
 const swordFor = () => toolFor({ tool: "sword", level: 1 });
+TOOLS.faust = { name: "Faust", tool: "fist", level: 0, power: 0.8, tones: TONES.wood };
+const weaponFor = () => swordFor() ?? toolFor({ tool: "axe", level: 1 }) ?? toolFor({ tool: "pick", level: 1 }) ?? "faust"; // zur Not alles, was man hat
+const armed = () => !!swordFor() || hinted.has("fight"); // ab dem ersten Schwert oder dem ersten Monster
 const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_TIME && !!swordFor();
 
-function pressSword() { if (swordFor()) sword.since = performance.now(); }
+function pressSword() {
+  if (vitals.dead || vitals.stun || roll) return;
+  if (swordFor()) sword.since = performance.now(); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
+}
 function releaseSword() {
   if (!sword.since) return;
   const now = performance.now(), held = now - sword.since, gap = sword.since - sword.last;
@@ -71,9 +80,10 @@ function showBeats(name, fast) { // Rhythmus über den Tasten anzeigen
 }
 let shownSword = null;
 function showSword() { // Taste erscheint mit dem ersten Schwert
-  const id = swordFor();
+  const id = armed() ? weaponFor() : null;
+  $("guard").hidden = !id;
   if (id === shownSword) return;
-  if (id && !shownSword) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder halten.", 4200);
+  if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder halten.", 4200);
   shownSword = id; $("sword").hidden = !id;
   if (id) fillSlot($("sword"), id); else sword.since = 0;
 }
@@ -86,7 +96,7 @@ function updateSword(input) {
     if (full && clock % 5 === 0) spark(hero.x + Math.random() * 16, hero.y + 12);
   } else sword.full = false;
   if (!sword.queue.length || (swing?.sword && swing.t < SWINGS[swing.type].cancel)) return;
-  const id = swordFor(), next = sword.queue.shift();
+  const next = sword.queue.shift(), id = next.type === "punch" || next.type === "hack" ? weaponFor() : swordFor();
   if (!id) return;
   if (input.x || input.y) { // mit gedrücktem Stick bestimmt er die Richtung
     const { x, y } = { x: input.x < 0 ? "left" : "right", y: input.y < 0 ? "up" : "down" };
@@ -100,6 +110,7 @@ function updateSword(input) {
 function strikeStep({ type, t }) { // Ausfallschritt und Gleiten
   const { push = 0, hit, dash } = SWINGS[type], [dx, dy] = FACING[hero.dir], first = [].concat(hit)[0];
   if (dash && t >= dash[0] && t < dash[1]) {
+    vitals.safe = Math.max(vitals.safe, clock + 5); // solange trifft nichts
     for (let i = 0; i < 2; i++) dx ? moveAxis("x", dx * dash[2] / 2, true) : moveAxis("y", dy * dash[2] / 2, true);
     particles.push({ x: hero.x + 8, y: hero.y + 14, z: 0, vx: 0, vy: 0, vz: 0, fall: 0, life: 14, size: 0, ghost: images[({ down: "downStand", up: "upStand", right: "sideStand", left: "sideStandMirror" })[hero.dir]] });
   } else if (push && t <= first) dx ? moveAxis("x", dx * push / first, false) : moveAxis("y", dy * push / first, false);
@@ -109,7 +120,7 @@ function strikeStep({ type, t }) { // Ausfallschritt und Gleiten
 let foes = [];
 function victims(range = 48) {
   const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE), reach = Math.ceil(range / TILE), list = [];
-  for (const foe of foes) if (!foe.gone && Math.hypot(foe.x - fx, foe.y - fy) < range + foe.r) list.push(foe);
+  for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - fx, foe.y - fy) < range + foe.r) list.push(foe);
   for (let y = cy - reach; y <= cy + reach; y++) for (let x = cx - reach; x <= cx + reach; x++) {
     const { object } = tileAt(x, y);
     if (object === "puppe") list.push({ x: x * TILE + 8, y: y * TILE + 11, r: 6, hurt: (damage, dx, dy, info) => hitDummy(x, y, damage, dx, info) });
@@ -141,7 +152,7 @@ function strike(now) {
   if (spec.ring) rings.push({ x: fx, y: fy, t: 0, size: spec.arc[0], life: spec.last ? 26 : 12 });
   if (spec.shake) shakeScreen(spec.shake);
   if (spec.last) sound("scream");
-  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || TOOLS[now.id].level === 5) healHero(spec.heal ? hits * 1.5 : hits * 0.25); }
+  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || now.id === "bluttrinker") healHero(spec.heal ? hits * 1.5 : hits * 0.25); }
 }
 function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
@@ -151,11 +162,12 @@ function hurtVictim(victim, power, fx, fy, knock, info) {
   for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3, s = 0.8 + Math.random() * 1.6; particles.push({ x: victim.x, y: victim.y, z: 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: Math.random(), fall: 0.08, life: 7 + Math.random() * 7, color: colors[i % 3], size: 1, glow: true }); }
   return true;
 }
-const healHero = () => {}; // Leben kommt mit den Monstern
+
 function cutBush(x, y) { // Büsche lassen sich mit dem Schwert schneiden
-  const { zone, object } = tileAt(x, y);
+  const { zone, object } = tileAt(x, y), sweet = berriesAt(x, y);
   taken.add(x + "," + y); refreshTile(x, y);
   burst(x * TILE + 8, y * TILE + 11, 6, ["l", "d", "j"].map(key => ZONES[zone].plants?.[key] ?? COLORS[key]), 14, 1.1);
+  if (sweet) dropItem("beere", 1 + Math.round(Math.random()), x * TILE + 8, y * TILE + 10);
   if (Math.random() < 0.3) dropItem("stick", 1, x * TILE + 8, y * TILE + 10);
   sound("cut"); save();
   return object;
@@ -202,9 +214,9 @@ function drawShot({ kind, x, y, dx, dy, t }) {
   addLight("mushroom", x, y - 7);
 }
 function drawRings() { // Druckwelle beim Todeskreis
-  for (const { x, y, t, size, life } of rings) {
-    const r = size * (0.5 + 0.5 * t / life), steps = Math.round(r * 2.2);
-    ctx.fillStyle = `rgba(240, 236, 224, ${0.6 * (1 - t / life)})`;
+  for (const { x, y, t, size, life, slow, tint = "240, 236, 224" } of rings) {
+    const r = size * (slow ? t / life : 0.5 + 0.5 * t / life), steps = Math.round(r * 2.2);
+    ctx.fillStyle = `rgba(${tint}, ${0.6 * (1 - t / life)})`;
     for (let i = 0; i < steps; i++) { const a = i / steps * Math.PI * 2; ctx.fillRect(Math.round(x + Math.cos(a) * r - camera.x), Math.round(y + Math.sin(a) * r * 0.8 - camera.y), 2, 1); }
   }
 }

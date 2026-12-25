@@ -11,7 +11,7 @@ ZONES.forEach((zone, z) => {
   const colors = { ...COLORS, ...zone.plants };
   for (const [id, art] of Object.entries(CLUTTER)) images[id + z] = toImage(art, { colors });
   FLOWERS.forEach((art, f) => FLOWER_COLORS.forEach(([c, C], i) => { images["flower" + f + i + z] = toImage(art, { colors: { ...colors, c, C } }); }));
-  for (let v = 0; v < BUSH_VARIANTS; v++) PROPS["bush" + z + v] = toImage(paintBush(v), { colors });
+  for (let v = 0; v < BUSH_VARIANTS; v++) { PROPS["bush" + z + v] = toImage(paintBush(v), { colors }); if (v === 1 || v === 4) PROPS["bush" + z + v + "x"] = toImage(paintBush(v, true), { colors }); }
 });
 for (const { tree, ore } of ZONES) {
   for (let v = 0; v < TREE_VARIANTS; v++) PROPS[tree + v] = toImage(paintTree(tree, v));

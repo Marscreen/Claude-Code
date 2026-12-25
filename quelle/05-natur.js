@@ -86,11 +86,11 @@ function paintTree(kind, variant) {
   }
   return p.outline().shadow(cx, base, 16, 2).rows;
 }
-function paintBush(variant) {
+function paintBush(variant, bare = false) { // bare = abgepflückt
   const p = new Painter(22, 20, variant + 40), green = ["j", "l", "d", "D"];
   if (variant === 4) { // Dornbusch
     for (const [x, y] of [[2, 6], [6, 2], [11, 4], [15, 2], [19, 7], [9, 8]]) { p.limb(11, 17, x, y, 2, 1, ["T", "U", "U"]); p.put(x - 1, y + 3, "T"); p.put(x + 2, y + 5, "T"); }
-    for (const [x, y] of [[6, 7], [13, 6], [16, 9]]) { p.put(x, y, "8"); p.put(x, y + 1, "R"); }
+    if (!bare) for (const [x, y] of [[6, 7], [13, 6], [16, 9]]) { p.put(x, y, "8"); p.put(x, y + 1, "R"); }
   } else if (variant === 5) { // hohes Gras
     for (let i = 0; i < 26; i++) { const x = 4 + mix(i, 5, 1) * 14, h = 7 + mix(i, 5, 2) * 9, lean = (x - 11) * 0.45; p.line(x, 17, x + lean, 17 - h, green[i % 3]); if (i % 5 === 0) p.put(x + lean, 16 - h, "y"); }
   } else if (variant === 6) { // großer Farn
@@ -102,7 +102,7 @@ function paintBush(variant) {
     const [a, b] = [[[8, 12, 5, 4], [14, 11, 5, 5]], [[7, 12, 5, 4], [15, 12, 5, 4]], [[11, 10, 7, 6]], [[8, 11, 6, 5], [15, 13, 4, 3]], 0, 0, 0, [[7, 13, 4, 3], [13, 11, 6, 5]]][variant];
     p.foliage(...a, green); if (b) p.foliage(...b, green);
     const dots = { 1: "8", 2: "z", 3: "w", 7: "k" }[variant];
-    if (dots) for (let i = 0; i < 9; i++) { const x = Math.round(4 + mix(i, variant, 1) * 14), y = Math.round(7 + mix(i, variant, 2) * 8); if (p.rows[y][x] !== ".") { p.put(x, y, dots); if (variant === 3) p.put(x + 1, y, "z"); } }
+    if (dots && !bare) for (let i = 0; i < 9; i++) { const x = Math.round(4 + mix(i, variant, 1) * 14), y = Math.round(7 + mix(i, variant, 2) * 8); if (p.rows[y][x] !== ".") { p.put(x, y, dots); if (variant === 3) p.put(x + 1, y, "z"); } }
   }
   return p.outline().shadow(11, 17, 9, 2).rows;
 }

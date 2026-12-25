@@ -16,6 +16,7 @@ const RECIPES = [
   { id: "zweigbeisser", at: [], needs: { stick: 5 } },
   { id: "dornstecher", at: [], needs: { stick: 7 } },
   { id: "fackel", at: [], needs: { stick: 1, kohle: 1 }, count: 4 },
+  { id: "verband", at: [], needs: { fetzen: 2 } },
   { id: "laterne", at: ["werkbank"], needs: { mooskupferbarren: 2, mushroom: 1 } },
   { id: "kieselzahn", at: ["werkbank"], needs: { pebble: 4, lindrelholz: 2 } },
   { id: "kieselpicke", at: ["werkbank"], needs: { pebble: 5, lindrelholz: 2 } },
@@ -38,12 +39,14 @@ const RECIPES = [
   { id: "seelendorn", at: ["ritualaltar"], needs: { auritbarren: 5, aurgreyholz: 3 } },
   { id: "seelenschnitter", at: ["ritualaltar"], needs: { auritbarren: 6, aurgreyholz: 3 } },
 ];
+for (const [ore, at, extra] of [["mooskupfer", "werkbank", "fetzen"], ["greyeisen", "harzofen", "fetzen"], ["blutstein", "ritualaltar", "knochen"], ["aurit", "ritualaltar", "knochen"]]) // Rüstung
+  for (const [place, bars, count] of [["head", 3, 1], ["chest", 5, 2], ["feet", 2, 1]]) RECIPES.push({ id: armorId(place, ore), at: [at], needs: { [ore + "barren"]: bars, [extra]: count } });
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
 const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
 const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
 const infoOf = id => ITEMS[id] ?? THINGS[id];
-const PLURAL = {}; // Mehrzahl, wenn sie nicht einfach mit n endet
+const PLURAL = { verband: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
 
 let craftTab = "bauen", craftPick = 0;
 let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
@@ -127,6 +130,8 @@ function craft(recipe) {
     if (TOOLS[recipe.id]) delete wielded[TOOLS[recipe.id].tool]; // ab jetzt wieder das stärkste
     const rest = addItem(recipe.id, recipe.count ?? 1);
     if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
+    const { wear: place, armor } = ITEMS[recipe.id], at = place ? slots.findIndex(slot => slot?.id === recipe.id) : -1;
+    if (at >= 0 && armor > (ITEMS[vitals.worn[place]]?.armor ?? 0)) wear(at); // bessere Rüstung gleich anlegen
     toast((recipe.count > 1 ? recipe.count + " " : "") + ITEMS[recipe.id].name + (recipe.count > 1 ? PLURAL[recipe.id] ?? "n" : "") + " hergestellt");
     sound("craft");
   }

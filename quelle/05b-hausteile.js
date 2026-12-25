@@ -26,6 +26,9 @@ function paintWall(part, mask, state) { // oben die Oberseite, darunter die Vord
       if (across) p.rect(3, 6, 10, 4, (x, y) => y === 0 || y === 3 ? "p" : state === "lit" ? "Z" : "2"); else p.rect(6, 3, 4, 10, (x, y) => x === 0 || x === 3 ? "p" : state === "lit" ? "Z" : "2");
     }
   }
+  if (part === "stachel") for (const x of across ? [1, 6, 11] : [2, 11]) { // angespitzte Pfähle
+    p.rect(x, 7, 4, 17, (i, j) => i === 0 || i === 3 ? "k" : j > 14 ? "p" : i === 1 ? "M" : "C"); p.rect(x + 1, 4, 2, 4, i => i ? "e" : "w"); p.put(x + 1, 3, "w"); p.put(x, 6, "k"); p.put(x + 3, 6, "k"); p.put(x, 5, "k"); p.put(x + 3, 5, "k"); p.rect(x + 1, 12, 2, 1, "R");
+  }
   const edge = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (p.rows[y + j][x + i] !== ".") p.put(x + i, y + j, "k"); };
   if (!open) { // Umriss nur dort, wo keine Wand anschließt
     if (!(mask & WEST)) edge(0, 0, 1, 16 + WALL_HIGH);
@@ -43,13 +46,25 @@ function paintFloor(variant) { // Dielen
   });
   return p.rows;
 }
+function paintBarricade() { // gekreuzte Pfähle: du kletterst darüber, sie nicht
+  const p = new Painter(18, 20, 3), stake = (x0, y0, x1, y1) => { p.line(x0 - 1, y0, x1 - 1, y1, "M"); p.line(x0, y0, x1, y1, "c"); p.line(x0 + 1, y0, x1 + 1, y1, "C"); p.put(x1, y1, "e"); p.put(x1, y1 - 1, "w"); };
+  stake(2, 18, 8, 3); stake(8, 18, 3, 4); stake(9, 18, 15, 3); stake(15, 18, 10, 4); p.rect(1, 10, 16, 3, (x, y) => y === 0 ? "M" : y === 2 ? "p" : x % 5 === 4 ? "p" : "C"); p.rect(5, 9, 2, 5, "E"); p.rect(12, 9, 2, 5, "E");
+  return p.outline().rows;
+}
+function paintPit(open) { // Fallgrube: Zweige und Laub über einem Loch
+  const p = new Painter(16, 16, 9);
+  p.rect(0, 0, 16, 16, (x, y) => { const edge = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); return edge > 7.4 && (x + y) % 3 ? "." : edge > 6.4 ? "p" : open ? edge > 5.4 ? "X" : "k" : mix(x >> 1, y >> 1, 5) < 0.3 ? "m" : mix(x, y, 6) < 0.3 ? "U" : mix(x >> 1, y, 7) < 0.5 ? "l" : "d"; });
+  if (open) for (const [x, y] of [[4, 6], [9, 4], [7, 10], [12, 9]]) { p.rect(x, y, 1, 4, "C"); p.put(x, y - 1, "w"); } else for (const [x0, y0, x1, y1] of [[1, 4, 14, 6], [2, 11, 13, 9], [5, 1, 7, 14], [11, 2, 10, 14]]) { p.line(x0, y0, x1, y1, "c"); p.line(x0, y0 + 1, x1, y1 + 1, "p"); }
+  return p.rows;
+}
+const cracks = [5, 12, 20].map(count => { const p = new Painter(16, 26, count); for (let i = 0; i < count; i++) { let x = Math.floor(mix(i, 1, 3) * 15), y = Math.floor(mix(i, 2, 3) * 22); for (let n = 0; n < 5; n++) { p.put(x, y, "k"); x += mix(i, n, 5) < 0.5 ? 1 : -1; y++; } } return toImage(p.rows); }); // Risse in beschädigten Wänden
 const partImages = new Map(); // erst malen, wenn ein Teil wirklich gebraucht wird
 function partImage(part, wood, mask = 0, state = "") {
   const key = part + wood + mask + state;
   let image = partImages.get(key);
   if (!image) {
     const tones = HOUSE_TONES[wood], fence = { t: tones.c, T: tones.C, U: tones.p, y: tones.M };
-    const rows = part === "boden" ? paintFloor(mask) : part === "zaun" ? paintFence(mask & N, mask & EAST, mask & SOUTH, mask & WEST, 0) : paintWall(part, mask, state);
+    const rows = part === "boden" ? paintFloor(mask) : part === "barrikade" ? paintBarricade() : part === "grube" ? paintPit(state === "open") : part === "zaun" ? paintFence(mask & N, mask & EAST, mask & SOUTH, mask & WEST, 0) : paintWall(part, mask, state);
     partImages.set(key, image = toImage(rows, { colors: { ...COLORS, ...(part === "zaun" ? fence : tones) } }));
   }
   return image;

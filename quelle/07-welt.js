@@ -327,5 +327,5 @@ function prepareAhead() {
   for (const [margin, ready, prepare] of [[1, (x, y) => chunks.has(x + "," + y), chunkAt], [0, (x, y) => chunkAt(x, y).image, (x, y) => paintGround(chunkAt(x, y))]])
     for (let y = cy - ry - margin; y <= cy + ry + margin; y++) for (let x = cx - rx - margin; x <= cx + rx + margin; x++)
       if (!ready(x, y)) { prepare(x, y); return; }
-  prepareRuin();
+  prepareRuin() || prepareFoes();
 }

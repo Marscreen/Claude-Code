@@ -1,0 +1,176 @@
+// LEBEN: Herzen, Hunger, Ausdauer, Rüstung, Ausweichen, Blocken, Tod. Ein Herz sind 2 Punkte Leben.
+const ROLL_TIME = 20, ROLL_COST = 24, PARRY_TIME = 12, FULL_STOMACH = 60 * 60 * 20; // satt bis hungrig: 20 Minuten
+const freshVitals = () => ({ life: 12, hearts: 6, hunger: 100, stamina: 100, worn: { head: null, chest: null, feet: null }, heal: 0, deaths: 0,
+  hurtAt: -999, safe: 0, tired: -999, stun: 0, px: 0, py: 0, dead: 0, cause: "" });
+let vitals = freshVitals(), roll = null;
+let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
+const guard = { held: false, at: -99, up: -99, flash: -99 };
+const maxLife = () => vitals.hearts * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
+const armorShare = () => Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0);
+
+function healHero(amount) {
+  if (vitals.dead || vitals.life >= maxLife()) return;
+  vitals.life = Math.min(maxLife(), vitals.life + amount);
+  for (let i = 0; i < 3 + amount * 2; i++) particles.push({ x: hero.x + 2 + Math.random() * 12, y: hero.y + 14, z: 2 + Math.random() * 8, vx: 0, vy: 0, vz: 0.35 + Math.random() * 0.3, fall: 0, life: 26, color: i % 2 ? "#f07078" : "#ffc0b0", size: 1, glow: true });
+}
+function newHeart() { // ein Hüterherz macht dauerhaft stärker
+  if (vitals.hearts < 15) vitals.hearts++;
+  vitals.life = maxLife(); sound("heart"); toast("Dein Herz schlägt lauter. Du hast ein Herz mehr.", 4200); save();
+}
+// Der Angreifer steht bei (fx, fy). Ergebnis: "safe" (ausgewichen), "parry", "block" oder "hit"
+function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Etwas im Wald", stun = 0 } = {}) {
+  if (vitals.dead || clock < vitals.safe) return "safe";
+  const [x, y] = feet(), dx = x - fx, dy = y - fy, distance = Math.hypot(dx, dy) || 1, [ax, ay] = FACING[hero.dir];
+  if (guarding() && !pierce && (-dx * ax - dy * ay) / distance > -0.3) {
+    const sx = x + ax * 9, sy = y + ay * 8;
+    guard.flash = clock;
+    if (clock - guard.at <= PARRY_TIME) { // im richtigen Moment
+      for (let i = 0; i < 14; i++) { const a = i * 0.45; particles.push({ x: sx, y: sy, z: 6, vx: Math.cos(a) * 2, vy: Math.sin(a) * 1.4, vz: 0, fall: 0, life: 12, color: i % 2 ? "#ffd866" : "#fffbe8", size: 1, glow: true }); }
+      vitals.stamina = Math.min(maxStamina(), vitals.stamina + 15); vitals.safe = clock + 14; freeze = 5; shakeScreen(2); sound("parry");
+      return "parry";
+    }
+    vitals.stamina -= 8 + power * 5; vitals.tired = clock; vitals.px += dx / distance * push * 0.6; vitals.py += dy / distance * push * 0.6;
+    for (let i = 0; i < 5; i++) spark(sx, sy, 6);
+    sound("block"); vitals.safe = clock + 8;
+    if (vitals.stamina > 0) return "block";
+    vitals.stamina = 0; vitals.stun = 46; guard.held = false; toast("Deine Deckung bricht.", 1100); // zu erschöpft: die Deckung bricht
+    return "block";
+  }
+  vitals.life -= power * (1 - armorShare());
+  Object.assign(vitals, { hurtAt: clock, safe: clock + 46, cause, stun: Math.max(vitals.stun, stun), px: vitals.px + dx / distance * push, py: vitals.py + dy / distance * push });
+  burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt");
+  $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
+  if (panel) closePanel();
+  if (vitals.life <= 0.01) die();
+  return "hit";
+}
+
+// Blocken: gedrückt halten. Direkt vor dem Treffer gedrückt, taumelt der Gegner.
+const guarding = () => guard.held && !swing && !roll && !vitals.stun && !vitals.dead;
+function pressGuard() {
+  if (vitals.dead || panel) return;
+  if (swing?.sword) { swing = null; sword.queue = []; } // die Deckung geht vor
+  guard.held = true; guard.at = clock - guard.up > 16 ? clock : -99; // wer nur hämmert, bekommt keinen perfekten Moment
+}
+function releaseGuard() { if (guard.held) guard.up = clock; guard.held = false; }
+const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe.gone && !foe.hidden && foe.state !== "still" && Math.hypot(foe.x - x, foe.y - y) < range).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; };
+
+// Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
+function startRoll(x, y) {
+  if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y)) return false;
+  if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Du bist außer Atem.", 700); return false; }
+  const n = Math.hypot(x, y);
+  roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
+  hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
+  vitals.stamina -= ROLL_COST; vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
+  burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
+  return true;
+}
+function updateRoll() {
+  const speed = 4.3 * (1 - roll.t / ROLL_TIME * 0.75);
+  if (roll.x) moveAxis("x", roll.x * speed, !roll.y);
+  if (roll.y) moveAxis("y", roll.y * speed, !roll.x);
+  pickUp();
+  if (++roll.t >= ROLL_TIME) roll = null;
+}
+
+function updateLife() {
+  if (vitals.dead) return;
+  if (vitals.px || vitals.py) { // Rückstoß
+    if (vitals.px) moveAxis("x", Math.max(-6, Math.min(6, vitals.px)), false);
+    if (vitals.py) moveAxis("y", Math.max(-6, Math.min(6, vitals.py)), false);
+    vitals.px *= 0.78; vitals.py *= 0.78;
+    if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
+  }
+  if (vitals.stun > 0) vitals.stun--;
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62));
+  vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
+  const calm = clock - vitals.hurtAt;
+  if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
+  if (vitals.hunger > 30 && calm > 480 && clock % (vitals.hunger > 75 ? 170 : 300) === 0 && vitals.life < maxLife()) { vitals.life = Math.min(maxLife(), vitals.life + 0.5); vitals.hunger -= 0.7; }
+  if (vitals.hunger <= 0 && clock % 540 === 0 && vitals.life > 2) { vitals.life = Math.max(2, vitals.life - 1); vitals.hurtAt = clock; sound("stomach"); toast("Dein Magen krampft. Du musst etwas essen.", 2400); }
+  if (vitals.hunger < 40) hint("hunger", "Du bekommst Hunger. Pflück Beeren von den Büschen oder such Pilze.", 5000);
+  if (guarding()) { const foe = nearFoe(90); if (foe) faceTo(foe.x, foe.y); }
+}
+
+// Essen, Verbände, Rüstung: gewählten Platz noch einmal antippen
+function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
+  const slot = slots[i], item = ITEMS[slot?.id];
+  if (!item || vitals.dead) return false;
+  if (item.wear) { wear(i); return true; }
+  if (!item.eat) return false;
+  const { hunger = 0, life = 0, heal = 0 } = item.eat;
+  if (heal && vitals.life >= maxLife()) { toast("Du bist nicht verletzt.", 900); return true; }
+  if (!heal && vitals.hunger > 97) { toast("Du bist satt.", 900); return true; }
+  useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal);
+  if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
+  item.eat.then?.();
+  toast(heal ? "Der Verband hält." : life < 0 ? `${item.name}. Dir wird übel.` : `${item.name} gegessen.`, 1100);
+  burst(hero.x + 8, hero.y + 11, 3, heal ? ["#f0ece0", "#c8323f"] : ["#8c1f34", "#c8323f", "#b8a888"], 5, 0.5); sound(heal ? "bandage" : "eat"); inventoryChanged();
+  return true;
+}
+function wear(i) { // Rüstung anlegen, die alte kommt an ihren Platz
+  const { id } = slots[i], { wear: place, name } = ITEMS[id], old = vitals.worn[place];
+  vitals.worn[place] = id; slots[i] = old ? { id: old, count: 1 } : null;
+  toast(name + " angelegt", 1100); sound("wear"); dressHero(); inventoryChanged();
+}
+function takeOff(place) {
+  const id = vitals.worn[place];
+  if (!id || !hasRoom(id)) { if (id) toast("Inventar ist voll"); return; }
+  vitals.worn[place] = null; addItem(id); dressHero(); sound("wear"); inventoryChanged();
+}
+
+// Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
+function homeSpot() { return [places[0].doorX * TILE, (places[0].doorY + 1) * TILE]; } // hier wacht man auf
+function die() {
+  const [x, y] = feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
+  Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0 }); vitals.deaths++;
+  if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
+  if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
+  slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
+  releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
+  stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); shakeScreen(9); sound("death");
+  $("deathCause").textContent = vitals.cause; $("deathText").textContent = items.length ? "Dein altes Ich steht wieder auf. Es trägt jetzt deine Sachen." : "Du hattest nichts bei dir. Diesmal."; $("death").hidden = false; $("wake").disabled = true;
+  setTimeout(() => { $("wake").disabled = false; }, 1500);
+  writeSave();
+}
+function respawn() {
+  if (!vitals.dead) return;
+  [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
+  Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
+  clearFoes(); freeHero(); $("death").hidden = true; writeSave();
+  toast(ghosts.length ? "Das blaue Licht am Bildschirmrand zeigt dir, wo dein altes Ich wartet." : "Du wachst vor deiner Hütte auf.", 5200);
+}
+$("wake").addEventListener("click", respawn);
+
+// Anzeige oben links: Herzen, Hunger, Ausdauer. Wird nur neu gemalt, wenn sich etwas ändert.
+const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
+const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
+const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART }).map(([id, rows]) => [id, toImage(rows)]));
+let statusShown = "";
+function showStatus() {
+  const { life, hearts, hunger, stamina } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
+  const key = [Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), low, camera.zoom].join();
+  if (key === statusShown) return;
+  statusShown = key;
+  const sheet = $("status"), rows = Math.ceil(hearts / 5), c = sheet.getContext("2d");
+  sheet.width = 41; sheet.height = rows * 8 + 16; sheet.style.width = 41 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px";
+  for (let i = 0; i < hearts; i++) {
+    const x = i % 5 * 8 + 1, y = (i / 5 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
+    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
+  }
+  const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 31, 5); c.fillStyle = back; c.fillRect(10, y, 29, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(29 * share), 3); };
+  bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
+  bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
+  $("pain").classList.toggle("low", life > 0 && life <= 3);
+}
+function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich
+  for (const { x, y } of ghosts) {
+    const dx = x - hero.x - 8, dy = y - hero.y - 11, far = Math.hypot(dx, dy);
+    if (Math.abs(dx) < viewW / 2 && Math.abs(dy) < viewH / 2) continue;
+    const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;
+    for (let i = 0; i < 5; i++) { const lift = (clock / 5 + i * 3) % 14; ctx.fillStyle = i % 2 ? "#a8c0e4" : "#5c80c8"; ctx.globalAlpha = 1 - lift / 16; ctx.fillRect(Math.round(px + Math.sin(clock / 9 + i * 2) * 2), Math.round(py - lift), 2, 2); }
+    ctx.globalAlpha = 1; ctx.fillStyle = "#f4f9ff"; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+    writeText(Math.round(far / TILE) + "", px + 1, py + 4, "#a8c0e4");
+  }
+}

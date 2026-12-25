@@ -1,8 +1,9 @@
 // HAUSBAU: Teile mit dem Finger auf den Boden malen oder mit einer Taste direkt vor die Figur stellen.
 // Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Geschlossene Räume bekommen von selbst ein Dach.
-const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", zaun: "Zaun", abriss: "Abriss" };
+const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", zaun: "Zaun", stachel: "Stachelwand", barrikade: "Barrikade", grube: "Fallgrube", abriss: "Abriss" };
 Object.assign(THINGS, { // joins = schließt einen Raum ab, strength = Haltbarkeit je Holzart
   wand: { name: "Wand", part: true, joins: true }, fenster: { name: "Fenster", part: true, joins: true }, tuer: { name: "Tür", part: true, joins: true, walk: true }, zaun: { name: "Zaun", part: true },
+  stachel: { name: "Stachelwand", part: true, joins: true }, barrikade: { name: "Barrikade", part: true, walk: true, stops: true }, grube: { name: "Fallgrube", part: true, walk: true, pit: true }, // stops = hält nur Monster auf
 });
 const BUILD_REACH = 6, MAX_ROOM = 240;
 let floors = new Map();   // Boden: "x,y" und Holzart
@@ -19,7 +20,7 @@ function buildPart(part, x, y) { // true, wenn etwas gebaut wurde
   const tile = tileAt(x, y), key = x + "," + y, bush = tile.object?.startsWith("bush"), wood = woodFor();
   if (part === "boden") {
     if (tile.floor || (tile.object && !tile.walk && !bush)) return false;
-  } else if (tile.thing || (isSolid(x, y) && !bush) || (part !== "tuer" && heroOn(x, y)) || foes.some(foe => !foe.gone && Math.floor(foe.x / TILE) === x && Math.floor(foe.y / TILE) === y)) return false;
+  } else if (tile.thing || (isSolid(x, y) && !bush) || (!THINGS[part].walk && heroOn(x, y)) || foes.some(foe => !foe.gone && Math.floor(foe.x / TILE) === x && Math.floor(foe.y / TILE) === y)) return false;
   if (!wood) { if (clock - noWoodAt > 90) toast("Dir fehlt Holz.", 1000); noWoodAt = clock; return false; }
   takeItems(wood + "holz", 1);
   if (bush) taken.add(key);
@@ -145,6 +146,9 @@ function showParts() {
         const owned = WOODS.filter(one => countItem(one + "holz"));
         if (owned.length > 1) { woodPick = owned[(owned.indexOf(wood) + 1) % owned.length]; toast(ITEMS[woodPick + "holz"].name, 900); }
       } else { building = part; toast(name, 700); }
+      if (part === "stachel") hint("stachel", "Stachelwand: Wer daran rüttelt, sticht sich.", 3600);
+      if (part === "barrikade") hint("barrikade", "Barrikade: Du kletterst langsam darüber. Sie müssen sie erst einreißen.", 4200);
+      if (part === "grube") hint("grube", "Fallgrube: Du kennst sie und gehst einfach darüber. Sie nicht.", 4200);
       showParts();
     });
     return button;
@@ -181,6 +185,8 @@ const doorOpen = (x, y) => Math.abs(hero.x - x * TILE) < 17 && Math.abs(hero.y +
 function drawPart(tile, x, y, left, bottom) {
   const { thing } = tile, mask = maskOf(tile, x, y);
   let state = "";
+  if (thing.id === "grube") return; // liegt flach am Boden
+  if (clock - thing.hitAt < 8) left += (clock >> 1) % 2 ? 1 : -1;
   if (thing.id === "tuer") {
     const open = doorOpen(x, y);
     state = open ? "open" : "";
@@ -196,9 +202,10 @@ function drawPart(tile, x, y, left, bottom) {
     }
   }
   const image = partImage(thing.id, thing.wood, mask, state), age = clock - (thing.born ?? -99), rise = age < 7 && age >= 0 ? age / 7 : 1;
-  const high = Math.max(4, Math.round(image.height * rise)), hides = thing.id !== "zaun" && Math.abs(x * TILE - hero.x) < 14 && y * TILE - hero.y > 2 && y * TILE - hero.y < 18;
+  const high = Math.max(4, Math.round(image.height * rise)), wide = image.width, hides = thing.id !== "zaun" && Math.abs(x * TILE - hero.x) < 14 && y * TILE - hero.y > 2 && y * TILE - hero.y < 18;
   if (hides) ctx.globalAlpha = 0.55; // Wand vor der Figur wird etwas durchsichtig
-  ctx.drawImage(image, 0, 0, 16, high, left, bottom - high + (thing.id === "zaun" ? 1 : 0), 16, high);
+  ctx.drawImage(image, 0, 0, wide, high, left + 8 - (wide >> 1), bottom - high + (thing.id === "zaun" || thing.id === "barrikade" ? 1 : 0), wide, high);
+  if (thing.hurt && image.height > 20 && rise === 1) ctx.drawImage(cracks[Math.min(2, Math.floor(thing.hurt / partStrength(thing) * 3))], left, bottom - 26);
   ctx.globalAlpha = 1;
 }
 function drawBuildGrid(camX, camY) { // zeigt im Baumodus die Kacheln in Reichweite
