@@ -4,6 +4,8 @@ const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, ".."), source = path.join(root, "quelle");
 const files = fs.readdirSync(source).filter(name => name.endsWith(".js")).sort();
 const game = files.map(name => `// ===== ${name.replace(/^\d+-|\.js$/g, "").toUpperCase()} =====\n` + fs.readFileSync(path.join(source, name), "utf8").trimEnd()).join("\n\n");
+const names = game.match(/^(?:async )?function \w+/gm), double = names.filter((name, i) => names.indexOf(name) !== i); // zwei Funktionen mit gleichem Namen: die spätere würde die frühere heimlich ersetzen
+if (double.length) throw new Error("Doppelt: " + double.join(", "));
 new (require("vm").Script)(game, { filename: "spiel.js" }); // bricht bei Schreibfehlern ab, bevor etwas überschrieben wird
 const page = fs.readFileSync(path.join(source, "seite.html"), "utf8").replace("<!--SPIEL-->", () => '"use strict";\n\n' + game);
 fs.writeFileSync(process.argv[2] || path.join(root, "index.html"), page);

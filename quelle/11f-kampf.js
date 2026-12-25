@@ -174,7 +174,7 @@ function thinkBoss(foe, far) {
 }
 function bossFalls(foe) {
   const { kind, ruin, level, x, y } = foe, first = !defeated.has(ruin.kind), drop = (id, count) => { if (count) dropItem(HERE[id]?.[level] ?? id, count, x, y, { vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2 }); };
-  slain.set(ruin.id, clock); defeated.add(ruin.kind);
+  slain.set(ruin.id, clock); defeated.add(ruin.kind); visionAt = clock + 280; // dann folgt die Erinnerung
   for (const one of foes) if (one.ruin === ruin && one !== foe && !one.gone) { one.gone = true; fades.push({ image: foePose(one).image, x: one.x, y: one.y, t: 0 }); }
   for (const [nx, ny] of ruin.nests) nestRest.set(nx + "," + ny, clock + NEST_REST * 3);
   marks = []; bolts = []; freeze = 14; shakeScreen(14); sound("bossfall");

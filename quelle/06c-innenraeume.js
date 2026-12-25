@@ -21,14 +21,14 @@ const HALLS = [
     "#......p#",
     "####@####"],
   parts: { F: "fenster", G: "garderobe", S: "standuhr", D: "schreibtisch", M: "spiegel", h: "hocker", p: "topf" },
-  things: [[1, 2, "bett"], [3, 2, "kamin"], [7, 2, "kiste"]], rugs: [{ x: 45, y: 54, w: 54, h: 38, tones: ["#581426", "#7c1f2e", "#a87020"] }] },
+  things: [[1, 2, "bett"], [3, 2, "kamin"], [7, 2, "kiste", { fackel: 4, beere: 6, verband: 1 }]], rugs: [{ x: 45, y: 54, w: 54, h: 38, tones: ["#581426", "#7c1f2e", "#a87020"] }] },
 
   { id: "taverne", name: "Taverne", place: 1, kind: 9, lit: true, dark: 0.7, wall: "tapete", ground: "boards", rows: [
     "################",
     "#ffg<fn<^^^^^^^#",
     "#..W.s..<V<GU<.#",
     "#aabca.........#",
-    "#.h..h.........#",
+    "#.h..h.l.......#",
     "#..............#",
     "#..1<.......2<.#",
     "#..A<.......B<.#",
@@ -40,7 +40,7 @@ const HALLS = [
     "#5<.........6..#",
     "#D<............#",
     "#######@########"],
-  parts: { f: "flaschen", g: "geweih", n: "aushang", W: "wirt", s: "theke5", a: "theke0", b: "theke1", c: "theke2", h: "hocker", V: "klavier", G: "standuhr", U: "treppeHoch", 1: "funker", A: "tafel2", 2: "holzfaeller", B: "tafel0", 3: "spielerA", 4: "spielerB", C: "tafel1", 5: "witwe", D: "tafel3", 6: "fremder" },
+  parts: { f: "flaschen", g: "geweih", n: "aushang", W: "wirt", s: "theke5", a: "theke0", b: "theke1", c: "theke2", h: "hocker", V: "klavier", G: "standuhr", U: "treppeHoch", 1: "funker", A: "tafel2", 2: "holzfaeller", B: "tafel0", 3: "spielerA", 4: "spielerB", l: "lene", C: "tafel1", 5: "witwe", D: "tafel3", 6: "fremder" },
   things: [[7, 2, "kamin"]], rugs: [{ x: 60, y: 176, w: 136, h: 38, tones: ["#1d2c26", "#2a4038", "#8c7c64"] }], stains: [["blood1", 166, 128], ["blood0", 30, 178]] },
 
   { id: "scheune", name: "Alte Scheune", place: 2, kind: 10, dark: 0.96, wall: "bretter", ground: "boards", rows: [

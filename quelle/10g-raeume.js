@@ -14,8 +14,12 @@ function makeHall(def, i) {
   rows.forEach((row, y) => [...row].forEach((letter, x) => (y < 2 || "#^".includes(letter) ? hall.room.walls : hall.room.tiles).add(`${left + x},${top + y}`)));
   return hall;
 }
-function furnish() { // feste Möbel, die man benutzen, aber nicht mitnehmen kann
-  for (const { left, top, def } of halls) for (const [x, y, id] of def.things ?? []) { const key = `${left + x},${top + y}`; if (!placed.has(key)) placed.set(key, { id, fixed: true }); }
+function furnish() { // feste Möbel, die man benutzen, aber nicht mitnehmen kann. Was in der Kiste liegt, bleibt
+  const old = [...placed].filter(([, thing]) => thing.fixed); for (const [key] of old) placed.delete(key);
+  for (const hall of halls) for (const [x, y, id, gift] of hall.def.things ?? []) {
+    const before = old.find(([key, thing]) => thing.id === id && cellAt(...key.split(",").map(Number)) === hall)?.[1], items = gift && [...Object.entries(gift).map(([id, count]) => ({ id, count })), ...Array(CHEST).fill(null)].slice(0, CHEST);
+    placed.set(`${hall.left + x},${hall.top + y}`, before ?? { id, fixed: true, ...(items && { items }) });
+  }
 }
 function cellAt(x, y) { // Zimmer oder Höhle, zu der diese ferne Kachel gehört
   if (x < FAR) return null;
@@ -86,7 +90,7 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   leftBehind.delete(regionOf(inside));
   if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); toast("Etwas kratzt langsam an der Tür. Dann wird es still.", 3000); } }
   if (visit) { visit = null; if (!inside) toast("Draußen steht niemand mehr.", 2200); }
-  pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false } : null;
+  pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten hilft dir nur, was du mitgebracht hast. Halt dein Licht am Leben.", 4200); else if (inside?.door) hint("raum", "Hinaus kommst du durch die Tür unten. Lauf einfach darauf zu.", 4200);
   save();
@@ -118,7 +122,7 @@ function guideTo(x, y) {
 // MÖBEL. lift = hängt so hoch an der Wand, wide = Kacheln breit, frames = Bilder der Bewegung, flames = Kerzen im Bild,
 // act = was beim Benutzen geschieht, use = Sätze beim Ansehen, pick = welches Bild gerade gilt
 const piece = (art, more) => ({ inner: true, solid: true, art, variants: 1, ...more });
-const person = (art, more) => piece(art, { frames: 2, icon: "reden", act: () => talkTo(art), ...more });
+const person = (art, more) => piece(art, { frames: 2, icon: "reden", act: () => talkTo(art), gone: () => gone(art), ...more });
 Object.assign(THINGS, { kamin: { name: "Kamin", text: "Er brennt schon, wenn du kommst.", station: true, oven: 1.5, light: "hearth", frames: 4, up: 8, wide: 2 } });
 for (const recipe of RECIPES) if (recipe.at.includes("lagerfeuer")) recipe.at.push("kamin"); // auf dem Kamin lässt sich auch kochen
 for (let i = 0; i < 4; i++) PROPS["kamin" + i] = ruinImage("kamin", ROOM_KIND + 1, i);
@@ -139,13 +143,13 @@ Object.assign(RUIN_PARTS, {
   tafel0: piece("tafel", { variant: 0, wide: 2, flames: [[24, 3]], act: () => talkTo("holzfaeller"), icon: "reden" }), tafel1: piece("tafel", { variant: 1, wide: 2, flames: [[27, 3]], act: () => talkTo("spieler"), icon: "reden" }),
   tafel2: piece("tafel", { variant: 2, wide: 2, flames: [[27, 3]], act: () => talkTo("funker"), icon: "reden" }), tafel3: piece("tafel", { variant: 3, wide: 2, flames: [[15, 2]], act: () => talkTo("witwe"), icon: "reden" }),
   wirt: person("wirt", { pace: 34, shift: () => Math.round(bram.x) }), funker: person("funker", { wide: 2 }), holzfaeller: person("holzfaeller", { wide: 2 }), witwe: person("witwe", { wide: 2, pace: 52 }), fremder: person("fremder", { pace: 70 }),
-  spielerA: person("spielerA", { act: () => talkTo("spieler"), pace: 46 }), spielerB: person("spielerB", { act: () => talkTo("spieler"), pace: 46 }),
+  spielerA: person("spielerA", { act: () => talkTo("spieler"), pace: 46 }), spielerB: person("spielerB", { act: () => talkTo("spieler"), pace: 46 }), lene: person("lene", { pace: 26 }),
   haken: piece("haken", { lift: 0, use: ["Die Haken sind blank. Nur an den Spitzen nicht.", "Sie schwingen. Beide im selben Takt."] }), sense: piece("sense", { lift: 3, use: ["Frisch geschliffen."] }),
   heuhaufen: piece("heuhaufen", { variants: 3, use: ["Im Heu ist eine Kuhle. Sie hat deine Größe.", "Etwas raschelt. Dann hält es den Atem an."] }),
   verschlag: piece("verschlag", { variants: 2 }), trog: piece("trog", { wide: 2, use: ["Das ist kein Wasser.", "Hier hat lange kein Tier mehr getrunken."] }),
   falltuer: { inner: true, flat: true, art: "falltuer", pick: () => trapdoorOpen() ? 1 : 0, act: () => tryTrapdoor() },
   leiter: piece("leiter", { light: "gleam" }), wurzelwerk: piece("wurzelwerk", { variants: 4 }),
-  pflanzling: piece("pflanzling", { variants: 4, gone: (x, y) => taken.has(x + "," + y), use: ["Er atmet.", "Unter der Erde klopft etwas. Kurz, kurz, kurz.", "Die Blätter drehen sich zu dir.", "Um den Hals hängt ein Schild: Bezahlt."] }),
+  pflanzling: piece("pflanzling", { variants: 4, gone: (x, y) => story.ending === "frei" || taken.has(x + "," + y), use: ["Er atmet.", "Unter der Erde klopft etwas. Kurz, kurz, kurz.", "Die Blätter drehen sich zu dir.", "Um den Hals hängt ein Schild: Bezahlt."] }),
   laterneLene: piece("laterneLene", { light: "gleam", gone: () => cellarDone(), act: () => takeLantern() }), lieferbuch: piece("tafel", { variant: 3, wide: 2, flames: [[15, 2]], act: () => readLedger(), icon: "book" }),
 });
 const sayAt = new Map();
@@ -260,7 +264,7 @@ function updateInside() {
   if (inside.hall === 0 && clock % 600 === 0 && !storm && Math.random() < 0.16) peeking = clock + 60 * 14 | 0;
   if (pound && !panel) {
     if (clock > pound.until) { pound = null; toast("Es ist still geworden.", 1800); for (const { foes: list } of leftBehind.values()) for (const foe of list) if (["chase", "wind", "hit", "rest"].includes(foe.state)) { foe.hunt = false; setFoe(foe, "idle"); } }
-    else if (clock > pound.next) { const [x, y] = inside.door; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; toast("Etwas wirft sich gegen die Tür.", 2400); } }
+    else if (clock > pound.next) { const [x, y] = pound.at; pound.next = clock + 70 + Math.random() * 130; sound(Math.random() < 0.6 ? "wallhit" : "knock", { x: x * TILE, y: y * TILE }, 1.5); shakeScreen(3); if (!pound.told) { pound.told = true; toast(pound.at === inside.door ? "Etwas wirft sich gegen die Tür." : "Etwas stößt von unten gegen die Klappe.", 2400); } }
   }
 }
 function playPiano() { // ein paar Takte, die du nie gelernt hast
@@ -269,7 +273,4 @@ function playPiano() { // ein paar Takte, die du nie gelernt hast
   notes.forEach((note, i) => { tune.push([at, note * (i > 8 && Math.random() < 0.6 ? 0.944 : 1), 0.16]); at += [18, 18, 34][i % 3]; });
   toast(["Deine Finger kennen das Lied. Du nicht.", "Am Tisch hinter dir summt jemand mit.", "Eine Taste klemmt. Darunter liegt ein Zahn."][Math.floor(Math.random() * 3)], 3000); calmMind(6);
 }
-// Platzhalter der Geschichte
-const letterRead = () => hinted.has("brief"), trapdoorOpen = () => true, cellarDone = () => taken.has("keller"), boardNews = () => false;
-function talkTo() { toast("…"); } function readDesk() { hinted.add("brief"); } function openBoard() {} function tryTrapdoor() {} function takeLantern() {} function readLedger() {}
 function caveAt() { return null; } function caveMouth() { return null; } function caveExit() { return null; } function caveTile(tile) { return tile; } function paintCave() {}

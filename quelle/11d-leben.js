@@ -171,7 +171,8 @@ function showStatus() {
   });
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
-function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich
+function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zum Ziel
+  drawQuestGuide();
   for (const ghost of ghosts) {
     const [x, y] = guideTo(ghost.x, ghost.y);
     const dx = x - hero.x - 8, dy = y - hero.y - 11, far = Math.hypot(dx, dy);

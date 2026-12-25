@@ -1,7 +1,7 @@
 // Buch: Kampflehre, Hilfe und Einstellungen
-const BOOK = { kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" };
-let bookTab = "hilfe";
-function openBook(tab = bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
+const BOOK = { tagebuch: "Tagebuch", kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" };
+let bookTab = "tagebuch";
+function openBook(tab = story.news ? "tagebuch" : bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
   const row = element("span");
   for (const beat of rhythm) row.append(element("i", undefined, "beat" + (beat === "–" ? " long" : "")));

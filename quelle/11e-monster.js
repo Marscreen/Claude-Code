@@ -12,18 +12,18 @@ const FOES = {
   moosling: { name: "Moosling", hp: 16, power: 2.4, speed: 0.42, r: 9, tall: 20, weight: 3, sight: 104, colors: ["#8c8c9c", "#64647a", "#5c7c44"],
     moves: [{ type: "slam", from: 0, to: 34, wind: 40, time: 18, rest: 62, radius: 24, ahead: 13 }], loot: [["pebble", 2, 4, 0.8], ["erz", 1, 2, 0.4], ["kohle", 1, 1, 0.3]] },
   verlorener: { name: "Verlorener", hp: 12, power: 2, speed: 0.5, r: 7, tall: 34, weight: 1.6, sight: 122, colors: ["#5a6a58", "#8a5c38", "#8c1f34"],
-    moves: [{ type: "swipe", from: 0, to: 27, wind: 30, time: 16, rest: 46, range: 31, angle: 75 }], loot: [["knochen", 1, 1, 0.45], ["fetzen", 1, 2, 0.5], ["fleisch", 1, 1, 0.35]] },
+    moves: [{ type: "swipe", from: 0, to: 27, wind: 30, time: 16, rest: 46, range: 31, angle: 75 }], loot: [["knochen", 1, 1, 0.45], ["fetzen", 1, 2, 0.5], ["fleisch", 1, 1, 0.35], ["zahn", 1, 2, 0.5]] },
   aaskraehe: { name: "Aaskrähe", hp: 7, power: 1.3, speed: 1.15, r: 7, tall: 18, weight: 0.8, sight: 150, flies: 20, keep: 62, colors: ["#383c4c", "#262836", "#6c7488"],
     moves: [{ type: "leap", from: 30, to: 96, wind: 22, time: 30, speed: 3.4, rest: 70, reach: 12, dive: true }], loot: [["knochen", 1, 1, 0.3], ["fleisch", 1, 1, 0.5]] },
   nebelfrau: { name: "Nebelfrau", hp: 11, power: 1.8, speed: 0.62, r: 7, tall: 38, weight: 1.4, sight: 132, ghostly: true, colors: ["#dce4ec", "#a8b4c4", "#76849a"],
     moves: [{ type: "shriek", from: 0, to: 54, wind: 44, time: 26, rest: 66, radius: 62, stun: 34 }, { type: "swipe", from: 0, to: 30, wind: 24, time: 16, rest: 46, range: 30, angle: 80 }, { type: "blink", from: 60, to: 130, wind: 24, time: 20, rest: 6 }],
-    loot: [["fetzen", 1, 2, 0.7], ["knochen", 1, 1, 0.25], ["kohle", 1, 2, 0.2]] },
+    loot: [["fetzen", 1, 2, 0.7], ["knochen", 1, 1, 0.25], ["kohle", 1, 2, 0.2], ["zahn", 1, 2, 0.35]] },
   genaehter: { name: "Genähter", hp: 17, power: 2.4, speed: 0.46, r: 10, tall: 40, weight: 3.4, sight: 116, colors: ["#c48c68", "#8c1f34", "#b8a888"],
-    moves: [{ type: "swipe", from: 0, to: 36, wind: 38, time: 20, rest: 56, range: 42, angle: 82 }, { type: "charge", from: 60, to: 130, wind: 34, time: 46, speed: 2.5, rest: 66, reach: 17 }], loot: [["fleisch", 1, 2, 0.8], ["fetzen", 1, 2, 0.6], ["knochen", 1, 2, 0.4]] },
+    moves: [{ type: "swipe", from: 0, to: 36, wind: 38, time: 20, rest: 56, range: 42, angle: 82 }, { type: "charge", from: 60, to: 130, wind: 34, time: 46, speed: 2.5, rest: 66, reach: 17 }], loot: [["fleisch", 1, 2, 0.8], ["zahn", 1, 4, 0.6], ["fetzen", 1, 2, 0.6], ["knochen", 1, 2, 0.4]] },
   egelbrut: { name: "Egelbrut", hp: 9, power: 1.6, speed: 0.85, r: 7, tall: 14, weight: 1, sight: 126, digs: true, colors: ["#c8323f", "#8c1f34", "#581426"],
     moves: [{ type: "leap", from: 0, to: 62, wind: 22, time: 17, speed: 3.5, rest: 44, reach: 13, drain: 0.5 }], loot: [["fleisch", 1, 1, 0.6], ["erz", 1, 1, 0.2]] },
   maskentraeger: { name: "Maskenträger", hp: 11, power: 1.9, speed: 0.6, r: 7, tall: 38, weight: 1.6, sight: 160, keep: 84, colors: ["#332d3c", "#e0a834", "#ffe88c"],
-    moves: [{ type: "cast", from: 34, to: 150, wind: 40, time: 34, rest: 70, count: 3, spread: 0.32, speed: 1.9 }, { type: "blink", from: 0, to: 40, wind: 18, time: 20, rest: 14, away: true }], loot: [["erz", 1, 2, 0.4], ["barren", 1, 1, 0.15], ["fackel", 1, 2, 0.4], ["fetzen", 1, 1, 0.4]] },
+    moves: [{ type: "cast", from: 34, to: 150, wind: 40, time: 34, rest: 70, count: 3, spread: 0.32, speed: 1.9 }, { type: "blink", from: 0, to: 40, wind: 18, time: 20, rest: 14, away: true }], loot: [["erz", 1, 2, 0.4], ["zahn", 2, 4, 0.6], ["barren", 1, 1, 0.15], ["fackel", 1, 2, 0.4], ["fetzen", 1, 1, 0.4]] },
   astlaeufer: { name: "Astläufer", hp: 15, power: 2.5, speed: 0.55, r: 9, tall: 54, weight: 3, sight: 58, still: true, colors: ["#4a4254", "#332d3c", "#e0a834"],
     moves: [{ type: "swipe", from: 0, to: 46, wind: 34, time: 18, rest: 52, range: 52, angle: 62 }], loot: [["holz", 1, 3, 0.8], ["samen", 1, 2, 0.4], ["erz", 1, 1, 0.3]] },
 };
@@ -305,7 +305,7 @@ function killFoe(foe, info) {
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { bossFalls(foe); return; }
-  rollFoeLoot(foe);
+  rollFoeLoot(foe); jobKill(foe.type);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
     nestLeft.set(foe.nest, left);
@@ -317,7 +317,12 @@ function killFoe(foe, info) {
 }
 
 // Nester: Kommt man nahe, klettert etwas heraus. Nach zwei oder drei ist für eine Weile Ruhe.
-const ruinsNear = (range = 1) => { const fx = Math.floor((hero.x + 8) / TILE / RUIN_FIELD), fy = Math.floor((hero.y + 11) / TILE / RUIN_FIELD), list = []; for (let y = fy - range; y <= fy + range; y++) for (let x = fx - range; x <= fx + range; x++) { const ruin = ruinField(x, y); if (ruin) list.push(ruin); } return list; };
+function ruinsAround(tx, ty, range) { // Ruinen im Umkreis von range Feldern, jede nur einmal
+  const fx = Math.floor(tx / RUIN_FIELD), fy = Math.floor(ty / RUIN_FIELD), list = [];
+  for (let y = fy - range; y <= fy + range; y++) for (let x = fx - range; x <= fx + range; x++) { const ruin = ruinField(x, y); if (ruin && !list.includes(ruin)) list.push(ruin); }
+  return list;
+}
+const ruinsNear = (range = 1) => ruinsAround((hero.x + 8) / TILE, (hero.y + 11) / TILE, range);
 function updateNests() {
   if (clock % 24 || vitals.dead) return;
   const [hx, hy] = feet();

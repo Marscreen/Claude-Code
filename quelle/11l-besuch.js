@@ -10,7 +10,7 @@ const doorstep = () => [visit.out[0] * TILE + 8, visit.out[1] * TILE + 11];
 const DIRECTIONS = ["Osten", "Südosten", "Süden", "Südwesten", "Westen", "Nordwesten", "Norden", "Nordosten"];
 const directionOf = (dx, dy) => DIRECTIONS[loop(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)), 8)];
 function rumour() { // erzählt von einer Ruine in der Nähe
-  const tx = hero.x / TILE, ty = hero.y / TILE, list = ruinsNear(2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
+  const [tx, ty] = inside ? outsideOf(inside.left, inside.top) : [hero.x / TILE, hero.y / TILE], list = ruinsAround(tx, ty, 2).map(ruin => { const dx = ruin.left + ruin.plan.rows[0].length / 2 - tx, dy = ruin.top + ruin.plan.rows.length / 2 - ty; return { ruin, dx, dy, far: Math.hypot(dx, dy) }; }).filter(({ far }) => far > 14).sort((a, b) => a.far - b.far);
   const one = list[Math.floor(Math.random() * Math.min(4, list.length))];
   return one ? `${one.ruin.plan.name} liegt etwa ${Math.round(one.far / 5) * 5} Schritte im ${directionOf(one.dx, one.dy)}.` : null;
 }

@@ -2,6 +2,7 @@
 function ask(title, lines, ...choices) { // Fenster mit Text und Knöpfen: [Aufschrift, was dann passiert]
   $("askTitle").textContent = title;
   $("askText").replaceChildren(...[].concat(lines).filter(Boolean).map(line => line instanceof Node ? line : element("p", line)));
+  $("askButtons").classList.toggle("pairs", choices.filter(Boolean).length > 3);
   $("askButtons").replaceChildren(...choices.filter(Boolean).map(([text, run]) => {
     const button = element("button", text);
     button.addEventListener("click", () => { closePanel(); run?.(); });

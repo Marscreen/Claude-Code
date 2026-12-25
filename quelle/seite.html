@@ -98,9 +98,14 @@
   body.chest #chestGrid { padding-bottom: 10px; border-bottom: 2px solid #453e54; } body.chest #chestGrid .slot { background: #3a2c26; border-color: #66412a; }
   body.chest #inventory { bottom: calc(var(--bottom) + var(--slot) + 14px); padding: 8px 12px; } body.chest :is(#chestGrid, #grid) { margin: 8px 0; }
   #chestButtons { display: flex; flex: 1; gap: 8px; } #chestButtons button { flex: 1; padding: 0 6px; }
-  #ask { width: min(calc(100vw - 32px), 380px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 10px; } #askText p + p { margin-top: 6px; }
+  #ask { width: min(calc(100vw - 32px), 380px); max-height: calc(100% - 20px); bottom: auto; top: 50%; transform: translate(-50%, -50%); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 10px; } #askText { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; } #askText p + p { margin-top: 6px; }
   #askButtons { display: grid; gap: 8px; } #askButtons button { min-height: 46px; padding: 0 14px; white-space: normal; } #askButtons button:first-child { background: #8c5836; }
   #ask .picture { position: static; display: block; width: 204px; height: 168px; margin: 0 auto 8px; border: 2px solid #0b0a12; }
+  #askButtons.pairs { grid-template-columns: 1fr 1fr; } #askButtons.pairs button { padding: 0 8px; font-size: 14px; }
+  /* Briefe, Tagebuch, Aufträge */
+  .paper { padding: 12px 14px 14px; margin: 2px 0 8px; background: #d8c8a0; color: #2c2018; border: 2px solid #8c7c64; border-width: 2px 3px 4px 2px; border-radius: 3px 8px 4px 9px; font-style: italic; font-size: 14px; line-height: 1.5; } #bookText .paper p { margin: 0 0 7px; } .paper .by { text-align: right; } #bookText .paper p:last-child { margin: 0; }
+  .job { padding: 9px 10px; margin: 6px 0; background: #2a2534; border: 2px solid #453e54; border-radius: 4px; font-size: 14px; } .job p { color: #b8a888; font-size: 13px; margin: 3px 0 0; } .job .state { color: #9cc878; } #askText .job p + p { margin-top: 3px; }
+  .jobButtons { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; } .jobButtons span { color: #ffd866; } .jobButtons button, .track { min-height: 42px; padding: 0 14px; background: #453e54; } .track { width: 100%; margin: 4px 0 6px; padding: 0 6px; font-size: 14px; white-space: normal; } .track.selected { color: #ffd866; background: #2a2534; border: 2px solid #ffd866; }
   /* eigene Figur */
   #figure { width: min(calc(100vw - 16px), 420px); display: grid; gap: 10px; }
   #figureView { position: static; width: 112px; height: 112px; image-rendering: pixelated; background: #2a2534; border: 2px solid #453e54; border-radius: 6px; } #figureTop { display: flex; align-items: center; gap: 12px; } #figureTop p { flex: 1; font-size: 13px; color: #b8a888; } #figureRandom { min-height: 46px; padding: 0 14px; }
@@ -113,7 +118,7 @@
   body.menu:not(.bag) .bar { display: none; }
   .scroll { overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   #book { width: min(calc(100vw - 16px), 440px); display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; height: min(calc(100% - var(--top) - var(--bottom)), 620px); }
-  #bookTabs { display: flex; gap: 5px; } #bookTabs button { flex: 1; min-height: 40px; padding: 0 4px; background: #2a2534; } #bookTabs .selected { background: #453e54; color: #ffd866; }
+  #bookTabs { display: flex; gap: 5px; } #bookTabs button { flex: 1 1 auto; min-height: 40px; padding: 0 3px; font-size: 14px; background: #2a2534; } #bookTabs .selected { background: #453e54; color: #ffd866; }
   #bookText { font-size: 14px; } #bookText h3 { margin: 14px 0 2px; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 6px; }
   .choice { display: flex; gap: 5px; margin: 6px 0 4px; } .choice button { flex: 1 0 44px; min-height: 44px; font-size: 14px; padding: 0 4px; background: #2a2534; border: 2px solid #453e54; } .choice .selected { border-color: #ffd866; color: #ffd866; }
   .options { display: grid; gap: 16px; } .options p { color: #b8a888; font-size: 13px; }
@@ -132,8 +137,9 @@
   #oven div { height: 6px; background: #0b0a12; margin-top: 4px; } #ovenBar { display: block; height: 100%; background: #e89838; }
   #craftButtons { display: flex; gap: 8px; justify-content: flex-end; }
   #craftButtons button { min-height: 44px; padding: 0 14px; } #craftButtons button:last-child { background: #8c5836; }
+  @media (orientation: portrait) and (max-height: 700px) { #ask .picture { width: 136px; height: 112px; } }
   @media (orientation: portrait) and (max-height: 620px) { #craft { padding: 8px 10px; gap: 7px; } #recipe { font-size: 13px; line-height: 1.25; min-height: 9.6em; } #recipes { --slot: 42px; } }
-  @media (max-width: 360px) { .look button { width: 40px; } .look small { font-size: 9.5px; } .look b { font-size: 11px; } #looks { gap: 6px; } }
+  @media (max-width: 360px) { #bookTabs button { font-size: 12px; padding: 0 1px; } .look button { width: 40px; } .look small { font-size: 9.5px; } .look b { font-size: 11px; } #looks { gap: 6px; } }
   @media (orientation: landscape) and (max-height: 340px) { :root { --slot: 40px; } #craft { padding: 8px 12px; } #recipe { font-size: 13px; min-height: 0; } }
   @media (orientation: landscape) and (max-height: 480px) {
     #grid { grid-template-columns: repeat(10, var(--slot)); }
@@ -147,7 +153,7 @@
     body.chest { --slot: 40px; } body.chest #inventory { display: grid; grid-template: "title foot close" auto "chest chest chest" auto "grid grid grid" auto / auto 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 12px; bottom: calc(var(--bottom) + var(--slot) + 12px); }
     body.chest #inventory header { display: contents; } body.chest #inventory .close { grid-area: close; } body.chest #inventory footer { grid-area: foot; } body.chest #chestGrid { grid-area: chest; padding-bottom: 6px; } body.chest #grid { grid-area: grid; } body.chest :is(#chestGrid, #grid) { margin: 2px 0; }
     #inventory { width: calc(10 * var(--slot) + 73px); display: grid; grid-template: "worn head" "grid grid" "foot foot" / 1fr auto; gap: 6px; } #inventory header { grid-area: head; } #inventory h2 { display: none; } #wornRow { grid-area: worn; margin: 0; } #grid { grid-area: grid; margin: 0; } #inventory footer { grid-area: foot; }
-    #book { width: min(calc(100vw - 16px), 620px); } .options { grid-template-columns: 1fr 1fr; } #ask { width: min(calc(100vw - 32px), 560px); } #askButtons { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #ask .picture { width: 136px; height: 112px; }
+    #book { width: min(calc(100vw - 16px), 620px); } .options { grid-template-columns: 1fr 1fr; } #ask { width: min(calc(100vw - 32px), 560px); } #askButtons { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } #ask .picture { width: 136px; height: 112px; float: left; margin: 0 14px 4px 0; }
     #pad { right: calc(env(safe-area-inset-right) + 12px); bottom: var(--bottom); }
     #combo { right: calc(env(safe-area-inset-right) + 14px); bottom: calc(var(--bottom) + 22px + 2 * var(--big)); }
     #tools { right: calc(env(safe-area-inset-right) + 12px); grid-auto-flow: column; }
