@@ -180,7 +180,7 @@ function give(id, count, extra) { const rest = addItem(id, count, extra); if (re
 const bramMenu = () => [ // was man bei Bram immer tun kann
   ["Arbeit?", () => openBoard()],
   ["Neues?", () => { const tale = rumour(); dialog("wirt", "Bram", tale ? pickOne(RETOLD)(tale) : "Nix. Das Bier ist alle, aber das ist ja auch nicht neu.", ["Danke"]); }],
-  countItem("zahn") > 1 && ["Eintopf für 2 Zähne", () => { takeItems("zahn", 2); vitals.hunger = Math.min(100, vitals.hunger + 60); calmMind(12); healHero(3); inventoryChanged(); sound("eat"); toast("Kohl, Speck und ein Hemdknopf. Macht satt.", 2800); }],
+  countItem("zahn") > 1 && ["Eintopf, 2\u00a0Zähne", () => { takeItems("zahn", 2); vitals.hunger = Math.min(100, vitals.hunger + 60); calmMind(12); healHero(3); inventoryChanged(); sound("eat"); toast("Kohl, Speck und ein Hemdknopf. Macht satt.", 2800); }],
   ["Gehen"]];
 const RETOLD = [ // so erzählt Bram Gerüchte weiter
   tale => `Also. ${tale} Von mir hast du das nicht.`,
