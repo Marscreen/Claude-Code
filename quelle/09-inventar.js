@@ -54,11 +54,15 @@ const slotButtons = slots.map((_, i) => {
   $(i < HOTBAR ? "hotbar" : "grid").append(button);
   return button;
 });
-function fillSlot(button, id, count = 1) { // Bild und Anzahl in einen Knopf setzen
+function useUp(i) { // ein Stück aus einem Platz verbrauchen
+  if (slots[i] && !--slots[i].count) slots[i] = null;
+}
+function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Knopf setzen, dazu ein Balken für den Rest
   const icon = new Image(), number = document.createElement("span");
   icon.src = ITEMS[id]?.icon ?? icons[id]; icon.alt = ""; icon.draggable = false;
   number.textContent = count > 1 ? count : "";
   button.replaceChildren(icon, number);
+  if (left !== undefined) { const bar = document.createElement("i"); bar.style.width = Math.round(left * 100) + "%"; button.append(bar); }
 }
 function showInventory() {
   slotButtons.forEach((button, i) => {
@@ -66,7 +70,7 @@ function showInventory() {
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
     button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
-    if (slot) fillSlot(button, slot.id, slot.count); else button.replaceChildren();
+    if (slot) fillSlot(button, slot.id, slot.count, fuelShare(slot, i)); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
   $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
@@ -86,10 +90,17 @@ function openPanel(id) {
   if (id === "craft") showCraft();
 }
 const closePanel = () => openPanel(null);
+function select(i) { // Platz in der Schnellleiste wählen
+  selected = i;
+  const id = slots[i]?.id;
+  if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
+}
+let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
+function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(key); toast(text, time); save(); }
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
-  if (!inventoryOpen()) selected = i;
+  if (!inventoryOpen()) select(i);
   else if (picked === null) picked = slots[i] ? i : null;
   else { moveItem(picked, i); picked = null; }
   showInventory(); save();

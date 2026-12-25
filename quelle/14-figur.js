@@ -63,5 +63,5 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   holdWorld();
   updateAction(input);
   walk(swing ? { x: 0, y: 0 } : input);
-  updateDrops(); updateParticles(); updateOvens(); updateGrowth(); updateWind();
+  updateDrops(); updateParticles(); updateOvens(); updateGrowth(); updateWind(); updateLight();
 }

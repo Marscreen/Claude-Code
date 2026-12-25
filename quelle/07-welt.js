@@ -242,7 +242,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
-  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined });
+  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
   if (tile.kind && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
   return tile;
@@ -273,7 +273,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return tile.ground === "water" || tile.object !== null || (!!tile.growing && growthOf(x, y) > 2);
+  return tile.ground === "water" || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 

@@ -6,6 +6,7 @@ function mix(a, b, c) { // gleichmäßige Zufallszahl 0..1, immer gleich bei gle
   h = Math.imul(h ^ (h >>> 13), 3266489917);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+const loop = (n, size) => ((n % size) + size) % size; // Rest, auch bei negativen Zahlen immer positiv
 function newCanvas(width, height) {
   const c = document.createElement("canvas");
   c.width = width; c.height = height;

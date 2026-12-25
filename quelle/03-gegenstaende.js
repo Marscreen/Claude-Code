@@ -236,7 +236,33 @@ function paintHeld(tool, along, side) {
   return p.outline().rows;
 }
 
+// Feuer in vier Bildern, für Fackeln und alles, was brennt
+const FLAMES = [
+  ["...r...", "...Z...", "..ZzZ..", ".rZzZr.", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
+  ["..r....", "..Zr...", "..zZ...", ".ZzzZ..", ".ZwzZr.", ".ZzwzZ.", "..zwz.."],
+  ["....r..", "...Zr..", "..Zz...", ".rZzZ..", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
+  ["...r...", "..rZ...", "...zZ..", "..ZzzZ.", ".rZzwZ.", ".ZzwzZ.", "..zwz.."]];
+function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand
+  const p = new Painter(planted ? 13 : 9, length + 9), x = p.width >> 1, top = 7;
+  p.rect(x - 1, top, 2, length, (i, j) => i ? "T" : "t"); p.rect(x - 1, top, 3, 2, (i, j) => j ? "U" : "Y");
+  p.outline();
+  FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
+  if (planted) { for (const [dx, dy, key] of [[-4, 0, "Q"], [-3, 0, "q"], [-2, -1, "q"], [2, -1, "Q"], [3, 0, "q"], [-1, 1, "W"], [0, 1, "Q"], [1, 1, "W"]]) p.put(x + dx, length + top - 1 + dy, key); p.shadow(x, length + top, 5, 1); }
+  return p.rows;
+}
+function paintHandLamp(lit) {
+  const p = new Painter(10, 14);
+  p.rect(4, 1, 2, 1, "Q"); p.put(3, 2, "Q"); p.put(6, 2, "Q"); p.rect(2, 3, 6, 2, (i, j) => j ? "Q" : "J");
+  p.rect(2, 5, 6, 5, (i, j) => i === 0 || i === 5 ? "W" : !lit ? (i + j) % 3 ? "W" : "Q" : j === 4 || j === 0 ? "Z" : i === 1 || i === 4 ? "z" : "w"); p.rect(2, 10, 6, 2, (i, j) => j ? "W" : "Q");
+  return p.outline().rows;
+}
+function iconOf(rows) { // Bild mittig auf 16 x 16
+  const p = new Painter(16, 16); p.stamp({ rows: rows.map(row => [...row]) }, (16 - rows[0].length) >> 1, (16 - rows.length) >> 1); return p.rows;
+}
+
 const ITEMS = {
+  fackel: { name: "Fackel", text: "In der Hand macht sie hell, bis sie abgebrannt ist. Aufgestellt brennt sie immer. Tippe dafür auf den Boden.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
+  laterne: { name: "Laterne", text: "Leuchtet weiter als jede Fackel. Eine Kohle hält sie fünf Minuten am Brennen.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
   stick: { name: "Stock", text: "Trocken und stabil. Daraus wird deine erste Axt.", art: [
     "............kk..", "...........kttk.", "..........kttk..", ".....kk..kttTk..", "....kttkkttTk...", ".....kTtttTk....",
     "......kttTk.....", ".....kttTk......", "....kttTkkk.....", "...kttTk.ktk....", "..kttTk...kk....", ".kttTk..........",
@@ -253,7 +279,7 @@ const ITEMS = {
   eldgreyholz: { name: "Eldgreyholz", text: "Grau, kalt und schwer wie Stein.", art: LOG_ART, tones: TONES.eldgrey },
   greyredholz: { name: "Greyredholz", text: "Das Harz darin ist noch warm.", art: LOG_ART, tones: TONES.greyred },
   aurgreyholz: { name: "Aurgreyholz", text: "Schwarz mit goldenem Kern. Manchmal klopft es von innen.", art: LOG_ART, tones: TONES.aurgrey },
-  kohle: { name: "Kohle", text: "Brennstoff für den Ofen.", art: paintLump(5, 1), tones: TONES.coal },
+  kohle: { name: "Kohle", text: "Brennstoff für Öfen, Fackeln und Laternen.", art: paintLump(5, 1), tones: TONES.coal },
   mooskupfererz: { name: "Mooskupfererz", text: "Rötliches Erz mit grünem Belag. Es muss in den Ofen.", art: paintLump(13, 0.7), tones: TONES.mooskupfer },
   greyeisenerz: { name: "Greyeisenerz", text: "Kalt und bläulich. Es muss in den Ofen.", art: paintLump(12, 0.7), tones: TONES.greyeisen },
   blutsteinerz: { name: "Blutsteinerz", text: "Fühlt sich feucht an, ist aber trocken. Es muss in den Ofen.", art: paintLump(14, 0.7), tones: TONES.blutstein },

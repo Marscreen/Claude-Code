@@ -45,6 +45,7 @@
   .slot.missing img { opacity: .4; }
   .slot img, .tab img, #ghost, #bag img, #tools img { width: 32px; height: 32px; max-width: 80%; display: block; margin: auto; }
   .slot span { position: absolute; right: 3px; bottom: 0; font-size: 13px; font-weight: bold; text-shadow: 1px 1px 0 #0b0a12, -1px -1px 0 #0b0a12, 1px -1px 0 #0b0a12, -1px 1px 0 #0b0a12; }
+  .slot i { position: absolute; left: 4px; bottom: 3px; height: 3px; max-width: calc(100% - 8px); background: #e89838; }
   #bag { width: var(--slot); height: var(--slot); padding: 0; }
   #ghost { position: fixed; z-index: 5; margin: -16px; }
   /* Knöpfe rechts: unten die Daumentasten, oben die Menüs */
@@ -191,6 +192,7 @@ function mix(a, b, c) { // gleichmäßige Zufallszahl 0..1, immer gleich bei gle
   h = Math.imul(h ^ (h >>> 13), 3266489917);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
+const loop = (n, size) => ((n % size) + size) % size; // Rest, auch bei negativen Zahlen immer positiv
 function newCanvas(width, height) {
   const c = document.createElement("canvas");
   c.width = width; c.height = height;
@@ -521,7 +523,33 @@ function paintHeld(tool, along, side) {
   return p.outline().rows;
 }
 
+// Feuer in vier Bildern, für Fackeln und alles, was brennt
+const FLAMES = [
+  ["...r...", "...Z...", "..ZzZ..", ".rZzZr.", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
+  ["..r....", "..Zr...", "..zZ...", ".ZzzZ..", ".ZwzZr.", ".ZzwzZ.", "..zwz.."],
+  ["....r..", "...Zr..", "..Zz...", ".rZzZ..", ".ZzwzZ.", ".ZzwzZ.", "..zwz.."],
+  ["...r...", "..rZ...", "...zZ..", "..ZzzZ.", ".rZzwZ.", ".ZzwzZ.", "..zwz.."]];
+function paintTorch(frame, length, planted) { // Fackel, unten steckt sie im Boden oder in der Hand
+  const p = new Painter(planted ? 13 : 9, length + 9), x = p.width >> 1, top = 7;
+  p.rect(x - 1, top, 2, length, (i, j) => i ? "T" : "t"); p.rect(x - 1, top, 3, 2, (i, j) => j ? "U" : "Y");
+  p.outline();
+  FLAMES[frame].forEach((row, j) => [...row].forEach((key, i) => { if (key !== ".") p.put(x - 3 + i, j, key); }));
+  if (planted) { for (const [dx, dy, key] of [[-4, 0, "Q"], [-3, 0, "q"], [-2, -1, "q"], [2, -1, "Q"], [3, 0, "q"], [-1, 1, "W"], [0, 1, "Q"], [1, 1, "W"]]) p.put(x + dx, length + top - 1 + dy, key); p.shadow(x, length + top, 5, 1); }
+  return p.rows;
+}
+function paintHandLamp(lit) {
+  const p = new Painter(10, 14);
+  p.rect(4, 1, 2, 1, "Q"); p.put(3, 2, "Q"); p.put(6, 2, "Q"); p.rect(2, 3, 6, 2, (i, j) => j ? "Q" : "J");
+  p.rect(2, 5, 6, 5, (i, j) => i === 0 || i === 5 ? "W" : !lit ? (i + j) % 3 ? "W" : "Q" : j === 4 || j === 0 ? "Z" : i === 1 || i === 4 ? "z" : "w"); p.rect(2, 10, 6, 2, (i, j) => j ? "W" : "Q");
+  return p.outline().rows;
+}
+function iconOf(rows) { // Bild mittig auf 16 x 16
+  const p = new Painter(16, 16); p.stamp({ rows: rows.map(row => [...row]) }, (16 - rows[0].length) >> 1, (16 - rows.length) >> 1); return p.rows;
+}
+
 const ITEMS = {
+  fackel: { name: "Fackel", text: "In der Hand macht sie hell, bis sie abgebrannt ist. Aufgestellt brennt sie immer. Tippe dafür auf den Boden.", art: iconOf(paintTorch(0, 8)), place: "fackel" },
+  laterne: { name: "Laterne", text: "Leuchtet weiter als jede Fackel. Eine Kohle hält sie fünf Minuten am Brennen.", art: iconOf(paintHandLamp(true)), stack: 1, place: "laterne" },
   stick: { name: "Stock", text: "Trocken und stabil. Daraus wird deine erste Axt.", art: [
     "............kk..", "...........kttk.", "..........kttk..", ".....kk..kttTk..", "....kttkkttTk...", ".....kTtttTk....",
     "......kttTk.....", ".....kttTk......", "....kttTkkk.....", "...kttTk.ktk....", "..kttTk...kk....", ".kttTk..........",
@@ -538,7 +566,7 @@ const ITEMS = {
   eldgreyholz: { name: "Eldgreyholz", text: "Grau, kalt und schwer wie Stein.", art: LOG_ART, tones: TONES.eldgrey },
   greyredholz: { name: "Greyredholz", text: "Das Harz darin ist noch warm.", art: LOG_ART, tones: TONES.greyred },
   aurgreyholz: { name: "Aurgreyholz", text: "Schwarz mit goldenem Kern. Manchmal klopft es von innen.", art: LOG_ART, tones: TONES.aurgrey },
-  kohle: { name: "Kohle", text: "Brennstoff für den Ofen.", art: paintLump(5, 1), tones: TONES.coal },
+  kohle: { name: "Kohle", text: "Brennstoff für Öfen, Fackeln und Laternen.", art: paintLump(5, 1), tones: TONES.coal },
   mooskupfererz: { name: "Mooskupfererz", text: "Rötliches Erz mit grünem Belag. Es muss in den Ofen.", art: paintLump(13, 0.7), tones: TONES.mooskupfer },
   greyeisenerz: { name: "Greyeisenerz", text: "Kalt und bläulich. Es muss in den Ofen.", art: paintLump(12, 0.7), tones: TONES.greyeisen },
   blutsteinerz: { name: "Blutsteinerz", text: "Fühlt sich feucht an, ist aber trocken. Es muss in den Ofen.", art: paintLump(14, 0.7), tones: TONES.blutstein },
@@ -1279,7 +1307,7 @@ function generateTile(x, y) {
 // Natur plus alles, was der Spieler verändert hat
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
-  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined });
+  if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, walk: !!THINGS[thing.id].walk });
   if (tile.kind && taken.has("" + (tile.root ?? key))) tile.object = tile.kind = null;
   else if (felled.has(key)) { tile.growing = tile.kind; tile.object = tile.kind = null; }
   return tile;
@@ -1310,7 +1338,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return tile.ground === "water" || tile.object !== null || (!!tile.growing && growthOf(x, y) > 2);
+  return tile.ground === "water" || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 
@@ -1386,7 +1414,10 @@ for (let size = 0; size < ROCK_SIZE.length; size++) for (let v = 0; v < ROCK_VAR
 for (let v = 0; v < LOG_VARIANTS; v++) PROPS["log" + v] = toImage(paintLog(v));
 for (let v = 0; v < DEAD_VARIANTS; v++) PROPS["deadtree" + v] = toImage(paintDeadTree(v));
 for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[id], ...arts.map(art => toImage(art))];
+for (let i = 0; i < FLAMES.length; i++) { PROPS["fackel" + i] = toImage(paintTorch(i, 9, true)); images["handTorch" + i] = toImage(paintTorch(i, 7)); }
+images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
 Object.assign(PROPS, {
+  laterne: images.handLamp,
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
   werkbank: toImage(paintWorkbench()), ritualaltar: toImage(paintAltar()),
   schmelzofen: toImage(paintFurnace(false)), schmelzofenLit: toImage(paintFurnace(true)),
@@ -1409,7 +1440,11 @@ function makeLight(radius, [r, g, b], strength) {
 }
 // Jede Lichtart nimmt ein Stück Dunkelheit weg, "…Glow" legt einen farbigen Schein darüber
 const LIGHTS = {
-  hero: makeLight(84, [0, 0, 0], 0.95),
+  hero: makeLight(74, [0, 0, 0], 0.88), // ohne Licht in der Hand
+  heldTorch: makeLight(104, [0, 0, 0], 0.96), heldTorchGlow: makeLight(104, [255, 140, 50], 0.13), heldTorchLow: makeLight(99, [0, 0, 0], 0.95), heldTorchLowGlow: makeLight(99, [255, 140, 50], 0.11),
+  heldLamp: makeLight(124, [0, 0, 0], 0.97), heldLampGlow: makeLight(124, [255, 200, 120], 0.09),
+  torch: makeLight(62, [0, 0, 0], 0.93), torchGlow: makeLight(62, [255, 130, 45], 0.24), torchLow: makeLight(58, [0, 0, 0], 0.91), torchLowGlow: makeLight(58, [255, 130, 45], 0.2),
+  lamp: makeLight(76, [0, 0, 0], 0.93), lampGlow: makeLight(76, [255, 180, 90], 0.17),
   lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),
   mushroom: makeLight(16, [0, 0, 0], 0.7), mushroomGlow: makeLight(16, [255, 190, 80], 0.22),
   fire: makeLight(56, [0, 0, 0], 0.92), fireGlow: makeLight(56, [255, 120, 40], 0.26),
@@ -1483,11 +1518,15 @@ const slotButtons = slots.map((_, i) => {
   $(i < HOTBAR ? "hotbar" : "grid").append(button);
   return button;
 });
-function fillSlot(button, id, count = 1) { // Bild und Anzahl in einen Knopf setzen
+function useUp(i) { // ein Stück aus einem Platz verbrauchen
+  if (slots[i] && !--slots[i].count) slots[i] = null;
+}
+function fillSlot(button, id, count = 1, left) { // Bild und Anzahl in einen Knopf setzen, dazu ein Balken für den Rest
   const icon = new Image(), number = document.createElement("span");
   icon.src = ITEMS[id]?.icon ?? icons[id]; icon.alt = ""; icon.draggable = false;
   number.textContent = count > 1 ? count : "";
   button.replaceChildren(icon, number);
+  if (left !== undefined) { const bar = document.createElement("i"); bar.style.width = Math.round(left * 100) + "%"; button.append(bar); }
 }
 function showInventory() {
   slotButtons.forEach((button, i) => {
@@ -1495,7 +1534,7 @@ function showInventory() {
     button.classList.toggle("selected", i === selected);
     button.classList.toggle("picked", i === picked);
     button.setAttribute("aria-label", slot ? `${slot.count} ${ITEMS[slot.id].name}` : "Leerer Platz");
-    if (slot) fillSlot(button, slot.id, slot.count); else button.replaceChildren();
+    if (slot) fillSlot(button, slot.id, slot.count, fuelShare(slot, i)); else button.replaceChildren();
   });
   const item = picked !== null && slots[picked] && ITEMS[slots[picked].id];
   $("hint").textContent = item ? `${item.name}: ${item.text}` : "Ziehen oder antippen, um etwas zu verschieben. Nach draußen ziehen wirft es weg.";
@@ -1515,10 +1554,17 @@ function openPanel(id) {
   if (id === "craft") showCraft();
 }
 const closePanel = () => openPanel(null);
+function select(i) { // Platz in der Schnellleiste wählen
+  selected = i;
+  const id = slots[i]?.id;
+  if (ITEMS[id]?.place) hint("place" + id, `${ITEMS[id].name} in der Hand. Tippe auf den Boden, um sie aufzustellen.`);
+}
+let hinted = new Set(); // Tipps, die schon einmal gezeigt wurden
+function hint(key, text, time = 3200) { if (hinted.has(key)) return; hinted.add(key); toast(text, time); save(); }
 const inventoryOpen = () => panel === "inventory";
 function endDrag() { drag = null; $("ghost").hidden = true; }
 function tapSlot(i) {
-  if (!inventoryOpen()) selected = i;
+  if (!inventoryOpen()) select(i);
   else if (picked === null) picked = slots[i] ? i : null;
   else { moveItem(picked, i); picked = null; }
   showInventory(); save();
@@ -1580,10 +1626,17 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
   ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
 };
+// item = lässt sich aus der Hand hinstellen und wieder mitnehmen, walk = man kann darüberlaufen, light = Lichtart, frames = Bilder der Animation
+Object.assign(THINGS, {
+  fackel: { name: "Fackel", item: true, walk: true, light: "torch", frames: 4, up: 18 },
+  laterne: { name: "Laterne", item: true, walk: true, light: "lamp", up: 8 },
+});
 const FURNACES = ["schmelzofen", "harzofen"];
 // at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
 const RECIPES = [
   { id: "zweigbeisser", at: [], needs: { stick: 5 } },
+  { id: "fackel", at: [], needs: { stick: 1, kohle: 1 }, count: 4 },
+  { id: "laterne", at: ["werkbank"], needs: { mooskupferbarren: 2, mushroom: 1 } },
   { id: "kieselzahn", at: ["werkbank"], needs: { pebble: 4, lindrelholz: 2 } },
   { id: "kieselpicke", at: ["werkbank"], needs: { pebble: 5, lindrelholz: 2 } },
   { id: "eldspalter", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
@@ -1604,7 +1657,8 @@ const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
 const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
 const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
-const infoOf = id => THINGS[id] ?? ITEMS[id];
+const infoOf = id => ITEMS[id] ?? THINGS[id];
+const PLURAL = {}; // Mehrzahl, wenn sie nicht einfach mit n endet
 
 let craftTab = "bauen", craftPick = 0;
 let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
@@ -1685,8 +1739,9 @@ function craft(recipe) {
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
     takeAll(recipe.needs);
-    if (addItem(recipe.id, recipe.count ?? 1)) dropItem(recipe.id, 1, hero.x + 8, hero.y + 14);
-    toast(ITEMS[recipe.id].name + " hergestellt");
+    const rest = addItem(recipe.id, recipe.count ?? 1);
+    if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
+    toast((recipe.count > 1 ? recipe.count + " " : "") + ITEMS[recipe.id].name + (recipe.count > 1 ? PLURAL[recipe.id] ?? "n" : "") + " hergestellt");
     sound("craft");
   }
   inventoryChanged();
@@ -1725,7 +1780,7 @@ function placeSpot() { // Kachel vor der Figur
 function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
   return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
 }
-const canPlace = (x, y) => !isSolid(x, y) && !heroOn(x, y) && !tileAt(x, y).item;
+const canPlace = (x, y, id = placing) => !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
 function setThing(x, y, thing) {
   const key = x + "," + y;
   placed.set(key, thing);
@@ -1742,6 +1797,23 @@ function placeThing([x, y] = placeSpot()) {
   toast(name + " aufgestellt"); sound("place");
   stopPlacing(); inventoryChanged();
 }
+function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Hand hinstellen
+  const slot = slots[selected], id = ITEMS[slot?.id]?.place;
+  if (!id) return false;
+  if (!canPlace(x, y, id)) { toast("Hier ist kein Platz.", 900); return true; }
+  const { count, id: item, ...extra } = slot;
+  useUp(selected); setThing(x, y, { ...extra, id });
+  burst(x * TILE + 8, y * TILE + 12, 2, ["#b8a888", "#7c6c5c"], 5, 0.7);
+  sound("place"); inventoryChanged();
+  return true;
+}
+function pickThing(x, y) { // Aufgestelltes wieder mitnehmen
+  const key = x + "," + y, { id, ...extra } = placed.get(key);
+  placed.delete(key); refreshTile(x, y);
+  if (addItem(id, 1, extra)) dropItem(id, 1, x * TILE + 8, y * TILE + 10, { extra });
+  else toastGain(id, 1);
+  sound("pick"); inventoryChanged();
+}
 function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch im Ofen liegt
   const back = { ...THINGS[thing.id].needs };
   for (const job of thing.queue ?? []) for (const [id, count] of Object.entries(RECIPES.find(r => r.id === job && r.seconds).needs)) back[id] = (back[id] ?? 0) + count;
@@ -1750,6 +1822,49 @@ function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch
   burst(x * TILE + 8, y * TILE + 10, 6, ["#b8a888", "#7c6c5c"], 12);
   sound("break"); inventoryChanged();
 }
+
+// ===== 10B-LICHT =====
+// Licht in der Hand: Eine Fackel brennt langsam ab, die Laterne braucht Kohle
+const BURN_TIME = { fackel: 60 * 60 * 4, laterne: 60 * 60 * 5 };
+let torchLeft = BURN_TIME.fackel; // Rest der Fackel, die gerade in der Hand brennt
+const fuelShare = (slot, i) => slot.id === "laterne" ? (slot.fuel ?? 0) / BURN_TIME.laterne : slot.id === "fackel" && (i === selected || torchLeft < BURN_TIME.fackel) && i === slots.findIndex(s => s?.id === "fackel") ? torchLeft / BURN_TIME.fackel : undefined;
+function heldLight() { // "torch", "lamp" oder null
+  const slot = slots[selected];
+  return slot?.id === "fackel" ? "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
+}
+function updateLight() {
+  const slot = slots[selected];
+  if (slot?.id === "fackel") {
+    if (--torchLeft <= 0) {
+      torchLeft = BURN_TIME.fackel; useUp(selected); sound("hiss");
+      if (!slots[selected]) toast("Deine letzte Fackel ist abgebrannt.", 2400);
+      inventoryChanged();
+    }
+    if (clock % 9 === 0) { const [x, y] = torchTip(); spark(x, y); }
+  } else if (slot?.id === "laterne") {
+    if (!(slot.fuel > 0)) {
+      if (countItem("kohle")) { takeItems("kohle", 1); slot.fuel = BURN_TIME.laterne; inventoryChanged(); }
+      else if (clock % 600 === 1 || slot.fuel === 0) { toast("Deine Laterne braucht Kohle.", 2200); delete slot.fuel; }
+    } else slot.fuel--;
+  }
+  if (clock % 60 === 0 && slot && fuelShare(slot, selected) !== undefined) showInventory();
+}
+function spark(x, y, z = 0) {
+  particles.push({ x: x + (Math.random() - 0.5) * 3, y, z, vx: (Math.random() - 0.5) * 0.25, vy: 0, vz: 0.35 + Math.random() * 0.4, fall: 0, life: 16 + Math.random() * 18, color: Math.random() < 0.5 ? "#ffd866" : "#e89838", size: 1, glow: true });
+}
+// Die Lichthand ist immer die ohne Werkzeug: [seitlich, Höhe der Hand]
+const LIGHT_HAND = { down: [13, 11], up: [2, 11], right: [12, 11], left: [3, 11] };
+function torchTip() { const [x, y] = LIGHT_HAND[hero.dir]; return [hero.x + x, hero.y + y - 10]; }
+function drawHeldLight(x, y) {
+  const slot = slots[selected];
+  if (slot?.id !== "fackel" && slot?.id !== "laterne") return;
+  const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
+  if (slot.id === "fackel") ctx.drawImage(images["handTorch" + Math.floor(clock / 6) % 4], x + hx - 4, y + hy - 12 + bob);
+  else ctx.drawImage(slot.fuel > 0 ? images.handLamp : images.handLampOut, x + hx - 5 + Math.round(Math.sin(clock / 13) * (hero.moving ? 1 : 0.4)), y + hy - 2 + bob);
+  ctx.fillStyle = COLORS.k; ctx.fillRect(x + hx - 2, y + hy - 1 + bob, 4, 3); ctx.fillStyle = COLORS.s; ctx.fillRect(x + hx - 1, y + hy - 1 + bob, 2, 2);
+}
+// Feuer flackert: jede Flamme in ihrem eigenen Takt
+const flares = (kind, x, y) => LIGHTS[kind + "Low"] && mix(clock >> 3, Math.round(x), Math.round(y)) < 0.35 ? kind + "Low" : kind;
 
 // ===== ERNTE =====
 // Bäume fällen, Felsen und Erz abbauen, lose Gegenstände
@@ -1807,7 +1922,8 @@ let target = null;
 const feet = () => [hero.x + 8, hero.y + 11];
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
-  if (tile.thing && THINGS[tile.thing.id]?.station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
+  if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
+  if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -1820,8 +1936,8 @@ function findTarget() {
     if (distance > 15) continue;
     const facing = distance ? (nx * dx + ny * dy) / distance : 1, score = distance - facing * 12 - (wanted ? 100 : 0);
     if ((facing < 0.4 && !wanted) || score >= bestScore) continue;
-    const found = usableAt(x, y);
-    if (found) { best = found; bestScore = score; }
+    const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
+    if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
   return best;
 }
@@ -1876,9 +1992,9 @@ function updateAction(input) {
     if (placing && action.pressed) placeThing();
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
-    else if (action.pressed && !target) toast("Hier gibt es nichts zu tun.", 900);
+    else if (action.pressed && !target && !placeSelected(action.spot ?? undefined)) toast("Hier gibt es nichts zu tun.", 900);
     if (action.pressed && !action.held) action.tile = null;
-    action.pressed = false;
+    action.pressed = false; action.spot = null;
   }
 }
 function startHarvest() {
@@ -2080,7 +2196,7 @@ function writeSave() {
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
-      placed: [...placed], known: [...known], drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
+      placed: [...placed], known: [...known], hinted: [...hinted], torchLeft, drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
 }
@@ -2096,7 +2212,7 @@ function load() {
     selected = data.selected ?? 0;
     taken = new Set(data.taken); felled = new Map(data.felled); damage = new Map(data.damage);
     placed = new Map((data.placed ?? []).filter(([, thing]) => THINGS[thing.id]));
-    known = new Set(data.known);
+    known = new Set(data.known); hinted = new Set(data.hinted); torchLeft = data.torchLeft ?? BURN_TIME.fackel;
     drops = (data.drops ?? []).filter(drop => ITEMS[drop.id]).map(drop => ({ ...drop, z: 0, vx: 0, vy: 0, vz: 0, t: 30 }));
     Object.assign(hero, { x: data.x, y: data.y, dir: FACING[data.dir] ? data.dir : "down" });
     chunks.clear();
@@ -2129,7 +2245,7 @@ addEventListener("keydown", e => {
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
   else if (e.code === "Escape") { closePanel(); stopPlacing(); }
-  else if (/^Digit[1-5]$/.test(e.code)) { selected = e.code[5] - 1; showInventory(); }
+  else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
 addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); });
 
@@ -2189,6 +2305,7 @@ function tapWorld(tile) {
   }
   const near = reachable(tile);
   if (near) { pressAction(near); action.held = false; }
+  else if (ITEMS[slots[selected]?.id]?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
 function releaseStick() {
   if (action.tile && !stick.moved) releaseAction();
@@ -2218,11 +2335,12 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
-  const icon = placing ? "hammer" : target?.icon ?? "hand", state = icon + !!(target || placing) + !!target?.weak + !!placing;
+  const inHand = ITEMS[slots[selected]?.id]?.place && slots[selected].id;
+  const icon = placing ? "hammer" : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand) + !!target?.weak + !!placing;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon);
-  $("act").classList.toggle("idle", !target && !placing); $("act").classList.toggle("weak", !!target?.weak);
+  $("act").classList.toggle("idle", !target && !placing && !inHand); $("act").classList.toggle("weak", !!target?.weak);
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 
@@ -2308,7 +2426,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   holdWorld();
   updateAction(input);
   walk(swing ? { x: 0, y: 0 } : input);
-  updateDrops(); updateParticles(); updateOvens(); updateGrowth(); updateWind();
+  updateDrops(); updateParticles(); updateOvens(); updateGrowth(); updateWind(); updateLight();
 }
 
 // ===== ZEICHNEN =====
@@ -2352,7 +2470,9 @@ function drawHero(x, y) {
     ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
+  if (hero.dir === "up") drawHeldLight(x, y);
   ctx.drawImage(heroImage(), x, y);
+  if (hero.dir !== "up") drawHeldLight(x, y);
   if (pose && !pose.behind) tool();
 }
 function drawFaller({ image, x, y, away, t }) { // umfallender Baum
@@ -2365,7 +2485,9 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   ctx.restore();
 }
 function drawThing(thing, x, y) { // Aufgestelltes
-  const image = PROPS[thing.id + (thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
+  if (light) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
@@ -2387,7 +2509,9 @@ function draw() {
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
   const camX = camera.x = heroX + 8 - (viewW >> 1) + shake, camY = camera.y = heroY + 8 - (viewH >> 1);
   lights.length = 0; rows.clear();
-  addLight("hero", heroX + 8, heroY + 8);
+  const torch = heldLight(), [tipX, tipY] = torchTip();
+  if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
+  else addLight("hero", heroX + 8, heroY + 8);
 
   // Boden
   const size = CHUNK * TILE;
@@ -2473,7 +2597,7 @@ function draw() {
   if (covered) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
-  for (const p of particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
+  for (const p of particles) if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
   drawWind();
 
@@ -2493,6 +2617,8 @@ function draw() {
   ctx.globalCompositeOperation = "lighter";
   for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
   ctx.globalCompositeOperation = "source-over";
+
+  for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -2546,7 +2672,7 @@ function startWorld() {
   newWorld(Math.floor(Math.random() * 1e9));
   Object.assign(hero, { x: start.x * TILE, y: start.y * TILE, dir: "up", walk: 0 });
   slots = Array(SLOTS).fill(null); selected = 0; clock = 0;
-  drops = []; fallers = []; particles = []; swing = target = null; known = new Set();
+  drops = []; fallers = []; particles = []; swing = target = null; known = new Set(); hinted = new Set(); torchLeft = BURN_TIME.fackel;
   stopPlacing(); $("build").classList.remove("news");
   writeSave();
 }

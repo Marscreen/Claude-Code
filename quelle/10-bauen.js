@@ -5,10 +5,17 @@ const THINGS = { // alles, was man in die Welt stellen kann. oven = Tempo beim S
   harzofen: { name: "Harzofen", text: "Brennt mit dem Harz der Eldgrey-Bäume. Schmilzt doppelt so schnell und schmiedet Greyeisen.", needs: { eldgreyholz: 8, pebble: 10 }, station: true, oven: 2 },
   ritualaltar: { name: "Ritualaltar", text: "Hier entstehen Waffen aus Blutstein und Aurit. Er flüstert, wenn du nahe bist.", needs: { greyredholz: 8, blutsteinbarren: 2, mushroom: 3 }, station: true },
 };
+// item = lässt sich aus der Hand hinstellen und wieder mitnehmen, walk = man kann darüberlaufen, light = Lichtart, frames = Bilder der Animation
+Object.assign(THINGS, {
+  fackel: { name: "Fackel", item: true, walk: true, light: "torch", frames: 4, up: 18 },
+  laterne: { name: "Laterne", item: true, walk: true, light: "lamp", up: 8 },
+});
 const FURNACES = ["schmelzofen", "harzofen"];
 // at = Station, an der man stehen muss (leer: überall). seconds = Dauer im Ofen.
 const RECIPES = [
   { id: "zweigbeisser", at: [], needs: { stick: 5 } },
+  { id: "fackel", at: [], needs: { stick: 1, kohle: 1 }, count: 4 },
+  { id: "laterne", at: ["werkbank"], needs: { mooskupferbarren: 2, mushroom: 1 } },
   { id: "kieselzahn", at: ["werkbank"], needs: { pebble: 4, lindrelholz: 2 } },
   { id: "kieselpicke", at: ["werkbank"], needs: { pebble: 5, lindrelholz: 2 } },
   { id: "eldspalter", at: ["werkbank"], needs: { mooskupferbarren: 3, lindrelholz: 3 } },
@@ -29,7 +36,8 @@ const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.station).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true }));
 const TABS = [["bauen", "hammer"], ...buildables.map(({ id }) => [id, id])];
 const recipesOf = tab => tab === "bauen" ? [...buildables, ...RECIPES.filter(r => !r.at.length)] : RECIPES.filter(r => r.at.includes(tab));
-const infoOf = id => THINGS[id] ?? ITEMS[id];
+const infoOf = id => ITEMS[id] ?? THINGS[id];
+const PLURAL = {}; // Mehrzahl, wenn sie nicht einfach mit n endet
 
 let craftTab = "bauen", craftPick = 0;
 let known = new Set();  // Rezepte, für die man schon einmal alles beisammen hatte
@@ -110,8 +118,9 @@ function craft(recipe) {
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
     takeAll(recipe.needs);
-    if (addItem(recipe.id, recipe.count ?? 1)) dropItem(recipe.id, 1, hero.x + 8, hero.y + 14);
-    toast(ITEMS[recipe.id].name + " hergestellt");
+    const rest = addItem(recipe.id, recipe.count ?? 1);
+    if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
+    toast((recipe.count > 1 ? recipe.count + " " : "") + ITEMS[recipe.id].name + (recipe.count > 1 ? PLURAL[recipe.id] ?? "n" : "") + " hergestellt");
     sound("craft");
   }
   inventoryChanged();
@@ -150,7 +159,7 @@ function placeSpot() { // Kachel vor der Figur
 function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
   return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
 }
-const canPlace = (x, y) => !isSolid(x, y) && !heroOn(x, y) && !tileAt(x, y).item;
+const canPlace = (x, y, id = placing) => !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
 function setThing(x, y, thing) {
   const key = x + "," + y;
   placed.set(key, thing);
@@ -166,6 +175,23 @@ function placeThing([x, y] = placeSpot()) {
   burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
   toast(name + " aufgestellt"); sound("place");
   stopPlacing(); inventoryChanged();
+}
+function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Hand hinstellen
+  const slot = slots[selected], id = ITEMS[slot?.id]?.place;
+  if (!id) return false;
+  if (!canPlace(x, y, id)) { toast("Hier ist kein Platz.", 900); return true; }
+  const { count, id: item, ...extra } = slot;
+  useUp(selected); setThing(x, y, { ...extra, id });
+  burst(x * TILE + 8, y * TILE + 12, 2, ["#b8a888", "#7c6c5c"], 5, 0.7);
+  sound("place"); inventoryChanged();
+  return true;
+}
+function pickThing(x, y) { // Aufgestelltes wieder mitnehmen
+  const key = x + "," + y, { id, ...extra } = placed.get(key);
+  placed.delete(key); refreshTile(x, y);
+  if (addItem(id, 1, extra)) dropItem(id, 1, x * TILE + 8, y * TILE + 10, { extra });
+  else toastGain(id, 1);
+  sound("pick"); inventoryChanged();
 }
 function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch im Ofen liegt
   const back = { ...THINGS[thing.id].needs };

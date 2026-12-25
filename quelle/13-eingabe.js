@@ -11,7 +11,7 @@ addEventListener("keydown", e => {
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
   else if (e.code === "Escape") { closePanel(); stopPlacing(); }
-  else if (/^Digit[1-5]$/.test(e.code)) { selected = e.code[5] - 1; showInventory(); }
+  else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
 addEventListener("keyup", e => { held.delete(e.code); if (e.code === "Space") releaseAction(); });
 
@@ -71,6 +71,7 @@ function tapWorld(tile) {
   }
   const near = reachable(tile);
   if (near) { pressAction(near); action.held = false; }
+  else if (ITEMS[slots[selected]?.id]?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
 function releaseStick() {
   if (action.tile && !stick.moved) releaseAction();
@@ -100,11 +101,12 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
-  const icon = placing ? "hammer" : target?.icon ?? "hand", state = icon + !!(target || placing) + !!target?.weak + !!placing;
+  const inHand = ITEMS[slots[selected]?.id]?.place && slots[selected].id;
+  const icon = placing ? "hammer" : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand) + !!target?.weak + !!placing;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon);
-  $("act").classList.toggle("idle", !target && !placing); $("act").classList.toggle("weak", !!target?.weak);
+  $("act").classList.toggle("idle", !target && !placing && !inHand); $("act").classList.toggle("weak", !!target?.weak);
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 

@@ -38,7 +38,9 @@ function drawHero(x, y) {
     ctx.fillStyle = COLORS.s; ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
+  if (hero.dir === "up") drawHeldLight(x, y);
   ctx.drawImage(heroImage(), x, y);
+  if (hero.dir !== "up") drawHeldLight(x, y);
   if (pose && !pose.behind) tool();
 }
 function drawFaller({ image, x, y, away, t }) { // umfallender Baum
@@ -51,7 +53,9 @@ function drawFaller({ image, x, y, away, t }) { // umfallender Baum
   ctx.restore();
 }
 function drawThing(thing, x, y) { // Aufgestelltes
-  const image = PROPS[thing.id + (thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  const { frames, light, up } = THINGS[thing.id], cx = x * TILE + 8, bottom = (y + 1) * TILE;
+  const image = PROPS[thing.id + (frames ? loop(Math.floor(clock / 6) + x * 3 + y, frames) : thing.queue?.length ? "Lit" : "")] ?? PROPS[thing.id];
+  if (light) addLight(flares(light, x, y), cx, bottom - up);
   ctx.drawImage(image, cx - (image.width >> 1) - camera.x, bottom - image.height + 2 - camera.y);
   if (thing.queue?.length) addLight("fire", cx, bottom - 6);
   if (thing.id === "ritualaltar") addLight("altar", cx, bottom - 24);
@@ -73,7 +77,9 @@ function draw() {
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
   const camX = camera.x = heroX + 8 - (viewW >> 1) + shake, camY = camera.y = heroY + 8 - (viewH >> 1);
   lights.length = 0; rows.clear();
-  addLight("hero", heroX + 8, heroY + 8);
+  const torch = heldLight(), [tipX, tipY] = torchTip();
+  if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
+  else addLight("hero", heroX + 8, heroY + 8);
 
   // Boden
   const size = CHUNK * TILE;
@@ -159,7 +165,7 @@ function draw() {
   if (covered) { // Figur schimmert durch die Baumkronen
     ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
   }
-  for (const p of particles) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
+  for (const p of particles) if (!p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
   drawWind();
 
@@ -179,6 +185,8 @@ function draw() {
   ctx.globalCompositeOperation = "lighter";
   for (const [kind, x, y] of lights) if (LIGHTS[kind + "Glow"]) stamp(ctx, LIGHTS[kind + "Glow"], x, y);
   ctx.globalCompositeOperation = "source-over";
+
+  for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;

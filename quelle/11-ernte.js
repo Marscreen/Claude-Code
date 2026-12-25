@@ -53,7 +53,8 @@ let target = null;
 const feet = () => [hero.x + 8, hero.y + 11];
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 };
-  if (tile.thing && THINGS[tile.thing.id]?.station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
+  if (tile.thing && THINGS[tile.thing.id].station) return { ...here, use: () => openCraft(tile.thing.id), icon: "hand" };
+  if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -66,8 +67,8 @@ function findTarget() {
     if (distance > 15) continue;
     const facing = distance ? (nx * dx + ny * dy) / distance : 1, score = distance - facing * 12 - (wanted ? 100 : 0);
     if ((facing < 0.4 && !wanted) || score >= bestScore) continue;
-    const found = usableAt(x, y);
-    if (found) { best = found; bestScore = score; }
+    const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
+    if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
   return best;
 }
@@ -122,9 +123,9 @@ function updateAction(input) {
     if (placing && action.pressed) placeThing();
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
-    else if (action.pressed && !target) toast("Hier gibt es nichts zu tun.", 900);
+    else if (action.pressed && !target && !placeSelected(action.spot ?? undefined)) toast("Hier gibt es nichts zu tun.", 900);
     if (action.pressed && !action.held) action.tile = null;
-    action.pressed = false;
+    action.pressed = false; action.spot = null;
   }
 }
 function startHarvest() {

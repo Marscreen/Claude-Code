@@ -22,7 +22,10 @@ for (let size = 0; size < ROCK_SIZE.length; size++) for (let v = 0; v < ROCK_VAR
 for (let v = 0; v < LOG_VARIANTS; v++) PROPS["log" + v] = toImage(paintLog(v));
 for (let v = 0; v < DEAD_VARIANTS; v++) PROPS["deadtree" + v] = toImage(paintDeadTree(v));
 for (const [id, arts] of Object.entries(GROUND_ART)) ITEMS[id].lying = [images[id], ...arts.map(art => toImage(art))];
+for (let i = 0; i < FLAMES.length; i++) { PROPS["fackel" + i] = toImage(paintTorch(i, 9, true)); images["handTorch" + i] = toImage(paintTorch(i, 7)); }
+images.handLamp = toImage(paintHandLamp(true)); images.handLampOut = toImage(paintHandLamp(false));
 Object.assign(PROPS, {
+  laterne: images.handLamp,
   lantern: toImage(paintLantern()), grave: toImage(paintGrave()), barrel: toImage(paintBarrel()), hay: toImage(paintHay()),
   werkbank: toImage(paintWorkbench()), ritualaltar: toImage(paintAltar()),
   schmelzofen: toImage(paintFurnace(false)), schmelzofenLit: toImage(paintFurnace(true)),
@@ -45,7 +48,11 @@ function makeLight(radius, [r, g, b], strength) {
 }
 // Jede Lichtart nimmt ein Stück Dunkelheit weg, "…Glow" legt einen farbigen Schein darüber
 const LIGHTS = {
-  hero: makeLight(84, [0, 0, 0], 0.95),
+  hero: makeLight(74, [0, 0, 0], 0.88), // ohne Licht in der Hand
+  heldTorch: makeLight(104, [0, 0, 0], 0.96), heldTorchGlow: makeLight(104, [255, 140, 50], 0.13), heldTorchLow: makeLight(99, [0, 0, 0], 0.95), heldTorchLowGlow: makeLight(99, [255, 140, 50], 0.11),
+  heldLamp: makeLight(124, [0, 0, 0], 0.97), heldLampGlow: makeLight(124, [255, 200, 120], 0.09),
+  torch: makeLight(62, [0, 0, 0], 0.93), torchGlow: makeLight(62, [255, 130, 45], 0.24), torchLow: makeLight(58, [0, 0, 0], 0.91), torchLowGlow: makeLight(58, [255, 130, 45], 0.2),
+  lamp: makeLight(76, [0, 0, 0], 0.93), lampGlow: makeLight(76, [255, 180, 90], 0.17),
   lantern: makeLight(46, [0, 0, 0], 0.9), lanternGlow: makeLight(46, [255, 150, 60], 0.2),
   mushroom: makeLight(16, [0, 0, 0], 0.7), mushroomGlow: makeLight(16, [255, 190, 80], 0.22),
   fire: makeLight(56, [0, 0, 0], 0.92), fireGlow: makeLight(56, [255, 120, 40], 0.26),
