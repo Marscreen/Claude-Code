@@ -61,6 +61,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (freeze > 0) { freeze--; updateParticles(); return; } // kurzer Halt bei harten Treffern
   clock++;
   if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
+  if (telling) { updateKlang(); return; } // ein Bild erzählt
   if (travel) { updateTravel(); updateKlang(); return; } // zwischen zwei Orten
   const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
   if (!vitals.dead) {

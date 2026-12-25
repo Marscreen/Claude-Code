@@ -214,7 +214,7 @@ function thinkFoe(foe) {
       if (foe.t >= 44) setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight && !vitals.dead) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -226,7 +226,7 @@ function thinkFoe(foe) {
     case "idle":
       if (foe.t % 110 === 1) { const a = Math.random() * 6.28, back = Math.hypot(foe.homeX - foe.x, foe.homeY - foe.y) > 70; foe.wx = back ? (foe.homeX - foe.x) / 90 : Math.cos(a) * kind.speed * 0.4; foe.wy = back ? (foe.homeY - foe.y) / 90 : Math.sin(a) * kind.speed * 0.4; }
       if (foe.t % 110 < 60) walkFoe(foe, foe.wx, foe.wy);
-      if (!vitals.dead && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
+      if (!vitals.dead && !woodKin(foe) && (foe.hunt || foe.siege || (far < kind.sight * (foe.level > 1 ? 1.1 : 1) && (far < 44 || clearLine(foe))))) { setFoe(foe, "chase"); foe.alert = clock; foeVoice(foe, 1.4); }
       return;
     case "wind":
       if (foe.t < foe.move.wind * 0.6 && foe.move.type !== "slam") { const length = far || 1; foe.ax = (hx - foe.x) / length; foe.ay = (hy - foe.y) / length; turnTo(foe, hx); } // zielt noch
@@ -278,6 +278,7 @@ function circle(foe, speed) {
 function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden) return;
   if (foe.phantom) { dissolve(foe); return; }
+  if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type);
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }

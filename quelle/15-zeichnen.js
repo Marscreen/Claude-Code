@@ -287,6 +287,7 @@ function draw() {
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();
+  if (panel === "map") drawMap();
   const away = Math.max(sleepShade(), travelShade()); // schlafen oder durch eine Tür gehen
   if (away) { ctx.fillStyle = `rgba(5, 4, 11, ${away})`; ctx.fillRect(0, 0, viewW, viewH); }
   drawFace();

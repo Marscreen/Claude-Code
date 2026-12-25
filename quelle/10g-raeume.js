@@ -15,11 +15,12 @@ function makeHall(def, i) {
   return hall;
 }
 function furnish() { // feste Möbel, die man benutzen, aber nicht mitnehmen kann. Was in der Kiste liegt, bleibt
-  const old = [...placed].filter(([, thing]) => thing.fixed); for (const [key] of old) placed.delete(key);
+  const old = [...placed].filter(([, thing]) => thing.fixed), keep = new Set();
   for (const hall of halls) for (const [x, y, id, gift] of hall.def.things ?? []) {
     const before = old.find(([key, thing]) => thing.id === id && cellAt(...key.split(",").map(Number)) === hall)?.[1], items = gift && [...Object.entries(gift).map(([id, count]) => ({ id, count })), ...Array(CHEST).fill(null)].slice(0, CHEST);
-    placed.set(`${hall.left + x},${hall.top + y}`, before ?? { id, fixed: true, ...(items && { items }) });
+    const key = `${hall.left + x},${hall.top + y}`; keep.add(key); placed.set(key, before ?? { id, fixed: true, ...(items && { items }) });
   }
+  for (const [key] of old) if (!keep.has(key)) placed.delete(key);
 }
 function cellAt(x, y) { // Zimmer oder Höhle, zu der diese ferne Kachel gehört
   if (x < FAR) return null;
@@ -134,7 +135,7 @@ Object.assign(RUIN_PARTS, {
   schreibtisch: piece("schreibtisch", { wide: 2, pick: () => letterRead() ? 1 : 0, flames: [[5, 2]], act: () => readDesk(), icon: "book" }),
   spiegel: piece("spiegel", { pick: mirrorView, act: () => { figureNew = false; if (vitals.mind < 35) toast("Dein Spiegelbild blinzelt zuerst.", 2600); openPanel("figure"); } }),
   hocker: piece("hocker", {}),
-  topf: piece("topf", { use: ["Du gießt sie nie. Sie wächst trotzdem.", "In der Mitte der Pflanze ist ein Auge. Es schläft."] }),
+  topf: piece("topf", { act: () => askPot(), use: ["Du gießt sie nie. Sie wächst trotzdem.", "In der Mitte der Pflanze ist ein Auge. Es schläft."] }),
   flaschen: piece("flaschen", { lift: 3, variants: 6 }), geweih: piece("geweih", { lift: 4, wide: 2 }),
   aushang: piece("aushang", { lift: 4, wide: 2, pick: () => boardNews() ? 1 : 0, act: () => openBoard(), icon: "reden" }),
   theke0: piece("theke", { act: () => talkTo("wirt"), icon: "reden" }), theke1: piece("theke", { variant: 1, act: () => talkTo("wirt"), icon: "reden" }), theke2: piece("theke", { variant: 2, flames: [[7, 2]], act: () => talkTo("wirt"), icon: "reden" }), theke5: piece("theke", { variant: 5, act: () => talkTo("wirt"), icon: "reden" }),

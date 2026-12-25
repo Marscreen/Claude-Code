@@ -48,6 +48,10 @@ exports.open = async ({ monsters = false, ...options } = {}, address = "file://"
   return { b, c, p, errs };
 };
 exports.iphone = devices["iPhone 13"];
+exports.touch = async p => { // echte Finger: down(id, x, y), move(id, x, y), up(id)
+  const cdp = await p.context().newCDPSession(p), points = new Map(), send = type => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...points].map(([id, [x, y]]) => ({ id, x, y })) });
+  return { down: (id, x, y) => { points.set(id, [x, y]); return send("touchStart"); }, move: (id, x, y) => { points.set(id, [x, y]); return send("touchMove"); }, up: id => { points.delete(id); return send(points.size ? "touchMove" : "touchEnd"); } };
+};
 let bad = 0;
 exports.ok = (name, cond, info = "") => { if (!cond) bad++; console.log((cond ? "ok     " : "FEHLER ") + name, cond ? "" : JSON.stringify(info)); };
 exports.end = () => { console.log(bad ? bad + " FEHLER" : "alles ok"); process.exitCode = bad ? 1 : 0; };

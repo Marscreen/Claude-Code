@@ -42,8 +42,16 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
    sinkt im Dunkeln: Stimmen, Schatten, Trugbilder), Lärm lockt an, der Verfolger (kommt nur, wenn man wegsieht, Licht hält
    ihn auf), Gewitter mit Gestalten im Blitz, es klopft an der eigenen Tür (acht Besucher), wandernde Puppen, der Wald rächt
    sich (Bäume laufen, wenn niemand hinsieht), sechs Schreckmomente. Optionen im Buch: Ton und Schreckmomente
-10. [ ] Welt und Story: Räume zum Betreten, Wirt mit Aufträgen, Tagebuchseiten, Höhlen unter Ruinen, Karte, Händler,
-    geheime Morse-Kombos und Morse-Rätsel in Ruinen, Runen und Opfer am Ritualaltar, Baumriesen
+10. [ ] Welt und Story, in Teilen:
+    - [x] Räume zum Betreten: deine Hütte, die Taverne, die Scheune mit dem Keller
+    - [x] Geschichte von Jona, dem Wirt Bram und dem Pflanzer, 16 Tagebuchseiten, Aufträge gegen Zähne, goldenes Licht zum
+          Ziel, zwei Enden (Same verbrennen oder einpflanzen)
+    - [x] Karte, die sich beim Laufen aufdeckt, mit eigenem Zeichen
+    - [ ] Höhlen unter Ruinen
+    - [ ] Rätsel in Ruinen und Hinweise auf die geheimen Morse-Kombos
+    - [ ] Maskierter Händler am Wegrand
+    - [ ] Runen und Opfer am Ritualaltar
+    - [ ] Baumriesen
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.

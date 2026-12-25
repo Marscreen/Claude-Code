@@ -112,7 +112,7 @@ function refreshBag() {
 }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft", "book", "ask", "figure"];
+const PANELS = ["inventory", "craft", "book", "ask", "figure", "map"];
 let panel = null;
 function openPanel(id, box = null) { // box = offene Kiste
   if (panel === id && box === chest) return;
@@ -125,6 +125,7 @@ function openPanel(id, box = null) { // box = offene Kiste
   if (id === "craft") showCraft();
   if (id === "book") showBook();
   if (id === "figure") showFigure();
+  if (id === "map") showMap();
 }
 const closePanel = () => openPanel(null);
 function select(i) { // Platz in der Schnellleiste wählen

@@ -16,11 +16,11 @@ const HALLS = [
     "#...<GS.#",
     "#.......#",
     "#.......#",
-    "#D<....M#",
+    "#D<.y..M#",
     "#h......#",
     "#......p#",
     "####@####"],
-  parts: { F: "fenster", G: "garderobe", S: "standuhr", D: "schreibtisch", M: "spiegel", h: "hocker", p: "topf" },
+  parts: { F: "fenster", G: "garderobe", S: "standuhr", D: "schreibtisch", M: "spiegel", h: "hocker", p: "topf", y: "jona" },
   things: [[1, 2, "bett"], [3, 2, "kamin"], [7, 2, "kiste", { fackel: 4, beere: 6, verband: 1 }]], rugs: [{ x: 45, y: 54, w: 54, h: 38, tones: ["#581426", "#7c1f2e", "#a87020"] }] },
 
   { id: "taverne", name: "Taverne", place: 1, kind: 9, lit: true, dark: 0.7, wall: "tapete", ground: "boards", rows: [

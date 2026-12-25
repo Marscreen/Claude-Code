@@ -47,6 +47,7 @@ function advance(step) { // nächster Abschnitt der Geschichte
 function refreshInside() { for (const key of chunks.keys()) if (parseInt(key) * CHUNK > FAR) chunks.delete(key); } // drinnen hat sich etwas geändert
 function trackSpot() { // Ziel des goldenen Lichts
   if (story.track === "story") return QUESTS[story.step].spot();
+  if (typeof story.track === "object") return [story.track.x * TILE, story.track.y * TILE]; // Zeichen auf der Karte
   const job = story.jobs[story.track]; if (!job) { story.track = "story"; return trackSpot(); }
   return jobSpot(job);
 }
@@ -164,7 +165,7 @@ function talkTo(who) {
   story.said[who] = n + 1; save(); sound("mumble");
   dialog(who, name, typeof line === "function" ? line() : line, ["Weiter zuhören", () => talkTo(who)], more?.(), ["Gehen"]);
 }
-const gone = who => story.ending === "gaertner" ? who !== "wirt" && who !== "fremder" : who === "lene" && story.ending !== "frei"; // wer nicht mehr da ist
+const gone = who => story.ending === "gaertner" ? who !== "wirt" && who !== "fremder" : (who === "lene" || who === "jona") && story.ending !== "frei"; // wer nicht mehr da ist
 function drawCard() {
   if (!countItem("zahn")) return; takeItems("zahn", 1); inventoryChanged(); sound("page");
   const win = Math.random() < 0.46;
@@ -219,7 +220,9 @@ function seedFound(late) {
 }
 function updateStory() {
   while (cues.length && cues[0][0] <= clock) cues.shift()[1]();
+  if (clock % 15 === 0) explore();
   if (clock % 30) return;
+  if (typeof story.track === "object" && Math.hypot(story.track.x * TILE - hero.x - 8, story.track.y * TILE - hero.y - 11) < 52) { toast("Du bist da: " + story.track.name, 2600); story.track = "story"; }
   const zone = inside ? 0 : zoneHere(); if (zone > story.reach) { story.reach = zone; story.offersAt = 0; }
   if (panel || vitals.dead || travel || sleeping || clock < visionAt || fighting()) return;
   const { step } = story, late = clock - visionAt > 1200;
@@ -304,6 +307,6 @@ Object.assign(BOOK_PAGES, { tagebuch: () => {
 } });
 
 // ZÄHNE: das Geld dieser Gegend
-ITEMS.zahn = { name: "Zähne", text: "Hier bezahlt man damit. Niemand fragt, von wem sie sind.", art: icon16(p => {
+newItem("zahn", { name: "Zähne", text: "Hier bezahlt man damit. Niemand fragt, von wem sie sind.", art: icon16(p => {
   for (const [x, y, s] of [[2, 3, 1], [8, 7, 0]]) { p.poly([[x, y], [x + 6, y], [x + 6.4, y + 3], [x + 5.2, y + 7], [x + 3.9, y + 7], [x + 3.2, y + 4.4], [x + 2.4, y + 7], [x + 1, y + 7], [x - 0.2, y + 3]], (i, j) => i < x + 2 ? "w" : i > x + 4 ? "E" : "e"); p.put(x + 2, y + 1, "w"); if (s) { p.put(x + 4, y + 2, "9"); p.put(x + 4, y + 3, "x"); } else p.put(x + 1, y + 7, "9"); }
-}) };
+}) });

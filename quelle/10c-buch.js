@@ -38,6 +38,10 @@ const BOOK_PAGES = {
   },
   hilfe: () => [
     page("Laufen", "Zieh irgendwo auf dem Bildschirm."),
+    page("Die Geschichte", "Ein goldenes Licht am Bildschirmrand führt dich zum nächsten Ziel. Die Zahl daneben sagt, wie viele Schritte es noch sind. Was zu tun ist, steht vorne im Buch unter Tagebuch. Dort sammelst du auch die Seiten, die du beim Durchsuchen der Ruinen findest."),
+    page("Türen", "Deine Hütte, die Taverne und die Scheune kannst du betreten. Geh einfach in die Tür hinein. Was dich verfolgt, bleibt draußen und wartet."),
+    page("Karte", "Die Karte oben rechts deckt sich beim Laufen auf. Zieh sie mit dem Finger, mit zwei Fingern wird sie größer oder kleiner. Tippe ein Zeichen an, dann führt dich das goldene Licht dorthin. Tippst du auf eine freie Stelle, setzt du dir selbst ein Ziel."),
+    page("Aufträge und Zähne", "In der Taverne hängt ein Brett mit Aufträgen. Drei davon kannst du gleichzeitig annehmen. Bezahlt wird mit Zähnen, dafür gibt dir Bram Essen, Licht und Gerüchte."),
     page("Fällen und Abbauen", "Stell dich an einen Baum oder Felsen und halte die große Taste. Du kannst auch den Finger auf den Baum legen. Das passende Werkzeug wird von selbst genommen."),
     page("Baumenü", "Der Hammer oben rechts. Dort stellst du Werkbank und Öfen auf und baust Werkzeuge."),
     page("Hausbau", "Das Haus oben rechts öffnet den Baumodus. Zieh mit dem Finger über den Boden, schon stehen Wände, Fenster oder Türen. Laufen kannst du dabei mit dem Kreis links. Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Tippst du ein gewähltes Teil noch einmal an, wechselt die Holzart.", "Ist ein Raum rundherum zu, bekommt er von selbst ein Dach. Boden kannst du auch auf Wasser legen."),
@@ -66,7 +70,7 @@ const BOOK_PAGES = {
     page("Puppen", "Sie bewegen sich nur, wenn niemand hinsieht, und immer in Richtung deines Hauses. Am besten verbrennst du sie an einem Lagerfeuer."),
     page("Der Wald", "Er zählt mit, wie viele Bäume du fällst. Lass dir Zeit oder pflanze Samen, sonst rücken andere Bäume nach. Sie gehen nur, wenn du nicht hinsiehst."),
     page("Tod", "Du verlierst alles, was du bei dir hast. Dein altes Ich steht dort wieder auf und trägt deine Sachen. Das blaue Licht am Bildschirmrand zeigt dir den Weg. Besiege es, dann gehört alles wieder dir."),
-    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. 1 bis 5: Leiste."),
+    page("Tastatur am Computer", "Laufen: Pfeile oder WASD. Leertaste: Aktion. J: Schwert. L: Blocken. Umschalt: Rollen. Q: Wand. H: Hausbau. E: Inventar. B: Baumenü. M: Karte. 1 bis 5: Leiste."),
   ].flat(),
   optionen: () => {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };

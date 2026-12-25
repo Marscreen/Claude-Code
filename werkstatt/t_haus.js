@@ -47,7 +47,7 @@ const L = require("./lib");
   await T("touchStart", W); await wait(420); await T("touchEnd"); await wait(30); L.ok("halten baut drei Wände", await count() === n + 3, await count() - n);
   // Speichern, anderes Holz, Steg
   const x = await p.evaluate(() => {
-    const out = {}, pack = () => JSON.stringify([[...placed].map(([k, t]) => [k, t.id, t.wood]), [...floors], rooms.map(r => [r.tiles.size, r.walls.size, r.left, r.top])]), a = pack(); writeSave(); load(); out.same = a === pack();
+    const out = {}, pack = () => JSON.stringify([[...placed].filter(([, t]) => !t.fixed).map(([k, t]) => [k, t.id, t.wood]), [...floors], rooms.map(r => [r.tiles.size, r.walls.size, r.left, r.top])]), a = pack(); writeSave(); load(); out.same = a === pack();
     out.queue = rooms.length; slots.fill(null); bot.give({ eldgreyholz: 5 }); const s = bot.find((t, x, y) => t.ground === "water" && tileAt(x + 1, y).ground === "water" && !isSolid(x - 1, y), 160);
     hero.x = (s[0] - 1) * 16; hero.y = s[1] * 16; const before = isSolid(...s); out.steg = buildPart("boden", ...s) && before && !isSolid(...s); out.holz = floors.get(s + ""); hero.x = s[0] * 16; out.trocken = !removePart(...s); return out;
   });

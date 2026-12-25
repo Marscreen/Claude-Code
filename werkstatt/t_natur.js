@@ -26,5 +26,6 @@ const L = require("./lib");
   L.ok("Blätter fliegen, Böe endet und kommt wieder", r.leaves > 5 && r.planned >= 15 && r.planned <= 57 && r.auto, r);
   L.ok("viele Formen im Startwald", r.formen.lindrel === 8 && r.formen.busch >= 8 && r.formen.fels >= 12 && r.formen.blumen > 60, r.formen);
   L.ok("Stamm und toter Baum geben Stöcke", r.a > 0 && r.b2 > 0 && r.s1 >= 1 && r.s2 >= r.s1 + 2, r);
+  const bare = await p.evaluate(() => Object.keys(ITEMS).filter(id => !images[id]?.width || !ITEMS[id].icon)); L.ok("Jeder Gegenstand hat ein Bild", !bare.length, bare);
   L.ok("keine Fehlermeldungen", !errs.length, errs.slice(0, 3)); L.end(); await b.close();
 })();

@@ -5,6 +5,7 @@ const KEYS = {
 };
 const held = new Set();
 addEventListener("keydown", e => {
+  if (telling) { if ((e.code === "Space" || e.code === "Enter") && !e.repeat) { e.preventDefault(); nextScene(); } return; } // ein Bild erzählt
   if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
   else if (e.repeat) { if (e.code === "Space") e.preventDefault(); }
   else if (e.code === "Space") { e.preventDefault(); if (!panel) pressAction(); }
@@ -15,6 +16,7 @@ addEventListener("keydown", e => {
   else if (e.code === "KeyH") toggleBuilding();
   else if (e.code === "KeyE" || e.code === "KeyI") openPanel(inventoryOpen() ? null : "inventory");
   else if (e.code === "KeyB") toggleBuildMenu();
+  else if (e.code === "KeyM") { if (!vitals.dead) panel === "map" ? closePanel() : openMap(); }
   else if (e.code === "Escape") { closePanel(); stopPlacing(); stopBuilding(); }
   else if (/^Digit[1-5]$/.test(e.code)) { select(e.code[5] - 1); showInventory(); }
 });
@@ -127,6 +129,8 @@ fillSlot($("guard"), "guard");
 $("house").addEventListener("click", () => { toggleBuilding(); $("house").blur(); });
 $("journal").addEventListener("click", () => { panel === "book" ? closePanel() : openBook(); $("journal").blur(); });
 fillSlot($("journal"), "book");
+$("chart").addEventListener("click", () => { panel === "map" ? closePanel() : openMap(); $("chart").blur(); });
+fillSlot($("chart"), "map");
 function toggleBuildMenu() {
   if (building) stopBuilding();
   if (placing) stopPlacing();

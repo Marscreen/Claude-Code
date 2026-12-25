@@ -5,7 +5,8 @@ for (const [id, art] of Object.entries(HERO_ART)) {
   images[id] = toImage(shadeHero(art));
   images[id + "Mirror"] = toImage(shadeHero(art), { mirror: true });
 }
-for (const [id, item] of Object.entries(ITEMS)) { images[id] = toImage(item.art, withTones(item.tones)); item.icon = images[id].toDataURL(); }
+function newItem(id, item) { ITEMS[id] = item; images[id] = toImage(item.art, withTones(item.tones)); item.icon = images[id].toDataURL(); } // auch für Gegenstände, die erst später im Quelltext dazukommen
+for (const [id, item] of Object.entries(ITEMS)) newItem(id, item);
 const icons = Object.fromEntries(Object.entries(ICONS).map(([id, art]) => [id, toImage(art, withTones(TONES.stone)).toDataURL()]));
 ZONES.forEach((zone, z) => {
   const colors = { ...COLORS, ...zone.plants };

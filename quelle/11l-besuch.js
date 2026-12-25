@@ -155,6 +155,7 @@ const MAX_WALKERS = 9;
 const packForest = () => [...walkers];
 function wakeForest(list = []) { walkers = new Map(list); walkedOff = new Set([...walkers.values()].map(one => one.from)); }
 function angerForest() { // ein Baum ist gefallen
+  if (story.ending) return; // niemand zählt mehr mit
   horror.grudge++;
   if (horror.grudge === 10) { sound("root", null, 1.3); hint("grudge", "Ein Raunen geht durch die Bäume. Sie haben mitgezählt.", 4200); }
   if (horror.grudge < horror.wrath) return;

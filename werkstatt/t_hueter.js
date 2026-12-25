@@ -16,8 +16,8 @@ const L = require("./lib");
       let hit = false; for (let attempt = 0; attempt < 24 && !hit; attempt++) { foes = foes.filter(f => f === boss); marks = []; bolts = []; boss.phase = move.phase ?? 1; boss.hp = boss.max * (boss.phase === 2 ? 0.4 : 0.9); Object.assign(vitals, { life: 1e6, safe: 0, dead: 0, stun: 0 }); near(boss, Math.min(move.to - 6, Math.max(move.from + 8, 34)) * (attempt % 2 ? -1 : 1)); boss.cool = 999; const life = vitals.life; beginMove(boss, move); for (let i = 0; i < move.wind + move.time + 70; i++) { update(); if (i % 9 === 0) draw(); } hit = vitals.life < life || (move.type === "summon" && foes.length > 1) || move.type === "blink"; }
       if (!hit) out.missed.push(move.type + (move.kind ?? ""));
     }
-    foes = foes.filter(f => f === boss); boss.phase = 1; boss.hp = boss.max * 0.45; boss.cool = 0; setFoe(boss, "chase"); near(boss, 60); vitals.life = 1e6; bot.steps(3); out.second = boss.phase;
-    hero.x = boss.x + 16 * 19; freeHero(); setFoe(boss, "chase"); bot.steps(3); out.flee = [boss.state, boss.hp === boss.max, !!boss.gone];
+    foes = foes.filter(f => f === boss); boss.phase = 1; boss.hp = boss.max * 0.45; boss.cool = 0; setFoe(boss, "chase"); near(boss, 60); vitals.life = 1e6; freeze = 0; bot.steps(3); out.second = boss.phase;
+    hero.x = boss.x + 16 * 19; freeHero(); setFoe(boss, "chase"); freeze = 0; bot.steps(3); out.flee = [boss.state, boss.hp === boss.max, !!boss.gone];
     return out;
   }));
   L.ok("Acht Hüter schlafen in ihren Hallen", all.length === 8 && all.every(r => r.sleeps === "sleep"), all.map(r => [r.name, r.sleeps])); L.ok("Sie wachen auf und zeigen ihr Leben", all.every(r => r.wakes === "roar" && r.shown), all.map(r => [r.name, r.wakes, r.shown]));

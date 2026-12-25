@@ -67,6 +67,7 @@ function usableAt(x, y) {
   const way = usableWay(x, y, here); if (way) return way;
   if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
   if (tile.part && RUIN_PARTS[tile.part].inner) return usableInner(x, y, here, tile);
+  if (tile.thing?.id === "ritualaltar" && story.step === 8) return { ...here, use: () => askSeed(x, y), icon: "goldsame" };
   if (tile.thing && THINGS[tile.thing.id].station) return { ...here, wide: THINGS[tile.thing.id].wide ?? 1, use: () => openCraft(tile.thing.id), icon: "hand" };
   if (tile.thing && THINGS[tile.thing.id].item) return { ...here, use: () => pickThing(x, y), icon: "hand", minor: true };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
@@ -188,7 +189,7 @@ function fellTree({ kind, young, tile, left, top, key, struck }, cx, cy) { // st
   sound("fall", { x: cx, y: cy }, 1.3); if (!struck) makeNoise(20);
 }
 function treeLands({ x, y, away, kind, young, image }) {
-  const wood = young ? 1 : 3 + (Math.random() < 0.4 ? 1 : 0), length = image.height * 0.7;
+  const wood = (young ? 1 : 3 + (Math.random() < 0.4 ? 1 : 0)) * (story.ending === "gaertner" ? 2 : 1), length = image.height * 0.7;
   for (let i = 0; i < wood; i++) dropItem(kind + "holz", 1, x + away * length * (0.3 + 0.6 * i / wood), y - 4, { vx: away * 0.2 });
   dropItem("stick", young ? 1 : 1 + Math.round(Math.random()), x + away * length, y - 4);
   if (!young && Math.random() < 0.3) dropItem("kohle", 1, x, y - 3);

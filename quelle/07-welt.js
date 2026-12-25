@@ -280,6 +280,7 @@ function tileAt(x, y) {
 function refreshTile(x, y) { // nach einer Änderung neu berechnen
   const cx = Math.floor(x / CHUNK), cy = Math.floor(y / CHUNK), chunk = chunks.get(cx + "," + cy);
   if (chunk) chunk.tiles[(y - cy * CHUNK) * CHUNK + x - cx * CHUNK] = makeTile(x, y);
+  forgetMap(x, y);
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
