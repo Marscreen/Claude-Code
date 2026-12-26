@@ -110,7 +110,7 @@ function drawToolInHand(gear, x, y, hx, hy, bob) {
   const cx = x + hx, cy = y + hy + bob;
   if (gear === "geist") { const lit = clock - bright < 20 || (clock >> 3) % 2; ctx.fillStyle = COLORS.k; ctx.fillRect(cx - 4, cy - 1, 8, 10); ctx.fillStyle = COLORS.q; ctx.fillRect(cx - 3, cy, 6, 1); ctx.fillRect(cx - 3, cy + 7, 6, 1); ctx.fillStyle = lit ? "#a8c0e4" : "#5c80c8"; ctx.fillRect(cx - 2, cy + 2, 4, 5); ctx.fillStyle = "#f4f9ff"; ctx.fillRect(cx - 1, cy + 3 + (clock >> 4) % 2, 2, 3); fistAt(cx, cy - 1); return; }
   if (gear === "schaufel") { const angle = dug ? dug.angle + Math.sin(dug.t / 16 * Math.PI) * 0.7 : { right: 0.9, left: 2.24, down: 1.2, up: -1.9 }[hero.dir], out = dug ? Math.sin(dug.t / 16 * Math.PI) * 6 : 0; ctx.drawImage(shovelTurned(angle), Math.round(cx - 13 + Math.cos(angle) * out), Math.round(cy - 12 + Math.sin(angle) * out)); fistAt(cx, cy); return; }
-  if (gear === "heim") { ctx.drawImage(images.heimschluessel, Math.round(cx - 8), Math.round(cy - 6)); return; }
+  if (!gloveImages[gear]) { ctx.drawImage(images[slots[selected].id], Math.round(cx - 8), Math.round(cy - 6)); return; } // Schlüssel, Pistole, Beutel: einfach das Ding selbst
   const hit = gear === "faust" && punched ? Math.sin(Math.min(1, punched.t / 12) * Math.PI) * 13 : 0, angle = punched?.angle ?? aim?.angle ?? FACE_ANGLE[hero.dir], px = Math.round(cx + Math.cos(angle) * hit), py = Math.round(cy + Math.sin(angle) * hit); ctx.drawImage(gloveImages[gear], px - 6, py - 6);
   if (gear === "frost" && clock % 9 === 0) particles.push({ x: hero.x + hx + 3 + Math.random() * 6, y: hero.y + 14, z: 6, vx: 0, vy: 0, vz: -0.1, fall: 0, life: 22, color: "#a8e4f4", size: 1, glow: true });
 }

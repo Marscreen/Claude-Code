@@ -42,7 +42,7 @@ let groundFires = [];       // kleine Feuer am Boden
 let scorches = [];     // Brandflecken
 let hand = null;       // der Totengriff unterwegs
 let nextShot = 0;
-const gearOf = () => ITEMS[slots[selected]?.id]?.gear;
+const gearOf = () => dream ? undefined : ITEMS[slots[selected]?.id]?.gear; // im Traum hat man nichts dabei
 const FACE_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
 const quiver = () => slots.findIndex(slot => ITEMS[slot?.id]?.arrow); // es fliegt immer der Pfeil, der im Rucksack am weitesten vorne liegt
 const arrowCount = () => slots.reduce((sum, slot) => sum + (ITEMS[slot?.id]?.arrow ? slot.count : 0), 0);

@@ -186,6 +186,7 @@ function showStatus() {
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zum Ziel
+  if (dream) return; // im Traum führt kein Weg nach Hause
   drawQuestGuide();
   for (const ghost of ghosts) {
     const [x, y] = guideTo(ghost.x, ghost.y);

@@ -245,6 +245,7 @@ function paintInside(chunk) { // Boden eines fernen Weltstücks
 }
 function roomView(camX, camY) { // kleine Zimmer stehen ruhig in der Mitte des Bildes, in großen läuft es mit
   if (!inside || inside.cave || inside.crypt) return [camX, camY];
+  if (dream && inside.dream) return dreamView(camX, camY); // siehe 11zg
   const { left, top, right, bottom } = inside, wide = (right - left + 1) * TILE, high = (bottom - top + 1) * TILE, fit = (at, from, size, view, share) => size <= view * share ? from + (size - view) / 2 : Math.max(from - view * 0.12, Math.min(from + size - view * 0.7, at));
   return [Math.round(wide <= viewW ? left * TILE + (wide - viewW) / 2 : Math.max(left * TILE - 8, Math.min((right + 1) * TILE + 8 - viewW, camX))), Math.round(fit(camY, top * TILE, high, viewH, 0.72) + (high <= viewH * 0.72 ? viewH * 0.05 : 0))];
 }
