@@ -41,6 +41,7 @@ function updateMind() {
     else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
+    if (kehrHere() && !near) change = Math.min(change, 0) - MIND_FALL * 0.8; // drüben hilft auch die Fackel in der Hand nicht ganz
     if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && scarred("kopf")) change /= 2; if (change < 0 && buffed("still")) change = 0;
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();

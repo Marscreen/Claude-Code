@@ -16,7 +16,7 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
     updateFlow(); out.flow = flow.at === clock || clock - flow.at < 60; out.way = flowAt(flow.x, flow.y); return out;
   });
   L.ok("Wind, Wege und Meldungen laufen in der neuen Welt sofort", life.wind > 0 && life.wind < 60 * 60 && life.flow && life.way === 0 && life.gain === "+2 Stock" && life.again === "+1 Stock", life);
-  await play(); await p.evaluate(() => { writeSave(); const data = JSON.parse(localStorage.getItem(SAVE_KEY)); data.clock = 50; localStorage.setItem(SAVE_KEY, JSON.stringify(data)); load(); closePanel(); }); const loaded = (await late()).filter(one => !/^(vitals|horror|trader|story|nestRest|felled|nextSiege|nextWild|nextPack|gathered|slain|placed|floors|sold)/.test(one));
+  await play(); await p.evaluate(() => { writeSave(); const data = JSON.parse(localStorage.getItem(SAVE_KEY)); data.clock = 50; localStorage.setItem(SAVE_KEY, JSON.stringify(data)); load(); closePanel(); }); const loaded = (await late()).filter(one => !/^(vitals|horror|trader|story|nestRest|felled|nextSiege|nextWild|nextPack|moon|gathered|slain|placed|floors|sold)/.test(one));
   L.ok("Auch nach dem Laden fängt alles frisch an", !loaded.length, loaded);
   L.ok("Keine Fehler", !errs.length, errs.slice(0, 3)); await b.close(); L.end();
 })();

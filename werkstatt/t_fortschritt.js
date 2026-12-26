@@ -8,7 +8,7 @@ const L = require("./lib");
     const have = new Map(), built = new Set(), order = [], add = (id, why) => { if (!have.has(id)) { have.set(id, why); order.push(id); return true; } return false; };
     const got = id => (GROUPS[id] ?? [id]).some(one => have.has(one)), level = tool => Math.max(0, ...[...have.keys()].filter(id => TOOLS[id]?.tool === tool).map(id => TOOLS[id].level));
     for (const id of ["stick", "pebble", "mushroom"]) add(id, "liegt herum");
-    add("beere", "Busch"); add("samen", "Busch"); for (const id of ["sonnentau", "feuerlilie", "eibenbeere", "eingemachtes"]) add(id, "Gegend, prüft t_gegenden"); add("perle", "See, prüft t_see"); for (const id of ["frosthand", "totenlicht", "eisenfaust", "grabschaufel", "herzsplitter"]) add(id, "Verlies, prüft t_verliese");
+    add("beere", "Busch"); add("samen", "Busch"); for (const id of ["sonnentau", "feuerlilie", "eibenbeere", "eingemachtes"]) add(id, "Gegend, prüft t_gegenden"); add("perle", "See, prüft t_see"); for (const id of ["frosthand", "totenlicht", "eisenfaust", "grabschaufel", "herzsplitter"]) add(id, "Verlies, prüft t_verliese"); add("heimschluessel", "Kehrseite, prüft t_kehrseite"); add("mondsplitter", "Blutmond, prüft t_blutmond");
     for (let more = true; more;) {
       more = false; const step = (id, why) => { if (add(id, why)) more = true; };
       for (const [kind, { tool, level: need, gives }] of Object.entries(HARVEST)) if (level(tool) >= need) {
@@ -20,6 +20,7 @@ const L = require("./lib");
       if (have.has("samen")) step("ei", "Huhn"); if (have.has("angel")) for (const id of Object.keys(FISH)) step(id, "Angel");
       for (const boss of BOSSES) if (boss) { step(boss.trophy, "Hüter"); step("hueterherz", "Hüter"); }
       if (level("axe") >= 5) for (const id of Object.values(HEART_OF)) step(id, "Baumriese");
+      if (built.has("wurzeltor")) for (const type of LAND_FOES.kehr.looks) for (const [id] of FOES[type].loot) step(HERE[id]?.[3] ?? id, "Kehrseite " + type);
       if (have.has("zahn")) for (const id of ["kartenstueck", "stillkerze", "maske"]) step(id, "Händler");
       step("porzellan", "Grusel"); step("funke", "Monster");
     }

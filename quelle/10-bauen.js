@@ -194,6 +194,7 @@ function setThing(x, y, thing) {
 function placeThing([x, y] = placeSpot()) {
   const { needs, name } = THINGS[placing];
   if (!canPlace(x, y)) { toast("Hier ist kein Platz."); return; }
+  const fits = THINGS[placing].fits?.(x, y) ?? true; if (fits !== true) { toast(fits, 1900); return; }
   if (!hasAll(needs)) { stopPlacing(); return; }
   takeAll(needs);
   setThing(x, y, { id: placing });
@@ -224,7 +225,7 @@ function pickThing(x, y) { // Aufgestelltes wieder mitnehmen
 function dismantle({ x, y, key, thing }) { // alles kommt zurück, auch was noch im Ofen liegt
   const back = { ...THINGS[thing.id].needs };
   for (const job of thing.queue ?? []) for (const [id, count] of Object.entries(RECIPES.find(r => r.id === job && r.seconds).needs)) back[id] = (back[id] ?? 0) + count;
-  placed.delete(key); refreshTile(x, y);
+  placed.delete(key); refreshTile(x, y); THINGS[thing.id].gone?.(x, y);
   for (const [id, count] of Object.entries(back)) dropItem(GROUPS[id]?.[0] ?? id, count, x * TILE + 8, y * TILE + 10);
   for (const slot of thing.items ?? []) if (slot) { const { id, count, ...extra } = slot; dropItem(id, count, x * TILE + 8, y * TILE + 10, { extra: Object.keys(extra).length ? extra : undefined }); } // Inhalt einer Kiste
   if (key === bed) bed = null;

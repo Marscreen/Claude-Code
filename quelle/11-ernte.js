@@ -97,7 +97,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return dollAhead() ?? standAhead() ?? (!best || best.minor ? animalAhead() ?? best : best);
+  return dollAhead() ?? standAhead() ?? nearbyThing() ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;

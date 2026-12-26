@@ -171,7 +171,7 @@ function draw() {
     for (const ruin of ruins) if (y >= ruin.top && y <= ruin.bottom) drawRuinRow(ruin, y);
     for (let x = x0; x <= x1; x++) {
       const tile = tileAt(x, y), left = x * TILE - camX, bottom = (y + 1) * TILE - camY;
-      if (tile.ground === "water" && !tile.floor) { // wandernde Lichtreflexe
+      if (tile.ground === "water" && !tile.floor) { if (moonRed > 0.1) mirrorMoon(x, y, left, bottom - 16); // wandernde Lichtreflexe
         const t = (clock + Math.floor(random(x, y, 11) * 240)) % 240;
         if (t < 70) { ctx.fillStyle = ZONES[tile.zone].ground.water[4]; ctx.fillRect(left + 3 + (t >> 4), bottom - 4 - Math.floor(random(x, y, 12) * 9), t < 12 || t > 58 ? 2 : 5, 1); }
       }
@@ -219,6 +219,7 @@ function draw() {
       const sway = SWAY[tile.kind] ?? (tile.object.startsWith("bush") ? SWAY.bush : 0), bend = sway ? bendOf(tile, x, y, sway) : 0;
       drawBent(image, left + 8 - (image.width >> 1) + shift, bottom - image.height + (isOre || tile.kind === "rock0" ? 2 : 1), bend);
       ctx.globalAlpha = 1;
+      if (isTree && moonRed > 0.1) bleedTree(x, y, left + shift, bottom, hides);
       if (isOre) glints.push([x, y, tile.kind, stage]); else if (KIND_LIGHT[tile.kind]) addLight(KIND_LIGHT[tile.kind], x * TILE + 8, y * TILE + 5);
       if (tile.kind === "aurgrey" && !tileAt(x, y + 1).object) eyes.push([x, y, shift + Math.round(bend * 0.12), +tile.object[7]]);
     }
@@ -242,7 +243,7 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  const red = moods.kehr; shadeCtx.fillStyle = `rgba(${9 + 22 * red | 0}, ${9 - 6 * red | 0}, ${24 - 12 * red | 0}, ${Math.min(1, DARKNESS * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
+  const red = Math.max(moods.kehr, moonShare()); shadeCtx.fillStyle = `rgba(${9 + 22 * red | 0}, ${9 - 6 * red | 0}, ${24 - 12 * red | 0}, ${Math.min(1, DARKNESS * (1 - moonShare() * 0.2) * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;

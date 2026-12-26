@@ -35,7 +35,7 @@ function mapColor(tile, x, y) {
   if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
   if (tile.floor) return "#8a6442";
-  if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
+  if (object === "building" && tile.mouth) return MAP_TREES.gravered[0]; if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
   if (kind in MAP_TREES) return MAP_TREES[kind][mix(x, y, 31) < 0.3 ? 1 : 0];
   if (kind in MAP_ORE) return MAP_ORE[kind]; if (kind?.startsWith("rock")) return "#8c8e9a";
   if (object === "fence") return "#8a6440"; if (object?.startsWith("bush")) return (tile.land?.look ?? ZONES[zone]).ground.grass[1];

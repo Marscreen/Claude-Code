@@ -70,7 +70,7 @@ function wayAt(x, y) {
 }
 function takeWay(way) {
   if (travel || vitals.dead || way.before?.(way)) return;
-  if (siege || wakeful()) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
+  if ((siege || wakeful()) && !way.free) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
   closePanel(); swing = roll = null; sword.queue = []; sword.since = 0; action.held = false; guard.held = false;
@@ -95,7 +95,7 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Draußen kratzt es noch eine Weile an der Tür.", 3000); } }
   if (visit) { visit = null; if (!inside) announce("Vor der Tür steht keiner mehr.", 2200); }
   pound = inside && !inside.cave && !inside.crypt && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
-  if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
+  if (along && !kehrHere()) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten ist es stockdunkel. Nimm eine Fackel oder eine Laterne in die Hand.", 4200); else if (inside?.door) hint("raum", "Raus geht es unten durch die Tür. Lauf einfach drauf zu.", 4200);
   save();
 }
@@ -120,7 +120,7 @@ function guideTo(x, y) {
   const mine = inside, other = cellAt(Math.floor(x / TILE), Math.floor(y / TILE));
   if (mine === other) { if (!mine && kehrHere() !== y > KEHR_FROM * TILE) { const gate = nearThing(thing => thing.id === "wurzeltor", 1e9); if (gate) return [gate.x * TILE + 8, gate.y * TILE + 8]; } return [x, y]; }
   if (mine) { const [ex, ey] = mine.door ?? mine.exit ?? [mine.left + 1, mine.top + 2]; return [ex * TILE + 8, ey * TILE + 8]; }
-  const [ox, oy] = outsideOf(Math.floor(x / TILE), Math.floor(y / TILE)); return [ox * TILE + 8, oy * TILE + 8];
+  const [ox, oy] = outsideOf(Math.floor(x / TILE), Math.floor(y / TILE)); return guideTo(ox * TILE + 8, oy * TILE + 8); // erst zur Haustür, und zu der vielleicht erst durchs Wurzeltor
 }
 
 // MÖBEL. lift = hängt so hoch an der Wand, wide = Kacheln breit, frames = Bilder der Bewegung, flames = Kerzen im Bild,

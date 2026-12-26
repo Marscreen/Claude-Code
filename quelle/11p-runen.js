@@ -6,6 +6,8 @@ const RUNES = { // effect = was die Stufe bewirkt, words = was du beim Einbrenne
     words: ["Der Arm ist taub bis zum Ellbogen.", "Deine Fingernägel sind blau und bleiben es wohl auch.", "Dein Atem dampft jetzt immer, sogar vor dem Kamin."] },
   blut: { name: "Blutrune", crystal: "blutkristall", tint: "240, 80, 96", effect: ["Treffer geben dir Leben. Mit zwei Herzen oder weniger triffst du härter.", "Gibt mehr Leben. Ein Rundumschlag zieht es aus allen um dich.", "Gibt noch mehr. Was stirbt, schenkt dir ein ganzes Herz."],
     words: ["Der Stein saugt alles auf, kein Tropfen bleibt übrig.", "Das Zeichen pocht, immer kurz nach deinem Herzen.", "Du hast jetzt zwei Pulse. Man gewöhnt sich dran."] },
+  mond: { name: "Mondrune", crystal: "mondsplitter", tint: "240, 144, 108", effect: ["Jeder fünfte Treffer holt einen Strahl vom Himmel.", "Der Strahl springt auf zwei andere über. Ein Rundumschlag holt gleich mehrere.", "Was im Strahl stirbt, kämpft als Schatten eine Weile für dich."],
+    words: ["In deiner Hand geht etwas auf und wieder zu, wie ein Lid.", "Beim Händewaschen guckt es dir zu.", "Dein Schatten hat jetzt mehr Finger als du."] },
 };
 const RUNE_PRICE = [{ crystals: 3, trophies: 0, hearts: 1 }, { crystals: 6, trophies: 1, hearts: 2 }, { crystals: 10, trophies: 2, hearts: 3 }], ROMAN = ["", "I", "II", "III"];
 Object.defineProperty(GROUPS, "trophaee", { enumerable: true, get: () => TROPHIES.filter(id => id !== "goldsame" || story.step > 8) }); // der goldene Same wird noch gebraucht
@@ -79,7 +81,7 @@ const runeMight = () => (buffed("rage") ? 1.3 : 1) * (scarred("hand") ? 1.15 : 1
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
 function runeHit(foe, info) { // jeder Treffer aus deiner Hand
   const kind = activeRune(); if (!kind || !(info.sword || info.shot) || !touchable(foe)) return;
-  const level = runeLevel(kind); if (kind === "glut") ignite(foe, level, TOOLS[info.id].power); else if (kind === "frost") chill(foe, level); else drink(foe, level);
+  const level = runeLevel(kind); if (kind === "glut") ignite(foe, level, TOOLS[info.id].power); else if (kind === "frost") chill(foe, level); else if (kind === "mond") moonHit(foe, level, info); else drink(foe, level);
 }
 function ignite(foe, level, power) {
   if (!(foe.burn > 0)) sound("ignite", foe);
@@ -126,6 +128,7 @@ function runeWave(x, y, now) { // der Rundumschlag entlädt die Rune
   const [light, tone] = RUNE_TONES[kind]; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, s = size / 22; particles.push({ x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 5, z: 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.8, vz: kind === "glut" ? 0.3 : 0, fall: 0, life: 16 + i % 7, color: i % 3 ? tone : light, size: i % 2 ? 2 : 1, glow: true }); }
   if (kind === "glut") { sound("ignite", null, 1.6); for (const foe of reached) ignite(foe, level, TOOLS[now.id].power); }
   else if (kind === "frost") { sound("freeze", null, 1.4); for (const foe of reached) chill(foe, level, 4); }
+  else if (kind === "mond") reached.slice(0, 2 + level).forEach((foe, i) => moonRay(foe, TOOLS[now.id].power * 0.9, i * 5));
   else if (reached.length) { sound("gulp"); healHero(Math.min(3, reached.length * 0.5)); for (const foe of reached) { bloodThread(foe); hurtFoe(foe, TOOLS[now.id].power * 0.5, 0, 0, { id: now.id, type: "blood" }); } }
 }
 function runeSwing() { // die Klinge zieht Funken, Reif oder Blut hinter sich her

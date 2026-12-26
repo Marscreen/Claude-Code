@@ -32,7 +32,7 @@ const L = require("./lib");
     out.an = Object.values(vitals.worn).join(); out.share = armorShare(); const before = images.downStand; hurtHero(5, hero.x, hero.y); out.life = vitals.life; vitals.safe = 0; out.look = images.downStand === before;
     out.rezepte = RECIPES.filter(r => ITEMS[r.id].wear).length; dismantle(nearThing(t => t.id === "ritualaltar")); return out;
   });
-  L.ok("Rüstung wird gleich angelegt und schützt", armor.an === "helmaurit,panzeraurit,stiefelaurit" && Math.abs(armor.share - 0.58) < 0.001 && Math.abs(armor.life - 9.9) < 0.01 && armor.rezepte === 12, armor);
+  L.ok("Rüstung wird gleich angelegt und schützt", armor.an === "helmaurit,panzeraurit,stiefelaurit" && Math.abs(armor.share - 0.58) < 0.001 && Math.abs(armor.life - 9.9) < 0.01 && armor.rezepte === 15, armor);
   await p.evaluate(() => { Object.assign(vitals, { hurtAt: -999, px: 0, py: 0, stun: 0 }); }); await p.tap("#bag"); await p.tap('#worn [data-worn="chest"]'); const off = await p.evaluate(() => [vitals.worn.chest, countItem("panzeraurit")]); await p.tap("#bag"); L.ok("Antippen legt die Rüstung ab", !off[0] && off[1] === 1, off);
   // Rolle: schneller Wisch
   let from, mid; for (let n = 0; n < 4 && !mid?.roll; n++) { // auf einem ausgelasteten Rechner ist der Wisch manchmal zu langsam

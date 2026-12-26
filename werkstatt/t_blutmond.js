@@ -1,0 +1,45 @@
+// Blutmond: Vorwarnung, roter Himmel, stärkere Monster mit Beute, der Blick, das Mondkalb, die Mondrune, Speichern
+const L = require("./lib");
+(async () => {
+  const { b, p, errs } = await L.open({ ...L.iphone, monsters: true });
+  const row = async (name, code, check) => { let r; try { r = await p.evaluate(code => (0, eval)("(async () => {" + code + "})()"), code); } catch (e) { r = String(e).slice(0, 400); } L.ok(name, check(r), JSON.stringify(r)); };
+  await p.evaluate(() => {
+    newWorld(4711); furnish(); closePanel(); bot.steps(60); bot.hush(); updateNests = updateSiege = updatePacks = updateWild = () => {}; nextPack = 1e9; clock = MINUTE * 30; story.step = 3; storm = null; trader.next = 1e9; horror.nextStorm = horror.nextStalk = horror.nextScare = horror.nextVisitor = horror.nextDoll = 1e9; updateVisit = () => {};
+    window.area = bot.plaza(9); window.stand = () => { hero.x = area[0] * 16; hero.y = area[1] * 16; hero.dir = "right"; freeHero(); vitals.safe = 1e12; }; window.empty = () => { for (const foe of foes) foe.gone = true; bot.steps(1); };
+    window.quiet = () => { nextMoonFoe = calfDue = nextGaze = 1e12; }; stand();
+  });
+  await row("Erst eine Warnung, dann geht er auf, und nach dreieinhalb Minuten ist Schluss", `
+    const out = {}; moon = freshMoon(); bot.steps(2); out.first = moon.next - clock > MINUTE * 20; out.calm = moonRed; moon.next = clock - 1; story.step = 1; bot.steps(61); out.early = moon.at; story.step = 3; nextSiege = clock + 100; bot.steps(61); out.warn = moon.at - clock; out.siege = nextSiege > moon.end; out.up = moon.up; quiet();
+    clock = moon.at - 700; bot.steps(20); out.half = moonRed; clock = moon.at - 2; bot.steps(3); quiet(); out.risen = moon.up; bot.steps(120); out.full = moonRed; draw(); empty(); clock = moon.end - 2; bot.steps(3); out.set = moon.up; out.next = moon.next - clock > MINUTE * 20; bot.steps(300); out.gone = moonRed; return out;`,
+    r => r.first && r.calm === 0 && r.early === 0 && r.warn > 2000 && r.siege && !r.up && r.half > 0.4 && r.half < 0.76 && r.risen && r.full === 1 && !r.set && r.next && r.gone === 0);
+  await p.evaluate(() => { window.rise = () => { closePanel(); empty(); stand(); moon = freshMoon(); moon.at = clock + 1; moon.end = clock + MOON_TIME; bot.steps(3); moonRed = 1; quiet(); empty(); }; });
+  await row("Was da ist, wird stärker und danach wieder normal, Hüter nicht", `
+    rise(); const foe = spawnFoe("koehler", hero.x + 60, hero.y, { level: 1, state: "still" }), was = [foe.max, foe.power]; bot.steps(25); const now = [foe.max / was[0], foe.power / was[1]]; clock = moon.end; bot.steps(1); return { now, back: [foe.max / was[0], foe.power / was[1]].map(n => Math.round(n * 1000) / 1000) };`,
+    r => Math.abs(r.now[0] - 1.5) < 0.01 && Math.abs(r.now[1] - 1.3) < 0.01 && r.back.join() === "1,1");
+  await row("Es kommen mehr Monster, aber nie zu viele auf einmal und keine ins Haus", `
+    rise(); nextMoonFoe = 0; let most = 0, came = 0; for (let i = 0; i < 60 * 70; i++) { calfDue = nextGaze = 1e12; const n = foes.length; bot.steps(1); if (foes.length > n) came++; most = Math.max(most, foes.length); } const zone = zoneHere(); rise(); arrive(halls[0].left + 5, halls[0].top + 6); nextMoonFoe = 0; bot.steps(400); const inside = foes.length; stand(); settle(); return { most, came, zone, inside };`,
+    r => r.came >= 2 && r.most <= 2 + (r.zone > 0) + (r.zone > 2) + 0 && r.inside === 0);
+  await row("Beute: Splitter und Barren, und manches steht noch einmal auf, aber nur einmal", `
+    rise(); drops = []; const got = {}; let up = 0, twice = 0; for (let i = 0; i < 90; i++) { const foe = spawnFoe("verlorener", hero.x + 90, hero.y + 11, { level: 1, state: "chase" }); enrage(foe); killFoe(foe, {}); for (const d of drops) got[d.id] = (got[d.id] ?? 0) + d.count; drops = []; empty(); }
+    bot.steps(125); for (const foe of foes) if (foe.again) up++; const last = foes.filter(foe => foe.again); drops = []; for (const foe of last) killFoe(foe, {}); const extra = drops.filter(d => d.id === "mondsplitter").length; empty(); bot.steps(130); twice = foes.filter(foe => foe.again).length; drops = []; return { got, up, twice, extra };`,
+    r => r.got.mondsplitter > 12 && r.got.greyeisenbarren > 10 && r.up > 6 && r.up < 45 && !r.twice && !r.extra);
+  await row("Der Blick findet dich im Freien und ruft Monster, unter einem Baum nicht", `
+    rise(); nextGaze = 0; bot.steps(2); const began = !!gaze; let n = 0; while (gaze && n++ < 900) { nextMoonFoe = calfDue = 1e12; bot.steps(1); } const caught = foes.filter(foe => foe.moon).length, seen = moon.caught; draw(); empty();
+    const [tx, ty] = bot.find((tile, x, y) => tile.kind in TREES && tile.object && !tile.growing && !isSolid(x, y - 1) && !isSolid(x, y - 2) && !blocked(x * 16, (y - 1) * 16), 60); hero.x = tx * 16; hero.y = (ty - 1) * 16; freeHero(); const hidden = underTree(); nextGaze = 0; let longest = 0; for (let i = 0; i < 60 * 12.5; i++) { nextMoonFoe = calfDue = 1e12; bot.steps(1); longest = Math.max(longest, gaze?.seen ?? 0); if (i > 20 && !gaze) break; } return { began, n, caught, seen, hidden, longest, after: moon.caught };`,
+    r => r.began && r.n < 400 && r.caught >= 2 && r.seen === 1 && r.hidden && r.longest === 0 && r.after === 1);
+  await row("Mondkalb: rennt vor Läufern weg, kommt zu Geduldigen und gibt gefüttert vier Splitter", `
+    rise(); stand(); slots.fill(null); drops = []; const calf = spawnFoe("mondkalb", hero.x + 8 + 60, hero.y + 11, { state: "idle" }); calf.moon = true; lastMoved = clock; stick.x = 1; bot.steps(3); const ran = calf.scared > clock; bot.steps(50); stick.x = 0; const far = heroFrom(calf); calf.scared = 0; lastMoved = -999; calf.x = hero.x + 90; calf.y = hero.y + 11; bot.steps(100); const alone = heroFrom(calf);
+    bot.give({ mushroom: 1 }); lastMoved = -999; bot.steps(200, () => heroFrom(calf) < 26); const close = heroFrom(calf), target = findTarget(); target?.use(); bot.steps(90); let n = countItem("mondsplitter") + drops.filter(d => d.id === "mondsplitter").length; draw(); const used = countItem("mushroom"); bot.steps(400); return { ran, far, alone, close, icon: target?.icon, n, used, gone: calf.gone };`,
+    r => r.ran && r.far > 60 && r.alone > 70 && r.close < 30 && r.icon === "mushroom" && r.n === 4 && r.used === 0 && r.gone);
+  await row("Mondrune: Strahl beim fünften Treffer, springt auf Stufe zwei, Schatten auf Stufe drei", `
+    rise(); clock = moon.end; bot.steps(2); empty(); stand(); slots.fill(null); wielded = {}; bot.give({ greybiss: 1 }); const run = level => { empty(); rays = []; shadows = []; rayHits = 0; vitals.runes.mond = level; vitals.rune = "mond"; const at = (dx, hp) => { const foe = spawnFoe("koehler", hero.x + dx, hero.y + 11, { level: 1, state: "chase" }); foe.cool = 1e6; foe.hp = foe.max = hp; return foe; }, a = at(40, 1e5), c = at(90, level > 2 ? 1 : 1e5), old = Math.random; Math.random = () => 0.5; const after = []; for (let i = 0; i < 5; i++) { hurtFoe(a, 1, 0, 0, { id: "greybiss", type: "stab", sword: true }); after.push(rays.length); } const before = c.hp; bot.steps(30); Math.random = old; draw(); const out = { after: after.join(), hit: a.max - a.hp > 5 + TOOLS.greybiss.power, jump: c.hp < before || c.gone, shadow: shadows.length }; if (level > 2) { a.x = hero.x + 60; a.y = hero.y + 11; const hp = a.hp; bot.steps(160); out.fights = hp - a.hp; draw(); bot.steps(60 * 14); out.over = shadows.length; } return out; };
+    const all = [run(1), run(2), run(3)]; empty(); vitals.rune = null; vitals.runes.mond = 0; return all;`,
+    r => r[0].after === "0,0,0,0,1" && r[0].hit && !r[0].jump && r[1].after === "0,0,0,0,2" && r[1].jump && !r[1].shadow && r[2].shadow === 1 && r[2].fights > 10 && r[2].over === 0);
+  await row("Der Altar brennt die Mondrune ein", `
+    stand(); placed.set((area[0]) + "," + (area[1] - 1), { id: "ritualaltar" }); refreshTile(area[0], area[1] - 1); bot.give({ mondsplitter: 3 }); vitals.hearts = 10; vitals.life = 20; openAltar(); const button = [...document.querySelectorAll("#askText button")].find(one => one.getAttribute("aria-label") === "Mondrune Stufe I: Opfern"), cards = document.querySelectorAll("#askText .rune").length; button?.click(); const out = { cards, level: vitals.runes.mond, left: countItem("mondsplitter"), rune: vitals.rune, icon: icons.runemond1?.length > 50 }; closePanel(); vitals.rune = null; return out;`,
+    r => r.cards === 4 && r.level === 1 && r.left === 0 && r.rune === "mond" && r.icon);
+  await row("Speichern und Laden mitten im Blutmond, neue Welt ohne", `
+    rise(); const { at, end } = moon; writeSave(); moon = freshMoon(); moonRed = 0; load(); const out = { same: moon.at === at && moon.end === end && moon.up, red: moonRed, gaze }; delete vitals.runes.mond; out.old = runeLevel("mond"); newWorld(5); startWorld(); out.fresh = !moon.up && moonRed === 0; closePanel(); return out;`,
+    r => r.same && r.red === 1 && r.gaze === null && r.old === 0 && r.fresh);
+  L.ok("keine Fehler in der Konsole", !errs.length, errs.slice(0, 3)); await b.close(); L.end();
+})();

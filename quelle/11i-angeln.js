@@ -8,7 +8,7 @@ function waterAhead() { // Wasser in Blickrichtung, am liebsten drei Kacheln wei
   return null;
 }
 function castLine(tile = waterAhead()) { // true, wenn die Schnur fliegt
-  if (!tile || line || swing) return false;
+  if (!tile || line || swing) return false; if (kehrHere()) { toast("Da drin schwimmt nichts, was du am Haken haben willst.", 2200); return true; }
   const [x, y] = tile, [hx, hy] = feet(), px = x * TILE + 5 + Math.random() * 6, py = y * TILE + 6 + Math.random() * 6;
   if (Math.hypot(px - hx, py - hy) > LINE_REACH) { toast("So weit reicht die Schnur nicht.", 1200); return true; }
   faceTo(px, py);

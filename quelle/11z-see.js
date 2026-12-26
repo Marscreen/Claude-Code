@@ -47,7 +47,7 @@ function dryLand() { // nächster Platz am Ufer, in Pixeln wie hero.x und hero.y
 }
 const boatReady = () => { if (sailing || hopping || inside) return null; const [dx, dy] = FACING[hero.dir], [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE); for (const n of [1, 2]) if (sailable(x + dx * n, y + dy * n)) return [x + dx * n, y + dy * n]; return null; };
 function launchBoat(tile = boatReady()) { // mit dem Boot in der Hand aufs Wasser getippt
-  if (!tile || sailing || hopping) return false; const [x, y] = tile, [fx, fy] = feet(); if (!sailable(x, y)) { toast("Das ist ein Boot. Das gehört aufs Wasser.", 1700); return true; }
+  if (!tile || sailing || hopping) return false; if (kehrHere()) { toast("Auf dem Zeug schwimmt kein Boot.", 1900); return true; } const [x, y] = tile, [fx, fy] = feet(); if (!sailable(x, y)) { toast("Das ist ein Boot. Das gehört aufs Wasser.", 1700); return true; }
   if (Math.hypot(x * TILE + 8 - fx, y * TILE + 8 - fy) > 46) { toast("Geh näher ans Ufer.", 1300); return true; }
   if (waterFrom(x, y, 14).length < 10) { toast("Das ist eine Pfütze. Da steht das Boot höchstens drin.", 2200); return true; }
   if (boat) toast("Dein altes Boot geht beleidigt unter.", 1900); useUp(selected); inventoryChanged(); boat = { x: x * TILE, y: y * TILE, dir: hero.dir, hp: BOAT_HP, path: null };

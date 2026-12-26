@@ -36,7 +36,7 @@ function foePose(foe) {
   if (foe.stone) pose = "still"; else if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
   else if (state === "still" || (state === "wake" && t < 8)) pose = "still"; else if (state === "roar") pose = t < 24 ? "walk" : "wind";
   if (pose !== "walk") frame = 0;
-  if (state === "sleep") frame = 0;
+  if (state === "sleep") { frame = 0; if (kind.house) pose = "still"; }
   if (state === "hold") { pose = "hit"; frame = 0; }
   return foeImage(foe.look ?? foe.type, pose, frame, !foe.boss && (foe.kind.shield && foe.face !== undefined && !foe.bare ? Math.sin(foe.face) < -0.55 : foe.back) && pose === "walk", foe.dir < 0 && state !== "sleep");
 }
@@ -63,7 +63,7 @@ function drawFoe(foe) {
   const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.phantom ? 0.8 - mix(clock >> 3, foe.x | 0, 3) * 0.3 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
   if (foe.own) drawOwnBlade(foe, left, top, true); if (foe.chief && state !== "rise") drawBanner(foe, cx, bottom, top);
-  ctx.drawImage(state === "sleep" ? darkOf(image) : foe.chief ? chiefOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
+  ctx.drawImage(state === "sleep" && !kind.house ? darkOf(image) : foe.chief ? chiefOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
   ctx.globalAlpha = 1; if (foe.burn > 0 || foe.chill > 0 || foe.frozen > clock) drawRuneMarks(foe, image, left, top, show);
   if (foe.own) drawOwnBlade(foe, left, top, false);

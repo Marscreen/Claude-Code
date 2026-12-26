@@ -1,9 +1,10 @@
 // BILDER FÜR DIE RUNEN: die Siegel des Altars und die Hand, in die er sie brennt
-const RUNE_TONES = { glut: ["#fff0b0", "#ffa040", "#b8401c", "#4c1a18"], frost: ["#f4fbff", "#98dcf4", "#4a80b4", "#1c2e50"], blut: ["#ffd0d4", "#f05060", "#98203c", "#3e1026"] }; // hell, Farbe, Schatten, Grund
+const RUNE_TONES = { glut: ["#fff0b0", "#ffa040", "#b8401c", "#4c1a18"], frost: ["#f4fbff", "#98dcf4", "#4a80b4", "#1c2e50"], blut: ["#ffd0d4", "#f05060", "#98203c", "#3e1026"], mond: ["#fff0d8", "#f0906c", "#8c4a7c", "#2c1838"] }; // hell, Farbe, Schatten, Grund
 const RUNE_SIGNS = { // 9 breit, 9 hoch
   glut: ["....#....", "...##....", "...###.#.", ".#.####..", ".##.####.", "###..###.", "##.#..##.", "##.##.##.", ".##..##.."],
   frost: ["#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "#########", "...###...", "..#.#.#..", ".#..#..#.", "#...#...#"],
   blut: ["....#....", "...###...", "...#.#...", "..##.##..", "..#...#..", ".##.#.##.", ".#.###.#.", ".##.#.##.", "..#####.."],
+  mond: ["...###...", ".##......", ".#....#..", "##...###.", "##....#..", "##.......", ".#......#", ".###..##.", "...###..."],
 };
 function runeArt(kind, level) { // Täfelchen mit Zeichen, darunter so viele Punkte wie Stufen
   const p = new Painter(16, 16, 5), [light, tone, shade, ground] = RUNE_TONES[kind];

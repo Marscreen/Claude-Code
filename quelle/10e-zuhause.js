@@ -46,6 +46,7 @@ function askBed(x, y) {
     ["Schlafen", () => goToSleep(x, y)], !placed.get(key)?.fixed && ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
 }
 function goToSleep(x, y) {
+  if (kehrHere()) { toast("Hier legst du dich besser nicht hin.", 2200); return; }
   if (siege || clock - vitals.hurtAt < 300 || foes.some(foe => !foe.gone && !["still", "sleep"].includes(foe.state) && heroFrom(foe) < 280)) { toast("So kannst du nicht schlafen, da draußen ist noch jemand.", 2600); return; }
   if (vitals.hunger < 15) { toast("Mit so einem Hunger schläfst du nicht ein.", 2400); return; }
   bed = x + "," + y; sleeping = { t: 0, x, y, visit: !roomAt(x, y) && Math.random() < 0.3 }; swing = null; action.held = false; stopBuilding(); sound("sleep");

@@ -9,7 +9,7 @@ const L = require("./lib");
     bot.give({ glutkristall: 4 }); vitals.life = 2; openAltar(); out.weak = press("Glutrune Stufe I: Opfern"); // zu wenig Blut
     vitals.life = 9; openAltar(); out.burnt = press("Glutrune Stufe I: Opfern"); out.after = [vitals.runes.glut, vitals.rune, countItem("glutkristall"), vitals.life, panel]; bot.steps(320); out.rings = cues.length; return out;
   });
-  L.ok("Der Altar öffnet das Runenfenster", altar.opens && altar.runes && altar.window === 3, altar);
+  L.ok("Der Altar öffnet das Runenfenster", altar.opens && altar.runes && altar.window === 4, altar);
   L.ok("Ohne Kristalle oder mit zu wenig Blut geht nichts", !altar.poor && !altar.weak && altar.levels.glut === 0, altar);
   L.ok("Das Opfer kostet 3 Kristalle und ein Herz", altar.burnt && altar.after.join() === "1,glut,1,7,", altar);
 

@@ -56,7 +56,7 @@ const L = require("./lib");
     return out;
   });
   console.log(log);
-  const tools = await p.evaluate(() => Object.keys(TOOLS).filter(id => ["axe", "pick", "sword"].includes(TOOLS[id].tool) && !TOOLS[id].style && !made.has(id)));
+  const tools = await p.evaluate(() => Object.keys(TOOLS).filter(id => ["axe", "pick", "sword"].includes(TOOLS[id].tool) && !TOOLS[id].style && !TOOLS[id].heart && !made.has(id)));
   L.ok("Alle 17 Werkzeuge und Schwerter hergestellt", !tools.length, tools);
   // Abbauen gibt alles zurück
   const back = await p.evaluate(() => {

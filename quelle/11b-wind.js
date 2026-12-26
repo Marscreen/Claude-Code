@@ -43,7 +43,7 @@ function updateWind() {
   if (!gust) { if (clock >= nextGust) startGust(); return; }
   if (clock - gust.at > gust.hold + 160) { gust = null; nextGust = clock + 60 * (16 + Math.random() * 40); return; }
   if (Math.random() < wind * 0.7) { // Blätter fliegen durchs Bild
-    const from = hero.x + 8 - gust.dir * (viewW / 2 + 12) + (Math.random() < 0.5 ? 0 : gust.dir * Math.random() * viewW), leaves = TREES[ZONES[zoneAt(depth(hero.x / TILE, hero.y / TILE))].tree].leaves;
+    const from = hero.x + 8 - gust.dir * (viewW / 2 + 12) + (Math.random() < 0.5 ? 0 : gust.dir * Math.random() * viewW), leaves = kehrHere() ? ["7", "9", "o"] : TREES[ZONES[zoneAt(depth(hero.x / TILE, hero.y / TILE))].tree].leaves;
     particles.push({ x: from, y: hero.y + (Math.random() - 0.5) * viewH + 20, z: 14 + Math.random() * 26, vx: gust.dir * (1.6 + Math.random() * 1.7), vy: 0, vz: 0, fall: 0, float: 1 + Math.random() * 6,
       life: 80 + Math.random() * 80, color: COLORS[leaves[Math.floor(Math.random() * 3)]], size: Math.random() < 0.5 ? 2 : 1 });
   }

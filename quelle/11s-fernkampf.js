@@ -142,7 +142,7 @@ function looseArrow({ id, t, angle, foe }) {
   useUp(at); inventoryChanged(); nextShot = clock + 11;
   for (const side of id === "seelenrufer" && full ? [0, -0.17, 0.17] : [0]) {
     const dx = Math.cos(angle + side), dy = Math.sin(angle + side), far = foe ? Math.max(20, Math.hypot(foe.x - fx, foe.y - fy)) : 120;
-    shots.push({ kind: "arrow", look, x: fx + dx * 9, y: fy + dy * 7, z: 8, rise: foe ? (foe.z + Math.min(18, foe.kind.tall * 0.45) - 8) / far : -4 / far, dx, dy, t: 0, life: Math.round(AIM_RANGE * (0.6 + 0.4 * share) / speed), speed, power, done: new Set(), through: arrow.through, fire: !!arrow.fire && !wet, spare: side !== 0, stuck: 0, info: { id, type: "arrow", shot: true, combo: snap ? "Volltreffer" : undefined } });
+    shots.push({ kind: "arrow", look, x: fx + dx * 9, y: fy + dy * 7, z: 8, rise: foe ? (foe.z + Math.min(18, foe.kind.tall * 0.45) - 8) / far : -4 / far, dx, dy, t: 0, life: Math.round(AIM_RANGE * (0.6 + 0.4 * share) / speed), speed, power, done: new Set(), through: arrow.through + (id === "sehnenreisser" ? 1 : 0), fire: !!arrow.fire && !wet, spare: side !== 0, stuck: 0, info: { id, type: "arrow", shot: true, combo: snap ? "Volltreffer" : undefined } });
   }
   sound("bowshot"); if (id === "greyheuler") sound("bowhowl"); if (wet) sound("hiss", null, 0.6); vitals.px -= Math.cos(angle) * 0.5; vitals.py -= Math.sin(angle) * 0.5;
 }

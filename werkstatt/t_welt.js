@@ -42,7 +42,7 @@ const L = require("./lib");
   L.ok("40 Welten: alle Orte erreichbar, Zaun dicht, Felsen vollständig", !r.fail.length, r.fail);
   L.ok("alle Rohstoffe kommen vor", ["lindrel", "eldgrey", "greyred", "aurgrey", "mooskupfer", "greyeisen", "blutstein", "aurit", "rock0", "rock1", "rock2", "stick", "pebble", "mushroom"].every(k => r.je1000[k] > 0), r.je1000);
   const w = await p.evaluate(() => {
-    newWorld(4711); hero.x = start.x * 16; hero.y = start.y * 16; let n = 0;
+    newWorld(4711); hopping = null; hero.x = start.x * 16; hero.y = start.y * 16; let n = 0; // zwischen zwei Aufrufen läuft das Spiel weiter und hüpft vielleicht gerade aus dem Wasser
     for (const [x, y] of lane.slice().reverse()) while ((Math.abs(hero.x - x * 16) > 2 || Math.abs(hero.y - y * 16) > 2) && n < 5000) { stick.x = Math.abs(hero.x - x * 16) > 1.5 ? Math.sign(x * 16 - hero.x) : 0; stick.y = Math.abs(hero.y - y * 16) > 1.5 ? Math.sign(y * 16 - hero.y) : 0; update(); n++; }
     stick.x = stick.y = 0; const atHome = Math.hypot(hero.x / 16 - places[0].doorX, hero.y / 16 - places[0].gateY) < 1;
     let stuck = 0, jump = 0, sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;

@@ -56,7 +56,7 @@ function updateLandFoes() { // wer sich in der Gegend zeigt
     else if (crowd("aschling") < 4 + more) for (let n = 0; n < 2 + more; n++) spawnFoe("aschling", spot[0] + (n - 1) * 17, spot[1] + (n % 2) * 13, { level, state: "still" });
   } else if (kind === "friedhof") {
     nextLandFoe = clock + 60 * 14; if (crowd("marmorwitwe") > more) return; const spot = landSpot(hx, hy, 130, 250); if (spot) spawnFoe("marmorwitwe", ...spot, { level, state: "idle" });
-  } else if (kind === "see") updateShore(); else { nextLandFoe = clock + 40; updateVillage(); }
+  } else if (kind === "see") updateShore(); else if (kind === "kehr") updateKehrFoes(); else { nextLandFoe = clock + 40; updateVillage(); }
 }
 function landSpot(x, y, from, to) { for (let n = 0; n < 6; n++) { const spot = freeSpot(x, y, from, to, 14); if (spot && landAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)) === landHere && !tileAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)).vent) return spot; } return null; }
 function updateBell() { // läutet die Glocke, stehen sie auf

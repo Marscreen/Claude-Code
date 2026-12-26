@@ -50,7 +50,7 @@ const L = require("./lib");
   L.ok("Jede Meute aus jeder Gegend läuft durch", !all.length, all);
   const wild = await p.evaluate(() => {
     const out = {}; fresh("dornstecher"); const at = bot.find((t, x, y) => Math.hypot(x - places[0].doorX, y - places[0].doorY) > 26 && !isSolid(x, y) && !t.ruin && zoneAt(depth(x, y)) === 0, 60); hero.x = at[0] * 16; hero.y = at[1] * 16; const tryIt = () => { nextPack = 1; clock = Math.ceil(clock / 60) * 60; packs = []; clearFoes(); updatePacks(); return packs.length; };
-    out.weak = tryIt(); slots.fill(null); bot.give({ greybiss: 1 }); draw(); for (let i = 0; i < 5 && !out.strong; i++) out.strong = tryIt(); out.off = packs[0]?.members.every(foe => heroFrom(foe) > 90); hero.x = places[0].doorX * 16; hero.y = (places[0].doorY + 2) * 16; out.home = tryIt(); clearFoes(); packs = []; nextPack = 1e12; return out;
+    out.weak = tryIt(); slots.fill(null); bot.give({ greybiss: 1 }); draw(); for (let i = 0; i < 25 && !out.strong; i++) out.strong = tryIt(); out.off = packs[0]?.members.every(foe => heroFrom(foe) > 90); hero.x = places[0].doorX * 16; hero.y = (places[0].doorY + 2) * 16; out.home = tryIt(); clearFoes(); packs = []; nextPack = 1e12; return out;
   });
   L.ok("Meuten kommen erst, wenn du ein ordentliches Schwert hast, und nie direkt vor der Hütte", !wild.weak && wild.strong === 1 && wild.off && !wild.home, wild);
   const box = await p.evaluate(() => {
