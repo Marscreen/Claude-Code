@@ -14,13 +14,13 @@ Object.assign(SOUNDS, {
 
 // WEGE für vier Hufe: A* über freie Kacheln. Gibt den Weg zurück, notfalls bis zur nächsten Stelle, die noch ging
 const hoofFree = (x, y) => !isSolid(x, y) && !tileAt(x, y).ruin && !roomAt(x, y) && !wayAt(x, y);
-function hoofWay(x0, y0, x1, y1, most = 900) {
+function hoofWay(x0, y0, x1, y1, most = 900, free = hoofFree) {
   const open = [[Math.hypot(x1 - x0, y1 - y0), x0, y0]], from = new Map([[x0 + "," + y0, null]]), cost = new Map([[x0 + "," + y0, 0]]); let best = [Infinity, x0, y0];
   for (let n = 0; n < most && open.length; n++) {
     let at = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[at][0]) at = i; const [, x, y] = open[at]; open[at] = open.at(-1); open.pop();
     const rest = Math.hypot(x1 - x, y1 - y); if (rest < best[0]) best = [rest, x, y]; if (rest < 1) break; const here = cost.get(x + "," + y);
     for (const [dx, dy] of RUG_SIDES) {
-      const i = x + dx, j = y + dy, key = i + "," + j, sum = here + (dx && dy ? 1.42 : 1); if ((cost.get(key) ?? Infinity) <= sum || !hoofFree(i, j) || dx && dy && (!hoofFree(x + dx, y) || !hoofFree(x, y + dy))) continue;
+      const i = x + dx, j = y + dy, key = i + "," + j, sum = here + (dx && dy ? 1.42 : 1); if ((cost.get(key) ?? Infinity) <= sum || !free(i, j) || dx && dy && (!free(x + dx, y) || !free(x, y + dy))) continue;
       cost.set(key, sum); from.set(key, [x, y]); open.push([sum + Math.hypot(x1 - i, y1 - j) * 1.08, i, j]);
     }
   }

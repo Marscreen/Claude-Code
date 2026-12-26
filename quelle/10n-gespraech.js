@@ -11,6 +11,12 @@ const FACES = {
   jona: { eyes: [[29, 24, 3, 2], [37, 24, 3, 2]], lid: ["s", "S"], mouth: [[32, 32, 5]], voice: ["triangle", 168, 1100] },
   haendler: { eyes: [[29, 23, 1, 1], [39, 23, 1, 1]], lid: ["k", "k"], glow: [53, 22, 7, 10], voice: ["hauch", 230, 0] },
   lenePflanze: { mouth: [[33, 34, 3]], voice: ["triangle", 300, 900] },
+  rieke: { eyes: [[29, 26, 3, 2], [37, 26, 3, 2]], lid: ["#ecc8ac", "#c89c80"], mouth: [[32, 34, 5]], glow: [6, 38, 6, 8], voice: ["triangle", 196, 1300] },
+  balduin: { eyes: [[28, 23, 3, 2], [38, 23, 3, 2]], lid: ["#c89868", "#94683e"], mouth: [[32, 34, 5]], voice: ["sawtooth", 76, 420] },
+  jette: { eyes: [[29, 26, 3, 2], [37, 26, 3, 2]], lid: ["#b87c50", "#8f5c3a"], mouth: [[32, 34, 5]], voice: ["triangle", 236, 1500] },
+  ottilie: { eyes: [[29, 28, 3, 2], [37, 28, 3, 2]], lid: ["#eab98c", "#c48c68"], mouth: [[32, 35, 5]], voice: ["triangle", 288, 1800] },
+  quast: { eyes: [[29, 25, 3, 2], [37, 25, 3, 2]], lid: ["#8a583a", "#683f2a"], mouth: [[33, 36, 4]], voice: ["square", 118, 640] },
+  pim: { eyes: [[29, 29, 3, 3], [37, 29, 3, 3]], lid: ["#eab98c", "#c48c68"], mouth: [[31, 37, 7]], voice: ["triangle", 392, 2200] },
 };
 let speech = null; // was gerade gesagt wird: { face, picture, lines: [{ text, said, rest, aside }], line, at, wait, blink, … }
 const startSpeech = picture => speech = { picture, who: picture.dataset.who, face: FACES[picture.dataset.who] ?? {}, lines: [], line: 0, at: 0, wait: 10, blink: 90, open: 0, dim: 0, state: "" };
@@ -42,7 +48,7 @@ function updateSpeech() {
 }
 function drawSpeaker() { // Lider, Mund und Licht über dem fertigen Bild
   const { picture, who, face, blink, open, dim } = speech, shut = blink < 7, state = `${shut} ${open} ${dim}`; if (state === speech.state) return; speech.state = state;
-  const c = picture.getContext("2d"), dot = (x, y, w, h, key) => { c.fillStyle = COLORS[key]; if (!face.veil) c.fillRect(x, y, w, h); else for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if ((i + j) % 2) c.fillRect(i, j, 1, 1); };
+  const c = picture.getContext("2d"), dot = (x, y, w, h, key) => { c.fillStyle = COLORS[key] ?? key; if (!face.veil) c.fillRect(x, y, w, h); else for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if ((i + j) % 2) c.fillRect(i, j, 1, 1); };
   c.drawImage(portraits.get(who), 0, 0);
   if (shut) for (const [x, y, w, h] of face.eyes ?? []) { dot(x, y, w, h, face.lid[0]); dot(x, y + h - 1, w, 1, face.lid[1]); }
   if (open) for (const [x, y, w] of face.mouth ?? []) { dot(x + 1, y - (open > 1), w - 2, open + 1, "k"); dot(x, y, w, open, "k"); if (open > 1) dot(x + 1, y + 1, w - 2, 1, "9"); }

@@ -214,8 +214,9 @@ function paintPortrait(kind) {
     ball(p, cx, 15, 11, 6, ["H", "h", "i"], 0.7); for (const [x, y, w, h] of [[-11, 17, 3, 8], [9, 17, 3, 8], [-7, 19, 4, 2], [2, 19, 5, 1]]) p.rect(cx + x, y, w, h, (a, b) => (a + b) % 4 ? "h" : "i"); for (const [x, y, dx, dy] of [[-8, 10, -3, -3], [-2, 9, 1, -4], [6, 10, 4, -2], [10, 15, 3, -1]]) p.line(cx + x, y, cx + x + dx, y + dy, "h");
     for (const [x, y, a, b] of [[-9, 8, "j", "l"], [4, 7, "l", "d"], [9, 13, "G", "f"], [-12, 41, "l", "d"]]) p.poly([[cx + x, y], [cx + x + 3, y - 2], [cx + x + 6, y], [cx + x + 3, y + 2]], (i, j) => j < y ? a : b); // das Laub geht nicht mehr raus
   }
-  return pictureFrame(p);
+  MORE_FACES[kind]?.(p, { cx, glow, shoulders, face, eyes }); return pictureFrame(p);
 }
+const MORE_FACES = {}; // weitere Gesichter, siehe 05zb
 function pictureFrame(p) { // Holzrahmen um ein großes Bild
   p.rect(0, 0, 68, 2, (x, y) => y ? "U" : "T"); p.rect(0, 54, 68, 2, (x, y) => y ? "U" : "T"); p.rect(0, 0, 2, 56, x => x ? "U" : "T"); p.rect(66, 0, 2, 56, x => x ? "U" : "T"); p.frame(2, 2, 64, 52, "k");
   return p.rows;
