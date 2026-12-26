@@ -373,7 +373,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
   if (siege || heroRoom || landHere || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
-  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
+  if (spot && !scaredOff(...spot)) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }
 
 // Wände halten nur eine Weile. Stachelwände wehren sich.

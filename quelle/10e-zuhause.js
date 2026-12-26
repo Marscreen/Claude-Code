@@ -18,20 +18,20 @@ function ask(title, lines, ...choices) { // Schild mit Text und Knöpfen: [Aufsc
 // Kiste: antippen schiebt einen Stapel hinüber, ziehen legt ihn an einen bestimmten Platz
 function openChest(x, y) {
   const thing = placed.get(x + "," + y);
-  thing.items ??= Array(CHEST).fill(null);
+  thing.items ??= Array(THINGS[thing.id].slots ?? CHEST).fill(null);
   closePanel(); openPanel("inventory", { thing, items: thing.items, x, y }); $("chestAway").hidden = !!thing.fixed; sound("chest");
 }
 function sendOver(i) { // aus dem Inventar in die Kiste oder zurück
   const slot = slotAt(i);
   if (!slot) return;
   const { id, count, ...extra } = slot, rest = addTo(i < SLOTS ? chest.items : slots, id, count, Object.keys(extra).length ? extra : undefined);
-  if (rest) { slot.count = rest; toast(i < SLOTS ? "Die Kiste ist voll" : "Rucksack ist voll", 1000); } else putSlot(i, null);
+  if (rest) { slot.count = rest; toast(i < SLOTS ? "Da passt nichts mehr rein" : "Rucksack ist voll", 1000); } else putSlot(i, null);
   sound("slot"); inventoryChanged();
 }
 $("sortIn").addEventListener("click", () => { // alles, wovon schon etwas in der Kiste liegt
   let moved = 0;
   for (let i = 0; i < SLOTS; i++) if (slots[i] && chest.items.some(slot => slot?.id === slots[i].id)) { sendOver(i); moved++; }
-  if (!moved) toast("Davon liegt noch nichts in der Kiste.", 1600);
+  if (!moved) toast("Davon liegt hier noch nichts drin.", 1600);
 });
 $("chestAway").addEventListener("click", () => { const { x, y, thing } = chest; closePanel(); dismantle({ x, y, key: x + "," + y, thing }); });
 
@@ -42,7 +42,7 @@ const DREAMS = ["Geschlafen wie ein Stein.", "Du hast von Linsensuppe geträumt.
   "Ausgeschlafen. Komisch, deine Schuhe sind nass.", "Im Traum hattest du Rinde statt Haut. Hat furchtbar gejuckt.", "Gut geschlafen. Wer hat dich eigentlich zugedeckt?", "Ausgeschlafen. Im Bett liegt lauter Laub."];
 function askBed(x, y) {
   const key = x + "," + y;
-  ask("Bett", bed === key ? "Stirbst du, wachst du hier wieder auf. Schlafen heilt dich, und draußen vergeht die Zeit schneller." : "Schläfst du hier einmal, wachst du nach dem Tod auch hier auf.",
+  ask("Bett", [bed === key ? "Stirbst du, wachst du hier wieder auf. Schlafen heilt dich, und draußen vergeht die Zeit schneller." : "Schläfst du hier einmal, wachst du nach dem Tod auch hier auf.", ...bedWords(key)],
     ["Schlafen", () => goToSleep(x, y)], !placed.get(key)?.fixed && ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
 }
 function goToSleep(x, y) {
@@ -58,7 +58,7 @@ function updateSleep() {
     if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
     return;
   }
-  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
+  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); const spare = restUp(bed); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14 + spare); vitals.heal = 0; calmMind(70); }
   if (sleeping.t === SLEEP_STEPS - 46 && dreamComes()) return; // siehe 11zg
   if (sleeping.t < SLEEP_STEPS) return;
   sleeping = null; if (!nightmare()) announce(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
@@ -130,7 +130,7 @@ function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuc
   return null;
 }
 function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kürbis leuchtet
-  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; }
+  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; } if (THINGS[thing.id].extra) { THINGS[thing.id].extra(thing, x, y); return; }
   if (thing.id !== "pflanze" || plantStage(thing) < 4) return;
   const cx = x * TILE + 8, bottom = (y + 1) * TILE;
   if (thing.kind === "kuerbis") addLight("candle", cx, bottom - 6);

@@ -76,7 +76,7 @@ function dangerNow() { // 0 = ruhig, 1 = da ist was, 2 = Kampf
 function pieceNow() {
   if (vitals.dead || telling || tuned || sleeping || tune.length || clock < hushUntil) return null; if (dream) return "traum"; if (wakeful()) return "boss"; if (siege) return "sturm";
   const [state] = dangerNow(), zone = zoneHere(), red = moonUp(); if (state === 2) music.last = clock; if (state === 2 || (clock - music.last < 240 && music.id?.startsWith("kampf"))) return inside?.falsch ? "falsch" : red ? "kampf2" : inside || kehrHere() ? "kampf3" : "kampf" + zone;
-  if (red && !inside) return "mond"; if (inside?.falsch) return "falsch"; if (kehrHere()) return "kehr"; if (state === 1 && !inside) return "lauer";
+  if (red && !inside) return "mond"; if (inside?.falsch) return "falsch"; if (kehrHere()) return "kehr"; if (state === 1 && !inside) return "lauer"; const disc = discNow(); if (disc) return disc;
   if (inside) return inside.hall === 1 ? "taverne" : inside.hall === 0 ? "zuhause" : inside.crypt ? "verlies" : inside.stube ? "dorf" : inside.bunker ? null : "hoehle"; if (heroRoom || (bedSpot() && Math.hypot(hero.x - bedSpot()[0], hero.y - bedSpot()[1]) < 140)) return "zuhause"; return landHere && PIECES[landHere.kind] ? landHere.kind : "wald" + zone;
 }
 const droneRoot = zone => { let root = PIECES[music.id]?.root ?? ROOTS[zone]; while (root > 62) root /= 2; return root; };
@@ -93,7 +93,7 @@ function playMusic() {
   for (let n = 0; n < 8 && music.at < now + 0.26; n++) {
     for (const [voice, f, time, gain] of notesAt(piece, music.step, music.heat, music.skip)) { if (piece.gaps && Math.random() < piece.gaps) continue; const late = NOISES.includes(voice) ? 0 : Math.random() * 0.014; playLayers(audio, ORCHESTRA[voice](f * (1 + (Math.random() - 0.5) * 2 * (piece.wobble ?? 0)), time, gain * piece.loud * (0.88 + Math.random() * 0.2)), music.bus, music.at + late); }
     music.at += piece.beat; if (++music.step % pieceLength(piece) === 0) { // einmal durch
-      if (piece.once) { startPiece(null); return; } if (!FIERCE.test(music.id)) { music.at += 14 + Math.random() * 24; music.skip = pickOne(["", "", "1", "2"]); } // danach hört man wieder dem Wald zu
+      if (piece.once) { startPiece(null); return; } if (!FIERCE.test(music.id)) { music.at += discNow() ? 2 : 14 + Math.random() * 24; music.skip = pickOne(["", "", "1", "2"]); } // danach hört man wieder dem Wald zu
     }
   }
 }

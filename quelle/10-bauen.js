@@ -51,7 +51,7 @@ RECIPES.push({ id: "angel", at: [], needs: { stick: 4, fetzen: 1 }, home: true }
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.needs).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true, home: thing.home }));
 const TABS = [["bauen", "hammer"], ["zuhause", "kiste"], ...buildables.filter(({ id }) => THINGS[id].station).map(({ id }) => [id, id])], TAB_NAMES = { bauen: "Baumenü", zuhause: "Zuhause" };
-const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause")) : RECIPES.filter(r => r.at.includes(tab));
+const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause") && (tab !== "zuhause" || shelfOf(r.id) === shelf) && (r.open?.() ?? true)) : RECIPES.filter(r => r.at.includes(tab)); // open = muss man sich erst verdienen
 const infoOf = id => ITEMS[id] ?? THINGS[id];
 const PLURAL = { verband: "", angel: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
 
@@ -71,7 +71,7 @@ function nearThing(test, reach = 52) { // nächstes aufgestelltes Ding in Reichw
 const stationFor = recipe => nearThing(thing => recipe.at.includes(thing.id));
 
 function checkNews() { // meldet Rezepte, sobald man zum ersten Mal alles dafür hat
-  const fresh = [...buildables, ...RECIPES].filter(r => !known.has(recipeKey(r)) && hasAll(r.needs));
+  const fresh = [...buildables, ...RECIPES].filter(r => !known.has(recipeKey(r)) && hasAll(r.needs) && (r.open?.() ?? true));
   if (!fresh.length) return;
   for (const r of fresh) known.add(recipeKey(r));
   $("build").classList.add("news");
@@ -99,9 +99,9 @@ function showCraft() {
     return button;
   }));
   const recipes = recipesOf(craftTab), recipe = recipes[craftPick];
-  $("recipes").replaceChildren(...recipes.map((r, i) => {
+  $("recipes").replaceChildren(...shelfBoards(), ...recipes.map((r, i) => {
     const button = element("button", undefined, "slot" + (i === craftPick ? " selected" : "") + (hasAll(r.needs) ? "" : " missing"));
-    fillSlot(button, r.id); button.setAttribute("aria-label", infoOf(r.id).name);
+    fillSlot(button, r.id); button.setAttribute("aria-label", infoOf(r.id).name); if (THINGS[r.id]?.group) button.firstChild.className = "big";
     button.addEventListener("click", () => { craftPick = i; showCraft(); });
     return button;
   }));
@@ -182,9 +182,9 @@ function placeSpot() { // Kachel vor der Figur
 function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
   return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
 }
-const cooks = id => id === "lagerfeuer" || id === "kamin";
+const cooks = id => id === "lagerfeuer" || id === "kamin" || id === "kanonenofen";
 const mayPlace = (x, y) => { const cell = cellAt(x, y); return x < FAR || !!cell?.cave || (cell?.hall === 0 && !(cell.door[0] === x && cell.door[1] - y < 2)); }; // drinnen nur in der eigenen Hütte und nicht vor der Tür
-const canPlace = (x, y, id = placing) => mayPlace(x, y) && !wayAt(x, y) && !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
+const canPlace = (x, y, id = placing) => !!THINGS[id]?.hang && canHang(x, y) || THINGS[id]?.hang !== "nur" && mayPlace(x, y) && !wayAt(x, y) && !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
 function setThing(x, y, thing) {
   const key = x + "," + y;
   placed.set(key, thing);
@@ -193,14 +193,14 @@ function setThing(x, y, thing) {
 }
 function placeThing([x, y] = placeSpot()) {
   const { needs, name } = THINGS[placing];
-  if (!canPlace(x, y)) { toast("Hier ist kein Platz."); return; }
+  if (!canPlace(x, y)) { toast(THINGS[placing].hang === "nur" ? "Dafür brauchst du eine Wand, vor der noch Platz ist." : "Hier ist kein Platz."); return; }
   const fits = THINGS[placing].fits?.(x, y) ?? true; if (fits !== true) { toast(fits, 1900); return; }
   if (!hasAll(needs)) { stopPlacing(); return; }
   takeAll(needs);
-  setThing(x, y, { id: placing });
+  const wall = !!THINGS[placing].hang && canHang(x, y); if (wall) hangUp(x, y, placing); else setThing(x, y, { ...(THINGS[placing].group && THINGS[placing].fresh?.()), id: placing });
   if (placing === "bett") bed = x + "," + y;
   burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
-  toast(name + " aufgestellt"); sound("place");
+  toast(name + (wall ? " aufgehängt" : " aufgestellt")); sound("place");
   stopPlacing(); inventoryChanged();
 }
 function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Hand hinstellen

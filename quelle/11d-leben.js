@@ -5,7 +5,7 @@ const freshVitals = () => ({ once: false, best: 0, tally: { trees: 0, stones: 0,
 let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
 const guard = { held: false, at: -99, up: -99, flash: -99 };
-const maxLife = () => vitals.hearts * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
+const maxLife = () => (vitals.hearts + restHearts()) * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
 const armorShare = () => 1 - (1 - Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0)) * (scarred("haut") ? 0.88 : 1);
 
 function healHero(amount) {
@@ -84,7 +84,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (scarred("atem") ? 1.5 : 1));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (buffed("rested") ? 1.3 : 1) * (scarred("atem") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -105,7 +105,7 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
   if (!food && vitals.life >= maxLife()) { toast("Dir fehlt doch gar nichts.", 900); return true; }
   if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife()) && !(mind && vitals.mind < 90)) { toast("Du bist pappsatt.", 900); return true; }
-  useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
+  const table = food && hunger > 0 && atTable(); useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger * (table ? 1.25 : 1)); if (table) hint("tischessen", "Am Tisch gegessen wird man satter.", 2800); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
   if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
@@ -158,28 +158,28 @@ $("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respa
 // Anzeige oben links: Herzen, Hunger, Ausdauer. Wird nur neu gemalt, wenn sich etwas ändert.
 const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], LAST_HEART = [".kk.kk.", "k77k88k", "k78888k", "k8k8k8k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
 const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], EYE_ART = [".......", "..kkk..", ".kwwwk.", "kwuuuwk", "kwukuwk", ".kwwwk.", "..kkk.."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
-const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
+const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)])); statusArt.spare = toImage(HEART_ART, { colors: { ...COLORS, 7: "#ffe8b8", 8: "#e8a040" } });
 const SHIELD_ART = ["kkkkkkk", "kJJkqqk", "kJJkqqk", "kkkkkkk", "kqqkQQk", ".kqkQk.", "..kkk.."], SAND_ART = [".kkkkk.", ".kwwwk.", "..k*k..", "...k...", "..k*k..", ".k***k.", ".kkkkk."]; // Sanduhr, der Sand hat die Farbe der Wirkung
 const statusIcons = new Map();
 function statusIcon(id) { if (!statusIcons.has(id)) statusIcons.set(id, (statusArt[id] ?? (id === "shield" ? toImage(SHIELD_ART) : toImage(SAND_ART, { colors: { ...COLORS, "*": BUFFS[id].color } }))).toDataURL()); return statusIcons.get(id); }
 let statusShown = "";
 function showStatus() {
-  const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const { life, hunger, stamina, mind } = vitals, hearts = vitals.hearts + restHearts(), low = clock - vitals.tired < 12 && stamina < ROLL_COST;
+  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.min(9, Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9)) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
   sheet.width = 43; sheet.height = rows * 8 + 32 + (found ? 14 : 0); sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
-    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
+    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(i >= vitals.hearts ? statusArt.spare : vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7); // geliehene Herzen sind heller
   }
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
   bar(rows * 8 + 18, "eye", mind / 100, "#a884d8", mind < 25 && clock % 40 < 20 ? "#5a2a6c" : "#2a2534");
   Object.entries(BUFFS).filter(([id]) => buffed(id)).forEach(([id, { color }], i) => { // was gerade noch wirkt
-    const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
+    const share = Math.min(9, Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9));
     c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 25, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 26, 1 + share, 3);
   });
   if (found) { let x = 0; if (found.big) { c.drawImage(cryptIcon("kopf"), 0, rows * 8 + 30); x = 17; } if (found.keys) { c.drawImage(cryptIcon("klein"), x, rows * 8 + 30); for (let i = 1; i < found.keys; i++) c.drawImage(cryptIcon("klein"), x + i * 9, rows * 8 + 30); } } // Schlüssel gelten nur im Verlies

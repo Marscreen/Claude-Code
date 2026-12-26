@@ -1,6 +1,6 @@
 // HAUSBAU: Teile mit dem Finger auf den Boden malen oder mit einer Taste direkt vor die Figur stellen.
 // Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Geschlossene Räume bekommen von selbst ein Dach.
-const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", zaun: "Zaun", stachel: "Stachelwand", barrikade: "Barrikade", grube: "Fallgrube", abriss: "Abriss" };
+const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", teppich: "Teppich", zaun: "Zaun", stachel: "Stachelwand", barrikade: "Barrikade", grube: "Fallgrube", abriss: "Abriss" };
 Object.assign(THINGS, { // joins = schließt einen Raum ab, strength = Haltbarkeit je Holzart
   wand: { name: "Wand", part: true, joins: true }, fenster: { name: "Fenster", part: true, joins: true }, tuer: { name: "Tür", part: true, joins: true, walk: true }, zaun: { name: "Zaun", part: true },
   stachel: { name: "Stachelwand", part: true, joins: true }, barrikade: { name: "Barrikade", part: true, walk: true, stops: true }, grube: { name: "Fallgrube", part: true, walk: true, pit: true }, // stops = hält nur Monster auf
@@ -17,6 +17,7 @@ const woodFor = () => countItem(woodPick + "holz") ? woodPick : WOODS.filter(woo
 const inBuildReach = (x, y) => Math.max(Math.abs(x * TILE + 8 - hero.x - 8), Math.abs(y * TILE + 8 - hero.y - 11)) < BUILD_REACH * TILE + 8;
 
 function buildPart(part, x, y) { // true, wenn etwas gebaut wurde
+  if (part === "teppich") return layRug(x, y); // siehe 11zk
   if (inside && !inside.cave) { if (clock - noWoodAt > 90) toast("Hier drinnen kannst du nichts bauen.", 1200); noWoodAt = clock; return false; }
   const tile = tileAt(x, y), key = x + "," + y, bush = tile.object?.startsWith("bush"), wood = woodFor();
   if (part === "boden") {
@@ -38,9 +39,10 @@ function removePart(x, y, onlyParts = false) {
   const key = x + "," + y, thing = placed.get(key);
   let wood = null;
   if (thing) {
-    if (!THINGS[thing.id].part) { if (!onlyParts && THINGS[thing.id].item) { pickThing(x, y); return true; } return false; }
+    if (!THINGS[thing.id].part) { if (!onlyParts && THINGS[thing.id].item) { pickThing(x, y); return true; } if (building === "abriss" && THINGS[thing.id].group && !thing.fixed) { dismantle({ x, y, key, thing }); return true; } return false; }
     wood = thing.wood; placed.delete(key); refreshTile(x, y); partChanged(x, y);
-  } else if (!onlyParts && floors.has(key)) {
+  } else if (building === "abriss" && liftRug(x, y)) return true;
+  else if (!onlyParts && floors.has(key)) {
     if (tileAt(x, y).ground === "water" && heroOn(x, y)) return false; // nicht den eigenen Steg wegreißen
     wood = floors.get(key); floors.delete(key); refreshTile(x, y);
   }
@@ -53,7 +55,7 @@ function removePart(x, y, onlyParts = false) {
 const AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function partChanged(x, y) { // Anschlüsse der Nachbarn und Räume neu bestimmen
   for (const [dx, dy] of AROUND) delete tileAt(x + dx, y + dy).mask;
-  const shown = new Map(rooms.map(room => [room, room.alpha])), key = x + "," + y;
+  loosen(x, y); const shown = new Map(rooms.map(room => [room, room.alpha])), key = x + "," + y;
   rooms = rooms.filter(room => !room.walls.has(key) && !AROUND.some(([dx, dy]) => room.tiles.has(`${x + dx},${y + dy}`)));
   const open = new Set(); // was nach draußen führt, muss nur einmal gefüllt werden
   for (const [dx, dy] of AROUND) findRoom(x + dx, y + dy, open);
@@ -133,7 +135,7 @@ function stopBuilding() { building = null; brush = null; document.body.classList
 function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } building ? stopBuilding() : startBuilding(); }
 let partsShown = "";
 function showParts() {
-  const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), state = building + wood + count;
+  const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), cloth = countItem("fetzen"), state = building + wood + count + cloth + rugPick;
   $("wall").hidden = !hinted.has("wall");
   if (countItem("holz") && !hinted.has("wall")) { hint("wall", "Neue Taste: Wand. Sie steht sofort vor dir. Nochmal drücken nimmt sie weg.", 4600); $("wall").hidden = false; }
   if (state === partsShown) return;
@@ -143,12 +145,14 @@ function showParts() {
   if (!building) return;
   $("parts").replaceChildren(...Object.entries(PARTS).map(([part, name]) => {
     const button = element("button", undefined, "slot" + (part === building ? " selected" : ""));
-    setButton(button, part === "abriss" ? icons.cancel : partIcon(part, wood), part === building && part !== "abriss" ? count : 0); button.setAttribute("aria-label", name);
+    setButton(button, part === "abriss" ? icons.cancel : part === "teppich" ? rugIcon() : partIcon(part, wood), part === building && part !== "abriss" ? part === "teppich" ? cloth : count : 0); button.setAttribute("aria-label", name);
     button.addEventListener("click", () => {
-      if (building === part && part !== "abriss") { // noch einmal antippen wechselt die Holzart
+      if (building === part && part === "teppich") { rugPick = WOODS[(WOODS.indexOf(rugPick) + 1) % WOODS.length]; toast(RUG_NAMES[rugPick], 900); }
+      else if (building === part && part !== "abriss") { // noch einmal antippen wechselt die Holzart
         const owned = WOODS.filter(one => countItem(one + "holz"));
         if (owned.length > 1) { woodPick = owned[(owned.indexOf(wood) + 1) % owned.length]; toast(ITEMS[woodPick + "holz"].name, 900); }
       } else { building = part; toast(name, 700); }
+      if (part === "teppich") hint("teppich", "Teppich: Jede Kachel kostet einen Fetzen. Tippst du ihn hier noch mal an, wechselt die Farbe.", 4600);
       if (part === "stachel") hint("stachel", "Stachelwand: Wer daran rüttelt, sticht sich.", 3600);
       if (part === "barrikade") hint("barrikade", "Barrikade: Du kletterst langsam drüber. Monster müssen sie erst einreißen.", 4200);
       if (part === "grube") hint("grube", "Fallgrube: Du läufst einfach drüber. Monster fallen rein.", 4200);
@@ -164,7 +168,7 @@ function setButton(button, source, count = 0) {
 }
 // Pinsel: der erste Strich entscheidet, ob gebaut oder abgerissen wird
 function startBrush(e) {
-  const [x, y] = tileUnder(e), thing = placed.get(x + "," + y), same = building === "boden" ? floors.has(x + "," + y) && !thing : thing?.id === building;
+  const [x, y] = tileUnder(e), thing = placed.get(x + "," + y), same = building === "teppich" ? rugs.has(x + "," + y) : building === "boden" ? floors.has(x + "," + y) && !thing : thing?.id === building;
   brush = { id: e.pointerId, remove: building === "abriss" || same, x, y, last: "" };
   paintTile(x, y);
 }
@@ -175,7 +179,7 @@ function moveBrush(e) { // auch bei schnellen Bewegungen keine Kachel auslassen
 }
 function paintTile(x, y) {
   if (!inBuildReach(x, y)) { if (brush.last !== "far") toast("Das ist zu weit weg.", 700); brush.last = "far"; return; }
-  if (brush.remove) removePart(x, y, building !== "abriss" && building !== "boden"); else buildPart(building, x, y);
+  if (brush.remove && building === "teppich") liftRug(x, y); else if (brush.remove) removePart(x, y, building !== "abriss" && building !== "boden"); else buildPart(building, x, y);
 }
 
 // Zeichnen

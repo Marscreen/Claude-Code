@@ -126,7 +126,7 @@ function draw() {
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
-    ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
+    if (!seat) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
     drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
@@ -158,7 +158,7 @@ function draw() {
     ctx.drawImage(partImage("boden", floor, (x * 7 + y * 3) & 3), x * TILE - camX, y * TILE - camY);
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
-  if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
+  drawRugs(x0, y0, x1, y1); if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
   drawScorches(); drawMarks(); for (const paint of GROUND_PAINTERS) paint();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
@@ -277,9 +277,9 @@ function draw() {
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (building) drawBuildGrid(camX, camY);
   if (placing) {
-    const [x, y] = placeSpot(), image = PROPS[placing], free = canPlace(x, y);
+    const [x, y] = placeSpot(), { image, lift } = placeView(x, y), free = canPlace(x, y);
     ctx.globalAlpha = 0.55 + Math.sin(clock / 9) * 0.15;
-    ctx.drawImage(image, x * TILE + 8 - (image.width >> 1) - camX, (y + 1) * TILE - image.height + 2 - camY);
+    ctx.drawImage(image, x * TILE + 8 - (image.width >> 1) - camX, (y + 1) * TILE - image.height + 2 - lift - camY);
     ctx.globalAlpha = 1;
     drawBrackets({ left: x, top: y, wide: 1, high: 1, weak: !free }, "#7fb458");
   } else if (target && !panel) {

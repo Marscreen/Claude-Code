@@ -73,7 +73,7 @@ const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu
 function showInventory() {
   slotButtons.forEach((button, i) => {
     const slot = slotAt(i), share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
-    button.classList.toggle("selected", i === selected);
+    button.classList.toggle("selected", i === selected); if (chest && i >= SLOTS) button.hidden = i - SLOTS >= chest.items.length;
     button.classList.toggle("picked", i === picked);
     if (slotShown[i] === state) return;
     slotShown[i] = state;
@@ -81,7 +81,7 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   showNote(picked !== null && slots[picked] && ITEMS[slots[picked].id]);
-  $("bagTitle").textContent = chest ? "Kiste" : "Rucksack";
+  $("bagTitle").textContent = chest ? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
   showWorn();
 }
 const verbOf = item => item.verb ?? (item.wear ? item.wear === "head" ? "Aufsetzen" : "Anziehen" : item.eat ? item.eat.hunger ? "Essen" : "Verbinden" : "");

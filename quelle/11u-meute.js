@@ -54,7 +54,7 @@ function updateHold() {
   hero.moving = false; foe.x += (hx - foe.dir * 13 - foe.x) * 0.3; foe.y += (hy + 1 - foe.y) * 0.3;
   if (grabbed.t % 56 === 40 && clock >= vitals.safe) { vitals.life -= foe.power * 0.5 * (1 - armorShare()); vitals.hurtAt = clock; vitals.cause = foe.kind.name; sound("gulp"); shakeScreen(2); burst(hx, hy, 4, ["#c8323f", "#8c1f34"], 5, 0.7); if (vitals.life <= 0.01) die(); }
 }
-const heldFast = () => !!grabbed;
+const heldFast = () => !!grabbed || !!seat;
 
 Object.assign(MOVES, {
   shot(foe, move, t) { // ein Pfeil, genau dahin, wo die rote Linie war

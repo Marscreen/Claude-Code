@@ -6,7 +6,8 @@ const dreamPx = (i, j) => [(dream.hall.left + i) * TILE + 8, (dream.hall.top + j
 const shuffled = list => { const all = [...list]; for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } return all; };
 
 function dreamComes() { // wird kurz vor dem Aufwachen gefragt
-  if (dream || inside?.dream || horror.dolls.some(one => one.inside) || dreams.rest-- > 0) return false; dreams.rest = 2 + Math.floor(Math.random() * 2);
+  if (dream || inside?.dream || horror.dolls.some(one => one.inside)) return false; const wish = dreamWish(); if (wish === "keine") return false; if (NIGHTMARES[wish]) { startDream(wish); return true; } if (!wish && dreams.rest-- > 0) return false; // der Traumfänger bestimmt mit
+  dreams.rest = 2 + Math.floor(Math.random() * 2);
   const ids = Object.keys(NIGHTMARES), fresh = ids.filter(id => !dreams.won[id] && id !== dreams.last), others = ids.filter(id => id !== dreams.last); startDream(pickOne(fresh.length ? fresh : others)); return true;
 }
 function startDream(id) {
