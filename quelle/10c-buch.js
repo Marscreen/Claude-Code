@@ -115,6 +115,7 @@ const BOOK_PAGES = {
   optionen: () => {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
     add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
+    add(element("h3", "Musik"), choice("musik", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Sie spielt nur ab und zu und wird schneller, sobald es gefährlich wird."));
     add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich auftauchen, kein Kreischen und schwächere Blitze."));
     const move = element("div", undefined, "choice"); for (const [id, name, run] of [["saveCopy", "Kopieren", copySave], ["savePaste", "Einfügen", pasteSave]]) { const button = element("button", name); button.id = id; button.type = "button"; button.addEventListener("click", run); move.append(button); }
     add(element("h3", "Spielstand"), move, element("p", "Zum Umziehen auf ein neues Symbol oder ein anderes Handy: hier kopieren, drüben einfügen."));

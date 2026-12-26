@@ -4,7 +4,7 @@ const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf
 const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 };
 let clock = 0, freeze = 0;
 function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was sich eine Uhrzeit gemerkt hat, fängt neu an
-  clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; nextTune = ticks + 600; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
+  clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; music.last = -1e9; hushUntil = 0; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
   fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; nextShot = ticks; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
 }
 

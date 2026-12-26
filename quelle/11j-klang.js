@@ -1,10 +1,11 @@
 // KLANG: Alle Geräusche werden beim Spielen berechnet, es gibt keine Tondateien
 const LOUDNESS = { aus: 0, leise: 0.35, normal: 0.8, laut: 1.4 }, SETTINGS_KEY = "sandbox-einstellungen";
-let settings = { ton: "normal", schreck: true };
+let settings = { ton: "normal", musik: "normal", schreck: true };
 try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch { /* Speicher gesperrt */ }
 function changeSetting(key, value) {
   settings[key] = value;
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gilt dann nur bis zum Schließen */ }
+  if (key === "musik" && music.bus) music.bus.gain.setTargetAtTime(MUSIC_GAIN * MUSIC_LOUD[value], audio.currentTime, 0.1);
   if (key === "ton") { wakeAudio(); if (mixer) mixer.master.gain.setTargetAtTime(LOUDNESS[value] ?? 0.8, audio.currentTime, 0.05); }
 }
 
@@ -162,10 +163,10 @@ function playLayers(context, layers, goal, start, pitch = 1) { // baut die Baust
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
   const glide = (param, a, b, t, time) => { param.setValueAtTime(a, t); if (a !== b) param.exponentialRampToValueAtTime(b, t + time); };
-  for (const { wave, from, to, time, gain, at = 0, attack = 0.004, q = 1, filter = "bandpass", cut, vib, trem } of layers) {
+  for (const { wave, from, to, time, gain, at = 0, attack = 0.004, hold = 0, q = 1, filter = "bandpass", cut, vib, trem } of layers) { // hold = Anteil, bis zu dem der Ton stehen bleibt
     const t = start + at, end = t + time, volume = context.createGain(), source = wave ? context.createOscillator() : context.createBufferSource(), chain = [source];
     const shake = ([rate, depth], param) => { const wobble = context.createOscillator(), size = context.createGain(); wobble.frequency.value = rate; size.gain.value = depth; wobble.connect(size); size.connect(param); wobble.start(t); wobble.stop(end + 0.03); };
-    volume.gain.setValueAtTime(0.0001, t); volume.gain.linearRampToValueAtTime(gain, t + Math.min(attack, time * 0.8)); volume.gain.exponentialRampToValueAtTime(0.0001, end);
+    volume.gain.setValueAtTime(0.0001, t); volume.gain.linearRampToValueAtTime(gain, t + Math.min(attack, time * 0.8)); if (hold) volume.gain.setValueAtTime(gain, t + time * Math.max(hold, 0.02 + Math.min(attack / time, 0.8))); volume.gain.exponentialRampToValueAtTime(0.0001, end);
     if (wave) { source.type = wave; glide(source.frequency, from * pitch, to * pitch, t, time); if (vib) shake(vib, source.frequency); } else { source.buffer = tape; source.loop = true; }
     if (!wave || cut) { const f = context.createBiquadFilter(); f.type = wave ? "lowpass" : filter; f.Q.value = wave ? 0.7 : q; if (wave) f.frequency.value = cut; else glide(f.frequency, from * pitch, to * pitch, t, time); chain.push(f); }
     if (trem) { const pulse = context.createGain(); pulse.gain.value = 1 - trem[1] / 2; shake([trem[0], trem[1] / 2], pulse.gain); chain.push(pulse); }
@@ -185,7 +186,7 @@ function sound(name, from = null, strength = 1) { // from = { x, y } in der Welt
     loud *= Math.max(0, 1 - far / 330) ** 1.3; side = Math.max(-0.85, Math.min(0.85, dx / 110));
     if (loud < 0.012) return;
   }
-  spoken.set(name, now);
+  spoken.set(name, now); if (name === "musicbox" || name === "quiet") hushMusic(name === "quiet" ? 300 : 540);
   const bus = audio.createGain(); let end = bus; bus.gain.value = loud;
   if (side && audio.createStereoPanner) { end = audio.createStereoPanner(); end.pan.value = side; bus.connect(end); }
   end.connect(mixer.dry);
@@ -226,30 +227,25 @@ const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: [
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
-const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
-let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
+const ROOTS = [55, 49, 46.2, 41.2];
+let nextCall = 900, nextVoice = 0, tune = []; // tune = was gerade auf dem Klavier gespielt wird
 function stepSound(x, y) {
   const { floor, ground, land } = tileAt(x, y);
   return floor || ground === "boards" || ground === "logs" || ground === "logs2" ? "stepWood" : land?.look.step && !["path", "gravel", "ice"].includes(ground) && !(land.kind === "moor" && ground !== "mire") ? land.look.step : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
 }
 function updateKlang() {
-  if (!mixer || audio.state !== "running") return;
+  if (!mixer || audio.state !== "running") return; playMusic();
   if (hero.moving && hero.walk % 16 === 8 && !vitals.dead) { const [x, y] = feet(); sound(stepSound(Math.floor(x / TILE), Math.floor(y / TILE)), null, 0.85 + Math.random() * 0.3); }
   if (clock % 5 === 0 && Math.random() < 0.3) { const fire = lights.find(([kind, x, y]) => /^(torch|fire|heldTorch)/.test(kind) && heroFrom({ x, y }) < 110); if (fire) sound("crackle", { x: fire[1], y: fire[2] }, 0.6 + Math.random()); }
   if (tune.length && clock >= tune[0][0]) { const [, from, loud] = tune.shift(), bus = audio.createGain(); bus.gain.value = loud; bus.connect(mixer.hall); playLayers(audio, bell(from, 2.6, 0.5), bus, audio.currentTime + 0.01); }
   if (clock % 20) return;
   const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), deep = !!heroRoom?.cave, inside = deep ? 0.22 : heroRoom ? 0.4 : 1, fear = dread(), rain = deep ? 0 : rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
   set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
-  mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
+  const root = droneRoot(zone); mixer.deep.forEach((one, i) => set(one.frequency, root * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, root * [2.12, 2.245, 3.18][i], 2));
   if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
   if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
     nextCall = clock + 60 * (deep ? 2 + Math.random() * 7 : 9 + Math.random() * 24);
     const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted(deep ? [["drip", 9], ["creak", 0.5], ["crack", 0.7], ["rumble", 0.5], ["knock", 0.35], ["whisper", fear > 0.3 ? 2 : 0.3]] : [["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
     if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : name === "knock" ? 0.7 : 1.3);
-  }
-  if (clock >= nextTune && !wakeful() && !siege) { // drei bis sechs einsame Töne
-    nextTune = clock + 60 * (16 + Math.random() * 26);
-    let step = Math.floor(Math.random() * 4), at = clock;
-    tune = series(3 + Math.floor(Math.random() * 4), () => { step = Math.max(0, Math.min(MOLL.length - 1, step + Math.floor(Math.random() * 5) - 2)); at += 26 + Math.floor(Math.random() * 40); return [[at, ROOTS[zone] * 8 * 2 ** (MOLL[step] / 12), 0.11]]; });
   }
 }

@@ -46,11 +46,11 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
   await p.tap("#journal"); await p.tap('#bookTabs [aria-label="Optionen"]'); await p.tap('.choice button:has-text("Leise")');
   const quiet = await p.evaluate(() => ({ ton: settings.ton, marked: document.querySelector(".choice .selected").textContent, saved: JSON.parse(localStorage.getItem(SETTINGS_KEY)).ton }));
   L.ok("Lautstärke umstellen", quiet.ton === "leise" && quiet.marked === "Leise" && quiet.saved === "leise", quiet);
-  await p.tap('.choice:nth-of-type(2) button:has-text("Aus")').catch(() => p.tap('.choice >> nth=1 >> button:has-text("Aus")'));
+  await p.tap('.choice >> nth=1 >> button:has-text("Aus")'); await p.tap('.choice >> nth=2 >> button:has-text("Aus")'); // Musik, Schreckmomente
   await p.tap('.choice >> nth=0 >> button:has-text("Aus")');
   await p.reload(); await p.waitForTimeout(400);
   const kept = await p.evaluate(() => { spoken.clear(); sound("chop"); showFace("frau"); draw(); return { settings: JSON.stringify(settings), mute: spoken.size, face: !$("face").hidden }; });
-  L.ok("Einstellungen bleiben, ohne Schreckmomente kein Gesicht", kept.settings === '{"ton":"aus","schreck":false}' && kept.mute === 0 && !kept.face, kept);
+  L.ok("Einstellungen bleiben, ohne Schreckmomente kein Gesicht", kept.settings === '{"ton":"aus","musik":"aus","schreck":false}' && kept.mute === 0 && !kept.face, kept);
   L.ok("ohne Fehler", !errs.length, errs.slice(0, 3)); await b.close();
 
   // Browser ganz ohne Ton
