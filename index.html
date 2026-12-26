@@ -3301,6 +3301,121 @@ Object.assign(FOE_ART, {
   },
 });
 
+// ===== 05T-VERLIESBILDER =====
+// VERLIESE, BILDER: Tore, Truhen, Fallen, Rätsel, die vier Hausherren und ihre Werkzeuge. < > ^ = Flamme hell, mittel, dunkel (in jedem Verlies eine andere Farbe)
+const blaze = (p, cx, y, wide, high, sway) => { for (const [key, share] of [["^", 1], [">", 0.7], ["<", 0.4]]) for (let j = 0; j < high * share; j++) { const t = j / (high * share), half = wide / 2 * share * (1 - t) ** 0.7 * (t < 0.2 ? 0.7 + t * 1.5 : 1), x = cx + Math.sin(t * 2.6 + sway * 1.9) * t * 2.2; for (let i = -half; i <= half; i++) p.put(x + i, y - j, key); } };
+const block = (p, x, y, w, h, salt = 0) => p.rect(x, y, w, h, (i, j) => j === 0 || i === 0 && j < h - 1 ? "J" : j === h - 1 || i === w - 1 ? "W" : mix(x + i >> 1, y + j >> 1, 3 + salt) < 0.26 ? "Q" : "q");
+const splits = (p, list) => { for (const [a, b, c, d] of list) { p.line(a, b, c, d, "k"); p.line(a + 1, b, c + 1, d, "k"); } };
+const skullOn = (p, x, y, s = 1) => { // Schädel, 13 breit bei s = 1
+  ball(p, x, y, 6.4 * s, 5.8 * s, ["w", "e", "E"], 0.1); p.rect(x - 3.4 * s, y + 4 * s, 7 * s, 4 * s, (i, j) => i % 2 ? "E" : j < 1 ? "e" : "w"); for (const d of [-1, 1]) ball(p, x + d * 2.8 * s, y + 0.6 * s, 1.9 * s, 2 * s, ["k", "k", "k"], 0); p.rect(x - 0.4, y + 2.6 * s, 1.4, 1.6, "k");
+};
+Object.assign(RUIN_ART, {
+  grufttor(look) { // zwei Kacheln breit: 0 Schloss, 1 Gitter, 2 Totenkopf, 3 lose Steine
+    const p = new Painter(38, 38, 51);
+    if (look === 3) { p.rect(3, 6, 32, 29, "k"); for (const [x, y, w, h] of [[3, 6, 11, 8], [15, 5, 9, 8], [25, 6, 10, 9], [3, 15, 8, 9], [12, 14, 13, 9], [26, 16, 9, 8], [3, 25, 12, 10], [16, 24, 8, 11], [25, 25, 10, 10]]) block(p, x, y, w, h); splits(p, [[18, 4, 15, 12], [15, 12, 20, 18], [20, 18, 17, 26], [17, 26, 21, 34], [15, 12, 8, 16], [20, 18, 29, 21], [17, 26, 10, 29]]); return p.outline().rows; }
+    for (const x of [1, 32]) { p.rect(x, 4, 5, 31, (i, j) => (j + (x & 1)) % 9 === 8 ? "W" : i === 0 ? "J" : i === 4 ? "W" : "q"); } p.rect(0, 1, 38, 5, (x, y) => y === 0 ? "J" : y === 4 ? "W" : x % 10 === 9 ? "W" : "q"); ball(p, 19, 3, 4, 3, ["m", "m", "d"], 0);
+    if (look === 1) { p.rect(6, 6, 26, 29, "k"); for (let x = 8; x < 32; x += 5) { p.rect(x, 6, 3, 27, i => ["J", "q", "W"][i]); p.poly([[x, 32], [x + 3, 32], [x + 1.5, 36]], "Q"); } for (const y of [12, 23]) p.rect(6, y, 26, 2, (x, j) => j ? "W" : "J"); return p.outline().rows; }
+    if (look === 0) {
+      p.rect(6, 6, 26, 29, (x, y) => x === 13 ? "k" : (x + 1) % 5 === 0 ? "p" : mix(x / 5 | 0, y >> 2, 52) < 0.3 ? "C" : "c"); for (const y of [10, 27]) p.rect(6, y, 26, 3, (x, j) => j === 0 ? "q" : j === 2 ? "W" : x % 6 === 2 ? "J" : "Q");
+      p.frame(16, 15, 7, 5, "Q"); p.rect(14, 18, 11, 9, (x, y) => y === 0 || x === 0 ? "z" : y === 8 || x === 10 ? "F" : "Z"); p.rect(19, 20, 2, 2, "k"); p.rect(19, 22, 1, 3, "k"); return p.outline().rows;
+    }
+    p.rect(6, 6, 26, 29, (x, y) => x === 13 ? "k" : y % 10 === 9 ? "k" : x % 13 === 0 || y % 10 === 0 ? "Q" : "W"); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { p.rect(18.5 + s * (4 + i * 1.6), 13 - i * 1.2, 2, 2, i % 2 ? "q" : "J"); p.rect(18.5 + s * (4 + i * 1.6), 27 + i, 2, 2, i % 2 ? "J" : "q"); }
+    skullOn(p, 19, 19, 1.35); for (const s of [-1, 1]) { p.line(19 + s * 8, 15, 19 + s * 11, 8, "e"); p.line(19 + s * 9, 15, 19 + s * 12, 9, "E"); p.put(19 + s * 4, 20, "r"); } return p.outline().rows;
+  },
+  seitentor(look) { // dasselbe von der Seite, steht zwischen zwei Zimmern
+    const p = new Painter(18, 52, 52);
+    if (look === 3) { p.rect(1, 6, 16, 44, "k"); for (const [x, y, w, h] of [[1, 5, 9, 8], [11, 6, 6, 9], [1, 14, 7, 9], [9, 16, 8, 8], [1, 24, 10, 8], [12, 25, 5, 9], [1, 33, 7, 8], [9, 35, 8, 7], [1, 42, 9, 8], [11, 43, 6, 7]]) block(p, x, y, w, h); splits(p, [[9, 5, 6, 14], [6, 14, 11, 21], [11, 21, 7, 30], [7, 30, 12, 38], [12, 38, 9, 49]]); return p.outline().rows; }
+    for (const y of [2, 41]) { block(p, 2, y, 14, 9); p.rect(2, y, 14, 3, (x, j) => j === 2 ? "Q" : "J"); }
+    if (look === 1) { p.rect(6, 11, 6, 30, "k"); for (let y = 12; y < 41; y += 5) p.rect(5, y, 8, 3, (x, j) => ["J", "q", "W"][j]); p.rect(8, 9, 2, 33, i => i ? "W" : "J"); return p.outline().rows; }
+    p.rect(5, 9, 8, 33, look ? (x, y) => x === 0 ? "J" : x > 5 ? "W" : y % 10 === 9 ? "k" : "Q" : (x, y) => x === 0 ? "M" : x > 5 ? "p" : y % 5 === 4 ? "p" : "c"); for (const y of [14, 34]) p.rect(4, y, 10, 3, (x, j) => j === 0 ? "J" : j === 2 ? "W" : "Q");
+    if (look) { skullOn(p, 9, 24, 0.95); for (const s of [-1, 1]) p.line(9 + s * 5, 21, 9 + s * 7, 16, "e"); } else { p.frame(6, 20, 6, 5, "Q"); p.rect(5, 23, 8, 8, (x, y) => y === 0 || x === 0 ? "z" : y === 7 || x === 7 ? "F" : "Z"); p.rect(8, 25, 2, 2, "k"); p.rect(8, 27, 1, 2, "k"); }
+    return p.outline().rows;
+  },
+  gruftkiste(v) { // 0 zu, 1 offen, 2 und 3 = die große, um die es geht
+    const p = new Painter(26, 28, 53), big = v > 1, open = v & 1, w = big ? 22 : 18, x = 13 - w / 2, y = open ? 14 : 11, wood = big ? (i, j) => (i + 1) % 6 === 0 ? "W" : j ? "Q" : "q" : (i, j) => (i + 1) % 6 === 0 ? "p" : j % 5 === 0 ? "c" : "C", rim = big ? ["z", "Z", "F"] : ["J", "q", "W"];
+    if (open) { p.rect(x, y - 9, w, 7, (i, j) => j === 0 ? rim[0] : j === 6 || i === 0 || i === w - 1 ? rim[1] : "k"); p.rect(x + 1, y - 2, w - 2, 5, "k"); } else { p.rect(x, y - 5, w, 6, (i, j) => j === 0 ? big ? "J" : "M" : wood(i, j)); p.rect(x + 1, y - 6, w - 2, 1, big ? "J" : "M"); }
+    p.rect(x, y + 1, w, 11, wood); for (const i of [0, w - 3]) p.rect(x + i, open ? y + 1 : y - 5, 3, open ? 11 : 17, (a, j) => a === 0 ? rim[0] : a === 2 ? rim[2] : j % 5 === 2 ? rim[0] : rim[1]); p.rect(x, y + 10, w, 2, (i, j) => j ? rim[2] : rim[1]);
+    if (!open) { p.rect(x, y, w, 2, (i, j) => j ? rim[2] : rim[1]); if (big) { skullOn(p, 13, y + 2, 0.7); p.put(11, y + 2, ">"); p.put(15, y + 2, ">"); } else { p.rect(11, y - 1, 4, 5, (i, j) => i && j ? "Z" : "z"); p.rect(12, y + 1, 2, 2, "k"); } }
+    return p.outline().shadow(13, 26, 11, 1).rows;
+  },
+  wandlicht(v) { // Halter an der Wand, 0 = aus, 1 bis 3 = brennt
+    const p = new Painter(16, 28, 54); p.rect(6, 17, 5, 3, (x, y) => y ? "W" : "J"); p.rect(7, 19, 3, 6, x => ["q", "Q", "W"][x]); p.rect(5, 15, 7, 3, (x, y) => y === 0 ? "J" : x > 4 ? "W" : "q"); p.put(8, 25, "Q"); if (v) blaze(p, 8, 15, 7, 11 + v % 2 * 2, v); else p.rect(6, 14, 5, 1, "k"); return p.outline().rows;
+  },
+  speier(v) { // Steingesicht, das gleich spuckt
+    const p = new Painter(20, 24, 55); ball(p, 10, 11, 8.6, 9.4, ["J", "q", "Q"], 0.3); for (const s of [-1, 1]) { p.poly([[10 + s * 6, 5], [10 + s * 9, 0], [10 + s * 9, 7]], "q"); p.rect(10 + s * 4 - 1.5, 7, 4, 3, "k"); p.line(10 + s * 1, 7, 10 + s * 7, 5, "W"); if (v) p.rect(10 + s * 4 - 0.5, 8, 2, 1, "<"); }
+    p.rect(9, 9, 3, 4, (x, y) => x ? "Q" : "J"); ball(p, 10, 16, 4.6, 3.6, ["k", "k", "k"], 0); if (v) ball(p, 10, 16, 3, 2.4, ["<", ">", "^"], 0); for (const x of [6, 8, 11, 13]) p.rect(x, 13, 1, 2, "J"); return p.outline().rows;
+  },
+  schlacke(v) { // Schlackebrocken, innen noch heiß. v & 1 = kippt gleich
+    const p = new Painter(22, 26, 56 + v); ball(p, 11, 14, 9.6, 9.8, ["q", "Q", "W"], 0.7); ball(p, 8, 9, 5, 4, ["J", "q", "Q"], 0.5); splits(p, []); for (const [a, b, c, d] of [[4, 13, 9, 16], [9, 16, 13, 13], [13, 13, 18, 17], [9, 16, 10, 22], [13, 13, 14, 7]]) { p.line(a, b, c, d, "^"); p.line(a, b - 1, c, d - 1, v % 3 ? "k" : ">"); } return p.outline().shadow(11, 23, 9, 1).rows;
+  },
+  erdwall(v) { // festgetretene Erde, aus der etwas herausguckt
+    const p = new Painter(22, 26, 60 + v), EARTH = ["f", "n", "i"]; ball(p, 11, 15, 10, 9, EARTH, 0.9); ball(p, 7, 10, 6, 5, ["Y", "f", "n"], 0.9); ball(p, 15, 11, 6, 5, EARTH, 0.8); for (let i = 0; i < 7; i++) p.put(3 + mix(i, v, 1) * 16, 8 + mix(i, v, 2) * 14, i % 2 ? "E" : "X");
+    if (v % 4 === 1) { p.line(5, 18, 11, 15, "e"); ball(p, 4, 18, 1.4, 1.4, ["w", "e", "E"], 0); ball(p, 12, 15, 1.4, 1.4, ["w", "e", "E"], 0); } if (v % 4 === 2) for (const x of [12, 14, 16]) bone(p, x, 15, x + 0.6, 10 + (x === 14 ? 0 : 1), 1.8, 1.2, ["e", "E", "E"]); if (v % 4 === 3) { p.line(2, 14, 8, 18, "T"); p.line(8, 18, 9, 23, "T"); p.line(8, 18, 14, 17, "U"); } return p.outline().shadow(11, 23, 9, 1).rows;
+  },
+  schale(v) { // Feuerschale, 0 = aus
+    const p = new Painter(22, 34, 64); p.rect(9, 22, 4, 7, x => ["J", "q", "Q", "W"][x]); p.rect(6, 28, 10, 3, (x, y) => y === 0 ? "J" : y === 2 ? "W" : "q"); p.poly([[2, 15], [20, 15], [16, 23], [6, 23]], (x, y) => y < 17 ? "J" : x < 8 ? "q" : x > 14 ? "W" : "Q"); p.rect(4, 14, 14, 2, v ? "^" : "k"); if (v) blaze(p, 11, 15, 12, 13 + v % 2 * 2, v); else for (const x of [6, 10, 13]) p.rect(x, 13, 2, 2, "W"); return p.outline().shadow(11, 31, 8, 1).rows;
+  },
+  gruftglocke(v) { // vier Größen, dazu 0 ruhig, 1 und 2 schwingt
+    const p = new Painter(24, 38, 65), size = 4.4 + (v / 3 | 0) * 1.1, sway = [0, 2, -2][v % 3], cx = 12 + sway; for (const x of [2, 19]) p.rect(x, 7, 3, 28, i => ["c", "C", "p"][i]); p.rect(1, 4, 22, 4, (x, y) => y === 0 ? "M" : y === 3 ? "p" : "c"); p.line(12, 8, cx, 11, "J");
+    for (let y = 0; y < size * 2; y++) { const half = y < size ? size * (0.55 + y / size * 0.28) : size * (0.83 + (y / size - 1) ** 2 * 0.5); for (let x = Math.round(cx - half); x <= cx + half; x++) p.put(x, 11 + y, y > size * 2 - 2.2 ? "F" : x < cx - half * 0.4 ? "z" : x > cx + half * 0.45 ? "f" : "Z"); } p.rect(cx - 1 - sway * 0.6, 11 + size * 2, 2, 2, "f"); return p.outline().shadow(12, 35, 10, 1).rows;
+  },
+  schiebestein(v) { // schwerer Stein mit Gesicht
+    const p = new Painter(20, 26, 66); p.rect(1, 3, 18, 7, (x, y) => y === 0 || x === 0 ? "J" : mix(x >> 1, y >> 1, 67) < 0.25 ? "J" : "q"); p.rect(1, 10, 18, 13, (x, y) => y === 0 ? "J" : x === 0 ? "q" : x === 17 || y === 12 ? "W" : "Q"); p.rect(4, 13, 4, 3, "k"); p.rect(12, 13, 4, 3, "k"); p.rect(7, 18, 6, 2, "k"); if (v) { p.rect(5, 14, 2, 1, "<"); p.rect(13, 14, 2, 1, "<"); } p.rect(9, 14, 2, 3, "q"); return p.outline().shadow(10, 24, 9, 1).rows;
+  },
+  aufgang() { return RUIN_ART.leiter(0); },
+});
+Object.assign(RUIN_FLAT, {
+  gruftplatte(v) { // 0 frei, 1 gedrückt, 2 dunkel, 3 leuchtet
+    const p = new Painter(16, 16, 68); p.rect(1, 1, 14, 14, (x, y) => x === 0 || y === 0 ? v === 1 ? "W" : "J" : x === 13 || y === 13 ? v === 1 ? "q" : "k" : v === 3 ? ">" : "Q"); if (v < 2) p.frame(4, 4, 8, 8, v ? "<" : "m"); else { for (const [x, y] of [[7, 3], [7, 11], [3, 7], [11, 7]]) p.rect(x, y, 2, 2, v === 3 ? "<" : "W"); p.rect(6, 6, 4, 4, v === 3 ? "<" : "W"); } return p.rows;
+  },
+});
+
+// DIE VIER HAUSHERREN. Posen wie bei den Hütern: walk, wind (holt aus), hit (schlägt zu), stun
+Object.assign(BOSS_ART, {
+  schlick(pose, frame) { // ein Haufen Schlamm mit Kopftuch und sehr vielen Kindern
+    const p = new Painter(96, 82, 71), y = [0, 1, 2, 1][frame], wind = pose === "wind", hit = pose === "hit", stun = pose === "stun", MUD = ["M", "c", "C"], low = wind ? 4 : hit ? -3 : 0;
+    p.poly([[4, 79], [10, 62 + y], [24, 44 + low + y], [72, 44 + low + y], [86, 62 + y], [92, 79]], (x, j) => { const n = mix(x >> 1, j >> 1, 5); return j > 75 && n < 0.35 ? "." : x < 24 && n < 0.5 ? "M" : x > 74 ? "p" : n < 0.18 ? "M" : n < 0.66 ? "c" : "C"; });
+    ball(p, 48, 46 + low + y, 31, 25, MUD, 0.55); for (const [x, j, r] of [[17, 40, 5], [22, 31, 4.4], [78, 38, 5], [73, 30, 4.2], [14, 50, 4], [82, 49, 4.4], [84, 59, 3.6]]) { ball(p, x, j + low + y, r, r, ["1", "2", "3"], 0); p.rect(x - 1, j - 1 + low + y, 2, 2, "k"); } // ihre Eier
+    for (const [x, top, l] of [[9, 40, 24], [12, 34, 30], [88, 42, 22], [85, 36, 28]]) { p.line(x, top, x + (x < 40 ? 3 : -3), top + l, "d"); p.rect(x - 1, top - 1, 2, 7, "U"); }
+    p.poly([[25, 27 + low + y], [37, 9 + low + y], [59, 9 + low + y], [71, 27 + low + y], [60, 24 + low + y], [48, 22 + low + y], [36, 24 + low + y]], (x, j) => (x + j * 2) % 9 < 2 && (j + x) % 5 < 2 ? "w" : x < 40 ? "7" : x > 60 ? "9" : "8"); // Kopftuch
+    for (const s of [-1, 1]) { const x = 48 + s * 16, e = 29 + low + y; ball(p, x, e, 9.6, 9, MUD, 0.2); ball(p, x, e, 6.8, 6.4, ["w", "g", "G"], 0); if (stun) { p.line(x - 4, e - 3, x + 4, e + 3, "k"); p.line(x + 4, e - 3, x - 4, e + 3, "k"); } else { p.rect(x - 4, e - 1, 9, 3, "k"); p.rect(x - 1, e - 1, 3, 3, "*"); } p.rect(x - 9, e - 9, 19, wind || hit ? 5 : 7, (i, j) => (i - 9) ** 2 + (j - 9) ** 2 < 96 && j < (wind || hit ? 4 : 6) ? "C" : p.rows[Math.round(e - 9 + j)]?.[Math.round(x - 9 + i)] ?? "."); }
+    const open = wind ? 12 : hit ? 16 : stun ? 9 : 4, my = 49 + low + y; p.poly([[20, my], [76, my], [68, my + open * 0.8], [48, my + open], [28, my + open * 0.8]], "k"); if (open > 6) { p.poly([[36, my + open * 0.55], [60, my + open * 0.55], [56, my + open - 1], [40, my + open - 1]], "9"); for (let x = 24; x < 74; x += 6) p.poly([[x, my], [x + 4, my], [x + 2, my + 4]], "e"); } p.line(20, my, 76, my, "p"); for (const x of [18, 77]) p.rect(x, my - 2, 2, 4, "p");
+    for (const s of [-1, 1]) { const ex = 48 + s * 37, ey = wind ? 48 : 60, hx = 48 + s * (hit ? 30 : 41), hy = wind ? 32 : hit ? 76 : 74; bone(p, 48 + s * 26, 56 + y, ex, ey, 10, 8, s < 0 ? MUD : ["c", "C", "p"]); bone(p, ex, ey, hx, hy, 8, 6, s < 0 ? MUD : ["c", "C", "p"]); fingers(p, hx, hy, 0, wind ? -6 : 5, "M", 4, 3.4); }
+    for (let i = 0; i < 9; i++) { const x = 12 + mix(i, 3, 8) * 72, j = 58 + mix(i, 4, 8) * 14; p.line(x, j, x, j + 4 + mix(i, frame, 9) * 5, "p"); } return p.outline().rows;
+  },
+  hausherr(pose, frame) { // feiner Herr im Frack. Von ihm selbst sieht man nur Bart, Monokel und Handschuhe
+    const p = new Painter(84, 96, 72), step = gait(frame), y = frame % 2, wind = pose === "wind", hit = pose === "hit", stun = pose === "stun", COAT = ["W", "v", "X"], lean = hit ? 5 : wind ? -3 : stun ? 3 : 0;
+    for (const s of [-1, 1]) { const l = step * s; bone(p, 42 + s * 4, 62, 42 + s * 5 + l * 3, 88 - (l > 0 ? 3 : 0), 6, 5, s < 0 ? COAT : ["v", "X", "k"]); p.rect(42 + s * 5 + l * 3 - 4, 88 - (l > 0 ? 3 : 0), 10, 4, (x, j) => j === 0 ? "W" : "X"); p.line(42 + s * 4, 64, 42 + s * 5 + l * 3, 86, "Q"); }
+    p.poly([[30 + lean, 34 + y], [54 + lean, 34 + y], [57, 52], [53, 66], [60, 84], [50, 78], [46, 66], [38, 66], [34, 78], [24, 84], [31, 66], [27, 52]], (x, j) => x < 34 + lean ? "W" : x > 51 ? "X" : (x + j) % 13 === 0 ? "W" : "v"); // Frack mit Schößen
+    p.poly([[37 + lean, 34 + y], [47 + lean, 34 + y], [44 + lean * 0.5, 56], [40 + lean * 0.5, 56]], (x, j) => j % 6 === 3 && Math.abs(x - 42 - lean * 0.7) < 1 ? "k" : x < 41 + lean * 0.8 ? "w" : "1"); p.poly([[36 + lean, 33 + y], [42 + lean, 36 + y], [36 + lean, 39 + y]], "8"); p.poly([[48 + lean, 33 + y], [42 + lean, 36 + y], [48 + lean, 39 + y]], "9"); p.line(33 + lean, 40 + y, 36 + lean, 50, "z"); // Fliege, Uhrkette
+    const hx = 42 + lean * 1.3, hy = 22 + y; p.rect(hx - 9, hy + 6, 19, 4, (x, j) => j === 0 ? "w" : "1"); // Kragen, darüber niemand
+    ball(p, hx + 5, hy - 1, 4.6, 4.6, ["z", "Z", "f"], 0); ball(p, hx + 5, hy - 1, 3.2, 3.2, ["1", "1", "2"], 0); if (stun) p.line(hx + 3, hy - 2, hx + 7, hy + 1, "k"); else p.rect(hx + 4, hy - 2, 3, 3, "*"); p.line(hx + 9, hy + 1, hx + 11, hy + 9, "Z"); if (!stun) p.rect(hx - 6, hy - 1, 3, 2, "*");
+    for (const s of [-1, 1]) { bone(p, hx + s, hy + 4, hx + s * 7, hy + 4 - (wind ? 1 : 0), 3, 2, ["Q", "W", "W"]); bone(p, hx + s * 7, hy + 4, hx + s * 10, hy + 1, 2, 1, ["Q", "W", "W"]); }
+    const hatY = hy - 6 - (stun ? 5 : hit ? 1 : 0); p.rect(hx - 12, hatY, 25, 3, (x, j) => j === 0 ? "W" : j === 2 ? "k" : "v"); p.rect(hx - 8, hatY - 16, 17, 16, (x, j) => j === 0 ? "Q" : j > 11 && j < 15 ? "9" : x < 3 ? "W" : x > 13 ? "k" : "v"); p.line(hx - 6, hatY - 14, hx - 6, hatY - 6, "Q");
+    const right = wind ? [70, 20, 58, 34] : hit ? [72, 58, 62, 46] : [66, 56 + step, 60, 44], left = stun ? [14, 40, 24, 46] : wind ? [16, 48, 24, 44] : [18, 58 - step, 24, 44]; // Handschuhe und Stock
+    for (const [x, j, ex, ey, s] of [[...left, -1], [...right, 1]]) { bone(p, 42 + lean + s * 12, 38 + y, ex, ey, 7, 6, s < 0 ? COAT : ["v", "X", "k"]); bone(p, ex, ey, x, j, 6, 5, s < 0 ? COAT : ["v", "X", "k"]); }
+    const [cx, cy, dx, dy] = wind ? [70, 20, -14, -16] : hit ? [72, 58, 9, 24] : [66, 56 + step, 3, 32]; bone(p, cx - dx * 0.3, cy - dy * 0.3, cx + dx, cy + dy, 2.4, 2, ["T", "U", "U"]); skullOn(p, cx - dx * 0.42, cy - dy * 0.42, 0.55); for (const [x, j] of [left, right]) { ball(p, x, j, 3.8, 3.6, ["w", "0", "1"], 0); fingers(p, x, j, 0, 4, "w", 3, 2); } return p.outline().rows;
+  },
+  ofenkopf(pose, frame) { // Heizer mit Lederschürze, auf den Schultern ein Ofen
+    const p = new Painter(92, 92, 73), step = gait(frame), y = frame % 2, wind = pose === "wind", hit = pose === "hit", stun = pose === "stun", IRON = ["Q", "W", "X"], ARM = ["H", "h", "i"], lean = hit ? 4 : wind ? -3 : 0;
+    for (const s of [-1, 1]) { const l = step * s; bone(p, 46 + s * 8, 66, 46 + s * 11 + l * 3, 82 - (l > 0 ? 3 : 0), 12, 10, s < 0 ? ["W", "u", "v"] : ["u", "v", "X"]); p.rect(46 + s * 11 + l * 3 - 7, 82 - (l > 0 ? 3 : 0), 15, 6, (x, j) => j === 0 ? "n" : j > 4 ? "k" : x < 4 ? "T" : "U"); }
+    ball(p, 46 + lean, 56 + y, 21, 18, ARM, 0.3); p.poly([[34 + lean, 42 + y], [58 + lean, 42 + y], [64, 60], [60, 78], [32, 78], [28, 60]], (x, j) => j === 78 || mix(x >> 1, j >> 1, 6) < 0.1 ? "F" : x < 36 ? "Y" : x > 56 ? "F" : "f"); p.rect(38, 62, 16, 9, (x, j) => j === 0 ? "Y" : j === 8 || x === 0 || x === 15 ? "U" : "F"); p.rect(43, 58, 4, 6, "Q");
+    const hx = 46 + lean, hy = 26 + y; p.rect(hx - 17, hy - 16, 34, 32, (x, j) => j === 0 ? "J" : x === 0 ? "q" : x > 30 || j === 31 ? "X" : j === 5 || j === 27 ? "k" : (x % 8 === 4 && (j === 3 || j === 29)) ? "J" : mix(x >> 1, j >> 1, 7) < 0.12 ? "u" : x < 7 ? "Q" : "W"); // der Ofen
+    const open = wind ? 9 : hit ? 11 : stun ? 10 : 6; p.rect(hx - 13, hy + 1, 26, open + 3, (x, j) => j === 0 || j === open + 2 || x === 0 || x === 25 ? "q" : j > open - 2 ? "<" : j > open - 5 ? ">" : "^"); for (let x = hx - 11; x < hx + 12; x += 4) p.rect(x, hy + 2, 1, open + 1, "k"); if (stun) p.rect(hx - 12, hy + 2, 24, open + 1, (x, j) => mix(x >> 2, j >> 2, 3) < 0.5 ? "k" : "W"); // Feuermaul
+    for (const s of [-1, 1]) { ball(p, hx + s * 8, hy - 5, 4.4, 3.4, ["k", "k", "k"], 0); if (stun) p.rect(hx + s * 8 - 2, hy - 5, 4, 1, "*"); else p.rect(hx + s * 8 - 1, hy - 6, 3, 3, "*"); p.line(hx + s * 3, hy - 8, hx + s * 13, hy - 11, "q"); }
+    p.rect(hx + 4, hy - 25, 8, 10, (x, j) => j < 2 ? "J" : x < 2 ? "Q" : x > 5 ? "X" : "W"); for (let i = 0; i < 4; i++) ball(p, hx + 9 + Math.sin(frame + i) * 3, hy - 26 - i * 3, 2 + i * 0.4, 1.8, ["5", "6", "6"], 0.5);
+    const right = wind ? [80, 14, 74, 34] : hit ? [80, 72, 74, 54] : [76, 66 + step * 2, 74, 50], left = wind ? [12, 18, 16, 36] : hit ? [14, 74, 18, 56] : [15, 66 - step * 2, 17, 50]; for (const [x, j, ex, ey, s] of [[...left, -1], [...right, 1]]) { bone(p, 46 + lean + s * 17, 44 + y, ex, ey, 11, 9, ARM); bone(p, ex, ey, x, j, 9, 9, ARM); ball(p, x, j, 6, 5.6, ["Q", "W", "X"], 0.2); fingers(p, x, j, 0, j < 40 ? -5 : 5, "W", 4, 2.6); } return p.outline().rows;
+  },
+  gelaeut(pose, frame) { // eine Kirchenglocke, die sich Beine besorgt hat
+    const p = new Painter(100, 96, 74), step = gait(frame), y = [0, 1, 0, 1][frame], wind = pose === "wind", hit = pose === "hit", stun = pose === "stun", WOOD = ["M", "c", "C"], WOOD2 = ["c", "C", "p"], up = wind ? -8 : hit ? 5 : 0, tilt = stun ? 16 : 0;
+    for (const [s, back] of [[-1, 1], [1, 1], [-1, 0], [1, 0]]) { const l = step * s * (back ? -1 : 1), fx = 50 + s * (back ? 28 : 38) + l * 3, fy = (back ? 80 : 90) - (l > 0 ? 3 : 0), kx = 50 + s * (back ? 32 : 43), ky = 46 + (back ? -4 : 4) + up * 0.6; bone(p, 50 + s * 14, 16 + up + y, kx, ky, 7, 6, back ? WOOD2 : WOOD); bone(p, kx, ky, fx, fy, 6, 4, back ? WOOD2 : WOOD); for (const d of [-3, 0, 3]) p.line(fx, fy, fx + d, fy + 4, "C"); p.rect(kx - 4, ky - 2, 8, 4, (x, j) => j === 0 ? "J" : j === 3 ? "W" : "q"); }
+    p.rect(24, 8 + up + y, 52, 9, (x, j) => j === 0 ? "M" : j === 8 ? "p" : (x + j * 2) % 13 === 0 ? "p" : "c"); for (const x of [36, 60]) p.rect(x, 6 + up + y, 4, 13, i => ["J", "q", "q", "W"][i]);
+    const top = 16 + up + y, high = 50; for (let j = 0; j < high; j++) { const t = j / high, half = t < 0.18 ? 9 + t * 40 : t < 0.7 ? 16.2 + (t - 0.18) * 14 : 23.5 + (t - 0.7) ** 2 * 130, cx = 50 + tilt * t * t * 1.6; for (let x = Math.round(cx - half); x <= cx + half; x++) { const a = (x - cx) / half; let key = a < -0.62 ? "Z" : a < -0.3 ? "z" : a < 0.25 ? "Z" : a < 0.66 ? "f" : "F"; if (j === 8 || j === 36) key = a < 0.2 ? "F" : "P"; if (j === 9 || j === 37) key = a < 0 ? "g" : "Z"; if (j > high - 4) key = a < -0.2 ? "g" : a < 0.4 ? "Z" : "F"; if (mix(x >> 1, j >> 1, 12) < 0.09) key = a < 0.2 ? "l" : "d"; p.put(x, top + j, key); } } // Grünspan
+    for (const [x, j] of [[40, 24], [59, 24]]) { const cx = x + tilt * 0.5; ball(p, cx, top + j, 5, 5.6, ["k", "k", "k"], 0); if (stun) { p.line(cx - 3, top + j - 2, cx + 3, top + j + 2, "*"); p.line(cx + 3, top + j - 2, cx - 3, top + j + 2, "*"); } else p.rect(cx - 1, top + j - 1, 3, 3, "*"); } p.line(33 + tilt * 0.4, top + 14, 45 + tilt * 0.4, top + 18, "F"); p.line(67 + tilt * 0.4, top + 14, 55 + tilt * 0.4, top + 18, "F");
+    const mx = 50 + tilt * 1.5, my = top + high; p.poly([[mx - 28, my - 3], [mx + 28, my - 3], [mx + 23, my + 4], [mx - 23, my + 4]], "k"); for (let x = -22; x < 22; x += 7) p.poly([[mx + x, my - 3], [mx + x + 5, my - 3], [mx + x + 2.5, my + 2]], "e"); const cx = stun ? mx + 18 : mx + step * 6 + (hit ? 6 : 0), cy = stun ? my + 16 : my + (hit ? 16 : 10); bone(p, mx, my, cx, cy, 5, 4, ["7", "8", "9"]); ball(p, cx, cy + 3, 7, 6.4, ["J", "Q", "W"], 0.2); if (stun) { p.rect(cx - 3, cy + 1, 2, 2, "*"); p.rect(cx + 2, cy + 1, 2, 2, "*"); } return p.outline().rows; // die Zunge ist der Klöppel
+  },
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -3668,7 +3783,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map(); giantFree = new Set(); felledGiants = new Map();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
+  hideFields.clear(); crypts.clear(); taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -3822,6 +3937,7 @@ function generateTile(x, y) {
   if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
   const giant = giantAt(x, y);
   if (giant) { giantTile(tile, x, y, giant); return tile; }
+  const hide = hideAt(x, y); if (hide) { hideTile(tile, x, y, hide); return tile; }
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";
@@ -3912,7 +4028,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2) || stallCovers(x, y);
+  return (tile.ground === "water" && !tile.floor && !frozenAt(x, y)) || (tile.pit && !(tile.pit === 2 && ghostLight())) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2) || stallCovers(x, y);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 
@@ -5286,7 +5402,7 @@ function select(i) { // Platz in der Schnellleiste wählen
   if (ITEMS[id]?.place && id !== "samen") hint("place" + id, "Zum Aufstellen tippst du auf den Boden.");
   if (ITEMS[id]?.eat) hint("eat", "Tipp noch mal drauf, um es zu benutzen.");
   if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tipp drauf.");
-  if (ITEMS[id]?.gear) hint("gear" + ITEMS[id].gear, { bow: "Die große Taste gedrückt halten spannt den Bogen, loslassen schießt. Oder tipp einfach auf dein Ziel.", bomb: "Je länger du die große Taste hältst, desto weiter fliegt er. Und dann renn!", hook: "Zeig mit dem Steuerkreis auf einen Baum oder Felsen und drück die große Taste. Die Hand zieht dich hin." }[ITEMS[id].gear], 5200);
+  if (ITEMS[id]?.gear) hint("gear" + ITEMS[id].gear, { bow: "Die große Taste gedrückt halten spannt den Bogen, loslassen schießt. Oder tipp einfach auf dein Ziel.", bomb: "Je länger du die große Taste hältst, desto weiter fliegt er. Und dann renn!", hook: "Zeig mit dem Steuerkreis auf einen Baum oder Felsen und drück die große Taste. Die Hand zieht dich hin." }[ITEMS[id].gear] ?? GEARS[ITEMS[id].gear].hint, 5200);
   if (ITEMS[id]?.arrow) hint("arrow", "Pfeile bleiben im Rucksack. In den Gürtel gehört der Bogen.", 3600);
   if (id === "samen") hint("plant", "Tipp auf Gras oder Erde, dann pflanzt du ihn ein.");
   if (ITEMS[id]?.wear) hint("wear", "Tipp noch mal drauf, dann ziehst du es an.");
@@ -5617,7 +5733,7 @@ let torchLeft = BURN_TIME.fackel; // Rest der Fackel, die gerade in der Hand bre
 const fuelShare = (slot, i) => slot.id === "laterne" ? (slot.fuel ?? 0) / BURN_TIME.laterne : slot.id === "fackel" && (i === selected || torchLeft < BURN_TIME.fackel) && i === slots.findIndex(s => s?.id === "fackel") ? torchLeft / BURN_TIME.fackel : undefined;
 function heldLight() { // "torch", "lamp" oder null
   const slot = slots[selected];
-  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
+  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : slot?.id === "totenlicht" ? "ghost" : null;
 }
 function updateLight() {
   const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();
@@ -6287,7 +6403,7 @@ function insideTile(x, y) { // Inhalt einer fernen Kachel
   const cell = cellAt(x, y), tile = { zone: zoneAt(depth(x, y)), ground: "boards", object: "wall", item: null, decor: [] };
   if (!within(cell, x, y)) return tile;
   tile.ruin = cell;
-  if (cell.cave) return caveTile(tile, cell, x, y);
+  if (cell.cave) return caveTile(tile, cell, x, y); if (cell.crypt) return cryptTile(tile, cell, x, y);
   const row = cell.plan.rows[y - cell.top], i = x - cell.left, letter = row[i], { parts = {}, ground } = cell.def, half = letter === "<", key = half ? row[i - 1] : letter, id = parts[key] ?? key, part = RUIN_PARTS[id];
   Object.assign(tile, { ground, kindOf: cell.kind });
   if ("#^".includes(letter)) return tile;
@@ -6317,7 +6433,7 @@ function wayAt(x, y) {
   return null;
 }
 function takeWay(way) {
-  if (travel || vitals.dead) return;
+  if (travel || vitals.dead || way.before?.(way)) return;
   if (siege || wakeful()) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
@@ -6342,7 +6458,7 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   leftBehind.delete(regionOf(inside));
   if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Draußen kratzt es noch eine Weile an der Tür.", 3000); } }
   if (visit) { visit = null; if (!inside) announce("Vor der Tür steht keiner mehr.", 2200); }
-  pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
+  pound = inside && !inside.cave && !inside.crypt && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten ist es stockdunkel. Nimm eine Fackel oder eine Laterne in die Hand.", 4200); else if (inside?.door) hint("raum", "Raus geht es unten durch die Tür. Lauf einfach drauf zu.", 4200);
   save();
@@ -6426,7 +6542,7 @@ function drawInner(tile, x, y) {
   if (covers) ctx.globalAlpha = 0.45;
   ctx.drawImage(image, left - camera.x, top - camera.y); ctx.globalAlpha = 1;
   for (const [fx, fy] of part.flames ?? []) { drawCandle(left + fx - camera.x, top + fy - camera.y, x + fx, y); addLight("gleam", left + fx, top + fy + 4); }
-  if (part.light) addLight(part.light, cx, (y + 1) * TILE - 10);
+  const light = typeof part.light === "function" ? part.light(x, y) : part.light; if (light) addLight(light, cx, (y + 1) * TILE - 10 - (part.lift ?? 0));
 }
 
 // Wände und Böden der Zimmer: x, y = Bildpunkt in der Rückwand (32 hoch), Ergebnis = Farbbuchstabe
@@ -6488,11 +6604,11 @@ function hallImage(hall) { // Boden und Wände eines Zimmers als ein Bild
 function paintInside(chunk) { // Boden eines fernen Weltstücks
   const size = CHUNK * TILE, image = newCanvas(size, size), c = image.getContext("2d"), cell = cellAt(chunk.cx * CHUNK, chunk.cy * CHUNK);
   c.fillStyle = NOTHING; c.fillRect(0, 0, size, size);
-  if (cell?.cave) paintCave(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
+  if (cell?.cave) paintCave(cell, chunk, c); else if (cell?.crypt) paintCrypt(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
   chunk.image = image;
 }
 function roomView(camX, camY) { // kleine Zimmer stehen ruhig in der Mitte des Bildes, in großen läuft es mit
-  if (!inside || inside.cave) return [camX, camY];
+  if (!inside || inside.cave || inside.crypt) return [camX, camY];
   const { left, top, right, bottom } = inside, wide = (right - left + 1) * TILE, high = (bottom - top + 1) * TILE, fit = (at, from, size, view, share) => size <= view * share ? from + (size - view) / 2 : Math.max(from - view * 0.12, Math.min(from + size - view * 0.7, at));
   return [Math.round(wide <= viewW ? left * TILE + (wide - viewW) / 2 : Math.max(left * TILE - 8, Math.min((right + 1) * TILE + 8 - viewW, camX))), Math.round(fit(camY, top * TILE, high, viewH, 0.72) + (high <= viewH * 0.72 ? viewH * 0.05 : 0))];
 }
@@ -6509,7 +6625,7 @@ function windowView(x) { // 0 = Nacht, 1 = Blitz, 2 = jemand sieht herein
 function mirrorView() { return vitals.mind < 45 && mix(clock >> 7, 3, 19) < 0.5 ? 1 : 0; }
 function updateInside() {
   if (inside?.cave) updateCave();
-  if (!inside || inside.cave) return;
+  if (!inside || inside.cave || inside.crypt) return;
   if (inside.hall === 1) { // Bram kommt zu dir, sonst poliert er am einen oder anderen Ende
     const home = (inside.left + 3) * TILE + 8, near = hero.y < (inside.top + 6) * TILE && hero.x < (inside.left + 7) * TILE, goal = near ? Math.max(-24, Math.min(8, hero.x + 8 - home)) : clock % 1100 < 560 ? -20 : 6;
     if (Math.abs(goal - bram.x) > 0.6) bram.x += Math.sign(goal - bram.x) * 0.45;
@@ -6885,6 +7001,7 @@ newItem("zahn", { name: "Zähne", text: "Das Geld in dieser Gegend. Münzen nimm
 let explored = new Map(), mapPaint = new Map(); // Block "bx,by" aus 8 x 8 Weltstücken → acht Bytes, gemalte Blöcke → { image, done }
 let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 1 }, mapZooms = { world: 1, cave: 3 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
 const MAP_ZOOM = [0.5, 1, 2, 3], BLOCK = CHUNK * 8; // Fensterpixel je Kachel
+const ownMap = cell => !!(cell?.cave || cell?.crypt); // Höhlen und Verliese haben eine eigene Karte
 const seenAt = (cx, cy) => ((explored.get((cx >> 3) + "," + (cy >> 3))?.[cy & 7] ?? 0) >> (cx & 7) & 1) === 1;
 const seenTile = (x, y) => seenAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
 function uncover(cx, cy) {
@@ -6892,7 +7009,7 @@ function uncover(cx, cy) {
   if (!(rows[cy & 7] >> (cx & 7) & 1)) { rows[cy & 7] |= 1 << (cx & 7); mapCount++; }
 }
 function explore() { // alles rund um die Figur wird sichtbar
-  if (inside && !inside.cave) return;
+  if (inside && !ownMap(inside)) return;
   const x = (hero.x + 8) / TILE / CHUNK, y = (hero.y + 11) / TILE / CHUNK, far = inside ? 1.1 : 1.75;
   for (let cy = Math.floor(y - far); cy <= y + far; cy++) for (let cx = Math.floor(x - far); cx <= x + far; cx++) if (Math.hypot(cx + 0.5 - x, cy + 0.5 - y) < far + 0.35) uncover(cx, cy);
 }
@@ -6913,6 +7030,7 @@ function mapColor(tile, x, y) {
   if (tile.giant) return giantDown(tile.giant) ? "#6c4a30" : GIANT_NAP[tile.giant.kind];
   if (thing) return KEEPERS[thing.id] ? "#a8e070" : THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
+  if (tile.ruin?.crypt) return cryptMapColor(tile, tile.ruin, x, y);
   if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
   if (tile.floor) return "#8a6442";
@@ -6949,12 +7067,13 @@ const MAP_ICONS = {
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
   cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   stump: mapIcon(p => { p.rect(3, 5, 7, 6, "T"); p.rect(3, 4, 7, 2, "y"); p.rect(5, 4, 3, 2, "Y"); p.put(2, 11, "T"); p.put(10, 11, "T"); }), heart: mapIcon(p => paintHeart(p, 6.5, 6, 4.4, "greyred")),
+  lock: mapIcon(p => { p.frame(4, 1, 5, 6, "q"); p.rect(2, 5, 9, 7, (x, y) => y === 0 || x === 0 ? "z" : "Z"); p.rect(6, 7, 2, 3, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
 function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kacheln, Bild, Name
   const list = [], add = (icon, x, y, name, more) => list.push({ icon, x, y, name, ...more }), key = mapCount + ":" + explored.size + ":" + defeated.size;
-  if (inside?.cave) { for (const mark of caveMarks(inside)) list.push(mark); }
+  if (ownMap(inside)) { for (const mark of (inside.crypt ? cryptMarks : caveMarks)(inside)) list.push(mark); }
   else {
     if (ruinMarks.count !== key) { // entdeckte Ruinen und Hallen
       const found = new Set(), marks = [];
@@ -6971,12 +7090,12 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
   }
-  if (pin && (pin.x > FAR) === !!inside?.cave) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
+  if (pin && (pin.x > FAR) === ownMap(inside)) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
   const goal = QUESTS[story.step].spot(); if (goal) { const [x, y] = guideTo(...goal); add("goal", x / TILE, y / TILE, QUESTS[story.step].title, { quest: true }); }
   return list;
 }
-const mapHero = () => inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
-function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"]; zoomMap(0); sound("page"); }
+const mapHero = () => inside && !ownMap(inside) ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
+function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[ownMap(inside) ? "cave" : "world"]; zoomMap(0); sound("page"); }
 function showMap() { // Zeile unter der Karte
   const [hx, hy] = mapHero(), text = $("mapText"), button = $("mapGo"), drop = $("mapDrop");
   if (!marked) { text.textContent = "Zieh die Karte umher oder tipp auf eine Stelle."; button.hidden = drop.hidden = true; return; }
@@ -6987,7 +7106,7 @@ function showMap() { // Zeile unter der Karte
 const tracked = mark => mark.quest ? story.track === "story" : story.track?.x === mark.x && story.track?.y === mark.y;
 $("mapGo").addEventListener("click", () => { if (!marked) return; story.track = tracked(marked) || marked.quest ? "story" : { x: marked.x, y: marked.y, name: marked.name }; save(); showMap(); sound("slot"); });
 $("mapDrop").addEventListener("click", () => { if (story.track?.name === marked?.name) story.track = "story"; pin = marked = null; save(); showMap(); });
-function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
+function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[ownMap(inside) ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
 $("mapIn").addEventListener("click", () => zoomMap(1)); $("mapOut").addEventListener("click", () => zoomMap(-1));
 
 // Ziehen, Tippen und mit zwei Fingern vergrößern
@@ -7017,7 +7136,7 @@ function drawMap() {
   paintMap(5); c.imageSmoothingEnabled = false;
   if (!mapPaper) { const p = new Sheet(64, 64), bump = (i, j) => { const a = i / 64 * 6.283, b = j / 64 * 6.283; return Math.sin(a) * Math.cos(b * 2) + Math.sin(a * 3 + b) * 0.5 + Math.cos(b * 4 - a * 2) * 0.4; }; p.fill(0, 0, 64, 64, null, ["#48321e", "#543c26", "#60462e", "#6c5036"], (i, j) => 0.48 + bump(i, j) * 0.13 + (mix(i, j, 41) - 0.5) * 0.22); mapPaper = p.image(); } // blanke Haut, hier warst du noch nicht
   c.fillStyle = c.createPattern(mapPaper, "repeat"); c.save(); c.translate(ox & 63, oy & 63); c.fillRect(-64, -64, wide + 128, high + 128); c.restore();
-  const cave = inside?.cave ? inside : null;
+  const cave = ownMap(inside) ? inside : null;
   for (const [key, { image }] of mapPaint) { const [bx, by] = key.split(",").map(Number); if ((bx * BLOCK > FAR) !== !!cave) continue; const px = ox + bx * BLOCK * zoom, py = oy + by * BLOCK * zoom; if (px < wide && py < high && px + BLOCK * zoom > 0 && py + BLOCK * zoom > 0) c.drawImage(image, px, py, BLOCK * zoom, BLOCK * zoom); }
   for (const mark of mapMarks()) {
     const px = ox + mark.x * zoom, py = oy + mark.y * zoom, out = px < 7 || py < 7 || px > wide - 7 || py > high - 7; if (out && !mark.quest) continue;
@@ -7558,6 +7677,231 @@ function drawSpeaker() { // Lider, Mund und Licht über dem fertigen Bild
   if (shut) for (const [x, y, w, h] of face.eyes ?? []) { dot(x, y, w, h, face.lid[0]); dot(x, y + h - 1, w, 1, face.lid[1]); }
   if (open) for (const [x, y, w] of face.mouth ?? []) { dot(x + 1, y - (open > 1), w - 2, open + 1, "k"); dot(x, y, w, open, "k"); if (open > 1) dot(x + 1, y + 1, w - 2, 1, "9"); }
   if (dim && face.glow) { const [x, y, w, h] = face.glow; c.fillStyle = `rgba(20, 10, 16, ${dim})`; c.fillRect(x, y, w, h); }
+}
+
+// ===== 10O-VERLIESE =====
+// VERLIESE: Unter Turm, Mausoleum, Meiler und Kirche liegt je eines. Es entsteht ganz aus dem Feld seiner Gegend und belegt vier ferne Zellen.
+// Die Zimmer liegen in einem Raster und hängen zusammen wie ein Baum: Was eine Tür verlangt, liegt immer in einem Zimmer, an das man vorher schon herankommt.
+const CRYPT_KIND = RUIN_KINDS.length, CRYPT_FAR = 20000, ROOM_W = 12, ROOM_H = 13, CRYPT_COLS = 5, CRYPT_ROWS = 6; // Zimmer mit Wand, innen 10 x 10 Kacheln
+RUIN_KINDS.push(...[
+  { id: "turm", name: "Turm", zone: 0, marks: ["#7ca848", "#3e6038"], floor: ["#0b1516", "#1b2b2a", "#263a37", "#334a45", "#52706a"], stone: ["#a4bcae", "#6e887c", "#485e58", "#273835"] },
+  { id: "gruft", name: "Gruft", zone: 1, marks: ["#c8a858", "#7c6434"], floor: ["#11131c", "#272b3a", "#383e50", "#4b5266", "#7a8198"], stone: ["#e0e4f0", "#a8aec2", "#70768e", "#3a3f54"] },
+  { id: "meilergrund", name: "Meilergrund", zone: 2, marks: ["#ff9840", "#b8401c"], floor: ["#0c080a", "#1e1519", "#2b1f24", "#392a2f", "#6a4030"], stone: ["#8c7c82", "#5c5058", "#3c323a", "#1f181e"] },
+  { id: "krypta", name: "Krypta", zone: 0, marks: ["#a8323f", "#5c1a26"], floor: ["#130d0a", "#2c2018", "#3d2e21", "#4e3c2b", "#75603f"], stone: ["#d0b48c", "#9a805c", "#6c5840", "#3c2e24"] },
+].map(kind => { finishKind(kind); const [J, q, Q, W] = kind.stone; Object.assign(kind.colors, { J, q, Q, W }); return kind; }));
+
+// Wie die vier sich unterscheiden. deep = was im Boden klafft, foes = [Sorte, Gewicht], plug = womit Gänge zugestopft sind, wenn es kein Loch ist
+const CRYPTS = {
+  moor: { deep: "water", tool: "frosthand", boss: "schlick", elite: ["ertrunkener", "Der Bademeister"], glow: [120, 235, 170], tone: "#7ce8b0", foes: [["egelbrut", 0.35], ["ertrunkener", 0.35], ["nadelbein", 0.3]], tough: ["moorleiche", "glotzkrabbe"], decor: ["u", "B", "leuchtpilz", "o", "v"],
+    names: ["Der ersoffene Turm", "Das nasse Treppenhaus", "Turm ohne Boden"], motto: ["Unten steht: „Bitte die Füße abtreten.“ Das Wasser steht drei Finger hoch.", "Jemand hat Striche in die Wand geritzt, für jeden Tag einen. Nach vierzig kommt ein Wellenstrich."] },
+  friedhof: { deep: "pit", tool: "totenlicht", boss: "hausherr", elite: ["sargtraeger", "Der Oberkellner"], glow: [140, 180, 255], tone: "#a8c8ff", foes: [["wiedergaenger", 0.35], ["knochenschuetze", 0.3], ["nebelfrau", 0.35]], tough: ["sargtraeger", "marmorwitwe"], decor: ["K", "u", "B", "y", "Z"],
+    names: ["Haus derer von Und", "Erbbegräbnis Ungefähr", "Die bessere Gesellschaft"], motto: ["Auf dem Schild steht: „Nur für Familienmitglieder.“ Darunter hat jemand deinen Namen nachgetragen.", "Ein Gästebuch aus Stein. Der letzte Eintrag lautet: „Sehr ruhig. Gern wieder.“"] },
+  asche: { plug: "schlacke", tool: "eisenfaust", boss: "ofenkopf", elite: ["genaehter", "Der Heizer"], glow: [255, 140, 60], tone: "#ff9840", foes: [["aschling", 0.35], ["koehler", 0.2], ["genaehter", 0.25], ["trommler", 0.2]], tough: ["koehler", "genaehter"], decor: ["o", "k", "B", "Q", "r"],
+    names: ["Unterm Meiler", "Der schwarze Keller", "Ofen Nummer drei"], motto: ["Mit Kohle steht da: „Tür zu, es zieht.“ Die Schrift ist noch warm.", "An der Wand hängen siebzehn Schutzhelme. An jedem klebt noch ein bisschen Haar."] },
+  dorf: { plug: "erdwall", tool: "grabschaufel", boss: "gelaeut", elite: ["halber", "Der ganze Halbe"], glow: [255, 200, 110], tone: "#ffd866", foes: [["verlorener", 0.3], ["halber", 0.25], ["maskentraeger", 0.25], ["wurzling", 0.2]], tough: ["maskentraeger", "sargtraeger"], decor: ["+", "y", "B", "k", "d"],
+    names: ["Das Kirchenloch", "Unterm Altar", "Die Gemeindegrube"], motto: ["Im Stein steht die Sitzordnung vom Sonntag. Dein Platz ist vorne links.", "Eine Liste mit Namen, alle durchgestrichen. Unten ist noch viel Platz."] },
+};
+const DOOR_LOOKS = ["schloss", "zu", "kopf", "riss"];
+
+function cryptNodes(pick) { // welche Zimmer es gibt und wo sie hängen. Zwei kleine Schlüssel, zwei Schlösser, der zweite passt erst hinter dem ersten
+  const list = [], add = (type, parent, door, more) => { const node = { n: list.length, type, parent, door, wide: 1, tier: 1, ...more }; list.push(node); return node; };
+  const start = add("eingang"), fight = add("kampf", start, "offen", { prize: "schluessel" }), traps = add("fallen", pick([start, fight]), "offen"), riddle = add("raetsel", traps, "offen", { prize: "schluessel" });
+  const middle = add("mitte", pick([start, fight, traps]), "schloss", { prize: "werkzeug", tier: 2 }), block = add("sperre", middle, "offen", { tier: 2 }), store = add("schatz", pick([block, middle]), "offen", { tier: 2 }), late = add("fallen", pick([block, store]), "offen", { tier: 2 });
+  add("kammer", block, "schloss", { prize: "kopf", tier: 2 }); const last = add("kampf", pick([late, store]), "offen", { prize: "beute", tier: 3 }), boss = add("boss", late, "kopf", { wide: 2, tier: 3 });
+  add("herz", boss, "zu", { prize: "herz" }); add("geheim", pick([fight, traps, riddle, store, last]), "riss"); return list;
+}
+function placeRooms(nodes, next) { // legt die Zimmer ins Raster, jedes neben das, an dem es hängt
+  for (let round = 0; round < 60; round++) {
+    const used = new Set(); let steps = 0; const free = (c, r, wide) => { for (let i = 0; i < wide; i++) if (c + i < 0 || c + i >= CRYPT_COLS || r < 0 || r >= CRYPT_ROWS || used.has(c + i + "," + r)) return false; return true; };
+    const fit = i => {
+      if (i === nodes.length) return true; if (++steps > 500) return false; const node = nodes[i], { parent, wide } = node, options = [];
+      if (!parent) options.push({ c: Math.floor(next() * CRYPT_COLS), r: Math.floor(next() * CRYPT_ROWS) });
+      else for (let k = 0; k < parent.wide; k++) for (const [dx, dy] of NEXT) for (let back = 0; back < wide; back++) { if (dx && back !== (dx < 0 ? wide - 1 : 0)) continue; const c = parent.c + k + dx, r = parent.r + dy; if (parent.wide > 1 && dx && (dx < 0 ? k : k < parent.wide - 1)) continue; options.push({ c: c - back, r, link: { from: [parent.c + k, parent.r], to: [c, r] } }); }
+      for (const option of options.map(one => [next(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one)) {
+        if (!free(option.c, option.r, wide)) continue; Object.assign(node, option); for (let k = 0; k < wide; k++) used.add(option.c + k + "," + option.r);
+        if (fit(i + 1)) return true; for (let k = 0; k < wide; k++) used.delete(option.c + k + "," + option.r); if (steps > 500) return false;
+      }
+      return false;
+    };
+    if (fit(0)) return true;
+  }
+  return false;
+}
+// MUSTER für den Boden eines Zimmers. H = Säule, = klafft, u = Zierrat an der Stelle, x = Stacheln
+const PATTERNS = [
+  ["..........", "..........", "..H....H..", "..........", "..........", "..........", "..........", "..H....H..", "..........", ".........."],
+  ["==......==", "=........=", "..........", "..........", "..........", "..........", "..........", "..........", "=........=", "==......=="],
+  ["..........", "..........", "..======..", "..=....=..", "..=.u..=..", "..=..u.=..", "..=....=..", "..==..==..", "..........", ".........."],
+  ["..........", ".H..H.....", "..........", "......H..H", "..........", "..........", "H..H......", "..........", ".....H..H.", ".........."],
+  ["..........", "..==..==..", "..==..==..", "..........", "..........", "..........", "..........", "..==..==..", "..==..==..", ".........."],
+  ["u........u", "..........", "...H..H...", "..H....H..", "..........", "..........", "..H....H..", "...H..H...", "..........", "u........u"],
+  ["..........", ".===..===.", ".=......=.", ".=......=.", "..........", "..........", ".=......=.", ".=......=.", ".===..===.", ".........."],
+  ["..........", "..HuuuuH..", "..........", "..........", "..........", "..........", "..........", "..........", "..HuuuuH..", ".........."],
+  ["....==....", "....==....", "..........", "..........", "==..uu..==", "==..uu..==", "..........", "..........", "....==....", "....==...."],
+];
+for (const rows of PATTERNS) if (rows.length !== 10 || rows.some(row => row.length !== 10)) throw new Error("Schiefes Muster");
+
+let crypts = new Map(); // berechnete Verliese je Feld
+const cryptHome = land => [INSIDE + (land.fx + 900) * 2 * CELL + 4, (CRYPT_FAR + (land.fy + 5000) * 2) * CELL + 4];
+function cryptAt(cx, cy) { // Verlies, das diese ferne Zelle belegt
+  if (cy < CRYPT_FAR || cx < 0) return null; const land = landField((cx >> 1) - 900, (cy - CRYPT_FAR >> 1) - 5000); return land && CRYPTS[land.kind] ? cryptOf(land) : null;
+}
+function cryptOf(land) {
+  let crypt = crypts.get(land.id); if (crypt === undefined) { if (crypts.size > 12) for (const [id, one] of crypts) if (one !== inside) { crypts.delete(id); break; } crypts.set(land.id, crypt = makeCrypt(land)); } return crypt;
+}
+ROOMS_FAR.push(cryptAt);
+function makeCrypt(land) {
+  const { fx, fy } = land, theme = CRYPTS[land.kind], gate = land.blocks.find(block => block.gate), [left, top] = cryptHome(land), W = CRYPT_COLS * ROOM_W, H = CRYPT_ROWS * ROOM_H + 1; if (!gate) return null;
+  let n = 0; const next = () => mix(fx * 1361 + n++, fy * 1511, seed + 961), roll = size => Math.floor(next() * size), pick = list => list[roll(list.length)], mixed = list => list.map(one => [next(), one]).sort((a, b) => a[0] - b[0]).map(([, one]) => one);
+  let nodes; do nodes = cryptNodes(pick); while (!placeRooms(nodes, next));
+  const grid = Array.from({ length: H }, () => Array(W).fill("#")), things = new Map(), doors = [], doorAt = new Map(), beats = new Map(), spikes = [], cells = new Map(), key = (x, y) => left + x + "," + (top + y), put = (x, y, part, more) => things.set(key(x, y), { part, ...more });
+  const dig = (x, y) => { grid[y][x] = "."; }, solidPart = part => !!RUIN_PARTS[part]?.solid;
+  const rooms = nodes.map(({ n, type, c, r, wide, prize, tier, door }) => ({ n, type, c, r, wide, prize, tier, x0: c * ROOM_W + 1, y0: r * ROOM_H + 2, x1: (c + wide) * ROOM_W - 2, y1: r * ROOM_H + 11, doors: [], entries: [], blades: [], spouts: [], guards: [] }));
+  for (const room of rooms) { for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) dig(x, y); for (let i = 0; i < room.wide; i++) cells.set(room.c + i + "," + room.r, room); }
+  for (const node of nodes) if (node.parent) { // Durchgänge und Türen
+    const { from, to } = node.link, a = rooms[node.parent.n], b = rooms[node.n], flat = from[1] === to[1], c = Math.min(from[0], to[0]), r = Math.max(from[1], to[1]), x = flat ? c * ROOM_W + 11 : to[0] * ROOM_W + 5, y = flat ? r * ROOM_H + 6 : r * ROOM_H + 1;
+    const door = { n: doors.length, kind: node.door, a, b, flat, tiles: flat ? [[left + x, top + y], [left + x, top + y + 1]] : [[left + x, top + y], [left + x + 1, top + y]] }; doors.push(door); a.doors.push(door); b.doors.push(door); for (const tile of door.tiles) doorAt.set(tile.join(), door);
+    if (flat) { for (const i of [0, 1]) { dig(x, y + i); dig(x + 1, y + i); } const [near, far] = from[0] < to[0] ? [a, b] : [b, a]; near.entries.push([x - 1, y], [x - 1, y + 1]); far.entries.push([x + 2, y], [x + 2, y + 1]); }
+    else { for (const i of [0, 1]) for (const j of [-2, -1, 0]) dig(x + i, y + j); const [upper, lower] = from[1] < to[1] ? [a, b] : [b, a]; upper.entries.push([x, y - 3], [x + 1, y - 3]); lower.entries.push([x, y + 1], [x + 1, y + 1]); }
+  }
+  // EINRICHTEN: u, v = Kachel im Zimmer
+  const near = (room, x, y) => Math.min(99, ...room.entries.map(([i, j]) => Math.max(Math.abs(i - x), Math.abs(j - y)))), free = (x, y) => grid[y]?.[x] === "." && !solidPart(things.get(key(x, y))?.part);
+  const middleOf = room => [room.x0 + (room.wide * ROOM_W - 2 >> 1) - 1, room.y0 + 4];
+  const flood = ([x, y]) => { const seen = new Set([x + "," + y]), list = [[x, y]]; for (const [i, j] of list) for (const [dx, dy] of NEXT) { const id = i + dx + "," + (j + dy); if (!seen.has(id) && free(i + dx, j + dy)) { seen.add(id); list.push([i + dx, j + dy]); } } return seen; };
+  const open = room => { const goals = [...room.entries, ...(room.prize ? [[middleOf(room)[0], middleOf(room)[1] + 1]] : [])], seen = goals.length ? flood(goals[0]) : new Set(); return goals.every(goal => seen.has(goal.join())); };
+  const lay = (room, rows) => { // legt ein Muster aus. Vor Türen und vor der Truhe bleibt es frei
+    const before = [], [mx, my] = middleOf(room);
+    for (let v = 0; v < 10; v++) for (let u = 0; u < room.wide * ROOM_W - 2; u++) { const letter = rows[v][room.wide > 1 ? (u < 11 ? u : 21 - u) % 11 % 10 : u], x = room.x0 + u, y = room.y0 + v; if (letter === "." || near(room, x, y) < 2 || (room.prize && Math.max(Math.abs(x - mx), Math.abs(y - my)) < 2)) continue; before.push([x, y]); if (letter === "=") { if (theme.deep) grid[y][x] = "="; else put(x, y, theme.plug, { room: room.n }); } else if (letter === "x") spike(room, x, y, 0); else put(x, y, letter === "H" ? "H" : pick(theme.decor)); }
+    if (open(room)) return true; for (const [x, y] of before) { grid[y][x] = "."; things.delete(key(x, y)); } return false;
+  };
+  const spike = (room, x, y, phase) => { if (!free(x, y) || near(room, x, y) < 2 || things.has(key(x, y))) return false; put(x, y, "stachel"); beats.set(key(x, y), phase); return true; };
+  const strew = (room, count) => { // Kram an den Wänden
+    const spots = []; for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) if ((x === room.x0 || x === room.x1 || y === room.y0 || y === room.y1) && near(room, x, y) > 1 && free(x, y) && !things.has(key(x, y))) spots.push([x, y]);
+    for (const [x, y] of mixed(spots)) { if (count < 1) break; const part = pick(theme.decor); if (y > room.y0 && ["K", "Z", "+", "leuchtpilz"].includes(part)) continue; put(x, y, part); if (open(room)) count--; else things.delete(key(x, y)); }
+  };
+  const wall = (room, u, part, more) => { const x = room.x0 + u, y = room.y0 - 1; if (grid[y][x] === "#") put(x, y, part, { wall: true, ...more }); };
+  const pattern = room => { for (const rows of mixed(PATTERNS)) if (lay(room, rows)) return; }, guards = (room, count) => { for (let i = 0; i < count; i++) room.guards.push(pickWeighted(theme.foes, next())); };
+  const fill = room => { // das ganze Zimmer ist dicht, nur vor den Türen steht man
+    for (let y = room.y0; y <= room.y1; y++) for (let x = room.x0; x <= room.x1; x++) if (near(room, x, y) > 1) { if (theme.deep) grid[y][x] = "="; else put(x, y, theme.plug, { room: room.n, stuffed: next() < 0.16 }); }
+    if (theme.deep !== "pit") return; const [first] = room.entries; // unsichtbare Bretter, auf Umwegen von Tür zu Tür
+    for (let i = 2; i < room.entries.length; i += 2) { let [x, y] = first; const [gx, gy] = room.entries[i]; const via = [room.x0 + 2 + roll(6), room.y0 + 2 + roll(6)]; for (const [tx, ty] of [via, [gx, gy]]) while (x !== tx || y !== ty) { if (x !== tx && (y === ty || next() < 0.5)) x += Math.sign(tx - x); else y += Math.sign(ty - y); if (grid[y][x] === "=") grid[y][x] = "~"; } }
+  };
+  const moat = room => { // die Truhe steht hinter einem Graben oder ist eingemauert
+    const [mx, my] = middleOf(room), wide = theme.deep ? 2 : 1;
+    for (let y = my - wide; y <= my + 1 + wide; y++) for (let x = mx - wide; x <= mx + 1 + wide; x++) { if (x >= mx && x <= mx + 1 && y >= my && y <= my + 1) continue; if (theme.deep) grid[y][x] = "="; else put(x, y, theme.plug, { room: room.n }); }
+    if (theme.deep === "pit") { const down = next() < 0.5, u = mx + roll(2); for (const j of [2, 3]) grid[down ? my + j : my - j + 1][u] = "~"; }
+  };
+  for (const room of rooms) {
+    const [mx, my] = middleOf(room); room.mid = [left + mx, top + my]; room.phase = roll(200);
+    for (const u of room.wide > 1 ? [2, 8, 13, 19] : [1, 8]) wall(room, u, "wandlicht", { room: room.n });
+    if (room.type === "eingang") { wall(room, 2, "aufgang"); room.exit = [left + room.x0 + 2, top + room.y0 - 1]; room.entries.push([room.x0 + 2, room.y0]); put(room.x0 + 7, room.y0, "inschrift"); put(room.x0 + 9, room.y0 + 8, "S"); strew(room, 3); }
+    else if (room.type === "kampf") { pattern(room); guards(room, room.tier + 2); strew(room, 2); }
+    else if (room.type === "mitte") { lay(room, pick([PATTERNS[0], PATTERNS[1], PATTERNS[4]])); strew(room, 2); }
+    else if (room.type === "sperre") fill(room);
+    else if (room.type === "kammer") { moat(room); guards(room, 2); strew(room, 2); }
+    else if (room.type === "fallen") {
+      const kinds = mixed(["stacheln", "klingen", "speier"]).slice(0, room.tier > 1 ? 2 : 1); if (!kinds.includes("klingen")) lay(room, pick([PATTERNS[0], PATTERNS[4], PATTERNS[8]]));
+      if (kinds.includes("stacheln")) { const down = next() < 0.5; for (let i = 2; i < 8; i++) for (let j = 0; j < 10; j++) if (i % 3 !== 1 || room.tier > 1) spike(room, room.x0 + (down ? j : i), room.y0 + (down ? i : j), (i * 27 + (room.tier > 1 ? (j >> 1) % 2 * 80 : 0)) % 160); for (const i of [2, 5]) spikes.push({ x: (left + room.x0 + (down ? 5 : i)) * TILE, y: (top + room.y0 + (down ? i : 5)) * TILE, phase: i * 27 % 160 }); }
+      if (kinds.includes("klingen")) for (const at of [2, 5, 7]) if (at !== 5 || room.tier > 1) { const down = next() < 0.4; room.blades.push({ down, at: at * TILE + 8, span: 10 * TILE - 20, time: 130 + roll(50), phase: roll(200) }); }
+      if (kinds.includes("speier")) for (const u of mixed([0, 3, 6, 9]).slice(0, room.tier + 1)) { wall(room, u, "speier"); if (things.get(key(room.x0 + u, room.y0 - 1))?.part === "speier") room.spouts.push({ x: left + room.x0 + u, y: top + room.y0 - 1, phase: roll(110) }); }
+      if (room.tier > 1) guards(room, 1); strew(room, 2);
+    }
+    else if (room.type === "raetsel") room.riddle = pick(["schalen", "glocken", "kacheln", "steine"]);
+    else if (room.type === "schatz") { for (const u of [2, 7]) put(room.x0 + u, room.y0, "gruftkiste", { room: room.n }); put(room.x0 + 5, room.y0 + 7, "planleiche"); guards(room, 2); strew(room, 4); }
+    else if (room.type === "geheim") { for (const u of [1, 4, 8]) if (near(room, room.x0 + u, room.y0 + 3) > 1) put(room.x0 + u, room.y0 + 3, "gruftkiste", { room: room.n }); strew(room, 3); }
+    else if (room.type === "herz") { wall(room, 3, "aufgang"); if (things.get(key(room.x0 + 3, room.y0 - 1))?.part === "aufgang") { room.exit = [left + room.x0 + 3, top + room.y0 - 1]; room.entries.push([room.x0 + 3, room.y0]); } strew(room, 2); }
+    else if (room.type === "boss" && land.kind === "moor") for (const u of [3, 16]) for (let j = 0; j < 9; j++) { const x = room.x0 + u + j % 3, y = room.y0 + 4 + Math.floor(j / 3); if (near(room, x, y) > 1) grid[y][x] = "="; }
+    if (room.riddle) furnishRiddle(room, { left, top, put, near, next, roll, mixed, free });
+    if (room.prize) put(mx, my, "gruftkiste", { room: room.n, prize: room.prize });
+  }
+  const start = rooms[0], level = Math.max(1, land.level), rows = grid.map(row => row.join("")), id = "verlies" + land.id;
+  const crypt = { id, crypt: true, land, theme, kind: CRYPT_KIND + Object.keys(CRYPTS).indexOf(land.kind), def: { id: "verlies", lit: false, dark: 1.12 }, hall: 300, index: 0, flip: false, guard: null, nests: [], level, left, top, right: left + W - 1, bottom: top + H - 1, door: null, exit: start.exit, exits: rooms.filter(room => room.exit).map(room => room.exit),
+    out: [gate.door[0], gate.door[1] + 1], rooms, doors, doorAt, things, beats, spikes, cells, plan: { name: theme.names[Math.floor(random(fx, fy, 962) * theme.names.length)], rows, width: W, height: H }, wayAt: cryptWay };
+  crypt.room = { cave: true, crypt, tiles: new Set(), walls: new Set(), left, top, right: crypt.right, bottom: crypt.bottom, alpha: 0, lit: false }; return crypt;
+}
+function cryptRoom(crypt, x, y) { return crypt.cells.get(Math.floor((x - crypt.left) / ROOM_W) + "," + Math.floor((y - crypt.top) / ROOM_H)) ?? null; } // Zimmer an dieser Kachel, Wände zählen mit
+const withinRoom = (crypt, room, x, y, rim = 0) => x >= crypt.left + room.x0 + rim && x <= crypt.left + room.x1 - rim && y >= crypt.top + room.y0 + rim && y <= crypt.top + room.y1 - rim;
+function cryptWay(x, y) { // Leitern nach oben
+  return inside?.crypt && this.exits.some(([ex, ey]) => ex === x && ey === y) ? { solid: true, dir: "up", sound: "creak", to: () => [...this.out, "down"] } : null;
+}
+WAYS.push((x, y) => { // von oben: die Türen, die früher zugenagelt waren
+  const land = landAt(x, y), gate = land && CRYPTS[land.kind] ? blockAt(land, x, y) : null; if (!gate?.gate || x !== gate.door[0] || y !== gate.door[1]) return null;
+  return { solid: true, dir: "up", sound: "door", crypt: land, before: warnCrypt, to: () => { const [ex, ey] = cryptOf(land).exit; return [ex, ey + 1, "down"]; } };
+});
+
+// KACHELN: Was sich ändert (Türen, Truhen, Rätsel), fragt beim Spielstand nach, siehe 11za
+function cryptTile(tile, crypt, x, y) {
+  const letter = crypt.plan.rows[y - crypt.top][x - crypt.left], key = x + "," + y, thing = crypt.things.get(key), door = crypt.doorAt.get(key); Object.assign(tile, { zone: crypt.level, kindOf: crypt.kind, ground: "flags" });
+  if (thing?.wall) { tile.part = thing.part; return tile; } if (letter === "#") return tile; tile.object = null;
+  if (letter === "=" || letter === "~") { if (crypt.theme.deep === "water") tile.ground = "water"; else { tile.ground = "pit"; tile.pit = letter === "~" ? 2 : 1; } }
+  if (door) { const look = doorLook(crypt, door); if (look >= 0) { const second = door.tiles[1].join() === key; tile.object = "part"; tile.part = door.flat ? second ? "seitentor" : "seitentorOben" : "grufttor"; if (!door.flat && second) tile.half = true; } return tile; }
+  const own = cryptRoom(crypt, x, y); if (own?.riddle === "steine" && stonesOf(crypt, own).some(([i, j]) => i === x && j === y)) { tile.part = den?.slide?.x === x && den.slide.y === y ? "steinweg" : "schiebestein"; tile.object = "part"; return tile; }
+  if (thing && !thingGone(crypt, thing, x, y)) { const part = RUIN_PARTS[thing.part]; tile.part = thing.part; if (part.solid) tile.object = "part"; if (part.breaks && taken.has(key)) { tile.part = undefined; tile.object = null; } }
+  else if (letter === "." && random(x, y, 841) < 0.13) tile.decor.push({ image: ["pebbles", "pebblesB", "pebblesC", "bone", "pebbles"][Math.floor(random(x, y, 842) * 5)] + Math.min(3, crypt.level), x: Math.floor(random(x, y, 9) * 5), y: 5 });
+  return tile;
+}
+
+// ZEICHNEN: Mauern von vorne, oben drauf Schwärze, im Boden Platten, Wasser oder ein Loch
+const CRYPT_WALLS = [ // x, y = Bildpunkt, run = Höhe über dem Boden (1 bis 26). Ergebnis = Farbbuchstabe
+  (x, y, run, salt) => { const row = run >> 3, i = x + (row & 1) * 9, stone = i % 18; if ((run & 7) === 7 || stone === 17) return "W"; const wet = 10 + mix(x >> 2, 3, salt) * 9; if (run < wet * 0.7 && mix(x >> 1, run >> 1, salt) < 0.55) return mix(x, run, salt) < 0.4 ? "m" : "d"; return (run & 7) === 6 ? "J" : mix(Math.floor(i / 18), row, salt) < 0.42 ? "Q" : "q"; },
+  (x, y, run, salt) => { if (run > 22) return run === 23 ? "m" : run === 24 ? "d" : "J"; if (run < 4) return run === 3 ? "J" : "q"; const i = x % 24, niche = mix(Math.floor(x / 24), 5, salt) < 0.5; if (i === 0 || i === 23) return "J"; if (i === 1 || i === 22) return "Q"; if (niche && i > 5 && i < 18 && run > 6 && run < 19) { const dx = i - 11.5, dy = run - 12; if (run === 7) return "q"; if (Math.hypot(dx, dy * 1.05) < 4.2) return Math.abs(Math.abs(dx) - 1.6) < 1 && run > 11 && run < 14 ? "k" : run < 10 ? (i & 1 ? "w" : "1") : "w"; return "k"; } return mix(x >> 2, run >> 2, salt) < 0.18 ? "Q" : "q"; },
+  (x, y, run, salt) => { const row = Math.floor(run / 5), i = x + row % 2 * 5, joint = run % 5 === 4 || i % 10 === 9; if (joint) return mix(Math.floor(i / 10), row, salt) < 0.2 && run < 18 ? (mix(x >> 1, run, 3) < 0.5 ? "m" : "d") : "k"; return run % 5 === 3 ? "q" : mix(Math.floor(i / 10), row, salt + 1) < 0.35 ? "W" : "Q"; },
+  (x, y, run, salt) => { const post = x % 38; if (post < 5) return ["k", "c", "M", "C", "k"][post]; if (run > 21) return run === 22 ? "k" : run === 25 ? "M" : "c"; if (run < 3) return "W"; const stone = mix(x >> 3, run >> 2, salt); if (stone < 0.3) return (x & 7) === 7 || (run & 3) === 3 ? "W" : (run & 3) === 2 ? "J" : "q"; return stone > 0.9 ? "d" : mix(x >> 1, run >> 1, salt) < 0.3 ? "p" : "Q"; },
+];
+const CRYPT_FLOORS = [ // Helligkeit 0 bis 4 je Bildpunkt
+  (x, y, salt) => { const i = x & 31, j = y & 15, brick = (y >> 4 & 1) * 16; if (j === 15 || (i + brick & 31) === 31) return 0; const stone = mix(x + brick >> 5, y >> 4, salt); return j === 0 ? 3 : mix(x, y, 4) < 0.05 ? 1 : stone < 0.35 ? 1 : stone > 0.86 ? 3 : 2; },
+  (x, y, salt) => { const dark = (x >> 4) + (y >> 4) & 1, i = x & 15, j = y & 15; if (i === 15 || j === 15) return 0; const crack = Math.abs(i - 7 - Math.sin(j / 2 + (x >> 4)) * 3) < 0.6 && mix(x >> 4, y >> 4, salt) < 0.16; if (crack) return 0; return dark ? (i + j === 0 ? 2 : 1) : i === 0 || j === 0 ? 4 : mix(x >> 1, y >> 1, 5) < 0.08 ? 2 : 3; },
+  (x, y, salt) => { const i = x + (y >> 3 & 1) * 11, j = y & 7; if (j === 7 || i % 22 === 21) return mix(Math.floor(i / 22), y >> 3, salt) < 0.05 ? 4 : 0; return mix(Math.floor(i / 22), y >> 3, salt + 2) < 0.4 ? 1 : mix(x, y, 6) < 0.06 ? 3 : 2; },
+  (x, y, salt) => { const level = TEXTURES.gravel[(y & 63) * TEX + (x & 63)]; const slab = mix(x >> 5, y >> 4, salt) < 0.3; if (slab) { const i = x & 31, j = y & 15; return i === 0 || j === 0 ? 3 : i > 29 || j > 13 ? 0 : i === 15 && j > 3 && j < 11 || j === 5 && i > 11 && i < 20 ? 1 : 2; } return level; },
+];
+function paintCrypt(crypt, chunk, c) {
+  const size = CHUNK * TILE, pad = 4, wide = size + pad * 2, high = size + pad + CLIFF + 12, x0 = chunk.cx * size - pad, y0 = chunk.cy * size - pad, { rows } = crypt.plan, { colors, pixels } = RUIN_KINDS[crypt.kind], look = crypt.kind - CRYPT_KIND, map = new Uint8Array(wide * high), water = CAVE_WATER[0];
+  for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { const letter = rows[(y0 + j >> 4) - crypt.top]?.[(x0 + i >> 4) - crypt.left] ?? "#"; map[j * wide + i] = letter === "#" ? 0 : letter === "=" || letter === "~" ? 2 : 1; }
+  const data = c.createImageData(size, size), out = new Uint32Array(data.data.buffer), dark = ink(NOTHING), tone = key => ink(colors[key] ?? COLORS[key]), dust = ink("#0d0c15"), salt = look * 31 + 7;
+  for (let i = 0; i < size; i++) { let run = 99; const px = x0 + pad + i;
+    for (let j = high - pad - 1; j >= 0; j--) {
+      const at = (j + pad) * wide + i + pad, kind = map[at]; run = kind ? 0 : run + 1; if (j >= size) continue; const py = y0 + pad + j; let color = dark;
+      if (kind === 1) { const up = d => map[at - wide * Math.min(d, j + pad)], side = !map[at - 1] || !map[at + 1], hole = map[at + wide] === 2 || map[at - 1] === 2 || map[at + 1] === 2 || up(1) === 2; let level = CRYPT_FLOORS[look](px, py, salt); if (!up(1) || !up(2)) level = 0; else if (!up(4) || side) level = Math.max(0, level - 1); color = hole ? tone(look === 0 ? "d" : "Q") : pixels[level]; }
+      else if (kind === 2) {
+        const up = d => map[at - wide * Math.min(d, j + pad)], deep = [1, 2, 3, 4, 5, 6, 7, 8, 9].findIndex(d => up(d) === 1); // Höhe der Kante darüber
+        if (crypt.theme.deep === "water") color = deep >= 0 && deep < 3 ? tone(deep ? "W" : "Q") : deep === 3 ? water[0] : map[at - 1] === 1 || map[at + 1] === 1 || map[at + wide] === 1 ? water[4] : water[TEXTURES.water[(py & 63) * TEX + (px & 63)]];
+        else color = deep >= 0 && deep < 9 && !(deep > 5 && mix(px >> 1, py, 7) < 0.4) ? tone(deep < 1 ? "J" : (px + (py >> 3) * 5) % 9 === 8 ? "k" : deep < 4 ? "Q" : "W") : map[at - 1] === 1 || map[at + 1] === 1 ? tone("W") : mix(px >> 1, py >> 1, 9) < 0.02 ? dust : dark;
+      } else if (run <= CLIFF) color = run === 1 ? tone("k") : tone(CRYPT_WALLS[look](px, py, run, salt));
+      else { const edge = d => map[at - d] || map[at + d] || map[at - wide * Math.min(d, j + pad)]; color = run < CLIFF + 2 ? tone("J") : run < CLIFF + 4 || edge(1) ? tone("q") : edge(2) || edge(3) ? tone("Q") : edge(4) ? tone("W") : mix(px >> 1, py >> 1, salt + 9) < 0.04 ? dust : dark; }
+      out[j * size + i] = color;
+    }
+  }
+  c.putImageData(data, 0, 0); chunk.tiles.forEach((tile, i) => { for (const { image, x, y } of tile.decor) c.drawImage(images[image], i % CHUNK * TILE + x, Math.floor(i / CHUNK) * TILE + y); });
+}
+const BOWL_SPOTS = [[1, 2], [3, 2], [6, 2], [8, 2]]; // Schalen und Glocken stehen in einer Reihe
+function furnishRiddle(room, { left, top, put, near, next, roll, mixed }) { // baut ein Rätsel ein, das sicher aufgeht: Es wird vom gelösten Zustand aus verstellt
+  const { x0, y0, riddle } = room, world = ([u, v]) => [left + x0 + u, top + y0 + v], here = (u, v) => near(room, x0 + u, y0 + v);
+  if (riddle === "schalen") { const presses = mixed([0, 1, 2, 3]).slice(0, 2 + roll(2)); room.start = [1, 1, 1, 1]; for (const i of presses) for (const j of [i - 1, i, i + 1]) if (j in room.start) room.start[j] ^= 1; }
+  if (riddle === "glocken") { room.code = []; while (room.code.length < 4 + room.tier) { const one = roll(4); if (one !== room.code.at(-1)) room.code.push(one); } }
+  if (riddle === "schalen" || riddle === "glocken") { room.spots = BOWL_SPOTS.map(world); BOWL_SPOTS.forEach(([u, v], i) => put(x0 + u, y0 + v, riddle === "schalen" ? "schale" : "gruftglocke", { room: room.n, i })); return; }
+  if (riddle === "kacheln") { // ein Weg, auf dem jede Platte genau einmal vorkommt
+    let best = [];
+    for (let n = 0; n < 40 && best.length < 13 + room.tier * 2; n++) { let [u, v] = [1 + roll(8), 6 + roll(3)]; const path = [[u, v]], used = new Set([u + "," + v]); for (;;) { const ways = NEXT.map(([dx, dy]) => [u + dx, v + dy]).filter(([i, j]) => i > 0 && i < 9 && j > 5 && j < 9 && !used.has(i + "," + j)); if (!ways.length || path.length === 13 + room.tier * 2) break; [u, v] = ways[roll(ways.length)]; used.add(u + "," + v); path.push([u, v]); } if (path.length > best.length) best = path; }
+    room.path = best.map(world); best.forEach(([u, v], i) => put(x0 + u, y0 + v, "trittplatte", { room: room.n, i })); return;
+  }
+  for (let round = 0; round < 80; round++) { // Steine rückwärts von ihren Platten wegziehen
+    const goals = mixed([[2, 2], [7, 2], [2, 7], [7, 7]]).slice(0, 2), blocks = goals.map(goal => [...goal]), taken = (u, v) => blocks.some(([i, j]) => i === u && j === v), clear = (u, v) => u > 0 && v > 0 && u < 9 && v < 9 && !taken(u, v);
+    for (let n = 0; n < 9; n++) { const one = blocks[roll(2)], [dx, dy] = NEXT[roll(4)]; for (let k = roll(3); k >= 0; k--) if (clear(one[0] + dx, one[1] + dy) && clear(one[0] + dx * 2, one[1] + dy * 2)) { one[0] += dx; one[1] += dy; } }
+    if (blocks.some(([u, v], i) => here(u, v) < 2 || goals.some(goal => goal[0] === u && goal[1] === v) || Math.abs(u - goals[i][0]) + Math.abs(v - goals[i][1]) < 2) && round < 79) continue;
+    room.goals = goals.map(world); room.blocks = blocks.map(world); goals.forEach(([u, v], i) => put(x0 + u, y0 + v, "druckplatte", { room: room.n, i })); return;
+  }
+}
+
+// KARTE eines Verlieses: was du noch nicht betreten hast, bleibt fast schwarz
+function cryptMapColor(tile, crypt, x, y) {
+  const log = logOf(crypt), room = cryptRoom(crypt, x, y), known = room && log.seen.includes(room.n), wall = tile.object === "wall"; if (!known) return log.plan && room && !wall ? "#3a3240" : "#0d0b12"; if (wall) return "#1c1822";
+  if (crypt.doorAt.has(x + "," + y) && tile.part) return ["#ffd866", "#b4b4c6", "#f0ece0", "#5c5058"][doorLook(crypt, crypt.doorAt.get(x + "," + y))]; if (tile.pit) return "#08070c"; if (tile.ground === "water") return "#34585c"; if (tile.part && RUIN_PARTS[tile.part].solid) return "#6c6470"; return RUIN_KINDS[crypt.kind].floor[mix(x, y, 32) < 0.3 ? 3 : 4];
+}
+function cryptMarks(crypt) {
+  const log = logOf(crypt), list = [], known = room => log.seen.includes(room.n), at = (icon, [x, y], name) => list.push({ icon, x: x + 0.5, y: y + 0.5, name });
+  for (const room of crypt.rooms) { if (room.exit && known(room)) at("cave", room.exit, "Leiter nach oben"); if (room.type === "boss" && (known(room) || log.plan)) at(log.boss ? "beaten" : "hall", [crypt.left + (room.x0 + room.x1 >> 1), room.mid[1]], log.boss ? "Hier ist Ruhe" : "Hier wohnt der Hausherr"); }
+  for (const [key, thing] of crypt.things) if (thing.part === "gruftkiste" && known(crypt.rooms[thing.room]) && !taken.has(key)) { const spot = key.split(",").map(Number); if (!thingGone(crypt, thing, ...spot)) at("chest", spot, "Truhe"); }
+  for (const door of crypt.doors) { const look = doorLook(crypt, door); if (look >= 0 && (known(door.a) || known(door.b)) && look !== 1) at("lock", door.tiles[0], ["Verschlossen", "", "Die Tür mit dem Schädel", "Hier zieht es"][look]); } return list;
 }
 
 // ===== ERNTE =====
@@ -8357,11 +8701,11 @@ function statusIcon(id) { if (!statusIcons.has(id)) statusIcons.set(id, (statusA
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
-  sheet.width = 43; sheet.height = rows * 8 + 32; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
+  sheet.width = 43; sheet.height = rows * 8 + 32 + (found ? 14 : 0); sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
@@ -8374,6 +8718,7 @@ function showStatus() {
     const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
     c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 25, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 26, 1 + share, 3);
   });
+  if (found) { let x = 0; if (found.big) { c.drawImage(cryptIcon("kopf"), 0, rows * 8 + 30); x = 17; } if (found.keys) { c.drawImage(cryptIcon("klein"), x, rows * 8 + 30); for (let i = 1; i < found.keys; i++) c.drawImage(cryptIcon("klein"), x + i * 9, rows * 8 + 30); } } // Schlüssel gelten nur im Verlies
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zum Ziel
@@ -8706,7 +9051,7 @@ function killFoe(foe, info) {
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
-  if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
+  if (foe.boss) { foe.kind.falls ? foe.kind.falls(foe) : foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
   rollFoeLoot(foe); if (foe.chief) chiefFalls(foe); if (foe.kind.mimic) boxFalls(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
@@ -8804,7 +9149,7 @@ function updateBolts() {
     bolt.x += bolt.vx; bolt.y += bolt.vy;
     if (bolt.t % 3 === 0 && bolt.kind !== "arrow" && bolt.kind !== "web") particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
     const tx = Math.floor(bolt.x / TILE), ty = Math.floor((bolt.y + 7) / TILE), tile = tileAt(tx, ty);
-    if (isSolid(tx, ty) && tile.ground !== "water" && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
+    if (isSolid(tx, ty) && tile.ground !== "water" && !tile.pit && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
     if (bolt.back) {
       const foe = foes.find(one => !one.gone && !one.hidden && Math.hypot(one.x - bolt.x, one.y - one.kind.tall / 3 - bolt.y) < one.r + 9);
       if (foe) { hurtFoe(foe, bolt.power * 5, bolt.vx, bolt.vy, { type: "heavy" }); popBolt(bolt); }
@@ -9009,7 +9354,7 @@ function wakeBoss(foe) { setFoe(foe, "roar"); foe.phase = 1; sound("roar"); shak
 const wakeful = () => foes.find(foe => foe.boss && !foe.gone && foe.state !== "sleep") ?? null; // der Hüter, gegen den man gerade kämpft
 function thinkBoss(foe, far) {
   const { kind } = foe, second = foe.hp < foe.max * 0.5;
-  if (far > 17 * TILE) { // der Held ist geflohen: zurück aufs Zeichen
+  if (far > 17 * TILE && !foe.ruin.crypt) { // der Held ist geflohen: zurück aufs Zeichen
     const x = foe.ruin.guard[0] * TILE + 8, y = foe.ruin.guard[1] * TILE + 12;
     Object.assign(foe, { x, y, hp: foe.max, phase: 1, z: 0, hook: null }); setFoe(foe, "sleep"); return;
   }
@@ -9841,7 +10186,7 @@ function updateStorm() {
   if (clock >= storm.next) strikeSky();
 }
 function strikeSky() {
-  if (inside) { storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.watchers = []; storm.thunder = [{ at: clock + 20 + Math.round(Math.random() * 90), loud: inside.cave ? 0.3 : 0.7 }]; storm.count++; return; }
+  if (inside) { storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.watchers = []; storm.thunder = [{ at: clock + 20 + Math.round(Math.random() * 90), loud: ownMap(inside) ? 0.3 : 0.7 }]; storm.count++; return; }
   const far = Math.random(), n = ++storm.count, [x, y] = feet(), closer = Math.max(44, 138 - n * 11), center = heroRoom ? [(heroRoom.left + heroRoom.right + 1) * 8, (heroRoom.top + heroRoom.bottom + 1) * 8] : [x, y], keep = heroRoom ? Math.max(heroRoom.right - heroRoom.left, heroRoom.bottom - heroRoom.top) * 8 + 30 : 0;
   storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.thunder = [{ at: clock + 14 + Math.round(far * 110), loud: 1.1 - far * 0.6 }];
   storm.watchers = [];
@@ -11223,7 +11568,7 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
   if (hand) { if (action.pressed) action.held = false; return true; }
   if (aim && (panel || roll || vitals.stun || guarding() || aim.id !== slots[selected]?.id)) { aim = null; action.held = false; return true; }
   if (!aim) { if (!gear || !action.pressed || action.tile || !gearFirst()) return false; if (!startAim()) return true; }
-  const [fx, fy] = feet(), stick = input.x || input.y, range = gear === "hook" ? HAND_FAR : gear === "bomb" ? THROW_FAR + 8 : AIM_RANGE;
+  const [fx, fy] = feet(), stick = input.x || input.y, range = GEARS[gear]?.range ?? (gear === "hook" ? HAND_FAR : gear === "bomb" ? THROW_FAR + 8 : AIM_RANGE);
   aim.t++;
   if (aim.foe && !aim.foe.straw && (!aimable(aim.foe) || Math.hypot(aim.foe.x - fx, aim.foe.y - fy) > range + 24)) aim.foe = null;
   if (!aim.point) {
@@ -11236,7 +11581,7 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
   else if (stick) aim.angle = Math.atan2(input.y, input.x);
   lookAt(aim.angle);
   if (gear === "bow" && aim.t === BOW_FULL) { sound("slot", null, 1.6); for (let i = 0; i < 4; i++) spark(fx + Math.cos(aim.angle) * 12, fy - 3 + Math.sin(aim.angle) * 10); }
-  if (aim.auto ? aim.t >= aim.auto : !action.held && aim.t >= LEAST_DRAW[gear]) letGo();
+  if (aim.auto ? aim.t >= aim.auto : !action.held && aim.t >= (LEAST_DRAW[gear] ?? 2)) letGo();
   return true;
 }
 const lookOut = { x: 0, y: 0 }; // beim Zielen wandert der Blick ein Stück in die Richtung mit
@@ -11255,6 +11600,7 @@ function throwSpot() { // wo der Schädel landet: je länger du hältst, desto w
 }
 function letGo() {
   const now = aim, spot = now.gear === "bomb" ? throwSpot() : null; aim = null; action.held = false;
+  if (GEARS[now.gear]) { GEARS[now.gear].fire(now); return; }
   if (now.gear === "bow") looseArrow(now); else if (now.gear === "bomb") throwBomb(...spot); else sendHand(now);
 }
 
@@ -11483,6 +11829,7 @@ const fistAt = (x, y) => { ctx.fillStyle = COLORS.k; ctx.fillRect(x - 2, y - 1, 
 function drawGear(x, y) { // was die Figur davon in der Hand hat
   const gear = gearOf(); if (!gear || vitals.dead || roll || swing) return;
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
+  if (GEARS[gear]) { drawToolInHand(gear, x, y, hx, hy, bob); return; }
   if (gear === "bow") {
     const id = slots[selected].id;
     if (!aim) { const tilt = { right: 0.5, left: 2.64, down: 0.9, up: 2.2 }[hero.dir], image = bowTurned(id, tilt, 0); ctx.drawImage(image, x + hx - 14, y + hy - 13 + bob); fistAt(x + hx, y + hy + bob); return; }
@@ -11530,7 +11877,7 @@ function drawAim() { // Hilfslinie beim Zielen, liegt über der Dunkelheit
   if (aim.foe) { const { x, y, z, r, kind } = aim.foe, cx = Math.round(x - camera.x), cy = Math.round(y - z - camera.y), w = r + 5, h = Math.min(44, kind.tall) + 6; ctx.fillStyle = aim.gear === "bow" && aim.t >= BOW_FULL ? "#ffd866" : "#f0ece0"; for (const [sx, sy] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const px = cx + sx * w, py = cy + 3 - sy * h; ctx.fillRect(sx < 0 ? px : px - 3, py, 4, 1); ctx.fillRect(px, sy ? py : py - 3, 1, 4); } }
   if (aim.gear === "bomb") { const [x, y] = throwSpot(), px = Math.round(x - camera.x), py = Math.round(y - camera.y); ctx.fillStyle = blink ? "#ff9840" : "#ffd866"; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283 + clock / 60; if (i % 4 < 2) ctx.fillRect(Math.round(px + Math.cos(a) * BLAST), Math.round(py + Math.sin(a) * BLAST * 0.8), 2, 1); } ctx.fillRect(px - 2, py, 5, 1); ctx.fillRect(px, py - 2, 1, 5); return; }
   if (aim.gear === "hook" && !aim.foe) { const way = bestWay(aim.angle), px = Math.round(way.x - camera.x), py = Math.round(way.y - 6 - camera.y), good = !!way.land; dots(ox, oy, px, py, good ? "#d8b868" : "#8c7c64"); ctx.fillStyle = good ? "#ffd866" : "#c8323f"; if (good) { ctx.fillRect(px - 3, py - 3, 3, 1); ctx.fillRect(px - 3, py - 3, 1, 3); ctx.fillRect(px + 2, py - 3, 3, 1); ctx.fillRect(px + 4, py - 3, 1, 3); ctx.fillRect(px - 3, py + 4, 3, 1); ctx.fillRect(px + 2, py + 4, 3, 1); } else for (let i = -2; i < 3; i++) { ctx.fillRect(px + i, py + i, 1, 1); ctx.fillRect(px + i, py - i, 1, 1); } return; }
-  const far = aim.foe ? Math.hypot(aim.foe.x - fx, aim.foe.y - fy) - aim.foe.r : aim.gear === "bow" ? AIM_RANGE * (0.6 + 0.4 * Math.min(1, aim.t / BOW_FULL)) : HAND_FAR; dots(ox, oy, ox + Math.cos(aim.angle) * far, oy + Math.sin(aim.angle) * far, "#b8a888");
+  const far = GEARS[aim.gear] ? GEARS[aim.gear].range : aim.foe ? Math.hypot(aim.foe.x - fx, aim.foe.y - fy) - aim.foe.r : aim.gear === "bow" ? AIM_RANGE * (0.6 + 0.4 * Math.min(1, aim.t / BOW_FULL)) : HAND_FAR; dots(ox, oy, ox + Math.cos(aim.angle) * far, oy + Math.sin(aim.angle) * far, "#b8a888");
 }
 function dots(x0, y0, x1, y1, tone) { const far = Math.hypot(x1 - x0, y1 - y0), step = 7, from = 16 + clock / 5 % step; ctx.fillStyle = tone; for (let n = from; n < far; n += step) ctx.fillRect(Math.round(x0 + (x1 - x0) * n / far), Math.round(y0 + (y1 - y0) * n / far), 1, 1); }
 
@@ -12441,6 +12788,7 @@ const STUBEN = [ // n = wer drin steht: [Spalte, Zeile]
 for (const def of STUBEN) for (const row of def.rows) if (row.length !== def.rows[0].length) throw new Error("Schiefes Zimmer: " + def.id);
 const stubes = new Map(), stubeSpot = (land, home) => [(land.fx + 900) * 8 + home, land.fy + 5001];
 function stubeAt(cx, cy) { // Haus Nummer home im Dorf auf dem Feld (fx, fy)
+  if (cy > 15000) return null;
   if (cx < 0 || cx >= 14400) return null; const key = cx + "," + cy; if (stubes.has(key)) return stubes.get(key);
   const home = cx % 8, land = landField((cx - home) / 8 - 900, cy - 5001), block = land?.kind === "dorf" ? land.blocks.find(one => one.home === home) : null; let hall = null;
   if (block) { const def = STUBEN[(home + Math.floor(random(land.fx, land.fy, 953) * STUBEN.length)) % STUBEN.length]; hall = Object.assign(makeHall({ ...def, lit: true }, cx, cy), { id: "stube" + key, hall: 100 + home, level: land.level, out: [block.door[0], block.door[1] + 1], stube: { land, home, name: def.name + " in " + land.name } }); }
@@ -12697,6 +13045,445 @@ HELP["Unterwegs"].push(
 STEPS.push(() => { updateBoat(); updateDeep(); updateIsles(); });
 remember("see", () => ({ boat: boat && { x: boat.x, y: boat.y, dir: boat.dir, hp: boat.hp }, sailing, tief: { hp: deep.hp, until: deep.until, seen: deep.seen }, feuer: [...beacons] }), data => {
   boat = data?.boat ? { ...data.boat, path: null } : null; sailing = !!(boat && data.sailing); sail = sailing ? freshSail() : null; hopping = null; waiting = 0; deep = { ...freshDeep(), ...data?.tief }; beacons = new Map(data?.feuer); watched.clear(); if (sailing) { hero.x = boat.x; hero.y = boat.y; }
+});
+
+// ===== 11ZA-VERLIESE =====
+// VERLIESE SPIELEN: Zimmer, die zufallen, Schlüssel, Truhen, Fallen und Rätsel
+let cryptLog = new Map(), den = null, prize = null; // was je Verlies schon geschehen ist, das Zimmer, in dem du stehst, und was die Figur gerade hochhält
+const logOf = crypt => { let log = cryptLog.get(crypt.id); if (!log) cryptLog.set(crypt.id, log = { keys: 0, big: false, open: [], clear: [], seen: [], tool: false, plan: false, boss: false, visits: 0 }); return log; };
+remember("verliese", () => [...cryptLog], data => { cryptLog = new Map(data ?? []); den = prize = null; crypts = new Map(); });
+const cryptClear = (crypt, room) => logOf(crypt).clear.includes(room.n), thingOf = (x, y) => inside?.crypt ? inside.things.get(x + "," + y) : null;
+function doorLook(crypt, door) { // -1 = offen, 0 = Schloss, 1 = Gitter, 2 = Schädel, 3 = lose Steine
+  const log = logOf(crypt), open = log.open.includes(door.n); if (den?.shut && den.crypt === crypt && (door.a === den.room || door.b === den.room)) return 1;
+  if (door.kind === "zu") return log.boss ? -1 : 1; return open || door.kind === "offen" ? -1 : { schloss: 0, kopf: 2, riss: 3 }[door.kind];
+}
+function thingGone(crypt, thing, x, y) { // Preise tauchen erst auf, wenn das Zimmer geschafft ist. Was weggeräumt wurde, bleibt weg
+  if (thing.part === "gruftkiste" && thing.prize && ["kampf", "raetsel", "mitte"].includes(crypt.rooms[thing.room].type)) return !cryptClear(crypt, crypt.rooms[thing.room]);
+  return (thing.part === "schlacke" || thing.part === "erdwall") && taken.has(x + "," + y);
+}
+const stonesOf = (crypt, room) => den?.room === room && den.stones ? den.stones : cryptClear(crypt, room) ? room.goals : room.blocks; // wo die Schiebesteine gerade stehen
+const refreshList = list => { for (const [x, y] of list) refreshTile(x, y); flow.ready = false; };
+function repaintRoom(crypt, room) { for (let y = room.y0 - 2; y <= room.y1 + 2; y++) for (let x = room.x0 - 1; x <= room.x1 + 1; x++) forgetMap(crypt.left + x, crypt.top + y); }
+
+// EIN ZIMMER BETRETEN
+const ROOM_LINES = { fallen: "Pass auf, wo du hintrittst.", sperre: { water: "Alles unter Wasser. Zu tief zum Waten.", pit: "Hier ist kein Boden. Oder man sieht ihn nur nicht.", schlacke: "Bis zur Decke voll mit Schlacke.", erdwall: "Alles zugeschüttet." } };
+const RIDDLE_HINTS = { schalen: "Zündest du eine Schale an, gehen die daneben mit an. Oder aus.", glocken: "Hör zu, in welcher Reihenfolge die Glocken läuten. Dann bist du dran.", kacheln: "Geh über alle Platten, aber über jede nur ein einziges Mal.", steine: "Lauf gegen die Steine, dann rutschen sie. Verschoben? Geh raus und komm wieder rein." };
+function enterRoom(crypt, room) {
+  const log = logOf(crypt), first = !log.seen.includes(room.n), clear = cryptClear(crypt, room), old = den; den = { crypt, room, t: 0, shut: false, wave: 0, at: clock };
+  if (old?.room.riddle === "steine") refreshList(crypt.rooms.filter(one => one === old.room).flatMap(one => [...(old.stones ?? []), ...one.blocks, ...one.goals])); if (old?.shut) refreshList(old.room.doors.flatMap(door => door.tiles));
+  for (const foe of foes) if (foe.den !== undefined && foe.den !== room.n && !foe.boss && heroFrom(foe) > 120) foe.gone = true;
+  if (room.riddle && !clear) {
+    if (room.riddle === "schalen") den.lit = [...room.start]; if (room.riddle === "glocken") Object.assign(den, { step: 0, show: clock + 50, rung: [0, 0, 0, 0], wrong: 0 }); if (room.riddle === "kacheln") den.done = []; if (room.riddle === "steine") { den.stones = room.blocks.map(spot => [...spot]); refreshList([...room.blocks, ...room.goals]); }
+    hint("raetsel" + room.riddle, RIDDLE_HINTS[room.riddle], 6000);
+  }
+  if (first) {
+    log.seen.push(room.n); repaintRoom(crypt, room); for (let y = room.y0 - 2; y <= room.y1 + 1; y += 4) for (let x = room.x0 - 1; x <= room.x1 + 1; x += 4) uncover(Math.floor((crypt.left + x) / CHUNK), Math.floor((crypt.top + y) / CHUNK));
+    if (room.type !== "eingang") sound("ignite", null, 0.7); if (room.type === "sperre") announce(ROOM_LINES.sperre[crypt.theme.deep ?? crypt.theme.plug], 3200); if (room.type === "geheim") { sound("solve"); announce("Den Raum hat lange keiner gefunden.", 2800); } save();
+  }
+  if (!clear && !["kampf", "mitte", "boss"].includes(room.type) && room.guards.length && !foes.some(foe => foe.den === room.n && !foe.gone)) for (const type of room.guards) denFoe(type);
+}
+function denSpot(least = 58) { // freier Boden in diesem Zimmer, nicht direkt vor deiner Nase
+  const { crypt, room } = den; let best = null;
+  for (let n = 0; n < 50; n++) { const x = crypt.left + room.x0 + 1 + Math.floor(Math.random() * (room.x1 - room.x0 - 1)), y = crypt.top + room.y0 + 1 + Math.floor(Math.random() * (room.y1 - room.y0 - 1)); if (isSolid(x, y) || tileAt(x, y).part) continue; const spot = [x * TILE + 8, y * TILE + 9], far = heroFrom({ x: spot[0], y: spot[1] }); if (far >= least) return spot; if (!best || far > best[2]) best = [...spot, far]; }
+  return best ?? [room.mid[0] * TILE + 8, room.mid[1] * TILE + 25];
+}
+function denFoe(type, more) { const { level } = den.crypt, foe = spawnFoe(type, ...denSpot(), { level, hunt: true, state: FOES[type].still ? "still" : "rise", ...more }); foe.den = den.room.n; return foe; }
+const denAlive = () => foes.filter(foe => !foe.gone && !foe.phantom && foe.den === den.room.n);
+function shutDoors(shut) { den.shut = shut; refreshList(den.room.doors.flatMap(door => door.tiles)); for (const door of den.room.doors) forgetMap(...door.tiles[0]); sound(shut ? "trap" : "release"); sound(shut ? "thud" : "chain", null, 0.7); if (shut) shakeScreen(5); }
+function roomDone() { // geschafft: Türen auf, Truhe da
+  const { crypt, room } = den, log = logOf(crypt); if (cryptClear(crypt, room)) return; log.clear.push(room.n); if (den.shut) shutDoors(false);
+  const [x, y] = room.mid; if (room.prize && room.type !== "boss") { refreshTile(x, y); flow.ready = false; sound("solve"); burst(x * TILE + 8, y * TILE + 8, 8, ["#fff0c0", crypt.theme.tone, "#8c8c9c"], 26, 1.4); rings.push({ x: x * TILE + 8, y: y * TILE + 8, t: 0, size: 44, life: 30, slow: true, tint: crypt.theme.glow.join(", ") }); const [hx, hy] = feet(); if (Math.floor(hx / TILE) === x && Math.floor(hy / TILE) === y) hero.y += TILE; } else sound("quiet");
+  repaintRoom(crypt, room); save();
+}
+function startFight() { // alle Türen zu, und dann steht jemand auf
+  const { crypt, room } = den, { theme, level } = crypt; den.wave = 1; shutDoors(true);
+  if (room.type === "boss") { startCryptBoss(crypt, room); return; }
+  if (room.type === "mitte") { const [type, name] = theme.elite, foe = makeChief(denFoe(type), name); foe.hp = foe.max *= 1.5; foe.pack = null; announce(`${name}. Der hat hier wohl das Sagen.`, 3200); if (level > 1) denFoe(pickWeighted(theme.foes)); return; }
+  for (const type of room.guards) denFoe(type);
+}
+function updateFight() {
+  if (cryptClear(den.crypt, den.room)) return; const { crypt, room } = den, [fx, fy] = feet(), fight = ["kampf", "mitte", "boss"].includes(room.type);
+  if (!den.wave) { if (fight ? withinRoom(crypt, room, Math.floor(fx / TILE), Math.floor(fy / TILE), room.type === "boss" ? 2 : 1) : room.guards.length && den.t > 60) fight ? startFight() : den.wave = 9; return; }
+  if (clock % 20) return; const alive = denAlive();
+  for (const foe of alive) if (!foe.boss && foe.state !== "rise" && !withinRoom(crypt, room, Math.floor(foe.x / TILE), Math.floor(foe.y / TILE)) && den.shut) { const [x, y] = denSpot(40); Object.assign(foe, { x, y, vx: 0, vy: 0 }); } // keiner drückt sich
+  if (alive.length || room.type === "boss") return;
+  if (room.type === "kampf" && room.tier > 1 && den.wave === 1) { den.wave = 2; sound("rise", null, 1.3); denFoe(pickOne(crypt.theme.tough)); for (let i = 0; i < crypt.level; i++) denFoe(pickWeighted(crypt.theme.foes)); return; }
+  roomDone();
+}
+
+// TÜREN UND SCHLÜSSEL
+const LOCKED = ["Abgeschlossen. Der Schlüssel liegt irgendwo hier unten.", "Das Gitter geht erst wieder hoch, wenn hier Ruhe ist.", "Im Maul vom Schädel ist ein Schlüsselloch. Dein kleiner Schlüssel wackelt nur darin.", "Die Steine sitzen locker, und dahinter zieht es. Mit einem Knallschädel geht das bestimmt auf."];
+function openDoor(x, y) {
+  const crypt = inside, door = crypt.doorAt.get(x + "," + y), look = doorLook(crypt, door), log = logOf(crypt); if (look < 0) return;
+  if (look === 3 && gearOf() === "faust") { blastDoor(x, y); return; }
+  if (look === 0 && log.keys > 0) log.keys--; else if (!(look === 2 && log.big)) { sound(look === 1 ? "chain" : "wallhit", null, 0.6); toast(LOCKED[look] + (look === 1 && door.kind === "zu" && !log.boss ? " Dahinter klopft etwas, ganz ruhig." : ""), 2600); return; }
+  freeDoor(crypt, door); sound("chain"); sound("door"); shakeScreen(3); save();
+}
+function freeDoor(crypt, door) { logOf(crypt).open.push(door.n); refreshList(door.tiles); for (const tile of door.tiles) { forgetMap(...tile); burst(tile[0] * TILE + 8, tile[1] * TILE + 8, 6, ["#b4b4c6", "#8c8c9c", "#64647a"], 8, 1); } }
+function blastDoor(x, y) { const crypt = inside, door = crypt?.crypt && crypt.doorAt.get(x + "," + y); if (!door || doorLook(crypt, door) !== 3) return; freeDoor(crypt, door); sound("break"); shakeScreen(6); announce("Dahinter geht es weiter!", 2400); save(); }
+let doorPress = 0;
+STEPS.push(input => { // gegen eine Tür laufen reicht, wenn der Schlüssel da ist. Gegen einen Schiebestein auch
+  if (!inside?.crypt || vitals.dead || travel || panel) { doorPress = 0; return; } const [fx, fy] = feet(), x = Math.floor(fx / TILE) + Math.sign(input.x), y = Math.floor(fy / TILE) + Math.sign(input.y), one = !!input.x !== !!input.y;
+  if (!one || hero.dir !== (input.x > 0 ? "right" : input.x < 0 ? "left" : input.y > 0 ? "down" : "up")) { doorPress = 0; return; } const door = inside.doorAt.get(x + "," + y), look = door ? doorLook(inside, door) : -1, log = logOf(inside);
+  if ((look === 0 && log.keys) || (look === 2 && log.big)) { if (++doorPress > 9) { doorPress = 0; openDoor(x, y); } return; }
+  if (tileAt(x, y).part === "schiebestein") { if (++doorPress > 13) { doorPress = 0; pushStone(x, y, Math.sign(input.x), Math.sign(input.y)); } return; } doorPress = 0;
+});
+
+// TRUHEN
+HELP["Unter der Erde"] = [
+  ["Verliese", "Unter dem Turm im Moor, dem Mausoleum auf dem Friedhof, dem Meiler im Aschewald und der Kirche im Dorf geht es tief runter. Jedes Verlies hat ein Dutzend Zimmer, und jedes sieht anders aus.", "Kleine Schlüssel öffnen Türen mit goldenem Schloss, aber nur unten im selben Verlies. Für die Tür mit dem Schädel brauchst du den Schädelschlüssel. Fällt hinter dir ein Gitter runter, musst du erst aufräumen."],
+  ["Fallen", "Stacheln klicken, bevor sie kommen. Sägeblätter fahren immer dieselbe Schiene. Steinerne Gesichter machen kurz die Augen auf, bevor sie spucken. Mit einer Rolle kommst du überall durch, wenn du den Moment erwischst."],
+  ["Rätselzimmer", "Schalen: Jede steckt ihre Nachbarn an, oder löscht sie. Glocken: erst zuhören, dann nachläuten. Dunkle Platten: über alle laufen, über jede nur einmal. Steine mit Gesicht: dagegenlaufen, bis jeder auf einer Platte steht. Hast du dich verrannt, geh raus und wieder rein."],
+  ["Werkzeuge", "In jedem Verlies liegt eins, und du brauchst es, um dort weiterzukommen. Die Frosthand macht Eis, das Totenlicht zeigt Unsichtbares, die Eisenfaust räumt Schlacke und Felsen weg, und die Grabschaufel gräbt.", "Leg sie in den Gürtel und wähl sie aus, dann gehört ihnen die große Taste."],
+  ["Die vier Hausherren", "Ganz unten wohnt einer, dem normale Schläge fast nichts ausmachen. Benutz das Werkzeug, das du in seinem Verlies gefunden hast, und pass den richtigen Moment ab. Danach hast du ein paar Sekunden, in denen alles wehtut."],
+  ["Verstecke", "Mit den Werkzeugen kommst du auch oben im Wald an neue Sachen: Truhen in einem Ring aus Feuer, Felsen mit einem Handabdruck, frische Grabhügel und Stellen, an denen es ohne Grund glitzert.", "Manchmal liegt ein Herzsplitter dabei. Vier davon sind ein ganzes Herz."],
+];
+LOOT.gruft = { rolls: 6, items: [["barren", 2, 4, 5], ["kristall", 1, 3, 4], ["zahn", 5, 11, 4], ["verband", 1, 3, 4], ["erz", 4, 8, 2], ["knallschaedel", 1, 2, 3], ["knochenpfeil", 6, 12, 2]] };
+LOOT.herzkammer = { rolls: 9, items: [["barren", 4, 7, 5], ["kristall", 3, 5, 4], ["zahn", 12, 25, 4], ["funke", 5, 9, 3], ["eibenpfeil", 8, 14, 2]] };
+function holdUp(image, text, time = 3200) { prize = { image, t: 0 }; sound("solve"); announce(text, time); }
+function openCryptChest(x, y) {
+  const crypt = inside, log = logOf(crypt), thing = thingOf(x, y), key = x + "," + y, { tool } = crypt.theme;
+  if (taken.has(key)) { if (thing.prize === "werkzeug" && !countItem(tool)) { give(tool, 1); holdUp(images[tool], `Ganz unten liegt noch eine: ${ITEMS[tool].name}.`); save(); return; } toast(pickOne(["Leer. Und staubig.", "Nichts mehr drin.", "Der Boden ist mit Zeitung ausgelegt."]), 1800); return; }
+  taken.add(key); refreshTile(x, y); forgetMap(x, y); sound("chest"); burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", crypt.theme.tone], 12, 0.9);
+  if (thing.prize === "schluessel") { log.keys++; holdUp(cryptIcon("klein"), "Ein kleiner Schlüssel. Er passt zu einer der Türen hier unten."); }
+  else if (thing.prize === "kopf") { log.big = true; holdUp(cryptIcon("kopf"), "Der Schädelschlüssel! Damit geht die Tür mit dem Schädel auf.", 4000); }
+  else if (thing.prize === "werkzeug") { log.tool = true; give(tool, 1); holdUp(images[tool], `${ITEMS[tool].name}! ${GEARS[ITEMS[tool].gear].news}`, 6500); hint("gear" + ITEMS[tool].gear, GEARS[ITEMS[tool].gear].hint, 7000); }
+  else { const rich = thing.prize === "herz"; if (rich) { newHeart(); holdUp(images.hueterherz, "Ein Hüterherz, und es schlägt noch.", 3600); } for (const [id, count] of rollLoot(rich ? "herzkammer" : "gruft", crypt.level)) dropItem(id, count, x * TILE + 8, y * TILE + 18, { vx: (Math.random() - 0.5) * 1.4, vy: 0.6 }); if (thing.prize === "beute" || inside.rooms[thing.room].type === "geheim") dropItem("herzsplitter", 1, x * TILE + 8, y * TILE + 18, { vy: 0.8 }); }
+  save();
+}
+const cryptIcons = {}; // Schlüssel sind keine Sachen für den Rucksack, sie bleiben im Verlies
+function cryptIcon(id) {
+  return cryptIcons[id] ??= id === "klein" ? toImage(icon16(p => { ball(p, 5, 5, 3.6, 3.6, ["z", "Z", "f"], 0); p.rect(4, 4, 2, 2, "."); p.line(8, 8, 13, 13, "Z"); p.line(7, 8, 12, 13, "z"); p.rect(12, 10, 2, 2, "Z"); p.rect(10, 13, 2, 2, "f"); })) : toImage(icon16(p => { skullOn(p, 6, 5, 0.75); p.put(4, 5, "r"); p.put(8, 5, "r"); p.line(8, 10, 13, 14, "e"); p.line(7, 10, 12, 15, "w"); p.rect(13, 11, 2, 2, "E"); p.rect(10, 13, 2, 2, "E"); }));
+}
+function cryptStatus() { if (!inside?.crypt) return null; const { keys, big } = logOf(inside); return keys || big ? { keys, big } : null; }
+OVER_PAINTERS.push(() => { // die Figur hält ihren Fund hoch
+  if (!prize) return; const t = prize.t, x = Math.round(hero.x) + 8 - camera.x, y = Math.round(hero.y) - 9 - Math.min(9, t) - camera.y; ctx.globalAlpha = Math.min(1, (96 - t) / 20); ctx.fillStyle = "rgba(255, 216, 102, 0.32)";
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + t / 40; for (let r = 11; r < 17 + Math.sin(t / 6 + i * 2) * 4; r += 2) ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2); } ctx.drawImage(prize.image, x - 8, y - 8); ctx.globalAlpha = 1;
+});
+
+// FALLEN: Stacheln, Sägeblätter, spuckende Gesichter
+const bladeSpot = ({ x0, y0 }, { left, top }, { down, at, span, time, phase }) => { const n = 10 + span * (0.5 - 0.5 * Math.cos((clock + phase) / time * 6.2832)), x = (left + x0) * TILE, y = (top + y0) * TILE; return down ? [x + at, y + n] : [x + n, y + at]; };
+const SPIT_TIME = 150, SPIT_WARN = 26, spitBeat = phase => loop(clock + phase, SPIT_TIME);
+function updateCryptTraps(crypt, room) {
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), { level } = crypt;
+  if (!vitals.dead && !roll && tileAt(x, y).part === "stachel" && spikesUp(x, y) === 2) hurtHero(1.3 * LEVEL_POWER[level], x * TILE + 8, y * TILE + 8, { pierce: true, push: 3, cause: "Stacheln im Boden" });
+  if (clock % 160 === 0 || clock % 4 === 0) for (const group of crypt.spikes) if (Math.abs(group.x - fx) < 200 && Math.abs(group.y - fy) < 200) { const t = loop(clock + group.phase, SPIKE_TIME); if (t >= SPIKE_WARN && t < SPIKE_WARN + 4) sound("klick", group, 0.5); else if (t >= SPIKE_UP && t < SPIKE_UP + 4) sound("trap", group, 0.6); }
+  for (const blade of room.blades) {
+    const [bx, by] = bladeSpot(room, crypt, blade), n = loop(clock + blade.phase, blade.time); if (n === 0 || n === blade.time >> 1) sound("scratch", { x: bx, y: by }, 0.4);
+    if (!vitals.dead && !roll && Math.hypot(bx - fx, (by - fy) * 1.1) < 12) hurtHero(1.7 * LEVEL_POWER[level], bx, by, { pierce: true, push: 4.5, cause: "Ein Sägeblatt" });
+    for (const foe of foes) if (!foe.gone && !foe.boss && !foe.kind.flies && !foe.kind.ghostly && clock > (foe.pricked ?? 0) && Math.hypot(bx - foe.x, by - foe.y) < foe.r + 7) { foe.pricked = clock + 60; foe.hurt(5 * LEVEL_HP[level], (foe.x - bx) / 5, (foe.y - by) / 5, {}); }
+  }
+  for (const { x: sx, y: sy, phase } of room.spouts) { const t = spitBeat(phase); if (t === SPIT_TIME - SPIT_WARN) sound("ventwarn", { x: sx * TILE + 8, y: sy * TILE + 8 }, 0.5); if (t === SPIT_TIME - 1) castBolt({ x: sx * TILE + 8, y: sy * TILE + 8, r: 8, level, power: 1.5 * LEVEL_POWER[level], kind: { name: "Ein Gesicht in der Wand", tall: 10 } }, sx * TILE + 8, (sy + 1) * TILE + 1, Math.PI / 2, { speed: 2.3, kind: "crypt", power: 1.5 * LEVEL_POWER[level], life: 75 }); }
+}
+const sawImages = []; // vier Bilder einer Umdrehung
+function sawImage(n) { return sawImages[n] ??= (() => { const p = new Painter(24, 24, 81); for (let j = -10; j <= 10; j++) for (let i = -10; i <= 10; i++) { const far = Math.hypot(i, j), a = Math.atan2(j, i) + n * 0.131, tooth = 8 + ((a / 0.524 % 1 + 1) % 1) * 2.6; if (far < tooth) p.put(12 + i, 12 + j, far < 2 ? "k" : far < 3.4 ? "8" : i + j < -5 ? "w" : i + j < 2 ? "J" : (i + j) % 5 === 0 ? "9" : "q"); } return toImage(p.outline().rows); })(); }
+GROUND_PAINTERS.push(() => { // Schienen im Boden
+  if (!inside?.crypt) return; for (const room of inside.rooms) for (const { down, at } of room.blades) { const x = (inside.left + room.x0) * TILE - camera.x + (down ? at : 4), y = (inside.top + room.y0) * TILE - camera.y + (down ? 4 : at); if (x > viewW || y > viewH || x < -170 || y < -170) continue; ctx.fillStyle = "rgba(8, 6, 16, 0.7)"; ctx.fillRect(x - (down ? 1 : 0), y - (down ? 0 : 1), down ? 3 : 152, down ? 152 : 3); ctx.fillStyle = "rgba(180, 180, 198, 0.25)"; ctx.fillRect(x + (down ? 2 : 0), y + (down ? 0 : 2), down ? 1 : 152, down ? 152 : 1); }
+});
+ROW_PAINTERS.push(() => {
+  if (!inside?.crypt) return;
+  for (const room of inside.rooms) for (const blade of room.blades) { const [x, y] = bladeSpot(room, inside, blade); if (Math.abs(x - hero.x) > viewW || Math.abs(y - hero.y) > viewH) continue; inRow(y + 3, () => { const px = Math.round(x - camera.x), py = Math.round(y - camera.y); ctx.fillStyle = COLORS._; ctx.fillRect(px - 9, py + 5, 18, 4); ctx.drawImage(sawImage(clock >> 1 & 3), px - 12, py - 15); }); addLight("gleam", x, y); }
+  if (den?.slide) { const { x, y, dx, dy, t } = den.slide, image = ruinImage("schiebestein", inside.kind, 0), px = (x - dx * (1 - t / 14)) * TILE + 8, py = (y - dy * (1 - t / 14)) * TILE; inRow(py + 12, () => ctx.drawImage(image, Math.round(px) - (image.width >> 1) - camera.x, Math.round(py) + TILE - image.height + 2 - camera.y)); }
+});
+
+// RÄTSEL
+function touchBowl(x, y) { // zündet an oder löscht, und die Nachbarn gleich mit
+  const { i, room } = thingOf(x, y); if (den?.room.n !== room || cryptClear(inside, den.room)) { toast("Die brennen alle. Warm wird einem davon nicht.", 1800); return; }
+  for (const j of [i - 1, i, i + 1]) if (j in den.lit) { den.lit[j] ^= 1; const [bx, by] = den.room.spots[j]; burst(bx * TILE + 8, by * TILE, 10, den.lit[j] ? [inside.theme.tone, "#fff0c0"] : ["#4a4656", "#706c7a"], 8, 0.7); } sound(den.lit[i] ? "ignite" : "hiss"); if (den.lit.every(Boolean)) roomDone();
+}
+function ringBell(x, y) {
+  const { i, room } = thingOf(x, y); sound("glocke", { x: x * TILE, y: y * TILE }, 0.35); sound("ton" + i); if (den?.room.n !== room) return; if (den.rung) den.rung[i] = clock; if (cryptClear(inside, den.room)) return; const { code } = den.room; if (clock < den.show + code.length * 34 && clock > den.show) { den.show = clock + 90; den.step = 0; return; }
+  if (code[den.step] === i) { den.show = clock + 420; if (++den.step === code.length) roomDone(); return; }
+  den.step = 0; den.show = clock + 100; sound("wrong"); shakeScreen(3); if (++den.wrong % 2 === 0) { denFoe(pickWeighted(inside.theme.foes)); toast("Das war falsch, und jetzt ist einer wach geworden.", 2400); }
+}
+const bellSwing = i => den?.rung && clock - den.rung[i] < 26 ? 1 + ((clock - den.rung[i]) >> 3 & 1) : 0;
+function pushStone(x, y, dx, dy) {
+  const { room, stones } = den ?? {}; if (!stones || den.slide || cryptClear(inside, room)) return; const one = stones.find(spot => spot[0] === x && spot[1] === y), tx = x + dx, ty = y + dy; if (!one) return;
+  if (!withinRoom(inside, room, tx, ty) || isSolid(tx, ty) || foes.some(foe => !foe.gone && Math.floor(foe.x / TILE) === tx && Math.floor(foe.y / TILE) === ty)) { sound("wallhit", null, 0.3); return; }
+  one[0] = tx; one[1] = ty; den.slide = { x: tx, y: ty, dx, dy, t: 0 }; refreshList([[x, y], [tx, ty]]); sound("stone"); makeNoise(4);
+}
+function updateRiddle(crypt, room) {
+  if (cryptClear(crypt, room)) return; const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE);
+  if (den.slide && ++den.slide.t >= 14) { const { x: sx, y: sy } = den.slide; den.slide = null; refreshTile(sx, sy); const home = room.goals.some(([gx, gy]) => gx === sx && gy === sy); if (home) { sound("lever"); burst(sx * TILE + 8, sy * TILE + 12, 2, [crypt.theme.tone, "#fff0c0"], 8, 0.7); } if (room.goals.every(([gx, gy]) => den.stones.some(([i, j]) => i === gx && j === gy))) roomDone(); }
+  if (room.riddle === "glocken") { const t = clock - den.show, n = Math.floor(t / 34); if (t >= 0 && t % 34 === 0 && n < room.code.length) { den.rung[room.code[n]] = clock; const [bx, by] = room.spots[room.code[n]]; sound("ton" + room.code[n], { x: bx * TILE + 8, y: by * TILE + 8 }, 0.8); } if (n > room.code.length + 7) { den.show = clock + 30; den.step = 0; } }
+  if (room.riddle === "kacheln") {
+    const i = room.path.findIndex(([px, py]) => px === x && py === y), mid = Math.abs(loop(fx, TILE) - 8) < 6 && Math.abs(loop(fy, TILE) - 8) < 6; if (i < 0) { if (den.done.length && den.done.length < room.path.length) { den.done = []; den.last = -1; sound("wrong", null, 0.6); } return; }
+    if (!mid || i === den.last) return; if (den.done.includes(i)) { den.done = [i]; den.last = i; sound("wrong"); shakeScreen(2); return; } den.last = i; den.done.push(i); sound("ton" + den.done.length % 4, null, 0.6); if (den.done.length === room.path.length) roomDone();
+  }
+}
+
+// DINGE, die unten herumstehen
+const doorPick = (x, y) => { const door = inside?.crypt && inside.doorAt.get(x + "," + y); return door ? Math.max(0, doorLook(inside, door)) : 0; };
+const lampOn = (x, y) => inside?.crypt && logOf(inside).seen.includes(thingOf(x, y)?.room), wandLight = (x, y) => inside?.crypt && lampOn(x, y) ? "wand" + inside.land.kind : null, riddleLook = (x, y, run) => { const thing = thingOf(x, y), room = thing && inside.rooms[thing.room]; return !room ? 0 : run(thing.i, room, cryptClear(inside, room), den?.room === room); };
+const bowlLit = (i, room, clear, here) => clear || (here && den.lit ? den.lit[i] : room.start[i]);
+RUIN_ART.nichts = () => [["."]];
+Object.assign(RUIN_PARTS, {
+  grufttor: piece("grufttor", { wide: 2, pick: doorPick, act: openDoor, icon: "tuer", blast: blastDoor }), seitentorOben: piece("nichts", { act: openDoor, icon: "tuer", blast: blastDoor }),
+  seitentor: piece("seitentor", { pick: doorPick, act: openDoor, icon: "tuer", blast: blastDoor }), aufgang: piece("aufgang", { light: "gleam" }),
+  gruftkiste: piece("gruftkiste", { pick: (x, y) => (thingOf(x, y)?.prize ? 2 : 0) + (taken.has(x + "," + y) ? 1 : 0), act: openCryptChest, light: (x, y) => taken.has(x + "," + y) ? null : "gleam" }),
+  wandlicht: piece("wandlicht", { lift: 5, pick: (x, y) => lampOn(x, y) ? 1 + loop((clock >> 3) + x, 3) : 0, light: wandLight }), speier: piece("speier", { lift: 4, pick: (x, y) => { const spout = den?.room.spouts.find(one => one.x === x && one.y === y); return spout && spitBeat(spout.phase) > SPIT_TIME - SPIT_WARN ? 1 : 0; } }),
+  schlacke: piece("schlacke", { variants: 6, use: ["Noch warm, und schwer wie ein Amboss. Mit bloßen Händen geht da nichts.", "Der Brocken lacht dich aus. Vielleicht war es auch nur der Ofen."] }), erdwall: piece("erdwall", { variants: 8, use: ["Festgetretene Erde. Dafür bräuchte man eine richtige Schaufel.", "Aus der Erde guckt ein kleiner Finger. Er zeigt nach oben."] }),
+  schale: piece("schale", { act: touchBowl, icon: "fackel", pick: (x, y) => riddleLook(x, y, (...all) => bowlLit(...all) ? 1 + loop((clock >> 3) + x, 3) : 0), light: (x, y) => riddleLook(x, y, bowlLit) ? "wand" + inside.land.kind : null }),
+  gruftglocke: piece("gruftglocke", { act: ringBell, pick: (x, y) => riddleLook(x, y, (i, room, clear, here) => i * 3 + (here ? bellSwing(i) : 0)) }),
+  trittplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => riddleLook(x, y, (i, room, clear, here) => clear || (here && den.done?.includes(i)) ? 3 : 2) }, druckplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => riddleLook(x, y, (i, room) => stonesOf(inside, room).some(([a, b]) => a === x && b === y) ? 1 : 0) },
+  schiebestein: piece("schiebestein", { pick: (x, y) => { const room = inside?.crypt && cryptRoom(inside, x, y); return room?.goals?.some(([i, j]) => i === x && j === y) ? 1 : 0; }, use: ["Der Stein hat ein Gesicht und guckt gelangweilt. Lauf dagegen, dann rutscht er."] }), steinweg: piece("nichts", {}),
+  inschrift: piece("tablet", { act: (x, y) => { sound("page"); toast(pickOne(inside.theme.motto), 4200); }, icon: "book" }),
+  planleiche: piece("skeleton", { act: () => { const log = logOf(inside), crypt = inside; if (log.plan) { toast("Mehr hat er nicht in den Taschen. Nur ein Butterbrot, versteinert.", 2400); return; } log.plan = true; for (const room of crypt.rooms) { repaintRoom(crypt, room); for (let y = room.y0 - 2; y <= room.y1 + 1; y += 4) for (let x = room.x0 - 1; x <= room.x1 + 1; x += 4) uncover(Math.floor((crypt.left + x) / CHUNK), Math.floor((crypt.top + y) / CHUNK)); } sound("page"); announce("Er hält einen Plan von hier unten in der Hand. Auf der Karte siehst du jetzt alle Zimmer.", 4600); save(); }, icon: "hand" }),
+});
+for (const [land, { glow }] of Object.entries(CRYPTS)) { LIGHTS["wand" + land] = makeLight(74, [0, 0, 0], 0.93); LIGHTS["wand" + land + "Glow"] = makeLight(74, glow, 0.16); }
+for (const [i, { glow, tone }] of Object.values(CRYPTS).entries()) Object.assign(RUIN_KINDS[CRYPT_KIND + i].colors, { "<": "#fffbe8", ">": tone, "^": `rgb(${glow.map(n => Math.round(n * 0.62)).join(",")})` });
+BOLT_COLORS.crypt = ["#fffbe8", "#ffd866", "#c8323f"];
+
+// LÄUFT IN JEDEM SCHRITT
+STEPS.push(() => { if (prize && ++prize.t > 95) prize = null; if (inside?.crypt) updateCrypt(inside); else if (den) den = null; });
+function updateCrypt(crypt) {
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), room = cryptRoom(crypt, x, y); if (room && (den?.crypt !== crypt || den.room !== room) && withinRoom(crypt, room, x, y)) enterRoom(crypt, room);
+  if (!den || den.crypt !== crypt) return; den.t++; if (vitals.dead) return; updateFight(); updateCryptTraps(crypt, den.room); if (den.room.riddle) updateRiddle(crypt, den.room);
+}
+const CRYPT_WARNING = { moor: "Hinter der Tür geht eine Treppe nach unten, und auf der dritten Stufe fängt das Wasser an.", friedhof: "Kerzenlicht, eine Treppe, eine Garderobe. An jedem Haken hängt ein Totenhemd in einer anderen Größe.", asche: "Unter der Luke ist eine Leiter. Es ist so heiß, dass die Sprossen kleben.", dorf: "Unter dem Altar ist ein Loch mit einer Leiter. Der Gesang kommt von da unten." };
+function warnCrypt(way) { // beim ersten Mal wird gefragt
+  if (way.asked) return false; const log = cryptLog.get("verlies" + way.crypt.id); if (log?.visits) { log.visits++; return false; }
+  const crypt = cryptOf(way.crypt); sound("creak"); ask(crypt.plan.name, [CRYPT_WARNING[way.crypt.kind], "Da unten ist es hart. Ohne gute Rüstung, Verbände und etwas zu essen kommst du nicht weit. Und einer von denen passt auf die Tür auf."], ["Später", () => { wayPress = -70; }], ["Runtersteigen", () => { logOf(crypt).visits = 1; takeWay({ ...way, asked: true }); }]); return true;
+}
+
+// ===== 11ZB-VERLIESBOSSE =====
+// DIE VIER HAUSHERREN. Jeder hat eine dicke Haut, und nur das Werkzeug aus seinem eigenen Verlies bringt ihn aus dem Gleichgewicht
+Object.assign(BOSS_TONES, { schlick: { M: "#8a9a68", c: "#5c6c44", C: "#3e4c34", p: "#263024", "*": "#ffe88c" }, hausherr: { "*": "#d8f0ff" }, ofenkopf: { "*": "#ffd866", "<": "#fffbe8", ">": "#ff9840", "^": "#b8401c" }, gelaeut: { M: "#a87840", c: "#7c5228", C: "#5a3a1c", p: "#38220e", "*": "#ff5050" } });
+const CRYPT_HP = [1, 1, 2.1, 3.9], CRYPT_POWER = [1, 1, 1.42, 1.86], OPEN_TIME = 60 * 5.5; // je nach Stufe der Gegend
+let boulders = []; // glühende Brocken in der Luft
+const CRYPT_BOSSES = {
+  schlick: { name: "Mutter Schlick", words: "Mutter Schlick hat Hunger. Und achthundert Kinder, die auch Hunger haben.", hp: 330, power: 3.3, speed: 0.42, r: 26, tall: 70, pause: 46, colors: ["#8a9a68", "#5c6c44", "#263024"], dull: "Im Trockenen schluckt der Schlamm fast jeden Schlag. Erwisch sie mit der Frosthand, solange sie nass ist.", moves: [
+    { type: "slam", from: 0, to: 74, wind: 44, time: 20, rest: 44, radius: 40, ahead: 26 }, { type: "cast", from: 50, to: 400, wind: 30, time: 40, rest: 34, count: 4, spread: 0.32, speed: 2, kind: "mud" }, { type: "summon", from: 0, to: 400, wind: 34, time: 20, rest: 24, foe: "egelbrut", count: 2, most: 3 },
+    { type: "dive", from: 0, to: 400, wind: 26, time: 260, rest: 20 }, { type: "marks", phase: 2, from: 0, to: 400, wind: 34, time: 80, rest: 36, kind: "root", count: 12, every: 6, delay: 46, pattern: "rain" }],
+    frosted(foe) { if (foe.gone || foe.open > clock) return; if (!(foe.wet > clock)) { if (clock > (foe.said ?? 0)) { foe.said = clock + 400; toast("Zu trocken, das rieselt nur ab. Warte, bis sie im Wasser war.", 2600); } return; } foe.hidden = false; foe.dive = null; laidOpen(foe, "Sie ist steifgefroren!"); foe.frozen = clock + 200; sound("freeze", foe, 1.4); burst(foe.x, foe.y, 30, ["#f4fbff", "#98dcf4"], 30, 2); } },
+  hausherr: { name: "Der Hausherr", words: "„Sie haben hoffentlich einen Termin.“ Einen Kopf dazu siehst du nicht.", hp: 300, power: 3.5, speed: 0.72, r: 12, tall: 82, pause: 34, colors: ["#3a3850", "#24222f", "#f0ece0"], dull: "Du triffst fast nur Stoff. Ein Blitz aus dem Totenlicht macht ihn für ein paar Augenblicke fest.", moves: [
+    { type: "swipe", from: 0, to: 48, wind: 30, time: 18, rest: 30, range: 54, angle: 84, push: 4 }, { type: "blink", from: 40, to: 400, wind: 24, time: 20, rest: 6 }, { type: "marks", from: 40, to: 400, wind: 30, time: 70, rest: 30, kind: "stone", count: 6, every: 9, delay: 42, pattern: "line" },
+    { type: "summon", from: 0, to: 400, wind: 34, time: 20, rest: 20, foe: "wiedergaenger", count: 1, most: 2 }, { type: "rays", phase: 2, from: 0, to: 400, wind: 34, time: 80, rest: 34, arms: 3, every: 12, turn: 0.2, speed: 1.6, kind: "mist" }],
+    flashed(foe) { if (foe.open > clock) return; foe.alpha = 1; laidOpen(foe, "Jetzt sieht man ihn. Er schämt sich."); burst(foe.x, foe.y, 40, ["#f4f9ff", "#a8c0e4"], 26, 1.8); } },
+  ofenkopf: { name: "Ofenkopf", words: "Ofenkopf macht die Klappe auf. „Reinlegen“, sagt er. „Mit den Füßen zuerst.“", hp: 360, power: 3.6, speed: 0.5, r: 18, tall: 82, pause: 40, colors: ["#5c5058", "#3c323a", "#ff9840"], dull: "Gusseisen. Da kratzt du nur den Lack ab. Schlag ihm mit der Eisenfaust einen Brocken zurück ins Maul.", moves: [
+    { type: "hurl", from: 50, to: 400, wind: 36, time: 24, rest: 30 }, { type: "hurl", from: 50, to: 400, wind: 30, time: 24, rest: 44 }, { type: "swipe", from: 0, to: 50, wind: 32, time: 20, rest: 36, range: 56, angle: 90, push: 5 }, { type: "charge", from: 80, to: 260, wind: 36, time: 56, speed: 3.1, rest: 50, reach: 22 },
+    { type: "marks", phase: 2, from: 0, to: 400, wind: 34, time: 84, rest: 36, kind: "sun", count: 12, every: 6, delay: 46, pattern: "rain" }] },
+  gelaeut: { name: "Das Geläut", words: "Die Glocke vom Kirchturm. Sie hat auf dich gewartet und dabei Beine bekommen.", hp: 380, power: 3.4, speed: 0.6, r: 22, tall: 78, pause: 40, colors: ["#c8a858", "#7c6434", "#4a3c28"], dull: "Bronze, eine Handbreit dick. Es dröhnt bloß. Grab ihr eine Grube, dann fällt sie um und du kommst an den Klöppel.", moves: [
+    { type: "charge", from: 56, to: 400, wind: 40, time: 70, speed: 3, rest: 40, reach: 24 }, { type: "toll", from: 0, to: 400, wind: 40, time: 64, rest: 34 }, { type: "charge", from: 56, to: 400, wind: 32, time: 70, speed: 3.4, rest: 50, reach: 24 }, { type: "slam", from: 0, to: 70, wind: 40, time: 20, rest: 40, radius: 42, ahead: 20 },
+    { type: "summon", phase: 2, from: 0, to: 400, wind: 34, time: 20, rest: 20, foe: "verlorener", count: 2, most: 3 }],
+    trips(foe) { if (foe.open > clock || !["chase", "hit", "rest", "wind"].includes(foe.state) || foe.z > 2) return false; foe.vx = foe.vy = 0; laidOpen(foe, "Umgekippt! Der Klöppel liegt frei."); sound("glocke", foe, 1.4); shakeScreen(12); burst(foe.x, foe.y, 4, ["#6c584a", "#988068"], 30, 2); return true; } },
+};
+for (const [id, boss] of Object.entries(CRYPT_BOSSES)) Object.assign(boss, { id, weight: 9, cause: boss.name, sight: 74, tough: true, falls: cryptBossFalls });
+Object.assign(BOLT_COLORS, { mud: ["#a0a868", "#5c6c44", "#263024"], glow: ["#fffbe8", "#ff9840", "#b8401c"] });
+function startCryptBoss(crypt, room) { // die Tür ist zu, und am anderen Ende steht jemand
+  const boss = CRYPT_BOSSES[crypt.theme.boss], [mx, my] = room.mid, [hx, hy] = feet(), far = hx / TILE > mx ? room.x0 + 4 : room.x1 - 4, x = (crypt.left + far) * TILE + 8, y = my * TILE + 28; boulders = [];
+  const ruin = { id: crypt.id + "boss", kind: crypt.kind, crypt, guard: [Math.floor(x / TILE), Math.floor(y / TILE)], nests: [], plan: crypt.plan }, foe = spawnFoe(boss.id, x, y, { boss, level: crypt.level, state: "roar", ruin }); foe.den = room.n;
+  Object.assign(foe, { hp: boss.hp * CRYPT_HP[crypt.level], power: boss.power * CRYPT_POWER[crypt.level], phase: 1, open: 0, dulled: 0 }); foe.max = foe.hp; wakeBoss(foe); return foe;
+}
+function laidOpen(foe, text) { // jetzt zählt jeder Schlag
+  foe.open = clock + OPEN_TIME; foe.move = null; foe.z = 0; foe.stun = 190; setFoe(foe, "stun"); announce(text, 2600); shakeScreen(6); sound("release", foe); rings.push({ x: foe.x, y: foe.y - 10, t: 0, size: 60, life: 24, tint: "255, 216, 102" });
+}
+SHIELDS.push((foe, damage, dx, dy, info) => {
+  if (!foe.kind.tough || info.soft || foe.open > clock) return false; if (["mud", "glow"].includes(info.kind)) return true;
+  foe.dulled++; if (foe.dulled % 6 === 4) { toast(foe.kind.dull, 4200); } sound("wallhit", foe, 0.35); hurtFoe(foe, damage * 0.28, dx * 0.2, dy * 0.2, { ...info, soft: true }); return true;
+});
+SPECIALS.push(foe => { // was die vier nebenbei tun
+  if (!foe.kind.tough) return false; const open = foe.open > clock;
+  if (foe.type === "hausherr") foe.alpha += ((open ? 1 : foe.state === "wind" || foe.state === "hit" ? 0.42 : ghostLight() ? 0.3 : 0.07) - foe.alpha) * 0.12; if (foe.type === "hausherr" && !open && foe.state === "chase" && foe.t % 26 === 0) sound("stepStone", foe, 0.8);
+  if (foe.type === "schlick" && foe.wet > clock && clock % 7 === 0) burst(foe.x + (Math.random() - 0.5) * 50, foe.y - 10 - Math.random() * 40, 4, ["#98c8d8", "#5c80a0"], 1, 0.3); if (open && clock % 9 === 0) spark(foe.x + (Math.random() - 0.5) * 30, foe.y - foe.kind.tall * 0.6); return false;
+});
+const poolsOf = room => { const { crypt } = den, list = []; for (const u of [4, 17]) list.push([(crypt.left + room.x0 + u) * TILE + 8, (crypt.top + room.y0 + 5) * TILE + 14]); return list; };
+Object.assign(MOVES, {
+  dive(foe, move, t) { // taucht weg und kommt aus einem der beiden Becken wieder
+    if (!den || den.crypt !== foe.ruin.crypt) { foe.hidden = false; setFoe(foe, "chase"); return; }
+    if (t === 1) { foe.dive = [foe.x, foe.y]; foe.pool = poolsOf(den.room)[Math.random() < 0.5 ? 0 : 1]; sound("gulp", foe, 1.4); burst(foe.x, foe.y, 6, ["#8a9a68", "#5c6c44", "#263024"], 30, 1.8); }
+    if (t === 12) { foe.hidden = true; [foe.x, foe.y] = foe.pool; } if (t > 12 && t < 150) { foe.hidden = true; if (t > 40) foe.wet = clock + 4; if (t % 9 === 0) { burst(foe.x + (Math.random() - 0.5) * 30, foe.y + (Math.random() - 0.5) * 20, 1, ["#98c8d8", "#5c80a0", "#8a9a68"], 3, 0.7); if (t % 27 === 0) sound("bubble", foe, 1.2); } if (t === 60) foe.pool = poolsOf(den.room)[Math.random() < 0.5 ? 0 : 1]; if (t === 61) [foe.x, foe.y] = foe.pool; }
+    if (t === 150) { foe.hidden = false; foe.wet = clock + 60 * 6; foe.z = 0; splash(foe.x, foe.y, 30); sound("splash", foe, 1.6); shakeScreen(8); const [hx, hy] = feet(); if (Math.hypot(hx - foe.x, hy - foe.y) < 46) hitHero(foe, foe.power, { push: 5 }); }
+    if (t > 150 && t < 172) { const [mx, my] = [(den.room.mid[0] + 1) * TILE, den.room.mid[1] * TILE + 40], n = Math.hypot(mx - foe.x, my - foe.y) || 1; foe.x += (mx - foe.x) / n * 2.4; foe.y += (my - foe.y) / n * 2.4; foe.z = Math.sin((t - 150) / 22 * Math.PI) * 16; } if (t === 172) { foe.z = 0; shakeScreen(5); sound("thud", foe); foe.t = 259; }
+  },
+  hurl(foe, move, t) { if (t !== 4) return; const [hx, hy] = feet(), n = Math.hypot(hx - foe.x, hy - foe.y) || 1; boulders.push({ x: foe.x, y: foe.y - 6, dx: (hx - foe.x) / n * 2.05, dy: (hy - foe.y) / n * 2.05, t: 0, back: false, foe }); sound("toss", foe, 1.3); if (foe.phase === 2) for (const side of [-0.4, 0.4]) castBolt(foe, foe.x, foe.y - 20, Math.atan2(hy - foe.y, hx - foe.x) + side, { speed: 1.8, kind: "glow", power: foe.power * 0.6 }); },
+  toll(foe, move, t) { // schlägt sich selbst, und der Ton rollt durchs Zimmer. Wegrollen oder blocken
+    if (t === 4) { sound("glocke", foe, 1.5); shakeScreen(8); foe.wave = 0; } if (t < 4) return; foe.wave += 3.4; const far = heroFrom(foe); if (t % 6 === 0) rings.push({ x: foe.x, y: foe.y, t: 0, size: foe.wave + 20, life: 9, slow: true, tint: "200, 168, 88" });
+    if (Math.abs(far - foe.wave) < 6 && !foe.done && !roll) { const result = hitHero(foe, foe.power * 0.7, { stun: 26, push: 3 }); foe.done = struck(result); }
+  },
+});
+function returnBoulder(rock) { const { foe } = rock, dx = foe.x - rock.x, dy = foe.y - 24 - rock.y, n = Math.hypot(dx, dy) || 1; Object.assign(rock, { back: true, dx: dx / n * 4.4, dy: dy / n * 4.4, t: 0 }); sound("crash", null, 0.9); }
+STEPS.push(() => { // glühende Brocken rollen
+  if (!boulders.length) return;
+  for (const rock of boulders) {
+    rock.x += rock.dx; rock.y += rock.dy; rock.t++; const tx = Math.floor(rock.x / TILE), ty = Math.floor((rock.y + 6) / TILE), pop = () => { rock.t = 999; burst(rock.x, rock.y, 8, ["#5c5058", "#ff9840", "#ffd866"], 22, 2); sound("break", rock); }; if (rock.t % 3 === 0) particles.push({ x: rock.x, y: rock.y, z: 4, vx: 0, vy: 0, vz: 0.3, fall: 0, life: 20, color: rock.t % 2 ? "#ff9840" : "#ffd866", size: 2, glow: true });
+    if (rock.back) { const { foe } = rock; if (!foe.gone && Math.hypot(foe.x - rock.x, foe.y - 24 - rock.y) < 22) { pop(); hurtFoe(foe, foe.max * 0.05, rock.dx, rock.dy, { type: "heavy", soft: true }); if (!foe.gone) laidOpen(foe, "Volltreffer! Die Ofenklappe hängt schief."); } }
+    else if (Math.hypot(hero.x + 8 - rock.x, hero.y + 8 - rock.y) < 14) { const result = hurtHero(rock.foe.power * 1.1, rock.x, rock.y, { cause: "Ofenkopf", push: 5 }); if (result === "parry") returnBoulder(rock); else if (result !== "safe") pop(); }
+    if (rock.t < 900 && (isSolid(tx, ty) && !tileAt(tx, ty).pit || rock.t > 260)) pop();
+  }
+  boulders = boulders.filter(rock => rock.t < 900);
+});
+const boulderImages = []; ROW_PAINTERS.push(() => { for (const foe of foes) if (foe.kind.tough && !foe.gone && !foe.hidden && foe.alpha > 0.5) addLight("wand" + foe.ruin.crypt.land.kind, foe.x, foe.y - 34); for (const rock of boulders) { const image = boulderImages[rock.t >> 3 & 3] ??= (n => { const p = new Painter(26, 26, 95); ball(p, 13, 13, 10, 10, ["Q", "W", "X"], 0.5); for (let i = 0; i < 5; i++) { const a = i * 1.26 + n * 0.4; p.line(13, 13, 13 + Math.cos(a) * 9, 13 + Math.sin(a) * 9, i % 2 ? "#" : "g"); } ball(p, 13 + Math.cos(n) * 3, 13 + Math.sin(n) * 3, 3, 3, ["w", "g", "G"], 0.3); return toImage(p.outline().rows, { colors: { ...COLORS, "#": "#ff9840" } }); })(rock.t >> 3 & 3); inRow(rock.y + 8, () => { ctx.fillStyle = COLORS._; ctx.fillRect(Math.round(rock.x - camera.x) - 9, Math.round(rock.y - camera.y) + 6, 18, 5); ctx.drawImage(image, Math.round(rock.x - camera.x) - 13, Math.round(rock.y - camera.y) - 15); }); addLight("fire", rock.x, rock.y); } });
+function cryptBossFalls(foe) { // der Hausherr ist weg, das Verlies gehört dir
+  const { crypt } = foe.ruin, log = logOf(crypt), { x, y, level, kind } = foe, room = crypt.rooms[foe.den], drop = (id, count) => { if (count) dropItem(HERE[id]?.[level] ?? id, count, x, y, { vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2 }); };
+  boulders = []; marks = []; bolts = []; freeze = 14; shakeScreen(14); sound("bossfall"); for (const one of foes) if (one.den === foe.den && one !== foe && !one.gone || one.ruin === foe.ruin && one !== foe) { one.gone = true; fades.push({ image: foePose(one).image, x: one.x, y: one.y, t: 0 }); }
+  for (let i = 0; i < 6; i++) burst(x + (Math.random() - 0.5) * 40, y - Math.random() * kind.tall * 0.8, 6, kind.colors, 14, 1.9); drop("herzsplitter", 1); drop("barren", 4 + level); drop("kristall", 2 + level); drop("zahn", 10 + level * 6); drop("funke", 4);
+  log.boss = true; toughen(60 * level); den.shut = false; if (!log.clear.includes(room.n)) log.clear.push(room.n); refreshList(room.doors.flatMap(door => door.tiles)); for (const door of room.doors) forgetMap(...door.tiles[0]); sound("chain"); announce(`${kind.name} ist besiegt. Hinten geht eine Tür auf.`, 5000); writeSave();
+}
+STEPS.push(() => { // wer flieht oder stirbt, fängt beim nächsten Mal von vorn an
+  if (clock % 30 || !foes.some(foe => foe.kind.tough && !foe.gone)) return; for (const foe of foes) if (foe.kind.tough && !foe.gone && (inside !== foe.ruin.crypt || vitals.dead && clock % 120 === 0 || den?.room.n !== foe.den)) { foe.gone = true; boulders = []; for (const one of foes) if (one.ruin === foe.ruin) one.gone = true; }
+});
+
+// ===== 11ZC-WERKZEUGE =====
+// WERKZEUGE AUS DEN VERLIESEN: Frosthand, Totenlicht, Eisenfaust und Grabschaufel. Alle vier liegen auf der großen Taste
+const ICE_TIME = 60 * 13, WET_GROUND = new Set(["water", "mire"]);
+let iced = new Map(), holes = [], bright = 0, nextGear = 0, fallen = null, safeSpot = null, splinters = 0; // gefrorene Kacheln und bis wann, gegrabene Löcher, letzter Blitz, Fall ins Loch, letzter fester Boden, Splitter
+const frozenAt = (x, y) => iced.size > 0 && iced.get(x + "," + y) > clock;
+const ghostLight = () => gearOf() === "geist"; // wer das Totenlicht in der Hand hat, sieht, was sonst keiner sieht
+function gearRest(time) { if (clock < nextGear) return true; nextGear = clock + time; return false; }
+const ahead = (angle, far) => { const [fx, fy] = feet(); return [fx + Math.cos(angle) * far, fy + Math.sin(angle) * far]; };
+
+const GEARS = {
+  frost: { range: 96, news: "Halt sie über Wasser, dann kannst du drüberlaufen.", hint: "Leg die Frosthand in den Gürtel. Die große Taste friert alles vor dir ein, auch Wasser und Monster. Das Eis hält aber nicht ewig.", fire: freezeAhead },
+  geist: { range: 60, news: "In ihrem Licht siehst du, was sonst keiner sieht.", hint: "Solange das Totenlicht im Gürtel ausgewählt ist, siehst du Unsichtbares. Die große Taste macht einen Blitz, den Geister nicht vertragen.", fire: flashLight },
+  faust: { range: 34, news: "Schlacke, Felsen, lose Mauern: Ein Schlag, und sie sind weg.", hint: "Die große Taste schlägt mit der Eisenfaust zu. Das räumt Schlacke und Felsen weg, und glühende Brocken fliegen zurück.", fire: punch },
+  schaufel: { range: 24, news: "Damit gräbst du dich durch Erdwälle. Und Monstern eine Grube.", hint: "Die große Taste gräbt. Erdwälle und Grabhügel sind schnell weg. Auf freiem Boden bleibt ein Loch, in das jemand hineinfallen kann.", fire: digAhead },
+};
+const ICE_TONES = { 5: "#d8f4ff", J: "#8ccce8", 4: "#4c8cb8", 0: "#b4e4f4" };
+const gloveArt = (tones, extra) => icon16(p => { p.rect(4, 11, 8, 4, (x, y) => y === 0 ? tones[0] : x > 5 ? tones[2] : tones[1]); ball(p, 8, 7.5, 4.6, 4.2, tones, 0.1); fingers(p, 8, 6, 0, -5, tones[0], 4, 4.4); bone(p, 4, 9, 2, 6, 2, 1.6, tones); extra?.(p); });
+newItem("frosthand", { name: "Frosthand", text: "Friert Wasser und Monster ein. Das Eis hält eine Weile.", gear: "frost", stack: 1, tones: ICE_TONES, art: gloveArt(["5", "J", "4"], p => { p.put(3, 2, "5"); p.put(13, 4, "5"); p.rect(6, 12, 4, 1, "5"); }) });
+newItem("totenlicht", { name: "Totenlicht", text: "Laterne mit blauer Flamme. Zeigt, was sonst keiner sieht.", gear: "geist", stack: 1, tones: { 5: "#a8c8ff", 4: "#5c80c8" }, art: icon16(p => { p.frame(5, 1, 6, 4, "q"); p.rect(4, 4, 8, 2, (x, y) => y ? "W" : "J"); p.rect(4, 6, 8, 7, (x, y) => x === 0 || x === 7 ? "q" : y > 4 ? "X" : "v"); ball(p, 8, 9.5, 2.4, 3, ["w", "5", "4"], 0); p.rect(3, 13, 10, 2, (x, y) => y ? "W" : "J"); }) });
+newItem("eisenfaust", { name: "Eisenfaust", text: "Zerschlägt Schlacke, Felsen und lose Mauern.", gear: "faust", stack: 1, art: icon16(p => { p.rect(4, 11, 8, 4, (x, y) => y === 0 ? "J" : y === 3 ? "W" : x > 5 ? "W" : "q"); ball(p, 8, 6.5, 5.4, 4.8, ["J", "q", "Q"], 0); for (const x of [4, 7, 10]) p.rect(x, 3, 2, 3, (i, j) => j ? "q" : "J"); p.rect(3, 7, 10, 1, "W"); for (const x of [4, 7, 10]) p.put(x, 9, "k"); }) });
+newItem("grabschaufel", { name: "Grabschaufel", text: "Gräbt Erdwälle, Grabhügel und Gruben für Monster.", gear: "schaufel", stack: 1, art: icon16(p => { p.line(13, 1, 7, 8, "T"); p.line(14, 1, 8, 8, "U"); p.rect(12, 0, 4, 2, "T"); p.poly([[5, 6], [9, 10], [6, 15], [2, 14], [1, 10]], (x, y) => x + y < 14 ? "J" : x > 5 ? "W" : "q"); }) });
+newItem("herzsplitter", { name: "Herzsplitter", text: "", touch: () => findSplinter(), art: icon16(p => { p.poly([[6, 3], [11, 5], [9, 9], [11, 13], [6, 11], [4, 7]], (x, y) => x < 7 ? "7" : y > 8 ? "9" : "8"); p.line(7, 4, 6, 10, "w"); }) });
+function findSplinter() { // vier Splitter sind ein Herz
+  splinters++; sound("heart", null, 0.7); if (splinters >= 4) { splinters = 0; newHeart(); announce("Der vierte Splitter! Zusammen sind sie ein Herz, und zwar deins.", 4200); return; }
+  announce(`Ein Herzsplitter. Dir fehlen noch ${["", "einer", "zwei", "drei"][4 - splinters]}.`, 3000); save();
+}
+remember("werkzeuge", () => ({ splinters }), data => { splinters = data?.splinters ?? 0; iced = new Map(); holes = []; bright = nextGear = 0; fallen = safeSpot = null; });
+const wornGear = () => ["frost", "geist", "faust", "schaufel"].includes(gearOf());
+
+// FROSTHAND
+function freezeAhead({ angle }) {
+  if (gearRest(34)) return; const [fx, fy] = feet(), across = Math.abs(Math.cos(angle)) > Math.abs(Math.sin(angle)); sound("freeze", null, 1.2); let wet = 0;
+  for (let far = 10; far <= 96; far += 6) {
+    const [x, y] = ahead(angle, far), tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), tile = tileAt(tx, ty); TOUCHED.frost(tx, ty); if (tile.object && !tile.walk && !tile.blaze && stopsShot(tx, ty)) break;
+    for (const [i, j] of [[0, 0], across ? [0, Math.floor((y % TILE + TILE) % TILE / 8) ? 1 : -1] : [Math.floor((x % TILE + TILE) % TILE / 8) ? 1 : -1, 0]]) if (WET_GROUND.has(tileAt(tx + i, ty + j).ground) && !tileAt(tx + i, ty + j).floor) { iced.set(tx + i + "," + (ty + j), clock + ICE_TIME + Math.floor(far * 0.6)); wet++; }
+    for (let i = 0; i < 2; i++) particles.push({ x: x + (Math.random() - 0.5) * 12, y: y + (Math.random() - 0.5) * 8, z: 4 + Math.random() * 8, vx: Math.cos(angle) * 1.2, vy: Math.sin(angle) * 1.2, vz: 0.1, fall: 0.03, life: 18 + far / 6, color: i ? "#f4fbff" : "#98dcf4", size: 1 + i % 2, glow: true });
+    for (const flame of groundFires) if (Math.hypot(flame.x - x, flame.y - y) < 14) flame.t = flame.life;
+    for (const foe of foes) if (!foe.gone && !foe.hidden && Math.hypot(foe.x - x, foe.y - foe.z / 2 - y) < foe.r + 9 && foe.iceAt !== clock) { foe.iceAt = clock; foe.burn = 0; if (foe.kind.frosted) foe.kind.frosted(foe); else { chill(foe, 2, 9); foe.hurt(4 * LEVEL_HP[foe.level], Math.cos(angle), Math.sin(angle), { type: "frost" }); } }
+    for (const foe of foes) if (!foe.gone && foe.hidden && foe.kind.frosted && foe.iceAt !== clock && Math.hypot(foe.x - x, foe.y - y) < 30) { foe.iceAt = clock; foe.kind.frosted(foe); }
+  }
+  if (wet) sound("ignite", null, 0.4); flow.ready = false; makeNoise(3);
+}
+const TOUCHED = {}; // was die Werkzeuge mit Dingen in der Landschaft machen: frost, faust, schaufel → (x, y)
+const iceImages = [0, 1, 2].map(n => toImage((() => { const p = new Painter(16, 16, 90 + n); p.rect(0, 0, 16, 16, (x, y) => { const v = noise(x / 5 + n * 9, y / 4, 91); return v > 0.64 ? "0" : v > 0.36 ? "5" : "4"; }); for (const [a, b, c, d] of [[2, 3, 6, 5], [6, 5, 9, 12], [6, 5, 13, 4], [9, 12, 14, 13], [9, 12, 5, 15]].map(l => l.map((v, i) => (v + n * (i % 2 ? 5 : 3)) % 16))) if (Math.abs(a - c) + Math.abs(b - d) < 12) p.line(a, b, c, d, "w"); return p.rows; })(), withTones(ICE_TONES)));
+GROUND_PAINTERS.push(() => {
+  for (const [key, until] of iced) { const [x, y] = key.split(",").map(Number), px = x * TILE - camera.x, py = y * TILE - camera.y, left = until - clock; if (left <= 0 || px < -16 || py < -16 || px > viewW || py > viewH) continue; ctx.globalAlpha = left < 150 ? 0.45 + (clock >> 3) % 2 * 0.3 : 0.92; ctx.drawImage(iceImages[mix(x, y, 92) * 3 | 0], px, py); ctx.globalAlpha = 1; ctx.fillStyle = "rgba(244, 251, 255, 0.55)"; if (!frozenAt(x, y - 1)) ctx.fillRect(px, py, 16, 1); if (!frozenAt(x, y + 1)) { ctx.fillStyle = "#5c80a0"; ctx.fillRect(px, py + 15, 16, 1); } }
+  for (const { x, y, t } of holes) { const px = x * TILE - camera.x, py = y * TILE - camera.y, s = Math.min(1, t / 8); if (px < -20 || py < -20 || px > viewW + 4 || py > viewH + 4) continue; ctx.fillStyle = "#6c584a"; ctx.fillRect(px + 8 - 8 * s, py + 9 - 6 * s, 16 * s, 12 * s); ctx.fillStyle = "#988068"; ctx.fillRect(px + 9 - 8 * s, py + 9 - 6 * s, 14 * s, 1); ctx.fillStyle = "#1c1410"; ctx.fillRect(px + 8 - 6 * s, py + 9 - 4 * s, 12 * s, 9 * s); ctx.fillStyle = "#0b080a"; ctx.fillRect(px + 8 - 5 * s, py + 9 - 2 * s, 10 * s, 7 * s); }
+  if (inside?.crypt && ghostLight()) { const [fx, fy] = feet(); for (let y = Math.floor((fy - 90) / TILE); y <= (fy + 90) / TILE; y++) for (let x = Math.floor((fx - 80) / TILE); x <= (fx + 80) / TILE; x++) { if (tileAt(x, y).pit !== 2) continue; const far = Math.hypot(x * TILE + 8 - fx, y * TILE + 8 - fy); if (far > 84) continue; const px = x * TILE - camera.x, py = y * TILE - camera.y; ctx.globalAlpha = 0.75 * (1 - far / 110) + Math.sin(clock / 14 + x + y) * 0.06; for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? "#5c80c8" : "#a8c0e4"; ctx.fillRect(px + 1, py + i * 4, 14, 3); ctx.fillStyle = "#f4f9ff"; ctx.fillRect(px + 1 + (i * 5 + x * 3) % 9, py + i * 4, 4, 1); } ctx.globalAlpha = 1; } }
+});
+
+// TOTENLICHT
+function flashLight() {
+  if (gearRest(80)) return; const [fx, fy] = feet(); bright = clock; sound("glare", null, 0.8); shakeScreen(2); rings.push({ x: fx, y: fy, t: 0, size: 92, life: 20, tint: "168, 200, 255" }); TOUCHED.geist?.(fx, fy);
+  for (const foe of foes) { const far = heroFrom(foe); if (foe.gone || far > 92) continue; if (foe.kind.flashed) { foe.kind.flashed(foe); continue; } if (foe.hidden || foe.boss) continue; const pale = foe.kind.ghostly || ["wiedergaenger", "marmorwitwe", "knochenschuetze", "sargtraeger", "altesich"].includes(foe.type); foe.alpha = 1; stunFoe(foe, pale ? 130 : 45); if (pale) foe.hurt(7 * LEVEL_HP[foe.level], (foe.x - fx) / far * 1.5, (foe.y - fy) / far * 1.5, { type: "flash" }); }
+}
+SKY_PAINTERS.push(() => { const t = clock - bright; if (!bright || t > 16) return; ctx.fillStyle = `rgba(200, 224, 255, ${0.5 * (1 - t / 16)})`; ctx.fillRect(0, 0, viewW, viewH); });
+LIGHTS.heldGhost = makeLight(96, [0, 0, 0], 0.92); LIGHTS.heldGhostGlow = makeLight(96, [120, 170, 255], 0.16);
+
+// EISENFAUST
+function punch({ angle }) {
+  if (gearRest(30)) return; const [fx, fy] = feet(), dx = Math.cos(angle), dy = Math.sin(angle); punched = { t: 0, angle }; sound("whoosh", null, 1.1); vitals.px += dx * 1.6; vitals.py += dy * 1.6; let hit = false;
+  for (const far of [10, 18, 26]) { const [x, y] = ahead(angle, far), tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); if (smash(tx, ty)) { hit = true; break; } }
+  for (const rock of boulders) if (!rock.back && Math.hypot(rock.x - fx - dx * 12, rock.y - fy - dy * 12) < 27) { returnBoulder(rock); hit = true; }
+  for (const bolt of bolts) if (!bolt.back && Math.hypot(bolt.x - fx - dx * 10, bolt.y - fy - dy * 10) < 20) { const { foe } = bolt, ex = foe.x - bolt.x, ey = foe.y - bolt.y, n = Math.hypot(ex, ey) || 1; Object.assign(bolt, { back: true, vx: ex / n * 3.6, vy: ey / n * 3.6, curve: 0, t: 0 }); hit = true; }
+  for (const foe of foes) { const ex = foe.x - fx, ey = foe.y - fy, far = Math.hypot(ex, ey) || 1; if (foe.gone || foe.hidden || far > 30 + foe.r || (ex * dx + ey * dy) / far < 0.45) continue; foe.hurt(9 * LEVEL_HP[foe.level], dx * 5, dy * 5, { type: "heavy", id: "eisenfaust" }); if (!foe.gone && !foe.boss) stunFoe(foe, 50); hit = true; }
+  if (hit) { sound("crash", null, 0.8); shakeScreen(5); freeze = 3; makeNoise(14); }
+}
+let punched = null;
+function smash(x, y) { // true = da war etwas zum Zerschlagen
+  const tile = tileAt(x, y), at = [x * TILE + 8, y * TILE + 8]; if (TOUCHED.faust?.(x, y)) return true;
+  if (tile.part === "schlacke") { const thing = thingOf(x, y); taken.add(x + "," + y); refreshList([[x, y]]); burst(...at, 10, ["#5c5058", "#3c323a", "#ff9840", "#ffd866"], 18, 1.8); sound("crash"); if (thing.stuffed && Math.random() < 0.7) dropItem(pickOne(["kohle", "kohle", "erz", "zahn"]) === "erz" ? HERE.erz[inside.level] : pickOne(["kohle", "zahn"]), 1 + Math.floor(Math.random() * 2), ...at); save(); return true; }
+  if (tile.part && inside?.crypt && inside.doorAt.has(x + "," + y)) { blastDoor(x, y); return true; } if (tile.part && RUIN_PARTS[tile.part].blast) { RUIN_PARTS[tile.part].blast(x, y); return true; } if (tile.part && RUIN_PARTS[tile.part].breaks) { breakPart(x, y); return true; }
+  if (harvestAt(x, y)?.tool === "pick") { blastTile(x, y, new Set(), 0, 0); return true; }
+  return false;
+}
+
+// GRABSCHAUFEL
+const SOFT_GROUND = new Set(["grass", "soil", "path", "sand", "gravel", "ash", "snow", "bog", "moor"]);
+function digAhead({ angle }) {
+  if (gearRest(30)) return; const [tx, ty] = ahead(angle, 15).map(v => Math.floor(v / TILE)), tile = tileAt(tx, ty), at = [tx * TILE + 8, ty * TILE + 9]; dug = { t: 0, angle }; sound("dig");
+  if (TOUCHED.schaufel?.(tx, ty)) return;
+  if (tile.part === "erdwall") { const thing = thingOf(tx, ty); taken.add(tx + "," + ty); refreshList([[tx, ty]]); burst(...at, 8, ["#6c584a", "#45384a", "#988068"], 18, 1.4); if (thing.stuffed && Math.random() < 0.75) dropItem(pickOne(["knochen", "knochen", "zahn", "fingerwurz"]), 1 + Math.floor(Math.random() * 2), ...at); save(); return; }
+  const free = !tile.object && !tile.thing && !tile.floor && !tile.pit && !isSolid(tx, ty) && !roomAt(tx, ty) && (inside ? inside.crypt && tile.ground === "flags" && !tile.part : SOFT_GROUND.has(tile.ground)); if (!free) { sound("wallhit", null, 0.4); return; }
+  if (inside && inside.theme.deep) { toast("Nur Fels. Die Schaufel verbiegt sich fast.", 1800); return; }
+  burst(...at, 6, ["#6c584a", "#988068"], 12, 1.2); if (holes.some(hole => hole.x === tx && hole.y === ty)) return; if (holes.length > 5) holes.shift(); holes.push({ x: tx, y: ty, t: 0 });
+  if (!inside && !taken.has("loch" + tx + "," + ty) && random(tx, ty, 971) < 0.16) { taken.add("loch" + tx + "," + ty); dropItem(pickOne(["knochen", "fingerwurz", "zahn", "pebble", "kohle"]), 1, ...at, { vy: 0.7 }); }
+}
+let dug = null;
+function updateHoles() {
+  for (const hole of holes) {
+    hole.t++; const x = hole.x * TILE + 8, y = hole.y * TILE + 9;
+    for (const foe of foes) { if (foe.gone || foe.hidden || foe.kind.flies || foe.kind.ghostly || foe.phantom || ["trapped", "rise", "still", "sleep"].includes(foe.state) || Math.hypot(foe.x - x, foe.y - y) > (foe.boss ? 15 : 9)) continue; if (foe.kind.trips) { if (foe.kind.trips(foe)) { hole.t = 1e6; break; } continue; } if (foe.boss) continue; Object.assign(foe, { x, y: y + 2, vx: 0, vy: 0, move: null, stun: 210 }); setFoe(foe, "trapped"); sound("thud", foe); burst(x, y, 4, ["#6c584a", "#988068"], 10, 1); hole.t = 1e6; break; }
+  }
+  if (holes.some(hole => hole.t > 60 * 60)) holes = holes.filter(hole => hole.t <= 60 * 60);
+}
+
+// FALLEN UND EINBRECHEN: Wer auf unsichtbaren Brettern das Licht weglegt, fällt. Wem das Eis wegtaut, der schwimmt
+STEPS.push(() => {
+  if (iced.size && clock % 20 === 0) for (const [key, until] of iced) if (until <= clock) { iced.delete(key); flow.ready = false; } if (holes.length) updateHoles(); if (punched && ++punched.t > 14) punched = null; if (dug && ++dug.t > 16) dug = null;
+  if (fallen) { if (++fallen.t === 26) { [hero.x, hero.y] = fallen.back; fallen.done = true; vitals.safe = 0; hurtHero(1.6 * LEVEL_POWER[inside?.level ?? 0], hero.x + 8, hero.y + 8, { pierce: true, push: 0, cause: "Kein Boden" }); vitals.stun = 24; } if (fallen.t > 34) fallen = null; return; }
+  if (vitals.dead || hopping || travel || hand?.state === "pull") return; const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), tile = tileAt(x, y);
+  if (inside?.crypt && tile.pit && !(tile.pit === 2 && ghostLight())) { fallen = { t: 0, back: safeSpot ?? [inside.exit[0] * TILE, (inside.exit[1] + 1) * TILE] }; vitals.stun = 30; hero.moving = false; sound("scare", null, 0.4); toast(tile.pit === 2 ? "Ohne das Totenlicht ist da kein Brett." : "Da war kein Boden.", 2200); return; }
+  if (tile.ground === "water" && !tile.floor && !sailing && !frozenAt(x, y) && !roll) { const [sx, sy] = dryLand(); splash(fx, fy, 16); sound("splash"); hopTo(sx, sy, null, true); toast("Das Eis ist weg. Und jetzt schwimmst du.", 1800); if (inside?.crypt) hurtHero(1, fx, fy, { pierce: true, push: 0, cause: "Eiskaltes Wasser" }); return; }
+  if (clock % 6 === 0 && !tile.pit && !isSolid(x, y) && tile.ground !== "water" && tile.ground !== "mire") safeSpot = [hero.x, hero.y];
+});
+
+// IN DER HAND
+const gloveImages = { frost: toImage((() => { const p = new Painter(12, 12, 100); p.rect(4, 7, 5, 3, (x, y) => y ? "4" : "5"); ball(p, 6.5, 5, 3.4, 3, ["5", "J", "4"], 0); for (const x of [4, 6, 8]) p.rect(x, 1, 1, 3, "5"); return p.outline().rows; })(), withTones(ICE_TONES)), faust: toImage((() => { const p = new Painter(12, 12, 101); ball(p, 6, 6, 4.6, 4.2, ["J", "q", "W"], 0); p.rect(3, 6, 7, 1, "W"); for (const x of [4, 7]) p.rect(x, 3, 2, 1, "w"); return p.outline().rows; })()) };
+const shovelTurned = angle => turned("schaufel", angle, (p, m, dx, dy) => { p.line(m - dx * 7, m - dy * 7, m + dx * 4, m + dy * 4, "T"); p.line(m - dx * 7 + 1, m - dy * 7, m + dx * 4 + 1, m + dy * 4, "U"); for (let s = 3; s < 10; s += 0.5) for (let w = -2.6 + Math.max(0, s - 7); w <= 2.6 - Math.max(0, s - 7); w += 0.5) p.put(m + dx * s - dy * w, m + dy * s + dx * w, w < -1 ? "J" : w > 1.4 ? "W" : "q"); });
+function drawToolInHand(gear, x, y, hx, hy, bob) {
+  const cx = x + hx, cy = y + hy + bob;
+  if (gear === "geist") { const lit = clock - bright < 20 || (clock >> 3) % 2; ctx.fillStyle = COLORS.k; ctx.fillRect(cx - 4, cy - 1, 8, 10); ctx.fillStyle = COLORS.q; ctx.fillRect(cx - 3, cy, 6, 1); ctx.fillRect(cx - 3, cy + 7, 6, 1); ctx.fillStyle = lit ? "#a8c0e4" : "#5c80c8"; ctx.fillRect(cx - 2, cy + 2, 4, 5); ctx.fillStyle = "#f4f9ff"; ctx.fillRect(cx - 1, cy + 3 + (clock >> 4) % 2, 2, 3); fistAt(cx, cy - 1); return; }
+  if (gear === "schaufel") { const angle = dug ? dug.angle + Math.sin(dug.t / 16 * Math.PI) * 0.7 : { right: 0.9, left: 2.24, down: 1.2, up: -1.9 }[hero.dir], out = dug ? Math.sin(dug.t / 16 * Math.PI) * 6 : 0; ctx.drawImage(shovelTurned(angle), Math.round(cx - 13 + Math.cos(angle) * out), Math.round(cy - 12 + Math.sin(angle) * out)); fistAt(cx, cy); return; }
+  const hit = gear === "faust" && punched ? Math.sin(Math.min(1, punched.t / 12) * Math.PI) * 13 : 0, angle = punched?.angle ?? aim?.angle ?? FACE_ANGLE[hero.dir], px = Math.round(cx + Math.cos(angle) * hit), py = Math.round(cy + Math.sin(angle) * hit); ctx.drawImage(gloveImages[gear], px - 6, py - 6);
+  if (gear === "frost" && clock % 9 === 0) particles.push({ x: hero.x + hx + 3 + Math.random() * 6, y: hero.y + 14, z: 6, vx: 0, vy: 0, vz: -0.1, fall: 0, life: 22, color: "#a8e4f4", size: 1, glow: true });
+}
+
+// DRAUSSEN: vier Arten von Verstecken, an die man nur mit dem passenden Werkzeug kommt
+const HIDE_FIELD = 46, HIDES = ["feuerring", "geistertruhe", "handstein", "grabhuegel"];
+LOOT.verborgen = { rolls: 4, items: [["barren", 1, 3, 5], ["kristall", 1, 2, 4], ["zahn", 4, 9, 4], ["verband", 1, 2, 2], ["erz", 3, 6, 2], ["knallschaedel", 1, 2, 1.5]] };
+let hideFields = new Map();
+function hideAt(x, y) { // Versteck, dessen Mitte höchstens eine Kachel weg ist
+  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const one = hideIn(Math.floor((x + i) / HIDE_FIELD), Math.floor((y + j) / HIDE_FIELD)); if (one && Math.abs(one.x - x) < 2 && Math.abs(one.y - y) < 2) return one; } return null;
+}
+function hideIn(fx, fy) {
+  const key = fx + "," + fy; if (hideFields.has(key)) return hideFields.get(key); if (hideFields.size > 900) hideFields.clear(); let one = null;
+  for (let n = 0; n < 7 && !one; n++) { const x = fx * HIDE_FIELD + 3 + Math.floor(random(fx, fy, 972 + n * 3) * (HIDE_FIELD - 6)), y = fy * HIDE_FIELD + 3 + Math.floor(random(fx, fy, 973 + n * 3) * (HIDE_FIELD - 6)); if (Math.hypot(x, y) > 40 && hideFits(x, y)) one = { x, y, type: HIDES[Math.floor(random(fx, fy, 974) * 4)] }; }
+  hideFields.set(key, one); return one;
+}
+function hideFits(x, y) { // nur im freien Wald, nicht an Wegen, Ruinen, Riesen, Gegenden oder am Wasser
+  if (Math.min(laneDistance(x, y), roadDistance(x, y)) < 7 || nearPlace(x, y) || landAt(x, y, 3) || giantAt(x, y)) return false;
+  for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2) if (groundHeight(x + i, y + j) < 0.36 || isRocky(x + i, y + j) || ruinAt(x + i, y + j, 2) || giantAt(x + i, y + j)) return false; return Math.hypot(x - pit.x, y - pit.y) > pit.rx + 5;
+}
+function hideTile(tile, x, y, hide) { // legt das Versteck in die Kachel
+  const dx = x - hide.x, dy = y - hide.y, middle = !dx && !dy, key = hide.x + "," + hide.y, done = taken.has(key), rim = Math.max(Math.abs(dx), Math.abs(dy)) === 1; tile.object = tile.kind = tile.item = null; tile.decor = []; tile.root = undefined; tile.hide = hide;
+  if (hide.type === "feuerring") { if (middle) { tile.object = done ? "ringtruhe1" : "ringtruhe0"; tile.deed = "ringtruhe"; tile.ground = "soil"; } else if (rim) { tile.ground = "soil"; if (!taken.has(key + "feuer")) { tile.object = "ewigfeuer0"; tile.blaze = true; if (!dx) tile.glow = dy > 0 ? "torch" : "candle"; } } }
+  else if (hide.type === "geistertruhe") { if (middle) tile.deed = "geistertruhe"; else if (rim && random(x, y, 975) < 0.5) tile.decor.push({ image: "bone" + tile.zone, x: 4, y: 6 }); }
+  else if (hide.type === "handstein") { if (middle && !done) { tile.object = "handstein0"; tile.deed = "handstein"; } else if (rim) tile.decor.push({ image: "pebbles" + tile.zone, x: 3, y: 5 }); }
+  else if (middle && !done) { tile.object = "grabhuegel0"; tile.deed = "grabhuegel"; tile.ground = "soil"; } else if (rim) tile.ground = "soil";
+}
+const hideLoot = (x, y, tool) => { // was darin liegt. Ein halber Splitter wäre gemein, also ganz oder gar nicht
+  const zone = Math.min(3, zoneAt(depth(x, y)) + (random(x, y, 976) < 0.3 ? 1 : 0)); for (const [id, count] of rollLoot("verborgen", zone)) dropItem(id, count, x * TILE + 8, y * TILE + 16, { vx: (Math.random() - 0.5) * 1.4, vy: 0.7 }); if (random(x, y, 977) < 0.6) dropItem("herzsplitter", 1, x * TILE + 8, y * TILE + 18, { vy: 0.9 }); save();
+};
+Object.assign(DEEDS, {
+  ringtruhe: { act: (x, y) => { const key = x + "," + y; if (taken.has(key)) { toast("Leer. Aber immer noch warm.", 1500); return; } taken.add(key); refreshTile(x, y); sound("chest"); hideLoot(x, y); }, icon: "hand" },
+  geistertruhe: { ready: () => ghostLight(), act: (x, y) => { const key = x + "," + y; if (taken.has(key)) { toast("Die Truhe seufzt. Sie ist leer.", 1600); return; } taken.add(key); refreshTile(x, y); sound("chest"); sound("ghost", null, 0.6); hideLoot(x, y); }, icon: "hand" },
+  handstein: { act: () => toast("In den Felsen ist eine Hand gedrückt, tief wie in Teig. Größer als deine.", 3000), icon: "hand", minor: true }, grabhuegel: { act: () => toast(pickOne(["Ein frischer Hügel. Kein Name, kein Kreuz, aber eine Schaufel hat jemand gebraucht.", "Die Erde ist locker. Mit den Händen gräbst du hier bis morgen."]), 3000), icon: "hand", minor: true },
+});
+TOUCHED.frost = (x, y) => { const { hide, blaze } = tileAt(x, y); if (!blaze) return; taken.add(hide.x + "," + hide.y + "feuer"); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { refreshTile(hide.x + i, hide.y + j); burst((hide.x + i) * TILE + 8, (hide.y + j) * TILE + 8, 6, ["#f4fbff", "#b8c0c8", "#8c8c9c"], 5, 0.9); } sound("hiss", null, 1.4); sound("solve"); save(); };
+TOUCHED.faust = (x, y) => { const { deed } = tileAt(x, y); if (deed !== "handstein" || taken.has(x + "," + y)) return false; taken.add(x + "," + y); refreshTile(x, y); burst(x * TILE + 8, y * TILE + 8, 12, ["#b4b4c6", "#8c8c9c", "#64647a"], 30, 2); sound("break"); sound("solve"); hideLoot(x, y); return true; };
+TOUCHED.schaufel = (x, y) => { const { deed } = tileAt(x, y); if (deed !== "grabhuegel" || taken.has(x + "," + y)) return false; taken.add(x + "," + y); refreshTile(x, y); burst(x * TILE + 8, y * TILE + 8, 8, ["#6c584a", "#45384a", "#988068"], 24, 1.4); sound("solve"); hideLoot(x, y); if (random(x, y, 978) < 0.4) { spawnFoe("wiedergaenger", x * TILE + 8, y * TILE + 10, { level: zoneAt(depth(x, y)), hunt: true }); announce("Das Grab war nicht leer. Es ist immer noch nicht leer.", 2800); } return true; };
+const RUIN_TONES = { ...COLORS, ...RUIN_KINDS[1].colors };
+for (const v of [0, 1]) { later(PROPS, "ringtruhe" + v, () => toImage(RUIN_ART.gruftkiste(v), { colors: RUIN_TONES })); later(PROPS, "geistertruhe" + v, () => toImage(RUIN_ART.gruftkiste(v), { colors: Object.fromEntries(Object.keys(RUIN_TONES).map(key => [key, { z: "#f4f9ff", J: "#f4f9ff", M: "#a8c0e4", q: "#a8c0e4", k: "#1c2440", _: "rgba(8,8,24,0.2)" }[key] ?? "#5c80c8"])) })); }
+later(PROPS, "ewigfeuer0", () => toImage(fireArt(0))); later(PROPS, "ewigfeuer1", () => toImage(fireArt(1))); later(PROPS, "ewigfeuer2", () => toImage(fireArt(2)));
+const fireArt = v => { const p = new Painter(20, 30, 97 + v); for (const [key, share] of [["9", 1], ["8", 0.8], ["g", 0.55], ["w", 0.28]]) for (let j = 0; j < 22 * share; j++) { const t = j / (22 * share), half = 7 * share * (1 - t) ** 0.7, x = 10 + Math.sin(t * 3 + v * 2.1) * t * 3; for (let i = -half; i <= half; i++) p.put(x + i, 27 - j, key); } return p.rows; };
+later(PROPS, "handstein0", () => { const p = new Painter(34, 34, 98), at = [17, 17]; ball(p, 17, 18, 15, 14, ["J", "q", "Q"], 0.5); ball(p, 12, 11, 7, 5, ["w", "J", "q"], 0.4); p.rect(12, 16, 9, 9, "W"); for (const [x, y, h] of [[11, 10, 7], [14, 8, 8], [17, 8, 8], [20, 10, 7]]) p.rect(x, y, 2, h, "W"); p.line(22, 21, 25, 17, "W"); p.line(23, 21, 26, 17, "W"); p.rect(13, 24, 7, 1, "J"); return toImage(p.outline().shadow(17, 31, 14, 2).rows); });
+later(PROPS, "grabhuegel0", () => { const p = new Painter(30, 24, 99); ball(p, 15, 17, 12.5, 7, ["Y", "f", "n"], 0.9); ball(p, 11, 13, 6, 4, ["Y", "f", "f"], 0.8); for (let i = 0; i < 8; i++) p.put(5 + mix(i, 1, 99) * 20, 13 + mix(i, 2, 99) * 8, i % 2 ? "E" : "i"); bone(p, 21, 4, 19, 14, 2, 2, ["T", "U", "U"]); p.rect(18, 3, 6, 2, "T"); return toImage(p.outline().shadow(15, 22, 12, 1).rows); });
+ROW_PAINTERS.push(() => { // Geistertruhen: im Totenlicht ganz da, sonst nur ein kaltes Glitzern
+  if (inside) return; const [fx, fy] = feet(), cx = Math.floor(fx / TILE / HIDE_FIELD), cy = Math.floor(fy / TILE / HIDE_FIELD);
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const hide = hideIn(cx + i, cy + j); if (hide?.type !== "geistertruhe") continue; const x = hide.x * TILE + 8, y = hide.y * TILE + 15, far = Math.hypot(x - fx, y - fy); if (far > 200) continue; if (!ghostLight()) { if (far < 130 && (clock + hide.x * 7) % 90 < 2 && !taken.has(hide.x + "," + hide.y)) particles.push({ x: x + (Math.random() - 0.5) * 14, y, z: 4 + Math.random() * 10, vx: 0, vy: 0, vz: 0.12, fall: 0, life: 40, color: "#a8c0e4", size: 1, glow: true }); continue; } inRow(y, () => { const image = PROPS["geistertruhe" + (taken.has(hide.x + "," + hide.y) ? 1 : 0)]; ctx.globalAlpha = Math.max(0.15, 0.9 - far / 200) + Math.sin(clock / 15) * 0.07; ctx.drawImage(image, Math.round(x) - 13 - camera.x, Math.round(y) - 26 - camera.y); ctx.globalAlpha = 1; }); addLight("blut" in LIGHTS ? "gleam" : "candle", x, y - 8); }
 });
 
 // ===== SPEICHERN =====
@@ -13142,7 +13929,7 @@ function draw() {
   const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1) + Math.round(lookOut.x), heroY + 8 - (viewH >> 1) + Math.round(lookOut.y)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
-  if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
+  if (torch) addLight(torch === "lamp" ? "heldLamp" : torch === "ghost" ? "heldGhost" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   if (!torch || scarred("katze")) addLight(scarred("katze") ? "heroWide" : "hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
   runeLights();
@@ -13233,6 +14020,7 @@ function draw() {
       }
       if (tile.object === "gitter") { ctx.drawImage(gitterImage(tile, x, y), left, bottom - 26); continue; }
       if (tile.glow) addLight(tile.glow, x * TILE + 8, y * TILE + 8);
+      if (tile.blaze) { const flame = PROPS["ewigfeuer" + loop((clock >> 3) + x * 2 + y, 3)]; ctx.drawImage(flame, left - 2, bottom - 29); continue; }
       if (tile.lamp || tile.object === "lantern") addLight("lantern", x * TILE + 8, y * TILE - 6);
       if (tile.root) { // großer Fels: hängt an der Kachel unten links
         if (tile.root[0] !== x || tile.root[1] !== y) continue;

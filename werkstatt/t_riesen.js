@@ -21,7 +21,7 @@ const L = require("./lib");
         for (let i = -1; i <= 3; i++) for (const j of [-2, 1, 2, 3]) if (isSolid(x + i, y + j)) out.bad.push("Lichtung zu " + i + "," + j);
         for (let j = -10; j <= 5; j += 3) for (let i = -5; i <= 5; i += 5) if (ruinAt(x + 1 + i, y + j) || nearPlace(x + 1 + i, y + j)) out.bad.push("Ruine darunter");
       }
-      const before = JSON.stringify([...giantFields.values()].filter(Boolean).map(({ id, x, y }) => [id, x, y]).sort()); giantFields.clear(); for (let fy = -6; fy < 6; fy++) for (let fx = -6; fx < 6; fx++) giantField(fx, fy); if (JSON.stringify([...giantFields.values()].filter(Boolean).map(({ id, x, y }) => [id, x, y]).sort()) !== before) out.same = false;
+      const all = () => JSON.stringify([...giantFields.values()].filter(one => one && one.id.split(",").every(v => v >= -6 && v < 6)).map(({ id, x, y }) => [id, x, y]).sort()), before = all(); giantFields.clear(); for (let fy = -6; fy < 6; fy++) for (let fx = -6; fx < 6; fx++) giantField(fx, fy); if (all() !== before) out.same = false;
       const [id] = spots[0]; giantFree.add(id); giantFields.clear(); if (giantField(...id.split(",").map(Number))) out.free = false;
     }
     return out;

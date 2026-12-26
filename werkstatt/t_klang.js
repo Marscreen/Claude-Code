@@ -11,7 +11,7 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
     }
   }
   const { b, p, errs } = await L.open({ ...L.iphone });
-  const missing = await p.evaluate(names => names.filter(name => !(name in SOUNDS)), [...used]);
+  const missing = await p.evaluate(names => names.filter(name => !(name in SOUNDS) && !(name + 0 in SOUNDS)), [...used]);
   L.ok("Alle benutzten Geräusche gibt es", !missing.length && used.size > 60, [missing, used.size]);
 
   const dumb = await p.evaluate(() => [...Object.keys(FOES).filter(type => !(type in VOICES)), ...Object.values(VOICES).map(([name]) => name).filter(name => !(name in SOUNDS))]);

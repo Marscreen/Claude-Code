@@ -33,7 +33,7 @@ const L = require("./lib");
   const art = await p.evaluate(() => {
     const bad = [];
     RUIN_KINDS.forEach((kind, k) => {
-      const check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([kind.id, name, y, "Länge"]); for (const key of row) if (key !== "." && key[0] !== "#" && !kind.colors[key]) bad.push([kind.id, name, y, key]); });
+      const check = (name, rows) => rows.forEach((row, y) => { if (row.length !== rows[0].length) bad.push([kind.id, name, y, "Länge"]); for (const key of row) if (key !== "." && key[0] !== "#" && !kind.colors[key] && !"<>^".includes(key)) bad.push([kind.id, name, y, key]); });
       for (const [name, paint] of [...Object.entries(RUIN_ART), ...Object.entries(RUIN_FLAT)]) for (let v = 0; v < 6; v++) check(name, paint(v, kind.wooden));
       check("sigil", paintSigil());
       RUIN_PLANS[k]?.forEach((plan, i) => { for (let row = 0; row < plan.height; row += 2) check(plan.name, paintRuinRow(plan.rows, row, k, i)); });

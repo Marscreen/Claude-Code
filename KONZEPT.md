@@ -82,7 +82,7 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 **Orte**
 16. [x] Neue Gegenden: Moor, Aschewald, Friedhof, verlassenes Dorf, jeweils mit eigenen Pflanzen, Monstern und Wetter
 17. [x] Boot und Inseln: Boot bauen, über Seen fahren, Inseln mit Schätzen, unter dem Boot schwimmt etwas mit
-18. [ ] Vier Verliese wie bei Zelda: viele Räume, Schlüssel, Fallen, Boss, in jedem ein neues Werkzeug, das draußen neue
+18. [x] Vier Verliese wie bei Zelda: viele Räume, Schlüssel, Fallen, Boss, in jedem ein neues Werkzeug, das draußen neue
     Stellen öffnet (hart)
 19. [ ] Die Kehrseite: ein Tor bauen und in denselben Wald kommen, nur tot, rot und voller Wurzeln. Eigene Monster und
     Material für die stärksten Sachen (sehr hart)

@@ -97,7 +97,7 @@ function updateHoles() {
 STEPS.push(() => {
   if (iced.size && clock % 20 === 0) for (const [key, until] of iced) if (until <= clock) { iced.delete(key); flow.ready = false; } if (holes.length) updateHoles(); if (punched && ++punched.t > 14) punched = null; if (dug && ++dug.t > 16) dug = null;
   if (fallen) { if (++fallen.t === 26) { [hero.x, hero.y] = fallen.back; fallen.done = true; vitals.safe = 0; hurtHero(1.6 * LEVEL_POWER[inside?.level ?? 0], hero.x + 8, hero.y + 8, { pierce: true, push: 0, cause: "Kein Boden" }); vitals.stun = 24; } if (fallen.t > 34) fallen = null; return; }
-  if (vitals.dead || hopping || travel) return; const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), tile = tileAt(x, y);
+  if (vitals.dead || hopping || travel || hand?.state === "pull") return; const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), tile = tileAt(x, y);
   if (inside?.crypt && tile.pit && !(tile.pit === 2 && ghostLight())) { fallen = { t: 0, back: safeSpot ?? [inside.exit[0] * TILE, (inside.exit[1] + 1) * TILE] }; vitals.stun = 30; hero.moving = false; sound("scare", null, 0.4); toast(tile.pit === 2 ? "Ohne das Totenlicht ist da kein Brett." : "Da war kein Boden.", 2200); return; }
   if (tile.ground === "water" && !tile.floor && !sailing && !frozenAt(x, y) && !roll) { const [sx, sy] = dryLand(); splash(fx, fy, 16); sound("splash"); hopTo(sx, sy, null, true); toast("Das Eis ist weg. Und jetzt schwimmst du.", 1800); if (inside?.crypt) hurtHero(1, fx, fy, { pierce: true, push: 0, cause: "Eiskaltes Wasser" }); return; }
   if (clock % 6 === 0 && !tile.pit && !isSolid(x, y) && tile.ground !== "water" && tile.ground !== "mire") safeSpot = [hero.x, hero.y];
