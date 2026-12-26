@@ -40,7 +40,7 @@ function placeGuardians() { // je Bauart steht die Halle des Hüters sicher irge
   });
 }
 function ruinField(fx, fy) {
-  if (fx * RUIN_FIELD > FAR) return cellAt(fx * RUIN_FIELD, fy * RUIN_FIELD);
+  if (fx * RUIN_FIELD > FAR) return cellAt(fx * RUIN_FIELD, fy * RUIN_FIELD); if (fy * RUIN_FIELD > KEHR_FROM) return null;
   const id = fx + "," + fy;
   if (ruinFields.has(id)) return ruinFields.get(id);
   let ruin = null;

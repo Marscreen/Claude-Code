@@ -29,7 +29,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar",
       vitals.stamina = Math.min(maxStamina(), vitals.stamina + 15); vitals.safe = clock + 14; freeze = 5; shakeScreen(2); sound("parry");
       return "parry";
     }
-    vitals.stamina -= 8 + power * 5; vitals.tired = clock; vitals.px += dx / distance * push * 0.6; vitals.py += dy / distance * push * 0.6;
+    vitals.stamina -= 8 + Math.min(power, 9) * 5; vitals.tired = clock; vitals.px += dx / distance * push * 0.6; vitals.py += dy / distance * push * 0.6;
     for (let i = 0; i < 5; i++) spark(sx, sy, 6);
     sound("block"); vitals.safe = clock + 8;
     if (vitals.stamina > 0) return "block";

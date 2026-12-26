@@ -113,7 +113,7 @@ function updateNoise() {
 }
 
 // GEWITTER: Regen, Wind, Blitze. Im Blitz sieht man kurz, wer noch da draußen steht.
-const rainNow = () => storm ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0;
+const rainNow = () => storm && !kehrHere() ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0;
 const FLASH = [1, 1, 0.9, 0.35, 0.2, 0.75, 1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.14, 0.08];
 const flashNow = () => storm ? FLASH[clock - storm.flash] ?? 0 : 0;
 const inRain = () => rainNow() > 0.3 && !heroRoom;
@@ -271,7 +271,7 @@ function updateShades() {
 }
 function updateGrusel() {
   if (vitals.dead) { if (stalker || shades.length || visit) calmHorror(); showDread(); return; }
-  updateMind(); updateNoise(); updateStorm(); updateStalker(); updateScares(); updateShades(); updateVisit(); updateDolls(); updateForest();
+  updateMind(); updateNoise(); if (kehrHere()) { if (stalker) stalker = null; return; } updateStorm(); updateStalker(); updateScares(); updateShades(); updateVisit(); updateDolls(); updateForest();
 }
 
 // ZEICHNEN

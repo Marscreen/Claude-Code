@@ -35,7 +35,7 @@ function noise(x, y, salt) { // weiches Rauschen 0..1
   const bottom = random(x0, y0 + 1, salt) * (1 - sx) + random(x0 + 1, y0 + 1, salt) * sx;
   return top * (1 - sy) + bottom * sy;
 }
-const depth = (x, y) => { if (x > FAR) [x, y] = outsideOf(x, y); return Math.max(0, Math.hypot(x, y) + (noise(x / 24, y / 24, 1) - 0.5) * 36); }; // drinnen zählt, wo die Tür liegt
+const depth = (x, y) => { if (x > FAR) [x, y] = outsideOf(x, y); if (y > KEHR_FROM) y -= KEHR; return Math.max(0, Math.hypot(x, y) + (noise(x / 24, y / 24, 1) - 0.5) * 36); }; // drinnen zählt, wo die Tür liegt
 const zoneAt = value => ZONES.findLastIndex(zone => value >= zone.from);
 
 // Felsen und Erze als Kachelinhalt. "kind" ist die Sorte in HARVEST, "root" die Kachel unten links, an der ein großer Fels hängt.
@@ -158,7 +158,7 @@ function wildOre(x, y, value) { // je weiter draußen, desto weniger Stein steck
   return oreAt(ZONES[z - older].ore, Math.min(3, Math.floor((progress + random(x, y, 54)) * 2)), x, y);
 }
 function generateTile(x, y) {
-  if (x > FAR) return insideTile(x, y);
+  if (x > FAR) return insideTile(x, y); if (y > KEHR_FROM) return deadTile(x, y);
   const value = depth(x, y);
   const tile = { zone: zoneAt(Math.max(0, value + (random(x, y, 2) - 0.5) * 6)), ground: "grass", object: null, item: null, decor: [] };
   const roll = random(x, y, 6), place = nearPlace(x, y);

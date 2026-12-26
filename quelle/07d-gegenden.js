@@ -58,6 +58,7 @@ function placeLands(shy = false, wanted = Object.keys(LANDS)) { // der goldene W
   });
 }
 function landField(fx, fy) { // Gegend in diesem Feld oder null
+  if (fy * LAND_FIELD > KEHR_FROM) return null;
   const id = fx + "," + fy; if (landFields.has(id)) return landFields.get(id);
   let spot = sureLands.get(id) ?? null;
   const dry = random(fx, fy, 911) < 0.72; // in den übrigen Feldern liegt oft ein See
@@ -69,7 +70,7 @@ function landField(fx, fy) { // Gegend in diesem Feld oder null
 }
 let lastLand = null; // zuletzt gefragtes Feld, das spart bei Tausenden Kacheln viel Zeit
 function landAt(x, y, margin = 0) {
-  if (x > FAR) return null;
+  if (x > FAR) return null; if (y > KEHR_FROM) return KEHRLAND;
   const fx = Math.floor(x / LAND_FIELD), fy = Math.floor(y / LAND_FIELD); if (lastLand?.fx !== fx || lastLand.fy !== fy || lastLand.fields !== landFields) lastLand = { fx, fy, fields: landFields, land: landField(fx, fy) };
   const { land } = lastLand; if (!land) return null;
   const d = Math.hypot(x - land.x, y - land.y), { box } = land.look; if (d > land.reach + 5 + margin) return null; if (box && Math.abs(x - land.x) <= box[0] + margin && Math.abs(y - land.y) <= box[1] + margin) return land;

@@ -82,7 +82,7 @@ function updateTravel() {
   if (++travel.t === FADE + 1) { const { way } = travel; arrive(...way.to()); way.then?.(); }
   if (travel?.t >= FADE * 2 + 6) travel = null;
 }
-const regionOf = cell => cell ? cell.id : "draußen";
+const regionOf = cell => cell ? cell.id : kehrHere() ? "kehr" : "draußen";
 function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   const from = regionOf(inside), dog = theDog(), along = dog?.tame && !dog.stay && !dog.digging && heroFrom(dog) < 260, chasing = foes.filter(foe => !foe.gone && !foe.phantom && !foe.boss && ["chase", "wind", "hit", "rest"].includes(foe.state) && heroFrom(foe) < 220).length;
   leftBehind.set(from, { foes: foes.filter(foe => !foe.gone && !foe.phantom && !foe.own && !foe.boss), at: clock });
@@ -118,7 +118,7 @@ function usableWay(x, y, here) { // Tür antippen oder die Aktionstaste davor
 // Rand des Bildschirms: Zeigt ein Licht auf etwas in einer anderen Gegend, dann führt es zuerst zur Tür
 function guideTo(x, y) {
   const mine = inside, other = cellAt(Math.floor(x / TILE), Math.floor(y / TILE));
-  if (mine === other) return [x, y];
+  if (mine === other) { if (!mine && kehrHere() !== y > KEHR_FROM * TILE) { const gate = nearThing(thing => thing.id === "wurzeltor", 1e9); if (gate) return [gate.x * TILE + 8, gate.y * TILE + 8]; } return [x, y]; }
   if (mine) { const [ex, ey] = mine.door ?? mine.exit ?? [mine.left + 1, mine.top + 2]; return [ex * TILE + 8, ey * TILE + 8]; }
   const [ox, oy] = outsideOf(Math.floor(x / TILE), Math.floor(y / TILE)); return [ox * TILE + 8, oy * TILE + 8];
 }

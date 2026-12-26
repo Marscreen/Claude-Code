@@ -122,6 +122,7 @@ function hideAt(x, y) { // Versteck, dessen Mitte höchstens eine Kachel weg ist
   for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const one = hideIn(Math.floor((x + i) / HIDE_FIELD), Math.floor((y + j) / HIDE_FIELD)); if (one && Math.abs(one.x - x) < 2 && Math.abs(one.y - y) < 2) return one; } return null;
 }
 function hideIn(fx, fy) {
+  if (fy * HIDE_FIELD > KEHR_FROM) return null;
   const key = fx + "," + fy; if (hideFields.has(key)) return hideFields.get(key); if (hideFields.size > 900) hideFields.clear(); let one = null;
   for (let n = 0; n < 7 && !one; n++) { const x = fx * HIDE_FIELD + 3 + Math.floor(random(fx, fy, 972 + n * 3) * (HIDE_FIELD - 6)), y = fy * HIDE_FIELD + 3 + Math.floor(random(fx, fy, 973 + n * 3) * (HIDE_FIELD - 6)); if (Math.hypot(x, y) > 40 && hideFits(x, y)) one = { x, y, type: HIDES[Math.floor(random(fx, fy, 974) * 4)] }; }
   hideFields.set(key, one); return one;

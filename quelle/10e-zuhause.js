@@ -112,7 +112,7 @@ function updateHome() {
 }
 const SCARE_WORDS = ["Kein Vogel weit und breit. Sie macht das gut.", "Der Hut sitzt schief. Du rückst ihn gerade.", "Stand die nicht vorhin weiter links?", "Einer ihrer Knöpfe war mal an deiner Jacke."];
 function usableHome(x, y, here, { id, kind }) { // was man mit den Sachen zu Hause tun kann
-  if (KEEPERS[id]) return { ...here, use: () => askKeeper(x, y), icon: "hand", minor: true };
+  if (KEEPERS[id]) return { ...here, use: () => askKeeper(x, y), icon: "hand", minor: true }; if (THINGS[id].touch) return { ...here, use: () => THINGS[id].touch(x, y), icon: THINGS[id].icon ?? "hand" };
   if (id === "kiste") return { ...here, use: () => openChest(x, y), icon: "hand" };
   if (id === "bett") return { ...here, use: () => askBed(x, y), icon: "hand" };
   if (id === "pflanze") { const ripe = plantStage(placed.get(x + "," + y)) === 4; return { ...here, use: () => tendPlant(x, y), icon: ripe ? PLANTS[kind].crop : slots[selected]?.id === "knochen" ? "knochen" : "hand", minor: !ripe }; }
@@ -120,7 +120,7 @@ function usableHome(x, y, here, { id, kind }) { // was man mit den Sachen zu Hau
   return null;
 }
 function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuche, Wächterbaum
-  if (KEEPERS[thing.id]) return keeperImage(thing);
+  if (KEEPERS[thing.id]) return keeperImage(thing); if (THINGS[thing.id].picture) return THINGS[thing.id].picture(thing, x, y);
   if (thing.id === "kiste") return PROPS[chest?.thing === thing ? "kisteOpen" : "kiste"];
   if (thing.id === "bett") return PROPS[sleeping?.x === x && sleeping.y === y ? "bettUsed" : "bett"];
   if (thing.id === "vogelscheuche") { scareSeen.set(thing, clock); return PROPS["vogelscheuche" + (thing.look ?? 0)]; }

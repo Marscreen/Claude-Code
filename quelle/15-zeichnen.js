@@ -242,7 +242,7 @@ function draw() {
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
-  shadeCtx.fillStyle = `rgba(9, 9, 24, ${Math.min(1, DARKNESS * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
+  const red = moods.kehr; shadeCtx.fillStyle = `rgba(${9 + 22 * red | 0}, ${9 - 6 * red | 0}, ${24 - 12 * red | 0}, ${Math.min(1, DARKNESS * (buffed("sight") ? 0.74 : 1) * nightNow())})`;
   shadeCtx.fillRect(0, 0, viewW, viewH);
   shadeCtx.globalCompositeOperation = "destination-out";
   const flicker = Math.sin(clock / 7) + Math.sin(clock / 11) > 1.2 ? 1 : 0;

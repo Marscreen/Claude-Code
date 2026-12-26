@@ -24,7 +24,7 @@ function placeGiants() { // je Gegend steht einer sicher irgendwo
   });
 }
 function giantField(fx, fy) { // Riese in diesem Feld oder null
-  if (fx * GIANT_FIELD > FAR) return null;
+  if (fx * GIANT_FIELD > FAR || fy * GIANT_FIELD > KEHR_FROM) return null;
   const id = fx + "," + fy;
   if (giantFields.has(id)) return giantFields.get(id);
   let spot = sureGiants.get(id) ?? null;
