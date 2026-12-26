@@ -289,7 +289,7 @@ function hurtFoe(foe, damage, dx, dy, info = {}) {
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }
-  if (foe.state === "stun" || foe.state === "trapped") damage *= 1.35;
+  if (foe.state === "stun" || foe.state === "trapped") damage *= 1.35; if (scarred("blut") && foe.hp < foe.max / 2 && !foe.boss) damage *= 1.4;
   foe.hp -= damage; foe.flash = 6; foe.hurtAt = clock;
   floatText(Math.max(1, Math.round(damage)) + (info.lucky ? "!" : ""), foe.x, foe.y - foe.z - kind.tall - 5, info.lucky ? "#ffd866" : "#f0ece0");
   burst(foe.x, foe.y, foe.z + kind.tall / 2, kind.colors, 5, 0.9);

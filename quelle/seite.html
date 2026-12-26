@@ -64,7 +64,7 @@
   #pad .mark { left: 5u !important; top: 5u !important; width: 10u !important; height: 10u !important; margin: 0 !important; }
   #tools { position: fixed; right: var(--right); top: var(--top); display: grid; gap: 3u; }
   #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:active img { margin-top: -7u; }
-  #tools button.news::after { content: ""; position: absolute; right: -2u; top: -3u; width: 7u; height: 9u; background: var(--drop); }
+  :is(#tools button, #bag).news::after { content: ""; position: absolute; right: -2u; top: -3u; width: 7u; height: 9u; background: var(--drop); }
   #combo { position: fixed; right: var(--right); bottom: calc(var(--bottom) + var(--belt) + var(--lift, 0px) + 16u + 2 * var(--big)); text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: var(--rim); }
   #combo.show { opacity: 1; transition: none; } #combo b { display: block; color: #ffd866; }
   .beat { display: inline-block; vertical-align: 2u; height: 3u; width: 3u; margin: 0 2u 0 0; background: #f0e2c0; box-shadow: 0 1u #0b0a12, 0 -1u #0b0a12, 1u 0 #0b0a12, -1u 0 #0b0a12; } .beat.long { width: 9u; }
@@ -105,11 +105,12 @@
   #wornRow { display: grid; grid-template-columns: auto 1fr; gap: 1u 5u; padding: 6u 34u 0 31u; } #armor { grid-column: 1 / 3; color: #c8a0a0; line-height: 12u; text-shadow: 0 1u #1c080e; }
   #worn { display: flex; gap: 2u; } #worn .slot { width: var(--tap); height: 25u; } #worn .slot[data-worn]:not(.full) img { display: none; } #worn [data-worn=head] { background: var(--chalkhead); } #worn [data-worn=chest] { background: var(--chalkchest); } #worn [data-worn=feet] { background: var(--chalkfeet); } #worn .slot img { margin-top: -6u; } #runeSlot { background: var(--sigil); } #runeSlot img { margin-top: -7u !important; }
   #figureOpen { position: absolute; left: 9u; top: 7u; width: 22u; height: 26u; background: var(--mirror); } #figureOpen img { position: absolute; left: 4u; top: 3u; width: 14u; height: 14u; object-fit: cover; object-position: 50% 0; }
+  #scarsOpen { position: absolute; right: 9u; top: 27u; width: 24u; height: 20u; background: var(--scarbit); text-align: right; line-height: 12u; padding: 8u 1u 0 0; color: #ffe9b0; text-shadow: 0 1u #0a0605, 1u 0 #0a0605, -1u 0 #0a0605, 0 -1u #0a0605; }
   #hint { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: 52u; margin: 6u 10u 0; padding: 3u 6u 4u 13u; line-height: 11u; color: #6c4a2c; } #hint b { display: block; line-height: 12u; color: #2c1c14; }
   .does { display: flex; align-items: center; justify-content: space-between; color: #2c1c14; } .use { line-height: 11u; } .use::after { content: ""; position: absolute; inset: 0; } .use span { padding-left: 16u; background: var(--handink); } .use:active { opacity: .6; } /* der ganze Zettel ist die Taste */
   .effects { line-height: 11u; white-space: nowrap; } .effects img { width: 7u; height: 7u; margin: 0 2u -1u 0; } .effects img:not(:first-child) { margin-left: 5u; }
   /* offene Kiste: oben ihr Inhalt, darunter der Rucksack */
-  body:not(.chest) :is(#chestGrid, #chestButtons), body.chest :is(#wornRow, #figureOpen, #hint) { display: none; }
+  body:not(.chest) :is(#chestGrid, #chestButtons), body.chest :is(#wornRow, #figureOpen, #scarsOpen, #hint) { display: none; }
   body.chest #inventory { display: grid; grid-template: "box" auto "foot" auto "own" auto / 1fr; padding: 16u 0 4u; } body.chest #chestGrid { grid-area: box; } body.chest #grid { grid-area: own; margin: 0; } body.chest #inventory footer { grid-area: foot; } body.chest #inventory header { right: -2u; top: -7u; }
   #chestButtons { display: flex; gap: 3u; padding: 6u 9u 4u; } #chestButtons button { flex: 1 1 auto; }
   /* Werkbank, Öfen, Altar, Feuerstelle */
@@ -120,6 +121,10 @@
   .enough { color: #a8c878; } .lacking { color: #e8887c; } .note { color: #b09468; }
   #oven { display: grid; gap: 2u; color: #f0b868; line-height: 12u; } #oven div { height: 5u; padding: 1u; background: #0b0705; } #ovenBar { display: block; height: 100%; background: linear-gradient(#ffd866 1u, #e87828 1u); }
   #craftButtons { display: flex; gap: 2u; } #craftButtons button { flex: 1 1 auto; padding: 3u 2u; } #craftButtons .ready { border-image: var(--slabon); }
+  /* Narben: ein Stück Rinde zum Einritzen */
+  #scars { bottom: var(--bottom); height: min(calc(100% - var(--top) - var(--bottom)), 288u); padding: 8u 9u 9u; display: grid; grid-template: "head" auto "tree" auto "info" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); gap: 4u; } #scars header { grid-area: head; gap: 4u; } #scars header div { flex: 1; display: grid; justify-items: end; gap: 1u; color: #c8ac7c; line-height: 11u; text-shadow: 0 1u #0a0605; } #scars header i { display: block; width: 62u; height: 4u; padding: 1u; background: #0b0705; } #scarBar { display: block; height: 100%; background: linear-gradient(#f0787c 1u, #a01c30 1u); }
+  #scarTree { grid-area: tree; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .branch { display: grid; justify-items: center; gap: 4u; } .branch small { color: #ecd0a0; line-height: 11u; text-shadow: 0 1u #0a0605; } .scar { position: relative; width: 30u; height: 24u; } .scar.selected::after { content: ""; position: absolute; inset: -2u; border-image: var(--pick); pointer-events: none; }
+  #scarInfo { grid-area: info; padding: 6u 10u 4u; line-height: 12u; overflow: hidden; } #scarInfo h3 { color: #ffe09a; text-shadow: 0 1u #0e0704; margin-bottom: 2u; } #scarButtons { grid-area: foot; margin: 0; }
   /* Schilder, Gespräche, Briefe */
   #ask { top: calc(var(--top) + 14u); bottom: var(--bottom); height: fit-content; max-height: calc(100% - var(--top) - var(--bottom) - 14u); margin: auto; max-width: 176u; padding: 12u 10u 9u; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6u; }
   #askTitle { position: absolute; left: 0; right: 0; top: -13u; width: fit-content; max-width: calc(100% - 16u); margin: 0 auto; padding: 3u 11u 2u; text-align: center; }
@@ -164,9 +169,10 @@
     #place, #boss { left: calc(var(--left) + 52u); right: calc(var(--right) + 98u); } #toast { top: calc(var(--top) + 26u); left: calc(var(--left) + 50u); right: calc(var(--right) + 50u); }
     #pad { bottom: var(--bottom); } #combo { bottom: calc(var(--bottom) + 9u + 2 * var(--big)); } #tools { grid-auto-flow: column; } body.building { --lift: 0px; } #parts { grid-template-columns: repeat(5, var(--loop)); }
     #grid, #chestGrid { grid-template-columns: repeat(10, var(--slot)); } #inventory { width: calc(10 * var(--slot) + 34u); max-width: none; } #grid { margin-top: 9u; }
-    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 3u 40u 0 33u; } #armor { grid-column: auto; } #figureOpen { top: 4u; } #inventory header { top: 3u; right: 12u; } #hint { flex-direction: row; height: 30u; margin-top: 4u; gap: 6u; } .does { flex-direction: column; justify-content: center; align-items: flex-end; } #hint b { display: inline; } #hint b::after { content: ": "; }
+    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: 3u 40u 0 33u; } #armor { grid-column: auto; } #wornRow { padding-right: 66u; } #figureOpen { top: 4u; } #inventory header { top: 3u; right: 12u; } #hint { flex-direction: row; height: 30u; margin-top: 4u; gap: 6u; } .does { flex-direction: column; justify-content: center; align-items: flex-end; } #hint b { display: inline; } #hint b::after { content: ": "; }
     body.chest #inventory { padding: 11u 0 3u; } body.chest #inventory header { top: -3u; right: -13u; } #chestButtons { justify-content: center; padding: 3u 9u 2u; } #chestButtons button { flex: 0 1 auto; }
     #craft { max-width: 300u; height: min(calc(100% - var(--top) - var(--bottom)), 168u); padding: 6u 9u 7u; gap: 3u 6u; grid-template: "head info" auto "tabs info" auto "list info" minmax(0, 1fr) "oven foot" auto / minmax(0, 1fr) minmax(0, 1fr); } #craft header { grid-area: head; justify-content: flex-start; flex-direction: row-reverse; } #craft h2 { flex: 1; } #tabs { grid-area: tabs; } #recipes { grid-area: list; } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
+    #scars { max-width: 290u; height: min(calc(100% - var(--top) - var(--bottom)), 158u); padding: 7u 9u 8u; gap: 3u 8u; grid-template: "tree head" auto "tree info" minmax(0, 1fr) "tree foot" auto / 128u minmax(0, 1fr); } .branch { gap: 3u; } #scars header i { width: 48u; } #scarsOpen { top: 4u; right: 36u; } 
     #ask { max-width: 236u; } #askButtons { grid-template-columns: repeat(auto-fit, minmax(84u, 1fr)); } #ask .picture, #ask .slab { float: left; margin: 0 8u 3u 0; } #ask .knock { width: auto; margin-left: 92u; }
     #ask.talk { left: calc(var(--left) + 82u); right: calc(var(--right) + 2u); width: auto; max-width: 210u; max-height: calc(100% - var(--top) - var(--bottom)); } #ask.talk #askFace { left: -80u; top: auto; bottom: 0; } #ask.talk #askTitle { left: -76u; top: auto; bottom: 62u; max-width: 76u; padding: 3u 9u; } #ask.talk #askButtons { grid-template-columns: 1fr; } #ask.talk #askButtons.pairs { grid-template-columns: 1fr 1fr; } #ask.letter { max-width: 250u; }
     #book { max-width: 268u; } .options { grid-template-columns: 1fr 1fr; gap: 6u 10u; } #map { gap: 8u; padding: 5u 14u 6u; } #map footer { flex-wrap: nowrap; } #mapText { flex-basis: 64u; }
@@ -189,7 +195,7 @@
 <div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button></div>
 <section id="inventory" class="panel" aria-label="Rucksack" hidden>
   <header><h2 id="bagTitle">Rucksack</h2><button class="close" type="button" aria-label="Schließen"></button></header>
-  <button id="figureOpen" type="button" aria-label="Deine Figur"></button>
+  <button id="figureOpen" type="button" aria-label="Deine Figur"></button><button id="scarsOpen" type="button" aria-label="Narben"></button>
   <div id="wornRow"><div id="worn"></div><p id="armor"></p></div>
   <div id="chestGrid"></div>
   <div id="grid"></div>
@@ -220,6 +226,12 @@
   <header><h2>Karte</h2><span><button id="mapOut" type="button" aria-label="Kleiner"></button><button id="mapIn" type="button" aria-label="Größer"></button><button class="close" type="button" aria-label="Schließen"></button></span></header>
   <canvas id="mapView" width="1" height="1"></canvas>
   <footer><p id="mapText"></p><button id="mapDrop" type="button" hidden>Löschen</button><button id="mapGo" type="button" hidden></button></footer>
+</section>
+<section id="scars" class="panel" aria-label="Narben" hidden>
+  <header><h2>Narben</h2><div><p id="scarCount"></p><i><b id="scarBar"></b></i></div><button class="close" type="button" aria-label="Schließen"></button></header>
+  <div id="scarTree"></div>
+  <div id="scarInfo"></div>
+  <div id="scarButtons" class="choice"></div>
 </section>
 <div id="more" hidden></div>
 <div class="bar" id="partsBar"><div id="parts"></div></div>

@@ -135,7 +135,7 @@ function craft(recipe) {
   if (recipe.build) { startPlacing(recipe.id); return; }
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
-    takeAll(recipe.needs);
+    takeAll(recipe.needs); keepScraps(recipe.needs);
     if (TOOLS[recipe.id]) { const { tool, style } = TOOLS[recipe.id]; if (style) wielded[tool] = recipe.id; else delete wielded[tool]; } // ab jetzt wieder das stärkste, einen neuen Hammer will man gleich ausprobieren
     const rest = addItem(recipe.id, recipe.count ?? 1);
     if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);

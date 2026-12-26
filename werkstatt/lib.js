@@ -5,7 +5,7 @@ exports.open = async ({ monsters = false, smooth = false, ...options } = {}, add
   const b = await chromium.launch(), c = await b.newContext(options), p = await c.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   p.on("console", m => m.type() === "error" && !/manifest|ERR_INTERNET|Failed to load/.test(m.text()) && errs.push(m.text()));
-  p.setDefaultTimeout(4000);
+  p.setDefaultTimeout(4000); p.setDefaultNavigationTimeout(20000);
   if (before) await c.addInitScript(before);
   if (!smooth) await c.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = run => setTimeout(() => real(run), 34); }); // rund 20 statt 60 Bilder pro Sekunde, das schont den Rechner. Das Spiel selbst läuft gleich schnell
   await c.addInitScript(() => { // kleine Helfer im Spiel

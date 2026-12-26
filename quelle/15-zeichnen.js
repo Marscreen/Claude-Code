@@ -109,7 +109,7 @@ function draw() {
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
-  else addLight("hero", heroX + 8, heroY + 8);
+  if (!torch || scarred("katze")) addLight(scarred("katze") ? "heroWide" : "hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
   runeLights();
 

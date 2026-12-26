@@ -233,7 +233,7 @@ const FOE_NOTES = {
   sargtraeger: "Durch den Deckel kommt von vorne nichts durch. Warten, bis er ausholt, oder um ihn herum. Ein Hammer macht Kleinholz draus.", trommler: "Tut selber kaum was. Solange er trommelt, sind aber alle anderen schneller. Den zuerst.",
   nadelbein: "Wirft Fäden, dann kommt man kaum vom Fleck. Abrollen zerreißt sie.", halber: "Packt einen am Bein und lässt nicht los. Auf die Schwerttaste hämmern, bis er aufgibt.", blaehling: "Platzt. Am besten aus der Ferne abschießen, wenn er gerade bei den anderen steht.", kistenmaul: "Sieht aus wie eine Truhe. Einmal draufhauen, bevor man reinfasst.",
 };
-function foeGone({ type, own, phantom, boss }) { if (!own && !phantom && !boss && type in FOE_NOTES) met[type] = (met[type] ?? 0) + 1; }
+function foeGone(foe) { const { type, own, phantom, boss } = foe; if (!phantom) toughen(foeGrit(foe)); if (!own && !phantom && !boss && type in FOE_NOTES) met[type] = (met[type] ?? 0) + 1; }
 STEPS.push(() => { if (clock % 40) return; for (const foe of foes) if (!foe.gone && !foe.phantom && foe.type in FOE_NOTES && !(foe.type in met) && !["still", "rise", "idle"].includes(foe.state) && heroFrom(foe) < 130) met[foe.type] = 0; });
 function foePages() { // Kapitel im Buch unter Kampf
   const list = Object.keys(FOE_NOTES).filter(type => type in met); if (!list.length) return [];

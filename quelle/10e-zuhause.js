@@ -86,7 +86,7 @@ function growPlants(ticks) {
   const guards = [...placed].filter(([, thing]) => thing.id === "vogelscheuche").map(([key]) => key.split(",").map(Number));
   for (const [key, thing] of placed) if (KEEPERS[thing.id]) growKeeper(key, thing, ticks); else if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
     const [x, y] = key.split(",").map(Number), watched = guards.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= 5);
-    thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1));
+    thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1) * (scarred("daumen") ? 1.4 : 1));
   }
 }
 function tendPlant(x, y) { // ernten, düngen oder nur ansehen
@@ -98,7 +98,7 @@ function tendPlant(x, y) { // ernten, düngen oder nur ansehen
     return;
   }
   placed.delete(x + "," + y); refreshTile(x, y);
-  dropItem(crop, thing.kind === "kuerbis" ? 1 : 1 + Math.round(Math.random() * 1.4), x * TILE + 8, y * TILE + 9, { vy: 0.5 });
+  dropItem(crop, (thing.kind === "kuerbis" ? 1 : 1 + Math.round(Math.random() * 1.4)) + (scarred("daumen") ? 1 : 0), x * TILE + 8, y * TILE + 9, { vy: 0.5 });
   dropItem("samen", Math.random() < 0.45 ? 2 : 1, x * TILE + 8, y * TILE + 9);
   burst(x * TILE + 8, y * TILE + 11, 3, ["#4a3228", "#4a2a1e", "#4f8a44"], 12); sound("harvest"); hint("harvest" + thing.kind, `${name}. ${grown}`, 2600); save();
 }

@@ -174,7 +174,7 @@ function hitTarget({ target: aim, id }) {
   const now = harvestAt(aim.x, aim.y);
   if (!now || now.key !== aim.key) return; // inzwischen verschwunden
   const cx = (now.left + now.wide / 2) * TILE, cy = (now.top + now.high) * TILE - 6, isTree = now.tool === "axe";
-  const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power);
+  const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power * (scarred("ruhig") ? 1.35 : 1));
   damage.set(now.key, { hurt, at: clock });
   const tree = TREES[now.kind], colors = isTree ? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
   const [fx, fy] = FACING[hero.dir], edgeX = hero.x + 8 + fx * 13, edgeY = hero.y + 12 + fy * 9;

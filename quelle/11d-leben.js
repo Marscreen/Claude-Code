@@ -6,7 +6,7 @@ let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
 const guard = { held: false, at: -99, up: -99, flash: -99 };
 const maxLife = () => vitals.hearts * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
-const armorShare = () => Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0);
+const armorShare = () => 1 - (1 - Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0)) * (scarred("haut") ? 0.88 : 1);
 
 function healHero(amount) {
   if (vitals.dead || vitals.life >= maxLife()) return;
@@ -58,16 +58,16 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
-  if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
+  const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
   shakeOffWeb(); roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
-  vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
+  vitals.stamina -= cost * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + (scarred("rolle") ? 20 : 15));
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
   return true;
 }
 function updateRoll() {
-  const speed = 4.3 * (1 - roll.t / ROLL_TIME * 0.75);
+  const speed = (scarred("rolle") ? 5.3 : 4.3) * (1 - roll.t / ROLL_TIME * 0.75);
   if (roll.x) moveAxis("x", roll.x * speed, !roll.y);
   if (roll.y) moveAxis("y", roll.y * speed, !roll.x);
   pickUp();
@@ -83,7 +83,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (scarred("atem") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -126,11 +126,12 @@ function takeOff(place) {
 // Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
 function homeSpot() { return bedSpot() ?? [(halls[0].left + 1) * TILE, (halls[0].top + 3) * TILE]; } // hier wacht man auf: neben dem eigenen Bett, sonst in der Hütte
 function die() {
-  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
+  if (lastGasp()) return;
+  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), belt = scarred("naht") ? slots.slice(0, HOTBAR) : [], items = [...slots.slice(belt.length), ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
   Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
-  slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
+  slots = Array.from({ length: SLOTS }, (_, i) => belt[i] ?? null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
   releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = aim = hand = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); unread = unread.filter(one => one.keep); shakeScreen(9); sound("death");
   showDeath(items.length > 0); writeSave();

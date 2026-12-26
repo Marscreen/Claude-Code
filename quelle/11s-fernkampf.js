@@ -206,7 +206,7 @@ function updateBombs() {
   }
   bombs = bombs.filter(bomb => !bomb.gone);
 }
-const blastPower = () => Math.max(8, ...slots.map(slot => { const tool = TOOLS[slot?.id]; return tool?.tool === "sword" || tool?.tool === "bow" ? tool.power * 4.6 : 0; }));
+const blastPower = () => Math.max(8, ...slots.map(slot => { const tool = TOOLS[slot?.id]; return tool?.tool === "sword" || tool?.tool === "bow" ? tool.power * 4.6 * (scarred("hand") ? 1.15 : 1) : 0; }));
 function explode(x, y, { power = blastPower(), range = BLAST, sore = 3, cause = "Dein eigener Knallschädel" } = {}) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), wet = openWater(tx, ty), done = new Set();
   sound("boom", { x, y }, 1.6); shakeScreen(12); freeze = Math.max(freeze, 3); makeNoise(48);

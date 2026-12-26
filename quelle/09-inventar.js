@@ -103,7 +103,7 @@ const runeSlot = document.createElement("button"); // die Rune in deiner Hand, a
 runeSlot.type = "button"; runeSlot.className = "slot full"; runeSlot.id = "runeSlot"; runeSlot.addEventListener("click", () => { nextRune(); showInventory(); }); $("worn").append(runeSlot);
 let wornShown = "";
 function showWorn() {
-  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune);
+  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune) + armorShare() + freeScars();
   if (state === wornShown) return;
   wornShown = state;
   for (const button of wornButtons) {
@@ -111,6 +111,7 @@ function showWorn() {
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
   runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
+  $("scarsOpen").textContent = freeScars() || ""; $("scarsOpen").setAttribute("aria-label", freeScars() ? `Narben, ${freeScars()} frei` : "Narben"); // Zahl am Rindenstück
   $("armor").replaceChildren(armorShare() ? effectOf({ armor: armorShare() }) : "Keine Rüstung an");
 }
 let bagDirty = false;
@@ -122,10 +123,10 @@ function refreshBag() {
 }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft", "book", "ask", "figure", "map"];
+const PANELS = ["inventory", "craft", "book", "ask", "figure", "map", "scars"];
 let panel = null;
 const STATION_SKINS = { schmelzofen: "steinofen", harzofen: "harzstein", ritualaltar: "altarstein", lagerfeuer: "feuerstelle" };
-const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte" };
+const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte", scars: () => "borke" };
 function dressPanel() { if (panel) { dress($(panel), skinOf[panel]()); paintDress($(panel)); } } // das offene Fenster sieht aus wie das Ding, das es ist
 function openPanel(id, box = null) { // box = offene Kiste
   if (panel === id && box === chest) { dressPanel(); return; }
@@ -140,6 +141,7 @@ function openPanel(id, box = null) { // box = offene Kiste
   if (id === "book") showBook();
   if (id === "figure") showFigure();
   if (id === "map") showMap();
+  if (id === "scars") showScars();
   dressPanel();
 }
 const mirrorFace = new Image(); mirrorFace.alt = ""; $("figureOpen").append(mirrorFace);

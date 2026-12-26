@@ -29,7 +29,7 @@ const startleHens = () => { for (const hen of animals) if (hen.type === "huhn" &
 
 // VERSTAND: sinkt im Dunkeln, erholt sich an jedem Licht, das irgendwo steht, und im eigenen Haus
 const MIND_FALL = 100 / (MINUTE * 6.5), MIND_RISE = 100 / MINUTE;
-const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount); showDread(); };
+const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount * (scarred("kopf") ? 0.6 : 1)); showDread(); };
 const WHISPERS = [["PSST", "HALLO?", "HIER DRÜBEN", "NA KOMM", "WARTE MAL", "BLEIB DOCH", "NICHT SO LAUT"], ["WAR DIE TÜR ZU?", "LICHT AUS", "DA STEHT EINER", "ZÄHL NOCH MAL NACH", "DU GEHST FALSCH", "DREH DICH UM"], ["NICHT DEINE SCHUHE", "HIER IST NOCH PLATZ", "TIEFER GRABEN", "DU SCHLÄFST NOCH", "MUND AUF", "DU WURZELST SCHON"]];
 const madness = () => vitals.mind >= 70 ? 0 : vitals.mind >= 45 ? 1 : vitals.mind >= 25 ? 2 : 3; // 0 = klar, 3 = fast verloren
 function updateMind() {
@@ -41,7 +41,7 @@ function updateMind() {
     else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
-    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && buffed("still")) change = 0;
+    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && scarred("kopf")) change /= 2; if (change < 0 && buffed("still")) change = 0;
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();
   }
@@ -92,7 +92,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 // LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
 const LOUD = 240;
 function makeNoise(amount) {
-  if (vitals.dead || buffed("still")) return;
+  if (vitals.dead || buffed("still")) return; if (scarred("sohlen")) amount /= 2;
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
