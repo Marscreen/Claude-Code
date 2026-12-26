@@ -64,7 +64,7 @@
   #pad .mark { left: calc(var(--u) * 5) !important; top: calc(var(--u) * 5) !important; width: calc(var(--u) * 10) !important; height: calc(var(--u) * 10) !important; margin: 0 !important; }
   #tools { position: fixed; right: var(--right); top: var(--top); display: grid; gap: calc(var(--u) * 3); }
   #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:active img { margin-top: calc(var(--u) * -7); }
-  #tools button.news::after { content: ""; position: absolute; right: calc(var(--u) * -2); top: calc(var(--u) * -3); width: calc(var(--u) * 7); height: calc(var(--u) * 9); background: var(--drop); }
+  :is(#tools button, #bag).news::after { content: ""; position: absolute; right: calc(var(--u) * -2); top: calc(var(--u) * -3); width: calc(var(--u) * 7); height: calc(var(--u) * 9); background: var(--drop); }
   #combo { position: fixed; right: var(--right); bottom: calc(var(--bottom) + var(--belt) + var(--lift, 0px) + calc(var(--u) * 16) + 2 * var(--big)); text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: var(--rim); }
   #combo.show { opacity: 1; transition: none; } #combo b { display: block; color: #ffd866; }
   .beat { display: inline-block; vertical-align: calc(var(--u) * 2); height: calc(var(--u) * 3); width: calc(var(--u) * 3); margin: 0 calc(var(--u) * 2) 0 0; background: #f0e2c0; box-shadow: 0 calc(var(--u) * 1) #0b0a12, 0 calc(var(--u) * -1) #0b0a12, calc(var(--u) * 1) 0 #0b0a12, calc(var(--u) * -1) 0 #0b0a12; } .beat.long { width: calc(var(--u) * 9); }
@@ -105,11 +105,12 @@
   #wornRow { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 1) calc(var(--u) * 5); padding: calc(var(--u) * 6) calc(var(--u) * 34) 0 calc(var(--u) * 31); } #armor { grid-column: 1 / 3; color: #c8a0a0; line-height: calc(var(--u) * 12); text-shadow: 0 calc(var(--u) * 1) #1c080e; }
   #worn { display: flex; gap: calc(var(--u) * 2); } #worn .slot { width: var(--tap); height: calc(var(--u) * 25); } #worn .slot[data-worn]:not(.full) img { display: none; } #worn [data-worn=head] { background: var(--chalkhead); } #worn [data-worn=chest] { background: var(--chalkchest); } #worn [data-worn=feet] { background: var(--chalkfeet); } #worn .slot img { margin-top: calc(var(--u) * -6); } #runeSlot { background: var(--sigil); } #runeSlot img { margin-top: calc(var(--u) * -7) !important; }
   #figureOpen { position: absolute; left: calc(var(--u) * 9); top: calc(var(--u) * 7); width: calc(var(--u) * 22); height: calc(var(--u) * 26); background: var(--mirror); } #figureOpen img { position: absolute; left: calc(var(--u) * 4); top: calc(var(--u) * 3); width: calc(var(--u) * 14); height: calc(var(--u) * 14); object-fit: cover; object-position: 50% 0; }
+  #scarsOpen { position: absolute; right: calc(var(--u) * 9); top: calc(var(--u) * 27); width: calc(var(--u) * 24); height: calc(var(--u) * 20); background: var(--scarbit); text-align: right; line-height: calc(var(--u) * 12); padding: calc(var(--u) * 8) calc(var(--u) * 1) 0 0; color: #ffe9b0; text-shadow: 0 calc(var(--u) * 1) #0a0605, calc(var(--u) * 1) 0 #0a0605, calc(var(--u) * -1) 0 #0a0605, 0 calc(var(--u) * -1) #0a0605; }
   #hint { position: relative; display: flex; flex-direction: column; justify-content: space-between; height: calc(var(--u) * 52); margin: calc(var(--u) * 6) calc(var(--u) * 10) 0; padding: calc(var(--u) * 3) calc(var(--u) * 6) calc(var(--u) * 4) calc(var(--u) * 13); line-height: calc(var(--u) * 11); color: #6c4a2c; } #hint b { display: block; line-height: calc(var(--u) * 12); color: #2c1c14; }
   .does { display: flex; align-items: center; justify-content: space-between; color: #2c1c14; } .use { line-height: calc(var(--u) * 11); } .use::after { content: ""; position: absolute; inset: 0; } .use span { padding-left: calc(var(--u) * 16); background: var(--handink); } .use:active { opacity: .6; } /* der ganze Zettel ist die Taste */
   .effects { line-height: calc(var(--u) * 11); white-space: nowrap; } .effects img { width: calc(var(--u) * 7); height: calc(var(--u) * 7); margin: 0 calc(var(--u) * 2) calc(var(--u) * -1) 0; } .effects img:not(:first-child) { margin-left: calc(var(--u) * 5); }
   /* offene Kiste: oben ihr Inhalt, darunter der Rucksack */
-  body:not(.chest) :is(#chestGrid, #chestButtons), body.chest :is(#wornRow, #figureOpen, #hint) { display: none; }
+  body:not(.chest) :is(#chestGrid, #chestButtons), body.chest :is(#wornRow, #figureOpen, #scarsOpen, #hint) { display: none; }
   body.chest #inventory { display: grid; grid-template: "box" auto "foot" auto "own" auto / 1fr; padding: calc(var(--u) * 16) 0 calc(var(--u) * 4); } body.chest #chestGrid { grid-area: box; } body.chest #grid { grid-area: own; margin: 0; } body.chest #inventory footer { grid-area: foot; } body.chest #inventory header { right: calc(var(--u) * -2); top: calc(var(--u) * -7); }
   #chestButtons { display: flex; gap: calc(var(--u) * 3); padding: calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 4); } #chestButtons button { flex: 1 1 auto; }
   /* Werkbank, Öfen, Altar, Feuerstelle */
@@ -120,6 +121,10 @@
   .enough { color: #a8c878; } .lacking { color: #e8887c; } .note { color: #b09468; }
   #oven { display: grid; gap: calc(var(--u) * 2); color: #f0b868; line-height: calc(var(--u) * 12); } #oven div { height: calc(var(--u) * 5); padding: calc(var(--u) * 1); background: #0b0705; } #ovenBar { display: block; height: 100%; background: linear-gradient(#ffd866 calc(var(--u) * 1), #e87828 calc(var(--u) * 1)); }
   #craftButtons { display: flex; gap: calc(var(--u) * 2); } #craftButtons button { flex: 1 1 auto; padding: calc(var(--u) * 3) calc(var(--u) * 2); } #craftButtons .ready { border-image: var(--slabon); }
+  /* Narben: ein Stück Rinde zum Einritzen */
+  #scars { bottom: var(--bottom); height: min(calc(100% - var(--top) - var(--bottom)), calc(var(--u) * 288)); padding: calc(var(--u) * 8) calc(var(--u) * 9) calc(var(--u) * 9); display: grid; grid-template: "head" auto "tree" auto "info" minmax(0, 1fr) "foot" auto / minmax(0, 1fr); gap: calc(var(--u) * 4); } #scars header { grid-area: head; gap: calc(var(--u) * 4); } #scars header div { flex: 1; display: grid; justify-items: end; gap: calc(var(--u) * 1); color: #c8ac7c; line-height: calc(var(--u) * 11); text-shadow: 0 calc(var(--u) * 1) #0a0605; } #scars header i { display: block; width: calc(var(--u) * 62); height: calc(var(--u) * 4); padding: calc(var(--u) * 1); background: #0b0705; } #scarBar { display: block; height: 100%; background: linear-gradient(#f0787c calc(var(--u) * 1), #a01c30 calc(var(--u) * 1)); }
+  #scarTree { grid-area: tree; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .branch { display: grid; justify-items: center; gap: calc(var(--u) * 4); } .branch small { color: #ecd0a0; line-height: calc(var(--u) * 11); text-shadow: 0 calc(var(--u) * 1) #0a0605; } .scar { position: relative; width: calc(var(--u) * 30); height: calc(var(--u) * 24); } .scar.selected::after { content: ""; position: absolute; inset: calc(var(--u) * -2); border-image: var(--pick); pointer-events: none; }
+  #scarInfo { grid-area: info; padding: calc(var(--u) * 6) calc(var(--u) * 10) calc(var(--u) * 4); line-height: calc(var(--u) * 12); overflow: hidden; } #scarInfo h3 { color: #ffe09a; text-shadow: 0 calc(var(--u) * 1) #0e0704; margin-bottom: calc(var(--u) * 2); } #scarButtons { grid-area: foot; margin: 0; }
   /* Schilder, Gespräche, Briefe */
   #ask { top: calc(var(--top) + calc(var(--u) * 14)); bottom: var(--bottom); height: fit-content; max-height: calc(100% - var(--top) - var(--bottom) - calc(var(--u) * 14)); margin: auto; max-width: calc(var(--u) * 176); padding: calc(var(--u) * 12) calc(var(--u) * 10) calc(var(--u) * 9); display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: calc(var(--u) * 6); }
   #askTitle { position: absolute; left: 0; right: 0; top: calc(var(--u) * -13); width: fit-content; max-width: calc(100% - calc(var(--u) * 16)); margin: 0 auto; padding: calc(var(--u) * 3) calc(var(--u) * 11) calc(var(--u) * 2); text-align: center; }
@@ -164,9 +169,10 @@
     #place, #boss { left: calc(var(--left) + calc(var(--u) * 52)); right: calc(var(--right) + calc(var(--u) * 98)); } #toast { top: calc(var(--top) + calc(var(--u) * 26)); left: calc(var(--left) + calc(var(--u) * 50)); right: calc(var(--right) + calc(var(--u) * 50)); }
     #pad { bottom: var(--bottom); } #combo { bottom: calc(var(--bottom) + calc(var(--u) * 9) + 2 * var(--big)); } #tools { grid-auto-flow: column; } body.building { --lift: 0px; } #parts { grid-template-columns: repeat(5, var(--loop)); }
     #grid, #chestGrid { grid-template-columns: repeat(10, var(--slot)); } #inventory { width: calc(10 * var(--slot) + calc(var(--u) * 34)); max-width: none; } #grid { margin-top: calc(var(--u) * 9); }
-    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: calc(var(--u) * 3) calc(var(--u) * 40) 0 calc(var(--u) * 33); } #armor { grid-column: auto; } #figureOpen { top: calc(var(--u) * 4); } #inventory header { top: calc(var(--u) * 3); right: calc(var(--u) * 12); } #hint { flex-direction: row; height: calc(var(--u) * 30); margin-top: calc(var(--u) * 4); gap: calc(var(--u) * 6); } .does { flex-direction: column; justify-content: center; align-items: flex-end; } #hint b { display: inline; } #hint b::after { content: ": "; }
+    #wornRow { grid-template-columns: auto minmax(0, 1fr); align-items: center; padding: calc(var(--u) * 3) calc(var(--u) * 40) 0 calc(var(--u) * 33); } #armor { grid-column: auto; } #wornRow { padding-right: calc(var(--u) * 66); } #figureOpen { top: calc(var(--u) * 4); } #inventory header { top: calc(var(--u) * 3); right: calc(var(--u) * 12); } #hint { flex-direction: row; height: calc(var(--u) * 30); margin-top: calc(var(--u) * 4); gap: calc(var(--u) * 6); } .does { flex-direction: column; justify-content: center; align-items: flex-end; } #hint b { display: inline; } #hint b::after { content: ": "; }
     body.chest #inventory { padding: calc(var(--u) * 11) 0 calc(var(--u) * 3); } body.chest #inventory header { top: calc(var(--u) * -3); right: calc(var(--u) * -13); } #chestButtons { justify-content: center; padding: calc(var(--u) * 3) calc(var(--u) * 9) calc(var(--u) * 2); } #chestButtons button { flex: 0 1 auto; }
     #craft { max-width: calc(var(--u) * 300); height: min(calc(100% - var(--top) - var(--bottom)), calc(var(--u) * 168)); padding: calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 7); gap: calc(var(--u) * 3) calc(var(--u) * 6); grid-template: "head info" auto "tabs info" auto "list info" minmax(0, 1fr) "oven foot" auto / minmax(0, 1fr) minmax(0, 1fr); } #craft header { grid-area: head; justify-content: flex-start; flex-direction: row-reverse; } #craft h2 { flex: 1; } #tabs { grid-area: tabs; } #recipes { grid-area: list; } #recipe { grid-area: info; } #oven { grid-area: oven; } #craftButtons { grid-area: foot; }
+    #scars { max-width: calc(var(--u) * 290); height: min(calc(100% - var(--top) - var(--bottom)), calc(var(--u) * 158)); padding: calc(var(--u) * 7) calc(var(--u) * 9) calc(var(--u) * 8); gap: calc(var(--u) * 3) calc(var(--u) * 8); grid-template: "tree head" auto "tree info" minmax(0, 1fr) "tree foot" auto / calc(var(--u) * 128) minmax(0, 1fr); } .branch { gap: calc(var(--u) * 3); } #scars header i { width: calc(var(--u) * 48); } #scarsOpen { top: calc(var(--u) * 4); right: calc(var(--u) * 36); } 
     #ask { max-width: calc(var(--u) * 236); } #askButtons { grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 84), 1fr)); } #ask .picture, #ask .slab { float: left; margin: 0 calc(var(--u) * 8) calc(var(--u) * 3) 0; } #ask .knock { width: auto; margin-left: calc(var(--u) * 92); }
     #ask.talk { left: calc(var(--left) + calc(var(--u) * 82)); right: calc(var(--right) + calc(var(--u) * 2)); width: auto; max-width: calc(var(--u) * 210); max-height: calc(100% - var(--top) - var(--bottom)); } #ask.talk #askFace { left: calc(var(--u) * -80); top: auto; bottom: 0; } #ask.talk #askTitle { left: calc(var(--u) * -76); top: auto; bottom: calc(var(--u) * 62); max-width: calc(var(--u) * 76); padding: calc(var(--u) * 3) calc(var(--u) * 9); } #ask.talk #askButtons { grid-template-columns: 1fr; } #ask.talk #askButtons.pairs { grid-template-columns: 1fr 1fr; } #ask.letter { max-width: calc(var(--u) * 250); }
     #book { max-width: calc(var(--u) * 268); } .options { grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 6) calc(var(--u) * 10); } #map { gap: calc(var(--u) * 8); padding: calc(var(--u) * 5) calc(var(--u) * 14) calc(var(--u) * 6); } #map footer { flex-wrap: nowrap; } #mapText { flex-basis: calc(var(--u) * 64); }
@@ -189,7 +195,7 @@
 <div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button></div>
 <section id="inventory" class="panel" aria-label="Rucksack" hidden>
   <header><h2 id="bagTitle">Rucksack</h2><button class="close" type="button" aria-label="Schließen"></button></header>
-  <button id="figureOpen" type="button" aria-label="Deine Figur"></button>
+  <button id="figureOpen" type="button" aria-label="Deine Figur"></button><button id="scarsOpen" type="button" aria-label="Narben"></button>
   <div id="wornRow"><div id="worn"></div><p id="armor"></p></div>
   <div id="chestGrid"></div>
   <div id="grid"></div>
@@ -220,6 +226,12 @@
   <header><h2>Karte</h2><span><button id="mapOut" type="button" aria-label="Kleiner"></button><button id="mapIn" type="button" aria-label="Größer"></button><button class="close" type="button" aria-label="Schließen"></button></span></header>
   <canvas id="mapView" width="1" height="1"></canvas>
   <footer><p id="mapText"></p><button id="mapDrop" type="button" hidden>Löschen</button><button id="mapGo" type="button" hidden></button></footer>
+</section>
+<section id="scars" class="panel" aria-label="Narben" hidden>
+  <header><h2>Narben</h2><div><p id="scarCount"></p><i><b id="scarBar"></b></i></div><button class="close" type="button" aria-label="Schließen"></button></header>
+  <div id="scarTree"></div>
+  <div id="scarInfo"></div>
+  <div id="scarButtons" class="choice"></div>
 </section>
 <div id="more" hidden></div>
 <div class="bar" id="partsBar"><div id="parts"></div></div>
@@ -4615,7 +4627,7 @@ const runeSlot = document.createElement("button"); // die Rune in deiner Hand, a
 runeSlot.type = "button"; runeSlot.className = "slot full"; runeSlot.id = "runeSlot"; runeSlot.addEventListener("click", () => { nextRune(); showInventory(); }); $("worn").append(runeSlot);
 let wornShown = "";
 function showWorn() {
-  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune);
+  const rune = activeRune(), state = Object.values(vitals.worn).join() + rune + runeLevel(rune) + armorShare() + freeScars();
   if (state === wornShown) return;
   wornShown = state;
   for (const button of wornButtons) {
@@ -4623,6 +4635,7 @@ function showWorn() {
     fillSlot(button, id ?? armorId(place, "greyeisen")); button.classList.toggle("full", !!id); button.setAttribute("aria-label", `${WEAR[place]}: ${id ? ITEMS[id].name : "nichts"}`);
   }
   runeSlot.hidden = !rune; if (rune) { fillSlot(runeSlot, "rune" + rune + runeLevel(rune)); runeSlot.setAttribute("aria-label", `Rune: ${RUNES[rune].name} ${ROMAN[runeLevel(rune)]}`); }
+  $("scarsOpen").textContent = freeScars() || ""; $("scarsOpen").setAttribute("aria-label", freeScars() ? `Narben, ${freeScars()} frei` : "Narben"); // Zahl am Rindenstück
   $("armor").replaceChildren(armorShare() ? effectOf({ armor: armorShare() }) : "Keine Rüstung an");
 }
 let bagDirty = false;
@@ -4634,10 +4647,10 @@ function refreshBag() {
 }
 
 // Es ist immer höchstens ein Fenster offen
-const PANELS = ["inventory", "craft", "book", "ask", "figure", "map"];
+const PANELS = ["inventory", "craft", "book", "ask", "figure", "map", "scars"];
 let panel = null;
 const STATION_SKINS = { schmelzofen: "steinofen", harzofen: "harzstein", ritualaltar: "altarstein", lagerfeuer: "feuerstelle" };
-const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte" };
+const skinOf = { inventory: () => chest ? "truhe" : "rucksack", craft: () => STATION_SKINS[craftTab] ?? "werkbank", book: () => "buch", ask: () => askSkin, figure: () => "spiegel", map: () => "karte", scars: () => "borke" };
 function dressPanel() { if (panel) { dress($(panel), skinOf[panel]()); paintDress($(panel)); } } // das offene Fenster sieht aus wie das Ding, das es ist
 function openPanel(id, box = null) { // box = offene Kiste
   if (panel === id && box === chest) { dressPanel(); return; }
@@ -4652,6 +4665,7 @@ function openPanel(id, box = null) { // box = offene Kiste
   if (id === "book") showBook();
   if (id === "figure") showFigure();
   if (id === "map") showMap();
+  if (id === "scars") showScars();
   dressPanel();
 }
 const mirrorFace = new Image(); mirrorFace.alt = ""; $("figureOpen").append(mirrorFace);
@@ -4894,7 +4908,7 @@ function craft(recipe) {
   if (recipe.build) { startPlacing(recipe.id); return; }
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
-    takeAll(recipe.needs);
+    takeAll(recipe.needs); keepScraps(recipe.needs);
     if (TOOLS[recipe.id]) { const { tool, style } = TOOLS[recipe.id]; if (style) wielded[tool] = recipe.id; else delete wielded[tool]; } // ab jetzt wieder das stärkste, einen neuen Hammer will man gleich ausprobieren
     const rest = addItem(recipe.id, recipe.count ?? 1);
     if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
@@ -5475,7 +5489,7 @@ function growPlants(ticks) {
   const guards = [...placed].filter(([, thing]) => thing.id === "vogelscheuche").map(([key]) => key.split(",").map(Number));
   for (const [key, thing] of placed) if (KEEPERS[thing.id]) growKeeper(key, thing, ticks); else if (thing.id === "pflanze" && thing.grown < PLANT_TIME) {
     const [x, y] = key.split(",").map(Number), watched = guards.some(([gx, gy]) => Math.max(Math.abs(gx - x), Math.abs(gy - y)) <= 5);
-    thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1));
+    thing.grown = Math.min(PLANT_TIME, thing.grown + ticks * (watched ? 1.6 : 1) * (scarred("daumen") ? 1.4 : 1));
   }
 }
 function tendPlant(x, y) { // ernten, düngen oder nur ansehen
@@ -5487,7 +5501,7 @@ function tendPlant(x, y) { // ernten, düngen oder nur ansehen
     return;
   }
   placed.delete(x + "," + y); refreshTile(x, y);
-  dropItem(crop, thing.kind === "kuerbis" ? 1 : 1 + Math.round(Math.random() * 1.4), x * TILE + 8, y * TILE + 9, { vy: 0.5 });
+  dropItem(crop, (thing.kind === "kuerbis" ? 1 : 1 + Math.round(Math.random() * 1.4)) + (scarred("daumen") ? 1 : 0), x * TILE + 8, y * TILE + 9, { vy: 0.5 });
   dropItem("samen", Math.random() < 0.45 ? 2 : 1, x * TILE + 8, y * TILE + 9);
   burst(x * TILE + 8, y * TILE + 11, 3, ["#4a3228", "#4a2a1e", "#4f8a44"], 12); sound("harvest"); hint("harvest" + thing.kind, `${name}. ${grown}`, 2600); save();
 }
@@ -7115,7 +7129,7 @@ function hitTarget({ target: aim, id }) {
   const now = harvestAt(aim.x, aim.y);
   if (!now || now.key !== aim.key) return; // inzwischen verschwunden
   const cx = (now.left + now.wide / 2) * TILE, cy = (now.top + now.high) * TILE - 6, isTree = now.tool === "axe";
-  const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power);
+  const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power * (scarred("ruhig") ? 1.35 : 1));
   damage.set(now.key, { hurt, at: clock });
   const tree = TREES[now.kind], colors = isTree ? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
   const [fx, fy] = FACING[hero.dir], edgeX = hero.x + 8 + fx * 13, edgeY = hero.y + 12 + fy * 9;
@@ -7570,7 +7584,7 @@ let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
 const guard = { held: false, at: -99, up: -99, flash: -99 };
 const maxLife = () => vitals.hearts * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
-const armorShare = () => Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0);
+const armorShare = () => 1 - (1 - Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0)) * (scarred("haut") ? 0.88 : 1);
 
 function healHero(amount) {
   if (vitals.dead || vitals.life >= maxLife()) return;
@@ -7622,16 +7636,16 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
-  if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
+  const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
   shakeOffWeb(); roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
-  vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
+  vitals.stamina -= cost * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + (scarred("rolle") ? 20 : 15));
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
   return true;
 }
 function updateRoll() {
-  const speed = 4.3 * (1 - roll.t / ROLL_TIME * 0.75);
+  const speed = (scarred("rolle") ? 5.3 : 4.3) * (1 - roll.t / ROLL_TIME * 0.75);
   if (roll.x) moveAxis("x", roll.x * speed, !roll.y);
   if (roll.y) moveAxis("y", roll.y * speed, !roll.x);
   pickUp();
@@ -7647,7 +7661,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (scarred("atem") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -7690,11 +7704,12 @@ function takeOff(place) {
 // Tod: Alles, was du bei dir hattest, trägt jetzt dein altes Ich
 function homeSpot() { return bedSpot() ?? [(halls[0].left + 1) * TILE, (halls[0].top + 3) * TILE]; } // hier wacht man auf: neben dem eigenen Bett, sonst in der Hütte
 function die() {
-  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), items = [...slots, ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
+  if (lastGasp()) return;
+  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), belt = scarred("naht") ? slots.slice(0, HOTBAR) : [], items = [...slots.slice(belt.length), ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
   Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
-  slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
+  slots = Array.from({ length: SLOTS }, (_, i) => belt[i] ?? null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
   releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = aim = hand = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); unread = unread.filter(one => one.keep); shakeScreen(9); sound("death");
   showDeath(items.length > 0); writeSave();
@@ -8051,7 +8066,7 @@ function hurtFoe(foe, damage, dx, dy, info = {}) {
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }
-  if (foe.state === "stun" || foe.state === "trapped") damage *= 1.35;
+  if (foe.state === "stun" || foe.state === "trapped") damage *= 1.35; if (scarred("blut") && foe.hp < foe.max / 2 && !foe.boss) damage *= 1.4;
   foe.hp -= damage; foe.flash = 6; foe.hurtAt = clock;
   floatText(Math.max(1, Math.round(damage)) + (info.lucky ? "!" : ""), foe.x, foe.y - foe.z - kind.tall - 5, info.lucky ? "#ffd866" : "#f0ece0");
   burst(foe.x, foe.y, foe.z + kind.tall / 2, kind.colors, 5, 0.9);
@@ -9111,7 +9126,7 @@ const startleHens = () => { for (const hen of animals) if (hen.type === "huhn" &
 
 // VERSTAND: sinkt im Dunkeln, erholt sich an jedem Licht, das irgendwo steht, und im eigenen Haus
 const MIND_FALL = 100 / (MINUTE * 6.5), MIND_RISE = 100 / MINUTE;
-const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount); showDread(); };
+const calmMind = amount => { vitals.mind = Math.min(100, vitals.mind + amount); }, shockMind = amount => { vitals.mind = Math.max(0, vitals.mind - amount * (scarred("kopf") ? 0.6 : 1)); showDread(); };
 const WHISPERS = [["PSST", "HALLO?", "HIER DRÜBEN", "NA KOMM", "WARTE MAL", "BLEIB DOCH", "NICHT SO LAUT"], ["WAR DIE TÜR ZU?", "LICHT AUS", "DA STEHT EINER", "ZÄHL NOCH MAL NACH", "DU GEHST FALSCH", "DREH DICH UM"], ["NICHT DEINE SCHUHE", "HIER IST NOCH PLATZ", "TIEFER GRABEN", "DU SCHLÄFST NOCH", "MUND AUF", "DU WURZELST SCHON"]];
 const madness = () => vitals.mind >= 70 ? 0 : vitals.mind >= 45 ? 1 : vitals.mind >= 25 ? 2 : 3; // 0 = klar, 3 = fast verloren
 function updateMind() {
@@ -9123,7 +9138,7 @@ function updateMind() {
     else if (heroRoom?.lit) change = MIND_RISE * 1.5; else if (near > 0.1) change = MIND_RISE; else if (heroRoom) change = MIND_RISE * 0.15;
     else if (held > 0.3) change = stage > 1 ? MIND_RISE * 0.06 : 0; // Licht in der Hand hält den Verstand nur fest
     else if (clock > MINUTE * 2) change = -MIND_FALL * [1, 1.12, 1.25, 1.4][zone] * (1 + rainNow() * 0.4) * (stalker ? 1.6 : 1) * (countItem("porzellan") ? 1.5 : 1);
-    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && buffed("still")) change = 0;
+    if (change < 0 && story.ending === "frei") change /= 2; if (change < 0 && scarred("kopf")) change /= 2; if (change < 0 && buffed("still")) change = 0;
     vitals.mind = Math.max(0, Math.min(100, vitals.mind + change * 10));
     if (clock % 30 === 0) showDread();
   }
@@ -9174,7 +9189,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 // LÄRM: Fällen und Abbauen hört man weit. Zu viel davon lockt etwas an.
 const LOUD = 240;
 function makeNoise(amount) {
-  if (vitals.dead || buffed("still")) return;
+  if (vitals.dead || buffed("still")) return; if (scarred("sohlen")) amount /= 2;
   racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
@@ -9897,7 +9912,7 @@ Object.assign(LIGHTS, { stand: makeLight(88, [0, 0, 0], 0.95), standGlow: makeLi
 Object.assign(LOOT, { schatz: { rolls: 5, items: [["barren", 3, 6, 5], ["kristall", 2, 3, 4], ["zahn", 5, 9, 4], ["verband", 2, 4, 2], ["stillkerze", 1, 1, 2]] } });
 LOOT.chest.items.push(["kartenstueck", 1, 1, 1.4]); LOOT.hort.items.push(["kartenstueck", 1, 1, 2]); LOOT.siegel.items.push(["kartenstueck", 1, 1, 2.5]);
 Object.assign(BUFFS, { still: { name: "wirst kaum bemerkt", color: "#a878ff", words: "Auf einmal ist es ganz still um dich." } });
-const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1); // Anteil der Sichtweite, auf die dich Monster bemerken
+const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1) * (scarred("sohlen") ? 0.75 : 1); // Anteil der Sichtweite, auf die dich Monster bemerken
 
 // Wo er steht
 const stallCovers = (x, y) => { const here = trader?.here; return !!here && x >= here.x && x < here.x + 4 && (y === here.y || y === here.y - 1); };
@@ -10147,7 +10162,7 @@ function nextRune() { const list = ownRunes(); if (list.length) chooseRune(list[
 const BURN_TIME_RUNE = [0, 120, 160, 210], BURN_SHARE = [0, 0.3, 0.45, 0.65], CHILL_TIME = [0, 130, 170, 220], FREEZE_TIME = [0, 55, 80, 110], DRINK = [0, 0.16, 0.26, 0.38], WAVE = [0, 0, 56, 74];
 const WOODEN = new Set(["wurzling", "astlaeufer", "wurzelvater", "pflanzer", ...Object.values(GROWN)]), COLD_BLOOD = new Set(["egelbrut", "aaskraehe", "genaehter", "schlaechter"]), BLOODLESS = new Set(["moosling", "nebelfrau", "moosgraf", "schweigende", "letztesonne"]);
 const natureOf = foe => foe.boss?.id ?? foe.type;
-const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
+const runeMight = () => (buffed("rage") ? 1.3 : 1) * (scarred("hand") ? 1.15 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
 function runeHit(foe, info) { // jeder Treffer aus deiner Hand
   const kind = activeRune(); if (!kind || !(info.sword || info.shot) || !touchable(foe)) return;
@@ -10702,7 +10717,7 @@ function updateBombs() {
   }
   bombs = bombs.filter(bomb => !bomb.gone);
 }
-const blastPower = () => Math.max(8, ...slots.map(slot => { const tool = TOOLS[slot?.id]; return tool?.tool === "sword" || tool?.tool === "bow" ? tool.power * 4.6 : 0; }));
+const blastPower = () => Math.max(8, ...slots.map(slot => { const tool = TOOLS[slot?.id]; return tool?.tool === "sword" || tool?.tool === "bow" ? tool.power * 4.6 * (scarred("hand") ? 1.15 : 1) : 0; }));
 function explode(x, y, { power = blastPower(), range = BLAST, sore = 3, cause = "Dein eigener Knallschädel" } = {}) {
   const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), wet = openWater(tx, ty), done = new Set();
   sound("boom", { x, y }, 1.6); shakeScreen(12); freeze = Math.max(freeze, 3); makeNoise(48);
@@ -11280,7 +11295,7 @@ const FOE_NOTES = {
   sargtraeger: "Durch den Deckel kommt von vorne nichts durch. Warten, bis er ausholt, oder um ihn herum. Ein Hammer macht Kleinholz draus.", trommler: "Tut selber kaum was. Solange er trommelt, sind aber alle anderen schneller. Den zuerst.",
   nadelbein: "Wirft Fäden, dann kommt man kaum vom Fleck. Abrollen zerreißt sie.", halber: "Packt einen am Bein und lässt nicht los. Auf die Schwerttaste hämmern, bis er aufgibt.", blaehling: "Platzt. Am besten aus der Ferne abschießen, wenn er gerade bei den anderen steht.", kistenmaul: "Sieht aus wie eine Truhe. Einmal draufhauen, bevor man reinfasst.",
 };
-function foeGone({ type, own, phantom, boss }) { if (!own && !phantom && !boss && type in FOE_NOTES) met[type] = (met[type] ?? 0) + 1; }
+function foeGone(foe) { const { type, own, phantom, boss } = foe; if (!phantom) toughen(foeGrit(foe)); if (!own && !phantom && !boss && type in FOE_NOTES) met[type] = (met[type] ?? 0) + 1; }
 STEPS.push(() => { if (clock % 40) return; for (const foe of foes) if (!foe.gone && !foe.phantom && foe.type in FOE_NOTES && !(foe.type in met) && !["still", "rise", "idle"].includes(foe.state) && heroFrom(foe) < 130) met[foe.type] = 0; });
 function foePages() { // Kapitel im Buch unter Kampf
   const list = Object.keys(FOE_NOTES).filter(type => type in met); if (!list.length) return [];
@@ -11307,6 +11322,131 @@ Object.assign(SOUNDS, {
 Object.assign(VOICES, { kahlwolf: ["snarl", 1.2], knochenschuetze: ["clack", 1.4], sargtraeger: ["groan", 0.5], trommler: ["giggle", 0.9], nadelbein: ["needles", 1.4], halber: ["drag", 1.4], blaehling: ["bubble", 1.4], kistenmaul: ["creak", 1.1] });
 STEPS.push(() => { updateHold(); updateBoxes(); updatePacks(); });
 HELP["Kämpfen"].splice(9, 0, ["Meuten", "Manche Monster ziehen zusammen los. Der mit der Standarte ist der Anführer. Über ihm siehst du, was er ruft: Beim Kreis umzingeln sie dich, beim roten Kreuz greifen alle zugleich an, beim Pfeil ziehen sie sich zurück.", "Fällt der Anführer, laufen die anderen erst mal weg. Wen du schon getroffen hast, steht im Buch unter Kampf."]);
+
+// ===== 11V-NARBEN =====
+// NARBEN: Wer durchhält, bekommt Narben. Dafür ritzt du dir Fähigkeiten in ein Stück Rinde.
+const SCARS = {
+  hand: { name: "Schwere Hand", text: "Du haust 15 % fester zu, egal womit.", art: ["..###.###....", ".#...#...##..", ".#...#...#.#.", ".#...#...#.#.", ".###########.", ".#.........#.", ".#..####...#.", ".#..#......#.", "..#.......#..", "..#########.."] },
+  haut: { name: "Dicke Haut", text: "Treffer tun 12 % weniger weh, auch ohne Rüstung.", art: [".###########.", ".#....#....#.", ".#....#....#.", ".###########.", ".#..#...#..#.", ".#..#...#..#.", "..#########..", "..#...#...#..", "...#..#..#...", "....#.#.#....", ".....###....."] },
+  blut: { name: "Blutgeruch", text: "Wer schon halb tot ist, bekommt von dir noch mal 40 % mehr ab.", art: ["......#......", ".....#.#.....", ".....#.#.....", "....#...#....", "...#.....#...", "...#.....#...", "..#..#....#..", "..#..#....#..", "..#...##..#..", "...#.....#...", "....#####...."] },
+  noch: { name: "Noch nicht", text: "Ein tödlicher Treffer lässt dir ein halbes Herz. Klappt alle fünf Minuten.", art: ["..###...###..", ".#...#.#...#.", "#.....#.....#", "#....#......#", "#.....##....#", ".#......#..#.", "..#....#..#..", "...#...#.#...", "....#...#....", ".....#.#.....", "......#......"] },
+  sohlen: { name: "Leise Sohlen", text: "Du machst nur halb so viel Lärm, und Monster merken dich später.", art: [".....#.#.....", "...#.#.#.#...", "...#.#.#.##..", ".........##..", "..######.....", ".########....", ".#########...", "..########...", "...######....", "....#####....", ".....###....."] },
+  atem: { name: "Langer Atem", text: "Deine Ausdauer kommt um die Hälfte schneller wieder.", art: [".......###...", "......#...#..", "..........#..", "..########...", ".............", "###########..", "...........#.", "...........#.", ".######...#..", ".......#.....", ".....##......"] },
+  rolle: { name: "Krummer Rücken", text: "Du rollst weiter, und es kostet dich weniger Puste.", art: ["...#####.....", "..#.....#..#.", ".#.......#.#.", "#.........##.", "#.......####.", "#............", "#...........#", ".#.........#.", "..#.......#..", "...##...##...", ".....###....."] },
+  rempeln: { name: "Aus dem Weg", text: "Rollst du in ein Monster rein, fällt es um. Nur die ganz Dicken nicht.", art: ["#.....#.....#", ".#....#....#.", "..#...#...#..", "...#.....#...", ".....###.....", "###..###..###", ".....###.....", "...#.....#...", "..#...#...#..", ".#....#....#.", "#.....#.....#"] },
+  katze: { name: "Katzenaugen", text: "Du siehst im Dunkeln weiter, auch ohne Fackel.", art: ["....#####....", "..##..#..##..", ".#...###...#.", "#....###....#", "#....###....#", "#....###....#", ".#...###...#.", "..##..#..##..", "....#####...."] },
+  kopf: { name: "Kalter Kopf", text: "Der Wald geht dir nur noch halb so schnell an die Nerven.", art: [".....#.....", "...#.#.#...", "....###....", ".#...#...#.", "..#..#..#..", "###########", "..#..#..#..", ".#...#...#.", "....###....", "...#.#.#...", ".....#....."] },
+  blick: { name: "Zweiter Blick", text: "Falsche Truhen und Bäume verraten sich an den Augen. Rissige Wände glitzern.", art: ["..#...#...#..", "...#..#..#...", ".............", "...#######...", "..#..###..#..", ".#...#.#...#.", "..#..###..#..", "...#######...", ".............", "...#..#..#...", "..#...#...#.."] },
+  nase: { name: "Spürnase", text: "Volle Truhen in der Nähe funkeln am Bildrand.", art: ["......#......", ".....#.......", ".....#.......", "....#........", "....#........", "...#.........", "..#..........", ".#......##...", ".#...#....#..", "..###.####..."] },
+  ruhig: { name: "Ruhige Hand", text: "Bäume und Felsen gehen mit weniger Schlägen kaputt.", art: ["...####......", "..######.....", ".########....", ".#####.##....", ".####...##...", "..##.....##..", "..........##.", "...........##", "............#"] },
+  daumen: { name: "Grüner Daumen", text: "Im Beet wächst alles schneller, und jede Ernte bringt ein Stück mehr.", art: [".###.....###.", "#...##.##...#", "#.....#.....#", ".##...#...##.", "...##.#.##...", "......#......", "......#......", "......#......", "...#######...", ".##.......##."] },
+  reste: { name: "Restekiste", text: "Jedes dritte Mal bleibt beim Bauen etwas übrig.", art: ["......#......", "......#......", "....#####....", "......#......", "......#......", ".###########.", ".#.........#.", ".#...###...#.", ".#.........#.", ".###########."] },
+  naht: { name: "Festgenäht", text: "Stirbst du, bleibt alles im Gürtel bei dir.", art: ["...........##", "..........#.#", ".........#.#.", "........#.#..", ".......#.#...", "..#...#.#....", ".#.#.#.#.....", ".#..##.......", "..#..........", "...##..##..##", ".....##..##.."] },
+};
+const BRANCHES = [["Kampf", ["hand", "haut", "blut", "noch"]], ["Füße", ["sohlen", "atem", "rolle", "rempeln"]], ["Kopf", ["katze", "kopf", "blick", "nase"]], ["Hände", ["ruhig", "daumen", "reste", "naht"]]], SCAR_COST = [1, 2, 2, 3];
+let scars = new Set(), grit = 0, earned = 0, deedsSeen = 0, scarPick = "hand", scarNews = false; // earned = alle Narben bisher, grit = Fortschritt bis zur nächsten
+const scarred = id => scars.has(id), branchOf = id => BRANCHES.find(([, ids]) => ids.includes(id))[1], scarCost = id => SCAR_COST[branchOf(id).indexOf(id)];
+const spentScars = () => [...scars].reduce((sum, id) => sum + scarCost(id), 0), freeScars = () => earned - spentScars(), ALL_SCARS = Object.keys(SCARS).reduce((sum, id) => sum + scarCost(id), 0);
+const scarNeeds = id => { const ids = branchOf(id), i = ids.indexOf(id); return i && !scarred(ids[i - 1]) ? ids[i - 1] : null; }; // erst die Kerbe darüber
+const gritNeed = n => 40 + n * 10; // so viel braucht die nächste Narbe
+
+// PUNKTE FÜRS ÜBERLEBEN: jede Minute zählt, dazu Kämpfe, Ruinen, Rätsel und überstandene Belagerungen
+const deedsNow = () => found.size * 8 + solved.size * 10 + sieges * 25;
+function toughen(amount) {
+  if (earned >= ALL_SCARS || vitals.dead) return; grit += amount; let fresh = 0; while (grit >= gritNeed(earned) && earned < ALL_SCARS) { grit -= gritNeed(earned); earned++; fresh++; }
+  if (!fresh) return; scarNews = true; $("bag").classList.add("news"); sound("scratch"); announce(fresh > 1 ? `${fresh} Narben mehr.` : "Wieder eine Narbe mehr.", 2200); hint("scars", "Für Narben kannst du dir was in die Rinde ritzen. Der Knopf dafür ist oben im Rucksack.", 5600);
+  for (let i = 0; i < 14; i++) particles.push({ x: hero.x + 2 + Math.random() * 12, y: hero.y + 14, z: 2 + Math.random() * 12, vx: 0, vy: 0, vz: 0.3 + Math.random() * 0.4, fall: 0, life: 30, color: i % 2 ? "#c8323f" : "#8c1f34", size: 1, glow: true }); save();
+}
+const foeGrit = ({ level = 0, chief, boss, own }) => boss ? 90 : own ? 20 : 2 + level * 2 + (chief ? 28 : 0);
+STEPS.push(() => {
+  if (clock % 30 === 0) { const now = deedsNow(); if (now > deedsSeen) toughen(now - deedsSeen); deedsSeen = now; }
+  if (clock % MINUTE === 0) toughen(5);
+});
+
+// WAS DIE NARBEN KÖNNEN. Zahlen, die andere Dateien abfragen
+const lastGasp = () => { // Noch nicht: ein tödlicher Treffer lässt dich stehen
+  if (!scarred("noch") || clock < (vitals.gasp ?? 0)) return false;
+  Object.assign(vitals, { gasp: clock + MINUTE * 5, life: 1, safe: clock + 100, hurtAt: clock, stun: 0 }); const [x, y] = feet(); grabbed = null; freeze = Math.max(freeze, 14); shakeScreen(9); sound("gasp"); announce("Noch nicht!", 1700);
+  rings.push({ x, y: y - 6, t: 0, size: 78, life: 24, slow: true, tint: "200, 50, 63" }); burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 30, 2);
+  for (const foe of foes) { const far = heroFrom(foe); if (foe.gone || foe.hidden || foe.boss || far > 74 || ["still", "rise", "trapped"].includes(foe.state)) continue; stunFoe(foe, 80); foe.vx += (foe.x - x) / (far || 1) * 5; foe.vy += (foe.y - y) / (far || 1) * 5; }
+  return true;
+};
+STEPS.push(() => { // Aus dem Weg: in der Rolle rempelst du alles um
+  if (!roll || !scarred("rempeln")) return; const [x, y] = feet();
+  for (const foe of foes) { if (foe.gone || foe.hidden || foe.boss || foe.popped || foe.kind.weight > 3.5 || (foe.kind.flies && foe.z > 8) || roll.hit?.has(foe) || ["still", "rise", "trapped"].includes(foe.state) || Math.hypot(foe.x - x, foe.y - y) > foe.r + 9) continue; (roll.hit ??= new Set()).add(foe); stunFoe(foe, 55); foe.vx += roll.x * 4; foe.vy += roll.y * 4; burst(foe.x, foe.y, 8, ["#988068", "#6c584a", "#f0ece0"], 9, 1.1); sound("bump", foe); shakeScreen(3); }
+});
+LIGHTS.heroWide = makeLight(104, [0, 0, 0], 0.88);
+let chestTrail = []; // Spürnase: volle Truhen in der Nähe
+STEPS.push(() => {
+  if (clock % 40 || !scarred("nase")) return; const [hx, hy] = feet(), list = [];
+  if (inside?.cave) for (const [x, y] of inside.chests ?? []) { if (!taken.has(x + "," + y)) list.push([x, y]); }
+  else if (!inside) for (const ruin of ruinsNear()) for (let y = ruin.top; y <= ruin.bottom; y++) for (let x = ruin.left; x <= ruin.right; x++) { const { part } = tileAt(x, y); if (part && RUIN_PARTS[part].loot === "chest" && !taken.has(x + "," + y)) list.push([x, y]); }
+  chestTrail = list.map(([x, y]) => [x, y, Math.hypot(x * TILE + 8 - hx, y * TILE + 8 - hy)]).filter(one => one[2] < 26 * TILE).sort((a, b) => a[2] - b[2]).slice(0, 3);
+});
+const twinkle = (x, y, t, color) => { const r = t < 5 || t > 19 ? 0 : t < 9 || t > 15 ? 1 : 2; ctx.fillStyle = color; ctx.fillRect(x - r, y, 1 + 2 * r, 1); ctx.fillRect(x, y - r, 1, 1 + 2 * r); };
+OVER_PAINTERS.push(() => {
+  if (scarred("nase")) for (const [x, y] of chestTrail) {
+    if (taken.has(x + "," + y)) continue; const px = x * TILE + 8 - camera.x, py = y * TILE + 2 - camera.y, cx = viewW / 2, cy = viewH / 2, over = Math.max(Math.abs(px - cx) / (cx - 9), Math.abs(py - cy) / (cy - 34)), t = (clock + x * 17 + y * 5) % 70; if (t > 24) continue;
+    if (over <= 1) twinkle(px + 3, py, t, "#ffe9a0"); else { const ex = Math.round(cx + (px - cx) / over), ey = Math.round(cy + (py - cy) / over); twinkle(ex, ey, t, "#ffd866"); }
+  }
+  if (!scarred("blick")) return;
+  for (const foe of foes) if (!foe.gone && foe.state === "still" && (foe.kind.mimic || foe.type === "astlaeufer") && (clock + Math.round(foe.x)) % 90 < 60) { const x = Math.round(foe.x) - camera.x, y = Math.round(foe.y) - camera.y - (foe.kind.mimic ? 10 : 24); ctx.fillStyle = "#ff5050"; ctx.fillRect(x - 4, y, 2, 1); ctx.fillRect(x + 3, y, 2, 1); }
+  if (inside?.niche && !taken.has(inside.niche.x + "," + inside.niche.y)) { const t = clock % 60; if (t < 24) twinkle(inside.niche.x * TILE + 5 + (clock / 60 | 0) % 3 * 4 - camera.x, inside.niche.y * TILE + 3 + (clock / 60 | 0) % 2 * 6 - camera.y, t, "#b8e0ff"); }
+});
+function keepScraps(needs) { // Restekiste
+  if (!scarred("reste") || Math.random() > 1 / 3) return; const ids = Object.keys(needs), id = ids[Math.floor(Math.random() * ids.length)], count = Math.max(1, Math.floor(needs[id] / 2)); give(id, count); toastGain(id, count);
+}
+
+// DAS STÜCK RINDE: Fenster zum Einritzen
+const CORK = ["#0e0908", "#1c1411", "#2a1f19", "#392b22", "#4a3a2d", "#5e4b3a"], PEELED = ["#6e5234", "#8a6a44", "#a88656", "#c4a270"], WELT = ["#2e2119", "#3c2c21", "#4a382a"];
+const scarState = id => scarred(id) ? "learned" : scarNeeds(id) ? "locked" : freeScars() >= scarCost(id) ? "open" : "dear";
+SKINS.borke = { pad: [6, 6, 9, 6], parts: "#scarTree .scar, #scarInfo", state: () => Object.keys(SCARS).map(scarState).join(), paint(p, w, h, spots) {
+  const cut = (n, s, amp) => Array.from({ length: n + 14 }, (_, i) => (soft(i / 7, s) - 0.5) * amp + (soft(i / 1.9, s + 5) - 0.5) * amp * 0.5), l = cut(h, 13, 8), e = cut(h, 14, 8), t = cut(w, 15, 6), u = cut(w, 16, 8), inside = (x, y) => x >= (l[y + 6] ?? 0) && x < w + (e[y + 6] ?? 0) && y >= (t[x + 6] ?? 0) && y < h + (u[x + 6] ?? 0);
+  for (let i = 0; i < 6; i++) p.dim(3 + i, h + 2 + i, w - 6 - 2 * i, 1, 0.45 - i * 0.06);
+  const groove = (x, y) => { const bend = (cloudy(x / 34, y / 50, 8) - 0.5) * 12, v = cloudy((x + bend) / 6, y / 30, 9), c = Math.abs(v - 0.5), cross = cloudy(x / 13, y / 3.2, 21); return (c < 0.05 ? 0.7 : c < 0.1 ? 0.36 : 0) + (cross > 0.86 ? 0.3 : 0); };
+  p.fill(-6, -6, w + 12, h + 14, inside, CORK, (x, y) => 0.66 - groove(x, y) + (cloudy(x / 3.4, y / 6, 4) - 0.5) * 0.42 + (mix(x, y, 6) - 0.5) * 0.12 - (Math.min(x, w - x) < 6 ? 0.16 : 0) - y / h * 0.1);
+  p.edge(-6, -6, w + 12, h + 14, inside, "#080504", "#8a6e52", CORK[0]);
+  for (let n = 0; n < 60; n++) { const y = mix(n, 1, 31) * h, side = mix(n, 2, 31) < 0.55, x = side ? mix(n, 3, 31) ** 2 * 12 : w - mix(n, 3, 31) ** 2 * 12; for (let i = 0; i < 7; i++) { const px = Math.round(x + (mix(n, i, 32) - 0.5) * 6), py = Math.round(y + (mix(n, i, 33) - 0.5) * 4); if (inside(px, py)) p.put(px, py, ["#2e4426", "#3e5a30", "#54763c", "#22341e"][Math.floor(mix(n, i, 34) * 4)]); } } // Moos an den Rändern
+  const discs = spots.filter(({ part }) => part.classList.contains("scar")), info = spots.find(({ part }) => part.id === "scarInfo");
+  for (const [, ids] of BRANCHES) for (let i = 1; i < ids.length; i++) { // Kerbe von einem Zeichen zum nächsten
+    const a = discs.find(({ part }) => part.dataset.scar === ids[i - 1]), b = discs.find(({ part }) => part.dataset.scar === ids[i]); if (!a || !b) continue; const x = a.x + (a.w >> 1), wet = scarred(ids[i]), way = scarred(ids[i - 1]);
+    for (let y = a.y + (a.h >> 1); y < b.y + (b.h >> 1); y++) { const o = Math.round((soft(y / 5, x) - 0.5) * 2); p.put(x + o - 1, y, "#0a0605"); p.put(x + o, y, wet ? "#a01c30" : way ? "#8a6a44" : "#150e0b"); p.put(x + o + 1, y, wet ? "#5c101c" : way ? "#5e452c" : "#0a0605"); p.put(x + o + 2, y, "#6a5442"); }
+  }
+  discs.forEach(({ part, x, y, w: a, h: b }, n) => {
+    const id = part.dataset.scar, state = scarState(id), cx = x + a / 2 - 0.5, cy = y + b / 2 - 0.5, round = (px, py) => { const turn = Math.atan2(py - cy, px - cx); return Math.hypot((px - cx) / (a / 2 - 1), (py - cy) / (b / 2 - 1)) < 1 - soft((turn + 3.2) * 3, n + 50) * 0.16; };
+    p.fill(x, y, a, b, round, state === "locked" ? WELT : PEELED, (px, py) => (state === "locked" ? 0.5 : state === "dear" ? 0.24 : 0.62) + (cloudy(px / 2.6, py / 11, n) - 0.5) * 0.7 - (py - y) / b * 0.24); p.edge(x, y, a, b, round, "#0a0605", null, null); for (let py = y; py < y + b; py++) for (let px = x; px < x + a; px++) if (round(px, py) && !round(px, py - 1)) p.put(px, py, state === "locked" ? "#1a120e" : "#4a3420"); // Rinde wirft Schatten
+    const { art } = SCARS[id], left = Math.round(cx - art[0].length / 2 + 0.5), top = Math.round(cy - art.length / 2 + 0.5), dark = { learned: "#b01c30", open: "#241309", dear: "#241309", locked: "#17100c" }[state], light = { learned: "#f0787c", open: "#ecd0a0", dear: "#a88656", locked: "#5a4636" }[state];
+    art.forEach((row, j) => [...row].forEach((key, i) => { if (key === "#" && row[i + 1] !== "#" && round(left + i + 1, top + j + 1)) p.put(left + i + 1, top + j + 1, light); })); art.forEach((row, j) => [...row].forEach((key, i) => { if (key === "#") p.put(left + i, top + j, dark); }));
+    if (state !== "learned") return; for (let k = 0; k < 3; k++) { const dx = Math.round(cx + (mix(n, k, 61) - 0.5) * (a - 10)), from = Math.round(cy + b * 0.28), long = 5 + Math.floor(mix(n, k, 62) * 11); for (let i = 0; i < long; i++) p.put(dx, from + i, i > long - 3 ? "#d83848" : i % 4 ? "#a01c30" : "#7c1626"); p.put(dx + 1, from + long - 2, "#7c1626"); p.put(dx, from + long, "#5c101c"); } // blutet nach
+  });
+  if (info) { const { x, y, w: a, h: b } = info; p.dim(x + 2, y + b, a - 2, 3, 0.35); layLeather(p, x, y, a, b, { tones: LEATHER_DARK, r: 3, s: 24, lit: 0.62, wob: 1.2, folds: 0.6 }); p.stitch([[x + 2, y + 2], [x + a - 3, y + 2], [x + a - 3, y + b - 3], [x + 2, y + b - 3], [x + 2, y + 2]]); for (const [px, py] of [[x + 3, y + 3], [x + a - 5, y + 3], [x + 3, y + b - 5], [x + a - 5, y + b - 5]]) layStud(p, px, py); }
+} };
+TRIMS.scarbit = [24, 22, p => { // Knopf an der Rucksackklappe: ein Stück Rinde mit drei blutigen Kratzern
+  const inside = (x, y) => x >= 1 + (soft(y / 3, 4) - 0.5) * 2 && x < 22 + (soft(y / 3, 5) - 0.5) * 2 && y >= 2 + (soft(x / 3, 6) - 0.5) * 2 && y < 20 + (soft(x / 3, 7) - 0.5) * 2; p.fill(0, 0, 24, 22, inside, CORK, (x, y) => { const c = Math.abs(cloudy(x / 4, y / 13, 9) - 0.5); return 0.8 - (c < 0.08 ? 0.5 : 0) + (mix(x, y, 3) - 0.5) * 0.3; }); p.edge(0, 0, 24, 22, inside, "#0a0605", "#8a6e52", CORK[0]);
+  for (const x of [7, 11, 15]) for (let y = 5; y < 17; y++) { const px = Math.round(x + (16 - y) * 0.25), thin = y < 7 || y > 15; if (!thin) { p.put(px, y, "#c8323f"); p.put(px + 1, y, "#7c1626"); } else p.put(px, y, "#7c1626"); p.put(px - 1, y, "#120a08"); }
+}];
+function showScars() {
+  scarNews = false; $("bag").classList.remove("news"); const free = freeScars(), { name, text } = SCARS[scarPick], cost = scarCost(scarPick), needs = scarNeeds(scarPick), learned = scarred(scarPick);
+  $("scarCount").textContent = earned >= ALL_SCARS && !free ? "Alles drin" : `${free} frei`; $("scarBar").style.width = (earned >= ALL_SCARS ? 100 : Math.round(grit / gritNeed(earned) * 100)) + "%";
+  $("scarTree").replaceChildren(...BRANCHES.map(([title, ids]) => { const branch = element("div", undefined, "branch"); branch.append(element("small", title), ...ids.map(id => { const button = element("button", undefined, "scar" + (id === scarPick ? " selected" : "")); button.dataset.scar = id; button.setAttribute("aria-label", SCARS[id].name + (scarred(id) ? ", eingeritzt" : "")); button.addEventListener("click", () => { scarPick = id; showScars(); }); return button; })); return branch; }));
+  $("scarInfo").replaceChildren(element("h3", name), element("p", text));
+  const button = element("button", learned ? "Schon drin" : needs ? "Erst die drüber" : free < cost ? `Kostet ${cost}` : `Einritzen für ${cost}`, "selected"); button.disabled = learned || !!needs || free < cost; button.addEventListener("click", () => carveScar(scarPick)); $("scarButtons").replaceChildren(button); dressPanel();
+}
+function carveScar(id) {
+  if (scarred(id) || scarNeeds(id) || freeScars() < scarCost(id)) return false; scars.add(id); sound("scratch"); sound("cut", null, 0.6); toast(`${SCARS[id].name} eingeritzt.`, 1500); wornShown = ""; writeSave(); if (panel === "scars") showScars(); return true;
+}
+$("scarsOpen").addEventListener("click", () => openPanel("scars"));
+remember("narben", () => ({ scars: [...scars], grit, earned }), data => {
+  scars = new Set((data?.scars ?? []).filter(id => id in SCARS)); grit = data?.grit ?? 0; earned = data?.earned ?? 0; scarPick = "hand"; scarNews = false; deedsSeen = deedsNow(); chestTrail = [];
+  if (!data && clock > MINUTE) { let sum = clock / MINUTE * 5 + deedsNow() + vitals.tally.foes * 3; while (sum >= gritNeed(earned) && earned < 12) { sum -= gritNeed(earned); earned++; } if (earned) { scarNews = true; cue(200, () => hint("scars", `Du hast schon ${earned === 1 ? "eine Narbe" : earned + " Narben"}. Damit kannst du dir was in die Rinde ritzen, der Knopf ist oben im Rucksack.`, 6400)); } } // für alte Spielstände zählt, was du schon überstanden hast
+  $("bag").classList.toggle("news", scarNews); wornShown = "";
+});
+Object.assign(SOUNDS, {
+  scratch: [0.5, 0.2, ...series(3, i => [rush(1500 + i * 300, 700 + i * 150, 0.13, 0.9, { q: 1.6, attack: 0.02, at: i * 0.12 })]), sing("sine", 220, 146, 0.8, 0.28, { at: 0.3, attack: 0.05 })],
+  gasp: [0.6, 0.4, rush(500, 1900, 0.4, 0.8, { q: 1, attack: 0.25 }), thump(84, 40, 0.3, 1, 0.4), sing("sine", 98, 147, 0.7, 0.4, { at: 0.38, attack: 0.05 })],
+  bump: [0.5, 0, thump(120, 58, 0.12, 1), rush(700, 300, 0.07, 0.7, low)],
+});
+HELP["Kämpfen"].splice(10, 0, ["Narben", "Fürs Durchhalten bekommst du Narben, dazu für Kämpfe, neue Ruinen und gelöste Rätsel. Oben im Rucksack hängt ein Stück Rinde. Da ritzt du dir dafür Sachen rein, die du ab dann kannst.", "Was einmal drin ist, bleibt drin, auch wenn du stirbst."]);
 
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
@@ -11750,7 +11890,7 @@ function draw() {
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
-  else addLight("hero", heroX + 8, heroY + 8);
+  if (!torch || scarred("katze")) addLight(scarred("katze") ? "heroWide" : "hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
   runeLights();
 
