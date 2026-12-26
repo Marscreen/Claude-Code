@@ -3267,6 +3267,40 @@ Object.assign(RUIN_ART, {
   },
 });
 
+// ===== 05S-SEEMONSTER =====
+// BILDER VOM SEE: Ertrunkener, Glotzkrabbe und das Drunter. Haltungen wie in 05d: walk (frame 0 bis 3), wind, hit, stun, still.
+Object.assign(FOE_ART, {
+  ertrunkener(pose, frame, back) { // aufgequollen, Badeanzug von früher, Schwimmreifen mit Entenkopf
+    const p = wider(38, 42, 81, 5), step = gait(frame), y = frame % 2 + (pose === "stun" ? 2 : 0), skin = ["M", "c", "C"], lean = pose === "hit" ? 4 : pose === "wind" ? -3 : 0, open = pose === "hit" || pose === "wind", suit = (x, j) => Math.floor(j / 2) % 2 ? "8" : "w";
+    for (const [s, tones] of [[-1, ["C", "p", "p"]], [1, skin]]) { const lift = s * step > 0 ? 3 : 0, fx = 18 + s * 4 + s * step * 2; bone(p, 18 + s * 3, 27, fx, 37 - lift, 5.6, 4.6, tones); p.rect(fx - 2, 37 - lift, 7, 3, (x, j) => j === 2 ? "p" : tones[1]); }
+    ball(p, 18 + lean * 0.5, 22 + y, 8.6, 9.4, skin, 0.3); for (let j = 14; j < 31; j++) for (let x = 6; x < 32; x++) if (Math.hypot((x - 18 - lean * 0.5) / 8.2, (j - 22 - y) / 9.2) < 1 && j > 15 + y) p.put(x, j, x > 23 ? Math.floor(j / 2) % 2 ? "9" : "1" : suit(x, j));
+    p.poly([[7 + lean * 0.4, 24 + y], [30 + lean * 0.4, 24 + y], [31 + lean * 0.4, 27 + y], [27 + lean * 0.4, 30 + y], [10 + lean * 0.4, 30 + y], [6 + lean * 0.4, 27 + y]], (x, j) => j < 26 + y ? "g" : j > 28 + y ? "f" : (x + j) % 9 === 0 ? "f" : "G"); if (!back) { ball(p, 31 + lean * 0.4, 22 + y, 3, 2.8, ["g", "G", "f"], 0); p.rect(33 + lean * 0.4, 22 + y, 3, 2, "Z"); p.put(31 + lean * 0.4, 21 + y, "k"); } // Schwimmreifen
+    const arm = (dx, dy, tones, off) => { const sx = 18 + lean + off, sy = 17 + y, hx = sx + dx, hy = sy + dy; bone(p, sx, sy, (sx + hx) / 2, (sy + hy) / 2 + (open ? -2 : 2), 4.6, 4, tones); bone(p, (sx + hx) / 2, (sy + hy) / 2 + (open ? -2 : 2), hx, hy, 4, 3.4, tones); ball(p, hx, hy, 2.6, 2.4, tones, 0); for (const j of [-1, 1]) p.put(hx + 3, hy + j, tones[1]); };
+    const reach = pose === "hit" ? [15, 2] : pose === "wind" ? [4, -13] : pose === "stun" ? [2, 13] : [12, 1 + step]; arm(reach[0] - 3, reach[1] + 1, ["C", "p", "p"], -5);
+    const hx = 19 + lean, hy = 9 + y; ball(p, hx, hy, 6.2, 6, skin, 0.2); p.poly([[hx - 7, hy - 1], [hx - 4, hy - 7], [hx + 3, hy - 8], [hx + 6, hy - 4], [hx + 1, hy - 4], [hx - 3, hy - 1], [hx - 4, hy + 7], [hx - 6, hy + 10], [hx - 8, hy + 4]], (x, j) => (x * 3 + j) % 7 < 2 ? "j" : x < hx - 3 ? "D" : "d"); // Tang statt Haar
+    if (!back) { p.rect(hx - 1, hy - 1, 3, 3, "w"); p.rect(hx + 3, hy - 1, 3, 3, "w"); faceDots(p, hx, hy, 4, pose === "stun"); p.rect(hx + 1, hy + 3, 4, open ? 3 : 1, "k"); if (open) p.rect(hx + 2, hy + 4, 2, 1, "8"); p.line(hx - 3, hy - 6, hx - 2, hy + 6, "d"); } else p.poly([[hx - 6, hy - 4], [hx + 6, hy - 4], [hx + 5, hy + 8], [hx - 4, hy + 9]], (x, j) => (x * 3 + j) % 6 < 2 ? "j" : "D");
+    arm(...reach, skin, 4); for (let i = 0; i < 4; i++) p.rect(6 + mix(i, frame, 82) * 25, 30 + mix(i, frame, 83) * 9, 1, 2, "b2"); return p.outline().rows.map(row => row.map(key => key === "b2" ? "1" : key));
+  },
+  glotzkrabbe(pose, frame) { // Panzer voller Seepocken, zwei Menschenaugen auf Stielen
+    const p = wider(38, 30, 84, 4), step = gait(frame), y = frame % 2, shell = ["M", "c", "C"], up = pose === "wind", out = pose === "hit";
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const lift = (i + (s > 0 ? 1 : 0)) % 2 === (step > 0 ? 0 : 1) ? 2 : 0, kx = 19 + s * (11 + i * 2), ky = 17 + i * 2 - lift; bone(p, 19 + s * 7, 18 + i, kx, ky, 2.4, 2, ["c", "C", "p"]); bone(p, kx, ky, kx + s * 3, 26 - lift + (i === 1 ? 1 : 0), 2, 1.2, ["C", "p", "p"]); }
+    ball(p, 19, 17 + y * 0.5, 10.4, 7, shell, 0.5); for (const [x, j] of [[13, 13], [17, 11], [22, 13], [25, 16], [15, 17]]) { p.rect(x, j, 3, 2, "e"); p.put(x + 1, j, "k"); } p.rect(14, 21, 11, 1, (x) => x % 2 ? "k" : "e"); // Pocken und Zähne
+    for (const [s, h] of [[-1, 9], [1, 11]]) { const ex = 19 + s * 4 + (pose === "stun" ? s * 3 : 0), ey = 12 - h * 0.6 + (pose === "stun" ? 5 : 0) + y * 0.5; p.line(19 + s * 3, 12, ex, ey, "C"); p.line(20 + s * 3, 12, ex + 1, ey, "p"); ball(p, ex, ey - 1, 3, 2.8, ["w", "w", "1"], 0); p.rect(ex, ey - 1, 2, 2, "b"); p.put(ex + 1, ey - 1, "*"); p.put(ex - 2, ey, "7"); }
+    const claw = (x, j, r, tones, gap) => { ball(p, x, j, r, r * 0.8, tones, 0.2); p.poly([[x, j - gap], [x + r * 1.7, j - r * 0.9 - gap], [x + r * 1.2, j - gap * 0.4]], tones[1]); p.poly([[x, j + gap * 0.4], [x + r * 1.7, j + gap * 0.3 + 1], [x + r, j + r * 0.8]], tones[2]); for (let i = 0; i < 3; i++) p.put(x + 2 + i * 2, j - 0.4, "w"); };
+    bone(p, 11, 17, 7, up ? 9 : 14, 2.6, 2.2, ["c", "C", "p"]); claw(6, up ? 7 : 12, 3, ["c", "C", "p"], 1); const [cx, cy] = up ? [24, 5] : out ? [31, 17] : [29, 13]; bone(p, 27, 17, cx, cy, 3.4, 3, shell); claw(cx, cy, 5, shell, up ? 3 : out ? 0 : 1); return p.outline().rows;
+  },
+  drunter(pose, frame) { // Hals und Kopf von etwas viel Größerem. Kommt aus dem Wasser
+    const p = wider(62, 66, 86, 8), sway = [0, 2, 0, -2][frame % 4], skin = ["M", "c", "C"], low = pose === "still";
+    const neck = low ? [[27, 62], [28, 60], [30, 57]] : pose === "wind" ? [[27, 62], [22, 48], [14, 32], [18, 16]] : pose === "hit" ? [[27, 62], [22, 48], [30, 36], [42, 40]] : pose === "stun" ? [[27, 62], [21, 52], [24, 46], [34, 50]] : [[27, 62], [21 + sway, 47], [25 + sway * 1.4, 31], [31 + sway, 18]];
+    for (let i = 1; i < neck.length; i++) for (let t = 0; t <= 1; t += 0.05) { const [x0, y0] = neck[i - 1], [x1, y1] = neck[i], a = (i - 1 + t) / (neck.length - 1), r = 9.6 - a * 3.6; ball(p, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r * 0.86, skin, 0); }
+    for (let i = 1; i < neck.length; i++) for (let t = 0.1; t <= 1; t += 0.2) { const [x0, y0] = neck[i - 1], [x1, y1] = neck[i], a = (i - 1 + t) / (neck.length - 1), r = 9.6 - a * 3.6, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; for (let s = 0; s < 5; s++) p.put(x - r * 0.2 + s, y + (s > 2 ? 1 : 0), "p"); p.poly([[x - r + 1, y - 3], [x - r - 4, y - 1], [x - r + 1, y + 3]], (i2, j) => (i2 + j) % 3 ? "9" : "x"); } // Falten und Rückenflosse
+    const [hx, hy] = neck.at(-1), open = pose === "wind" ? 7 : pose === "hit" ? 2 : pose === "stun" ? 5 : 1; ball(p, hx, hy, 8, 6.6, skin, 0.3); p.poly([[hx, hy - 5], [hx + 12, hy - 3], [hx + 17, hy], [hx + 13, hy + 2], [hx, hy + 3]], (x, j) => j < hy - 2 ? "M" : j > hy + 1 ? "C" : "c"); if (open > 1) p.poly([[hx + 1, hy + 2], [hx + 15, hy + 1], [hx + 12, hy + 2 + open], [hx + 1, hy + 3 + open]], (x, j) => j > hy + open ? "8" : "9");
+    p.poly([[hx - 1, hy + 2 + open], [hx + 12, hy + 1 + open], [hx + 15, hy + 2 + open], [hx + 9, hy + 6 + open], [hx - 2, hy + 6 + open]], (x, j) => j > hy + 4 + open ? "p" : "C"); for (let i = 0; i < 6; i++) { p.rect(hx + 3 + i * 2, hy + 2, 1, open > 3 ? 3 : 2, "w"); if (open > 3) p.rect(hx + 4 + i * 2, hy + open - 1, 1, 2, "e"); }
+    ball(p, hx + 2, hy - 3, 3.4, 3, ["w", "w", "1"], 0); p.rect(hx + 3, hy - 4, 2, 3, "k"); p.put(hx + 3, hy - 4, "*"); p.put(hx + 4, hy - 3, "*"); p.line(hx - 1, hy - 6, hx + 5, hy - 5, "p"); for (const [x, y, l] of [[-3, -5, 6], [-5, -1, 8], [-4, 3, 7]]) p.line(hx + x, hy + y, hx + x - 5, hy + y + l, "d"); // Tang hängt dran
+    return p.outline().rows;
+  },
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -4268,6 +4302,9 @@ const LANDS = { // near, wide = Ring um die Hütte, in dem die sichere liegt. gr
   asche: { title: "Aschewald", reach: 25, near: 180, wide: 80, step: "stepAsh", names: ["Köhlerforst", "Schwarzer Schlag", "Rußholz", "Der alte Brand", "Funkenloh", "Kratzhals"], ground: {
     ash: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], soil: ["#141216", "#201c21", "#2a252a", "#352e33", "#58443e"], gravel: ["#1c1a20", "#302d34", "#3c3840", "#4a464e", "#68626a"], path: ["#1e1a1c", "#2f292a", "#3b3434", "#483f3e", "#64564e"], grass: ["#282a24", "#383a2e", "#434434", "#50503e", "#6a684e"],
     sand: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], water: ["#140c0e", "#1e1214", "#28181a", "#362022", "#5c3430"] } },
+  see: { title: "See", reach: 31, near: 96, wide: 70, names: ["Blinder See", "Kaltwasser", "Kein Grund", "Muttersee", "Schwarzer Teller", "Tiefer Heinrich"], ground: { // neue Sorten immer hinten anhängen, sonst rutschen alte Welten durcheinander
+    grass: ["#1c2e28", "#2a4036", "#355043", "#426050", "#5c7c66"], sand: ["#3c3a38", "#5a564e", "#6c675c", "#7e786a", "#9c9480"], water: ["#070f18", "#0c1a28", "#112536", "#1a3448", "#4c7890"], logs: ["#14100e", "#382c22", "#50402e", "#66543c", "#887454"],
+    path: ["#26241f", "#3a372e", "#48443a", "#575246", "#746e5c"], soil: ["#26241f", "#3a372e", "#48443a", "#575246", "#746e5c"], gravel: ["#2c2e32", "#44484c", "#54585c", "#66696c", "#868a8a"] } },
 };
 for (const look of Object.values(LANDS)) look.pixels = Object.fromEntries(Object.entries(look.ground).map(([name, tones]) => [name, tones.map(hex => { const v = parseInt(hex.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; })]));
 for (const look of Object.values(LANDS)) if (look.pixels.logs) { look.pixels.logs2 = look.pixels.logs; look.ground.logs2 = look.ground.logs; }
@@ -4297,9 +4334,10 @@ function landFits(x, y, reach, shy) { // Platz ohne Wege, Orte und Hallen von H�
 }
 let hallsOfGuards = { key: null, list: [] };
 function guardHalls() { if (hallsOfGuards.key !== guardians) hallsOfGuards = { key: guardians, list: [...guardians].map(([id, kind]) => placeRuin(...id.split(",").map(Number), kind, GUARDIAN)).filter(Boolean) }; return hallsOfGuards.list; }
-function placeLands(shy = false) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
-  landFields.clear(); sureLands = new Map(); lastLand = null;
+function placeLands(shy = false, wanted = Object.keys(LANDS)) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
+  landFields.clear(); for (const [id, [kind]] of sureLands) if (wanted.includes(kind)) sureLands.delete(id); lastLand = null;
   Object.entries(LANDS).forEach(([kind, { near, wide, reach }], salt) => {
+    if (!wanted.includes(kind)) return;
     const from = random(salt, 7, 910) * Math.PI * 2;
     for (let n = 0; n < 1400; n++) {
       const angle = from + n * 2.39996, far = near + (n * 0.618 % 1) * (wide + n * 0.08), x = Math.round(Math.cos(angle) * far), y = Math.round(Math.sin(angle) * far), id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD), i = loop(x, LAND_FIELD), j = loop(y, LAND_FIELD);
@@ -4311,8 +4349,9 @@ function placeLands(shy = false) { // der goldene Winkel tastet den ganzen Ring 
 function landField(fx, fy) { // Gegend in diesem Feld oder null
   const id = fx + "," + fy; if (landFields.has(id)) return landFields.get(id);
   let spot = sureLands.get(id) ?? null;
-  if (!spot && !noLands.has(id) && random(fx, fy, 911) < 0.72) {
-    const kind = Object.keys(LANDS)[Math.floor(random(fx, fy, 912) * 4)], { reach } = LANDS[kind], room = LAND_FIELD - 2 * reach - 12;
+  const dry = random(fx, fy, 911) < 0.72; // in den übrigen Feldern liegt oft ein See
+  if (!spot && !noLands.has(id) && (dry || random(fx, fy, 945) < 0.62)) {
+    const kind = dry ? Object.keys(LANDS)[Math.floor(random(fx, fy, 912) * 4)] : "see", { reach } = LANDS[kind], room = LAND_FIELD - 2 * reach - 12;
     for (let n = 0; n < 8 && !spot; n++) { const x = fx * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 913) * room), y = fy * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 914) * room); if (landFits(x, y, reach, false)) spot = [kind, x, y]; }
   }
   const land = spot && makeLand(id, ...spot); if (landFields.size > 400) landFields.clear(); landFields.set(id, land); return land;
@@ -4351,6 +4390,13 @@ const LAND_PLANS = { // was fest an seinem Platz steht
     for (const one of land.blocks) one.garden = !one.gate && !land.blocks.some(other => other.left > one.right && other.left < one.right + 6 && other.top <= one.bottom && other.bottom >= one.top - 1);
   },
 };
+LAND_PLANS.see = (land, block, way, pick) => { // Steg und Bootshaus im Süden, in der Mitte der Leuchtturm, vier kleine Inseln
+  land.isles = [{ x: land.x, y: land.y, r: 6.4, look: "turm" }]; const looks = ["kiste", "wrack", "kiste", "weide"], from = Math.floor(pick(920) * 4), turn = 45 + (pick(921) - 0.5) * 26;
+  for (let n = 0; n < 4; n++) { const a = (turn + n * 90 + (pick(922 + n) - 0.5) * 22) * Math.PI / 180, far = 15 + pick(926 + n) * 3.4, look = looks[(from + n) % 4]; land.isles.push({ x: Math.round(land.x + Math.cos(a) * far), y: Math.round(land.y + Math.sin(a) * far), r: look === "weide" ? 2.7 : 3.3, look }); }
+  block("leuchtturm", -1, -1, 3, 2, { door: [land.x, land.y - 1], deed: "leuchtturm" }); const wreck = land.isles.find(({ look }) => look === "wrack"); block("wrack", wreck.x - land.x - 2, wreck.y - land.y, 4, 2, { deed: "wrack" });
+  let v = 18; while (v < 40 && landRim(land, land.x - 5, land.y + v) > 2.4) v++; block("bootshaus", -7, v, 4, 3, { door: [land.x - 5, land.y + v], deed: "bootshaus" }); way(0, 18, 0, 38);
+};
+const landRim = (land, x, y) => land.reach + (noise(x / 6, y / 6, 915) - 0.5) * 9 - Math.hypot(x - land.x, y - land.y); // wie viele Kacheln es noch bis zum Rand der Gegend sind
 const landWay = ({ ways }, x, y) => { for (const [x0, y0, x1, y1, way] of ways) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return way; return 0; };
 const blockAt = ({ blocks }, x, y, margin = 0) => blocks.find(({ left, right, top, bottom, tower }) => (x >= left - margin && x <= right + margin && y >= top - margin && y <= bottom + margin) || (tower && x >= tower[0] && x <= tower[1] && y >= tower[2] && y <= bottom)) ?? null;
 
@@ -4404,6 +4450,19 @@ const LAND_TILES = {
     if (r < 0.02 + (d > 16 ? 0.15 : 0.02) && free) grows(tile, "tanne", x, y); else if (r > 0.99) stands(tile, "schneemann", x, y); else if (r > 0.984 && free) stands(tile, "waesche", x, y); else if (r > 0.976) stands(tile, "holzstapel", x, y); else if (r > 0.965) tile.item = "stick"; else if (r > 0.72) landDecor(tile, x, y, "schneehauf0", "schneehauf1", "schneehauf2", "halme1");
   },
 };
+LAND_TILES.see = (tile, x, y, land) => {
+  const r = random(x, y, 6), rim = landRim(land, x, y), wave = (noise(x / 2.6, y / 2.6, 946) - 0.5) * 1.8, isle = land.isles.find(one => Math.hypot(x - one.x, y - one.y) < one.r + wave), shore = isle ? isle.r + wave - Math.hypot(x - isle.x, y - isle.y) : 3.8 + wave - rim; // Abstand zum Wasser
+  if (landWay(land, x, y) && (rim > 1.5 || !isle)) { tile.ground = "logs2"; return; }
+  if (shore < 0) { tile.ground = "water"; if (rim < 7 && r < 0.1) tile.decor.push({ image: r < 0.03 ? "lilyBloomsee" : "lilysee", x: Math.floor(random(x, y, 9) * 5), y: 5 }); else if (r > 0.997 && rim > 7) tile.object = some("boje", x, y); return; }
+  const free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2) && !blockAt(land, x, y + 1, 1) && !blockAt(land, x, y + 3); tile.ground = shore < 1.5 ? "sand" : noise(x / 4, y / 4, 947) < 0.3 ? "soil" : "grass";
+  if (isle) { const u = x - isle.x, v = y - isle.y;
+    if (isle.look === "kiste" && !u && !v || isle.look === "turm" && u === -3 && v === 1 || isle.look === "weide" && !u && v === -1) { stands(tile, "seekiste", x, y); tile.object = "seekiste0"; return; }
+    if (isle.look === "weide" && !u && !v) { tile.kind = "trauerweide"; tile.object = "trauerweide2"; return; } if (isle.look === "turm" && u === 3 && v === 1) { stands(tile, "anker", x, y); return; } if (isle.look === "turm" && u === -4 && v === -2) { stands(tile, "netz", x, y); return; }
+    if (isle.look === "kiste" && u === 1 && v === -1 && free) { grows(tile, "trauerweide", x, y); return; }
+  }
+  if (shore < 1.5) { if (r < 0.04) tile.item = "pebble"; else if (r < 0.06) tile.item = "stick"; else if (!isle && r < 0.075 && free) stands(tile, "netz", x, y); else if (r < 0.4) landDecor(tile, x, y, "muscheln0", "muscheln1", "muscheln2", "tang0", "tang1", "tang2"); else if (r > 0.985) landDecor(tile, x, y, "bone", "ribs"); return; }
+  if (r < (isle ? 0.05 : 0.13) && free && !blockAt(land, x, y, 1)) grows(tile, "trauerweide", x, y); else if (r < 0.16) tile.item = "stick"; else if (r < 0.7) landDecor(tile, x, y, "tuftA", "tuftB", "tuftC", "clover", "fern", "leaves");
+};
 function ventAt(land, x, y) { // Glutlöcher: höchstens eins je 5 x 5 Kacheln
   const cx = Math.floor(x / 5), cy = Math.floor(y / 5); if (random(cx, cy, 940) > 0.42 || x - cx * 5 !== 1 + Math.floor(random(cx, cy, 941) * 3) || y - cy * 5 !== 1 + Math.floor(random(cx, cy, 942) * 3)) return false;
   return Math.hypot(x - land.x, y - land.y) > 7 && !landWay(land, x, y);
@@ -4414,16 +4473,21 @@ function graveAt(land, x, y) { // steht hier ein Grabstein oder eine Eibe?
 }
 function landTile(tile, x, y, land) {
   tile.land = land; tile.zone = Math.max(tile.zone, land.level); const one = blockAt(land, x, y);
-  if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; return; }
+  if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; if (one.deed && y === one.bottom) tile.deed = one.deed; return; }
   if (land.blocks.some(({ door }) => door && x === door[0] && y > door[1] && y < door[1] + 2)) { tile.ground = land.kind === "moor" ? "logs2" : "path"; return; } // vor Türen bleibt frei
-  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe";
+  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe"; if (tile.deed === "seekiste" && taken.has(x + "," + y)) tile.object = "seekiste1";
   if ((tile.kind || DEEDS[tile.deed]?.gone) && taken.has("" + (tile.root ?? [x, y]))) tile.object = tile.kind = tile.deed = null;
+}
+function exploredFields() { // Felder, in denen man schon war
+  const list = new Set(); for (const key of explored.keys()) { const [bx, by] = key.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const x of [bx * BLOCK, (bx + 1) * BLOCK - 1]) for (const y of [by * BLOCK, (by + 1) * BLOCK - 1]) list.add(Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD)); } return list;
 }
 // Der Spielstand merkt sich, wo die Gegenden liegen. Bei alten Spielständen kommen sie nur dorthin, wo noch nie jemand war.
 function setLands(data) {
   noLands = new Set(data?.no); seenLands = new Set(data?.seen); landFields.clear(); lastLand = null;
-  if (data) sureLands = new Map(data.sure.map(([id, ...spot]) => [id, spot]));
-  else { const old = explored.size > 0; placeLands(old); if (old) for (const key of explored.keys()) { const [bx, by] = key.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const x of [bx * BLOCK, (bx + 1) * BLOCK - 1]) for (const y of [by * BLOCK, (by + 1) * BLOCK - 1]) { const id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD); if (!sureLands.has(id)) noLands.add(id); } } landFields.clear(); lastLand = null; }
+  if (data) {
+    sureLands = new Map(data.sure.map(([id, ...spot]) => [id, spot])); const missing = Object.keys(LANDS).filter(kind => ![...sureLands.values()].some(([one]) => one === kind));
+    if (missing.length) { placeLands(true, missing); for (const id of exploredFields()) if (!sureLands.has(id) && random(...id.split(",").map(Number), 911) >= 0.72) noLands.add(id); landFields.clear(); } // seit dem letzten Mal kam eine Sorte dazu
+  } else { const old = explored.size > 0; placeLands(old); if (old) for (const id of exploredFields()) if (!sureLands.has(id)) noLands.add(id); landFields.clear(); lastLand = null; }
   chunks.clear(); bigRocks.clear(); ruinFields.clear(); caves.clear(); mapPaint.clear(); placeGiants(); settle(); findAllRooms();
 }
 remember("gegenden", () => ({ sure: [...sureLands].map(([id, spot]) => [id, ...spot]), no: [...noLands], seen: [...seenLands] }), setLands);
@@ -4667,7 +4731,7 @@ later(images, "meiler", () => toImage(paintMeiler())); later(images, "mausoleum"
 HOUSES.forEach((_, look) => later(images, "haus" + look, () => toImage(paintHouse(look))));
 
 // Gras und Kram in den Farben der Gegenden
-const LAND_PLANTS = { moor: { j: "#a0a058", l: "#7c8446", d: "#565f34", D: "#343c28" }, asche: { j: "#6c6864", l: "#545050", d: "#3c383c", D: "#242227" }, friedhof: { j: "#6c8c78", l: "#4c6c60", d: "#34504a", D: "#1e3432" }, dorf: { j: "#b0c0c4", l: "#8a9ca4", d: "#66787f", D: "#48585f" } };
+const LAND_PLANTS = { see: { j: "#86a878", l: "#5c8060", d: "#3c5c48", D: "#243c34" }, moor: { j: "#a0a058", l: "#7c8446", d: "#565f34", D: "#343c28" }, asche: { j: "#6c6864", l: "#545050", d: "#3c383c", D: "#242227" }, friedhof: { j: "#6c8c78", l: "#4c6c60", d: "#34504a", D: "#1e3432" }, dorf: { j: "#b0c0c4", l: "#8a9ca4", d: "#66787f", D: "#48585f" } };
 for (const [kind, plants] of Object.entries(LAND_PLANTS)) for (const [id, art] of Object.entries(CLUTTER)) later(images, id + kind, () => toImage(art, { colors: { ...COLORS, ...plants } }));
 landArt(PROPS, "tanne", 4, v => { // Schneetanne
   const p = new Painter(42, 62, v + 290), base = 58, tall = [48, 40, 52, 30][v], wide = [15, 13, 16, 11][v], green = ["#4c7468", "#34584e", "#223e3a", "#14282a"]; p.limb(21, base, 21, base - 10, 5, 4, ["T", "T", "U"]); p.limb(18, base - 1, 14, base + 1, 2, 1, ["T", "T", "U"]); p.limb(24, base - 1, 28, base + 1, 2, 1, ["T", "T", "U"]);
@@ -5025,6 +5089,42 @@ function updateTitle() {
   }
   if (titleTicks === 180) { old.className = ""; document.body.classList.remove("titled"); } if (titleTicks === 250) old.remove();
 }
+
+// ===== 08F-SEEBILDER =====
+// BILDER VOM SEE: Boot, Leuchtturm, Bootshaus, Wrack und was am Ufer herumliegt
+const HULL = { M: "#a87448", c: "#8a5c38", C: "#66412a", p: "#452a20" };
+function paintBoat(turned, part) { // turned = von vorn oder hinten. part 0 = alles hinter der Figur, 1 = die Bordwand davor
+  const p = new Painter(turned ? 26 : 40, turned ? 34 : 24, 12), tone = (x, j) => j === 0 ? "M" : mix(x >> 2, j, 13) < 0.16 ? "C" : "c";
+  if (!turned) {
+    if (!part) { p.poly([[2, 7], [38, 7], [34, 15], [6, 15]], (x, j) => j < 9 ? "C" : x % 8 === 0 ? "k" : "p"); p.line(3, 7, 37, 7, "M"); p.line(3, 8, 37, 8, "c"); p.rect(9, 10, 6, 2, (x, j) => j ? "C" : "c"); p.rect(27, 10, 5, 2, (x, j) => j ? "C" : "c"); return p.outline().rows; }
+    p.poly([[1, 11], [39, 11], [36, 19], [31, 22], [9, 22], [4, 19]], (x, j) => j < 12 ? "M" : j === 15 || j === 19 ? "p" : tone(x, j)); p.rect(1, 10, 38, 2, (x, j) => j ? "c" : "M"); p.rect(0, 7, 3, 5, (x, j) => x ? "C" : "c"); p.rect(37, 7, 3, 5, (x, j) => x > 1 ? "p" : "C"); p.rect(17, 14, 6, 3, "w"); p.rect(18, 15, 1, 1, "k"); p.rect(20, 15, 2, 1, "k"); for (const x of [8, 32]) p.put(x, 13, "q"); return p.outline().rows; // auf dem Schildchen steht der Name
+  }
+  if (!part) { p.poly([[13, 1], [21, 8], [23, 24], [3, 24], [5, 8]], (x, j) => x < 6 || x > 20 ? "C" : j % 7 === 0 ? "k" : "p"); p.line(13, 1, 5, 8, "M"); p.line(5, 8, 3, 24, "M"); p.line(13, 1, 21, 8, "c"); p.line(21, 8, 23, 24, "C"); p.rect(6, 11, 15, 2, (x, j) => j ? "C" : "c"); return p.outline().rows; }
+  p.poly([[2, 21], [24, 21], [22, 29], [17, 32], [9, 32], [4, 29]], (x, j) => j === 25 || j === 29 ? "p" : tone(x, j)); p.rect(2, 20, 22, 2, (x, j) => j ? "c" : "M"); p.rect(9, 23, 8, 3, "w"); for (const x of [10, 12, 14]) p.put(x + (x > 12 ? 1 : 0), 24, "k"); return p.outline().rows;
+}
+for (const turned of [0, 1]) for (const part of [0, 1]) later(images, "boot" + turned + part, () => toImage(paintBoat(turned, part), { colors: { ...COLORS, ...HULL } }));
+newItem("boot", { name: "Boot", text: "Tipp damit aufs Wasser. Schwimmt meistens.", boat: true, stack: 1, art: icon16(p => { p.poly([[1, 7], [15, 7], [12, 13], [4, 13]], (x, y) => y === 7 ? "Y" : y % 3 === 0 ? "U" : y > 10 ? "T" : "t"); p.line(1, 6, 15, 6, "y"); p.line(3, 13, 12, 2, "t"); p.line(4, 13, 13, 2, "T"); p.poly([[11, 1], [15, 0], [14, 5]], "T"); p.line(1, 15, 5, 14, "b"); p.line(9, 14, 14, 15, "b"); }) });
+newItem("perle", { name: "Schwarze Perle", text: "Sie blinzelt, wenn keiner guckt. Der Händler zahlt gut.", art: icon16(p => { p.poly([[1, 9], [8, 14], [15, 9], [12, 6], [4, 6]], (x, y) => (x + y) % 4 ? "S" : "e"); ball(p, 8, 7, 4, 4, ["v", "k", "k"], 0); p.put(6, 5, "w"); p.put(7, 5, "1"); p.put(9, 8, "9"); }) });
+landArt(PROPS, "seekiste", 2, v => { // zu und offen, mit Tang und Muscheln
+  const p = new Painter(24, 24, 14 + v), y = v ? 5 : 0; if (v) { p.rect(2, 3, 20, 7, (x, j) => j === 0 ? "t" : x % 7 === 6 ? "U" : "T"); p.rect(3, 9, 18, 4, "k"); p.rect(5, 11, 14, 2, (x, j) => (x * 3 + j) % 5 ? "G" : "g"); } else p.poly([[3, 6], [21, 6], [22, 11], [2, 11]], (x, j) => j === 6 ? "t" : x % 7 === 6 ? "U" : "T");
+  p.rect(2, 12, 20, 9, (x, j) => j === 0 ? "t" : x % 7 === 6 || j === 8 ? "U" : "T"); for (const x of [4, 18]) p.rect(x, v ? 12 : 6, 2, v ? 9 : 15, "Q"); if (!v) { p.rect(10, 10, 4, 5, "f"); p.put(11, 12, "k"); } for (const [x, l] of [[3, 7], [8, 5], [16, 8]]) p.line(x, 12 - y * 0.6, x + 1, 12 + l - y * 0.6, x % 2 ? "d" : "D"); p.rect(19, 19, 3, 2, "e"); return p.outline().shadow(12, 21, 9, 2).rows; });
+landArt(PROPS, "anker", 1, () => { const p = new Painter(26, 30, 15); p.rect(12, 4, 3, 20, (x) => x ? "Q" : "q"); p.rect(8, 8, 11, 2, (x, j) => j ? "W" : "Q"); p.frame(11, 1, 5, 4, "q"); p.line(3, 18, 8, 25, "q"); p.line(8, 25, 13, 27, "Q"); p.line(13, 27, 18, 25, "Q"); p.line(18, 25, 23, 18, "W"); p.line(3, 19, 8, 26, "W"); p.line(18, 26, 23, 19, "W"); p.poly([[1, 17], [6, 16], [4, 22]], "q"); p.poly([[25, 17], [20, 16], [22, 22]], "Q"); for (let i = 0; i < 7; i++) p.put(12 + mix(i, 1, 16) * 3, 6 + mix(i, 2, 16) * 18, "Z"); p.line(15, 3, 22, 9, "Y"); p.line(22, 9, 24, 27, "Y"); return p.outline().shadow(13, 28, 9, 1).rows; });
+landArt(PROPS, "netz", 2, v => { const p = new Painter(34, 30, 17 + v); for (const x of [3, 29]) { p.rect(x, 4, 2, 24, (i) => i ? "T" : "t"); p.put(x, 3, "Y"); } for (let x = 5; x < 29; x++) { const sag = Math.sin((x - 5) / 24 * 3.14) * 5; for (let y = 6; y < 20; y++) if ((x + y) % 4 === 0 || (x - y + 40) % 4 === 0) if (mix(x >> 2, y >> 2, v) > 0.16) p.put(x, y + sag, "Y"); p.put(x, 6 + sag, "y"); } if (v) { p.rect(13, 13, 5, 3, (x) => x < 1 ? "k" : "J"); p.rect(20, 17, 3, 4, "s"); p.put(20, 21, "S"); p.put(22, 21, "S"); } else p.rect(12, 14, 6, 3, (x) => x > 4 ? "Q" : "J"); return p.outline().shadow(17, 28, 13, 1).rows; }); // im zweiten hängt eine Hand
+landArt(PROPS, "boje", 2, v => { const p = new Painter(20, 30, 19); const s = v ? 2 : 0; p.poly([[4, 22], [16, 22], [13 + s, 10], [8 + s, 10]], (x, j) => Math.floor(j / 4) % 2 ? "8" : "w"); p.rect(3, 21, 15, 4, (x, j) => j > 2 ? "9" : j ? "8" : "7"); p.frame(7 + s, 3, 7, 8, "Q"); p.rect(9 + s - (v ? 1 : 0), 6, 4, 4, (x, j) => j === 3 ? "f" : x ? "f" : "G"); p.rect(8 + s, 1, 5, 2, "W"); return p.outline().rows; });
+landArt(PROPS, "trauerweide", 3, v => { // hängt mit den Zweigen im Wasser
+  const p = new Painter(50, 62, 20 + v), base = 57, lean = [-3, 4, 0][v]; for (let up = 0; up < 30; up++) { const w = 8 - up * 0.14; for (let n = 0; n < w; n++) p.put(25 + lean * up / 30 - w / 2 + n, base - up, n < 2 ? "t" : n > w - 3 ? "U" : mix(n, up >> 2, v) < 0.25 ? "U" : "T"); } p.limb(22, base - 1, 15, base + 2, 3, 1, ["t", "T", "U"]); p.limb(28, base - 1, 35, base + 2, 3, 1, ["t", "T", "U"]);
+  ball(p, 25 + lean, 18, 18, 12, ["m", "d", "D"], 0.8); for (let i = 0; i < 17; i++) { const x = 6 + i * 2.4 + lean * 0.8, top = 10 + Math.abs(i - 8) * 1.4, l = 18 + mix(i, v, 21) * 20; for (let n = 0; n < l; n++) p.put(x + Math.sin(n / 7 + i) * 1.4, top + n, n > l - 4 ? "j" : (i + (n >> 2)) % 3 === 0 ? "m" : i % 2 ? "d" : "D"); } if (v === 2) { p.rect(22, 34, 2, 2, "k"); p.rect(28, 34, 2, 2, "k"); p.rect(23, 40, 6, 1, "k"); } return p.outline().shadow(25, 59, 12, 2).rows; });
+landArt(images, "muscheln", 3, v => { const p = new Painter(10, 7, v + 22); for (let i = 0; i < 2 + v; i++) { const x = 1 + mix(i, v, 1) * 6, y = 1 + mix(i, v, 2) * 3; p.rect(x, y, 3, 2, (a, b) => b ? "E" : a === 1 ? "w" : "e"); } if (v === 2) { p.rect(6, 4, 3, 2, "w"); p.put(7, 5, "b"); } return p.rows; });
+landArt(images, "tang", 3, v => { const p = new Painter(13, 9, v + 23); for (let i = 0; i < 4 + v; i++) { const x = 1 + i * 2; for (let n = 0; n < 7; n++) p.put(x + Math.sin(n + i + v) * 1.4, 1 + n, (n + i) % 3 ? "D" : "d"); } return p.rows; });
+later(images, "bootshaus", () => { const p = new Painter(72, 74, 24), grey = ["4", "5", "6"]; // schiefe Hütte aus Treibholz
+  p.rect(4, 32, 64, 40, (x, y) => x % 7 === 6 ? "k" : y === 0 || y > 38 ? "k" : mix(x / 7 | 0, y >> 3, 25) < 0.3 ? grey[2] : mix(x, y >> 1, 26) < 0.1 ? grey[2] : x % 7 === 0 ? grey[0] : grey[1]); p.poly([[36, 3], [71, 34], [66, 39], [36, 13], [6, 39], [1, 34]], (x, y) => (x + y * 2) % 9 < 2 ? "U" : (x * 3 + y) % 13 === 0 ? "m" : "T"); p.poly([[36, 13], [62, 36], [10, 36]], (x, y) => y % 5 === 4 ? "k" : mix(x >> 2, y, 27) < 0.3 ? grey[2] : grey[1]);
+  p.rect(26, 44, 20, 28, (x, y) => x === 0 || x === 19 || y === 0 ? "U" : "k"); p.rect(29, 49, 14, 6, "D"); p.rect(8, 44, 13, 12, (x, y) => x === 0 || y === 0 || x === 12 || y === 11 || x === 6 ? "U" : "3"); for (const [x, l] of [[51, 10], [56, 13], [61, 9]]) { p.line(x, 42, x, 44, "Y"); p.poly([[x - 1, 44], [x + 2, 46], [x + 1, 44 + l], [x - 1, 43 + l]], (i, j) => j < 47 ? "J" : "q"); p.put(x, 46, "k"); p.rect(x - 1, 44 + l, 4, 2, "Q"); } p.frame(30, 21, 12, 9, "U"); p.rect(31, 22, 10, 7, "k"); p.put(34, 25, "g"); p.put(38, 25, "g"); return toImage(p.outline().rows); });
+for (const lit of [0, 1]) later(images, "leuchtturm" + lit, () => { const p = new Painter(64, 126, 28), stone = (x, y) => { const row = Math.floor(y / 5), i = loop(x + (row % 2) * 5, 10); return y % 5 === 4 || i === 9 ? "Q" : mix((x + (row % 2) * 5) / 10 | 0, row, 29) < 0.2 ? "q" : "J"; };
+  for (let y = 34; y < 122; y++) { const w = 13 + (y - 34) * 0.13, band = Math.floor((y - 34) / 18) % 2; for (let x = -w; x <= w; x++) { const s = x / w, k = stone(Math.round(x + 40), y); p.put(32 + x, y, s > 0.62 ? band ? "x" : "W" : band ? (s < -0.6 ? "7" : k === "Q" ? "9" : k === "q" ? "a" : "8") : s < -0.6 ? "w" : k === "J" ? "1" : k === "q" ? "2" : "3"); } }
+  p.rect(13, 31, 38, 4, (x, y) => y === 0 ? "J" : y === 3 ? "W" : "Q"); for (let x = 14; x < 51; x += 4) p.rect(x, 25, 1, 6, "Q"); p.rect(13, 24, 38, 1, "q"); p.rect(21, 14, 22, 17, (x, y) => x % 7 === 0 || y === 16 ? "W" : lit ? (Math.hypot(x - 11, y - 8) < 5 ? "w" : Math.hypot(x - 11, y - 8) < 8 ? "g" : "z") : mix(x, y, 30) < 0.1 ? "3" : "X"); p.poly([[32, 2], [46, 14], [18, 14]], (x, y) => x < 30 ? "8" : x > 37 ? "x" : "9"); p.rect(31, 0, 2, 4, "q");
+  p.rect(26, 98, 13, 24, (x, y) => x === 0 || x === 12 || y === 0 ? "W" : x % 4 === 0 ? "U" : "T"); p.put(36, 110, "g"); for (const y of [50, 76]) { p.rect(29, y, 6, 9, (x, j) => x === 0 || j === 0 || x === 5 || j === 8 ? "W" : lit ? "z" : "k"); } for (let i = 0; i < 26; i++) p.put(16 + mix(i, 1, 31) * 32, 104 + mix(i, 2, 31) * 17, mix(i, 3, 31) < 0.5 ? "m" : "d"); return toImage(p.outline().rows); });
+later(images, "wrack", () => { const p = new Painter(74, 58, 32); // Heck eines Fischkutters, halb im Sand
+  p.poly([[4, 30], [22, 22], [66, 26], [70, 40], [58, 54], [16, 54]], (x, y) => y % 6 === 5 ? "k" : mix(x >> 3, y / 6 | 0, 33) < 0.2 ? "U" : mix(x, y, 34) < 0.08 ? "m" : y < 30 ? "t" : "T"); p.poly([[30, 34], [44, 33], [48, 46], [34, 48]], (x, y) => (x + y) % 9 === 0 ? "U" : "k"); for (const [x, h] of [[12, 12], [22, 16], [54, 14], [64, 10]]) p.rect(x, 28 - h, 3, h + 2, (i) => i ? "U" : "T"); p.line(40, 24, 52, 1, "t"); p.line(41, 24, 53, 1, "T"); p.line(42, 24, 54, 1, "U"); p.poly([[52, 4], [68, 12], [60, 22], [49, 14]], (x, y) => (x * 2 + y) % 7 < 2 ? "." : "2"); p.rect(20, 40, 8, 4, "w"); for (const x of [21, 24, 26]) p.put(x, 41, "k"); for (let i = 0; i < 9; i++) p.line(8 + i * 7, 48, 8 + i * 7 + (i % 3 - 1), 53, i % 2 ? "d" : "D"); return toImage(p.outline().shadow(37, 55, 30, 2).rows); });
 
 // ===== INVENTAR =====
 // Inventar: die ersten 5 Plätze sind die Schnellleiste
@@ -5814,7 +5914,7 @@ function startBuilding() {
   hint("build", "Zieh mit dem Finger über den Boden. Jedes Teil kostet 1 Holz. Laufen kannst du mit dem Kreis links.", 5200);
 }
 function stopBuilding() { building = null; brush = null; document.body.classList.remove("building"); showParts(); }
-function toggleBuilding() { building ? stopBuilding() : startBuilding(); }
+function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } building ? stopBuilding() : startBuilding(); }
 let partsShown = "";
 function showParts() {
   const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), state = building + wood + count;
@@ -6806,7 +6906,7 @@ function forgetMap(x, y) { // hier hat sich etwas geändert, beim nächsten Blic
 }
 
 // Farben auf der Karte
-const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], kohlbaum: ["#1c191e", "#2c282c"] };
+const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], trauerweide: ["#3c6440", "#5c8450"], kohlbaum: ["#1c191e", "#2c282c"] };
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
@@ -7528,6 +7628,7 @@ function pickBerries(x, y) {
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
   if (home) return home;
+  const craft = boatTarget(x, y, here); if (craft) return craft;
   const fake = fakeChest(x, y); if (fake) return { ...here, use: () => wakeBox(fake), icon: "hand" };
   const way = usableWay(x, y, here); if (way) return way;
   if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
@@ -7538,6 +7639,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
+  if (tile.block) { const door = usableBlock(tile, x, y, here); if (door) return door; }
   if (tile.deed && DEEDS[tile.deed] && (DEEDS[tile.deed].ready?.(x, y) ?? true)) { const { act, icon = "hand", minor, gone, once } = DEEDS[tile.deed], used = (once || gone) && taken.has(x + "," + y); return { ...here, use: () => act(x, y, tile, used), icon, minor: !!minor || used }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
@@ -7617,6 +7719,7 @@ function updateAction(input) {
     else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff
     else if (placing && action.pressed) placeThing();
     else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
+    else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.boat && (!target || target.minor) && launchBoat()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
     else if (action.pressed && !target && !placeSelected(action.spot ?? undefined) && !(ITEMS[slots[selected]?.id]?.eat && useSlot(selected))) toast("Hier gibt es nichts zu tun.", 900);
@@ -8146,6 +8249,7 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
+  if (hopping) return false; if (sailing) return rowHard(x, y);
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
   const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
@@ -8216,7 +8320,7 @@ function takeOff(place) {
 function homeSpot() { return bedSpot() ?? [(halls[0].left + 1) * TILE, (halls[0].top + 3) * TILE]; } // hier wacht man auf: neben dem eigenen Bett, sonst in der Hütte
 function die() {
   if (lastGasp()) return;
-  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : feet(), belt = scarred("naht") ? slots.slice(0, HOTBAR) : [], items = [...slots.slice(belt.length), ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
+  const [x, y] = inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n * TILE + (i ? 14 : 8)) : sailing || hopping ? dryLand().map((n, i) => n + (i ? 14 : 8)) : feet(), belt = scarred("naht") ? slots.slice(0, HOTBAR) : [], items = [...slots.slice(belt.length), ...Object.values(vitals.worn).map(id => id && { id, count: 1 })].filter(Boolean), blade = swordFor();
   Object.assign(vitals, { life: 0, dead: clock, heal: 0, stun: 0, px: 0, py: 0, buffs: {} }); vitals.deaths++;
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
@@ -8235,7 +8339,7 @@ function showDeath(lost) { // lost = du hattest etwas dabei
   setTimeout(() => { $("wake").disabled = $("wakeEasy").disabled = false; }, 1500);
 }
 function respawn() {
-  if (!vitals.dead) return;
+  if (!vitals.dead) return; leaveBoat(); hopping = null;
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
@@ -9344,8 +9448,6 @@ function drawBite() { // Schwimmer und "!" leuchten auch im Dunkeln
   else { ctx.fillStyle = "#e0505c"; ctx.fillRect(x - 1, y - 3, 3, 1); ctx.fillStyle = "#f0ece0"; ctx.fillRect(x - 1, y - 1, 1, 1); }
 }
 // Wer im dunklen Wasser gewartet hat
-Object.assign(FOE_TONES, { ertrunkener: { M: "#a8c8c0", c: "#7ca49c", C: "#527c78", p: "#2c4c50", e: "#c8dcd4", E: "#90b0a8", f: "#3c6470", F: "#244450", "*": "#a8ffe8" } });
-FOE_ART.ertrunkener = (...pose) => FOE_ART.verlorener(...pose);
 FOES.ertrunkener = { name: "Ertrunkener", hp: 13, power: 2.1, speed: 0.55, r: 7, tall: 34, weight: 1.8, sight: 160, colors: ["#7ca49c", "#527c78", "#5c80a0"],
   moves: [{ type: "swipe", from: 0, to: 28, wind: 28, time: 16, rest: 44, range: 32, angle: 78 }, { type: "leap", from: 34, to: 74, wind: 32, time: 17, speed: 3, rest: 54, reach: 12 }], loot: [["fisch", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["erz", 1, 1, 0.3]] };
 
@@ -11338,7 +11440,7 @@ function updateHand() {
     if (hand.far < way.far) return;
     if (way.air) { hand.state = "back"; return; }
     hand.x = way.x; hand.y = way.y; sound("hookhit", hand); burst(way.x, way.y, 8, ["#f0ece0", "#b8a888", "#8c7c64"], 5, 0.8);
-    if (way.land && Math.hypot(way.land[0] - hero.x, way.land[1] - hero.y) > 9) { hand.state = "pull"; hand.t = 0; sound("hookpull"); }
+    if (way.land && Math.hypot(way.land[0] - hero.x, way.land[1] - hero.y) > 9) { leaveBoat(); hand.state = "pull"; hand.t = 0; sound("hookpull"); }
     else { hand.state = "back"; if (!way.land) toast("Da drüben ist kein Platz zum Stehen.", 1600); }
   } else if (hand.state === "pull") { // du fliegst
     const dx = way.land[0] - hero.x, dy = way.land[1] - hero.y, far = Math.hypot(dx, dy); vitals.safe = Math.max(vitals.safe, clock + 6); wayRest = true;
@@ -12023,7 +12125,7 @@ function wishWell(x, y) { // ein Zahn, ein Wunsch
 }
 const SHUT_DOORS = { moor: "Die Tür steckt im Schlamm fest. Drinnen zählt jemand Glockenschläge.", friedhof: "Verschlossen. Durch den Spalt riecht es nach Blumen und altem Mann.", asche: "Die Luke ist heiß. Dahinter schaufelt einer.", dorf: "Abgeschlossen. Drinnen singen sie sehr leise, und zwar rückwärts.", haus: ["Zugenagelt. Von innen.", "Vernagelt. Auf einem Brett steht: Lieber nicht."] };
 function usableBlock(tile, x, y, here) { // Türen, die (noch) nicht aufgehen
-  const { block, land } = tile; if (!block.door || x !== block.door[0] || y !== block.door[1] || block.home !== undefined) return null;
+  const { block, land } = tile; if (block.deed || !block.door || x !== block.door[0] || y !== block.door[1] || block.home !== undefined) return null;
   return { ...here, icon: "tuer", use: () => { sound("wallhit", null, 0.5); toast(block.gate ? SHUT_DOORS[land.kind] : talkOf(SHUT_DOORS.haus, x, y), 2800); } };
 }
 
@@ -12034,10 +12136,10 @@ function landsInView(more = 90) { // Gegenden, die ins Bild ragen
   for (const x of [camera.x - more, camera.x + viewW + more]) for (const y of [camera.y - more, camera.y + viewH + more]) { const land = landField(Math.floor(x / TILE / LAND_FIELD), Math.floor(y / TILE / LAND_FIELD)); if (land && !list.includes(land)) list.push(land); }
   return list;
 }
-const BLOCK_SHIFT = { turm: 7, meiler: 4, kirche: 5, mausoleum: 5 };
+const BLOCK_SHIFT = { turm: 7, meiler: 4, kirche: 5, mausoleum: 5, leuchtturm: 8, wrack: 5 }; // eine leuchtende Fassung heißt wie die dunkle, nur mit 1 am Ende
 ROW_PAINTERS.push(() => {
   for (const land of landsInView()) for (const block of land.blocks) {
-    const image = images[block.art], left = block.left * TILE - (BLOCK_SHIFT[block.art] ?? 4), top = (block.bottom + 1) * TILE - image.height + 1;
+    const image = images[block.art === "leuchtturm" ? "leuchtturm" + (beaconLit(land) ? 1 : 0) : block.art], left = block.left * TILE - (BLOCK_SHIFT[block.art] ?? 4), top = (block.bottom + 1) * TILE - image.height + 1;
     if (left > camera.x + viewW || top > camera.y + viewH || left + image.width < camera.x || top + image.height < camera.y) continue;
     const behind = hero.x + 13 > left && hero.x + 3 < left + image.width && hero.y + 4 > top && hero.y + 14 < block.top * TILE + 4; // die Figur steht dahinter
     inRow((block.bottom + 1) * TILE - 1, () => { if (behind) ctx.globalAlpha = 0.45; ctx.drawImage(image, left - camera.x, top - camera.y); ctx.globalAlpha = 1; });
@@ -12086,8 +12188,8 @@ function updateSinking() {
   if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
 }
 function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
-  const deep = Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
-  ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore();
+  if (sailing) { drawSailor(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore(); if (hopping) return;
   ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
 }
 
@@ -12118,19 +12220,20 @@ Object.assign(LIGHTS, { wispA: makeLight(34, [0, 0, 0], 0.8), wispAGlow: makeLig
 ROW_PAINTERS.push(() => { if (wisp) addLight(wisp.blue ? "wispA" : "wispB", wisp.x, wisp.y - 12); });
 
 // WETTER: blendet langsam über, wenn man in eine Gegend kommt
-const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
+const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0, see: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
 const fogLayer = (alpha, dx, dy) => { const wrap = v => ((v % FOG) + FOG) % FOG; ctx.globalAlpha = alpha; for (let y = -wrap(camera.y + dy); y < viewH; y += FOG) for (let x = -wrap(camera.x + dx); x < viewW; x += FOG) ctx.drawImage(fog, x, y); ctx.globalAlpha = 1; };
 SKY_PAINTERS.push(() => {
-  if (inside) return; const { moor, asche, friedhof, dorf } = moods, fall = (count, speed, paint) => { for (let i = 0; i < count; i++) { const span = viewH + 30, at = clock * (speed + i % 5 * speed * 0.16) + i * 97, round = Math.floor(at / span), y = at % span - 14; paint(i, loop(mix(i, round, 75) * (viewW + 40) + Math.sin(at / 26 + i) * 7 - camera.x, viewW + 16) - 8, y); } };
+  if (inside) return; const { moor, asche, friedhof, dorf, see } = moods, fall = (count, speed, paint) => { for (let i = 0; i < count; i++) { const span = viewH + 30, at = clock * (speed + i % 5 * speed * 0.16) + i * 97, round = Math.floor(at / span), y = at % span - 14; paint(i, loop(mix(i, round, 75) * (viewW + 40) + Math.sin(at / 26 + i) * 7 - camera.x, viewW + 16) - 8, y); } };
   if (moor > 0.02) { fogLayer(moor * 0.75, clock / 9, clock / 31); fogLayer(moor * 0.6, 60 - clock / 17, 40 - clock / 23); }
+  if (see > 0.02) { fogLayer(see * 0.5, clock / 13, clock / 41); fogLayer(see * 0.32, 80 - clock / 25, 10); }
   if (friedhof > 0.02) { fogLayer(friedhof * 0.55, 20 + clock / 21, 0); ctx.globalAlpha = friedhof; fall(viewW * viewH / 1500, 5, (i, x, y) => { ctx.fillStyle = "rgba(168, 188, 208, 0.34)"; ctx.fillRect(Math.round(x), Math.round(y), 1, 4); }); ctx.globalAlpha = 1; }
   if (asche > 0.02) { ctx.globalAlpha = asche; fall(viewW * viewH / 900, 0.55, (i, x, y) => { ctx.fillStyle = i % 4 ? "#7c767c" : "#a8a2a8"; ctx.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); }); ctx.globalAlpha = 1; }
   if (dorf > 0.02) { ctx.globalAlpha = dorf; fall(viewW * viewH / 620, 0.75, (i, x, y) => { ctx.fillStyle = i % 3 ? "#c8d6e6" : "#f4f9ff"; ctx.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }); ctx.globalAlpha = 1; }
 });
 GROUND_PAINTERS.push(() => { for (const { x, y, t, side } of prints) { const px = Math.round(x - camera.x), py = Math.round(y - camera.y); if (px < -4 || py < -4 || px > viewW + 4 || py > viewH + 4) continue; ctx.fillStyle = `rgba(64, 80, 108, ${0.5 * Math.min(1, (1500 - t) / 400)})`; ctx.fillRect(px + (side ? 1 : -3), py, 2, 3); } });
 function footprint(who, x, y) { if (tileAt(Math.floor(x / TILE), Math.floor(y / TILE)).ground !== "snow") return; who.side = !who.side; prints.push({ x, y, t: 0, side: who.side }); if (prints.length > 260) prints.shift(); }
-const DISTANT = { moor: "Im $ blubbert etwas, und zwar im Takt.", asche: "Aus dem $ riecht es verbrannt.", friedhof: "Im $ läutet eine Glocke. Es ist weder Sonntag noch sonst was.", dorf: "Im $ steigt Rauch aus ein paar Schornsteinen." };
-const ARRIVAL = { moor: "Der Boden gibt nach. Auf den Baumstämmen bist du sicher. Im Schlamm bleib bloß nicht stehen.", asche: "Hier hat es gebrannt, und so richtig aufgehört hat es nie. Wo der Boden glüht, geh weg.", friedhof: "Ein Friedhof. Wenn die Glocke läutet, solltest du nicht zwischen den Gräbern stehen.", dorf: "Hier wohnt noch jemand. Sie tun so, als wärst du nicht da. Lass sie ruhig dabei." };
+const DISTANT = { moor: "Im $ blubbert etwas, und zwar im Takt.", asche: "Aus dem $ riecht es verbrannt.", friedhof: "Im $ läutet eine Glocke. Es ist weder Sonntag noch sonst was.", dorf: "Im $ steigt Rauch aus ein paar Schornsteinen.", see: "Im $ riecht es nach Fisch. Nach sehr großem Fisch." };
+const ARRIVAL = { moor: "Der Boden gibt nach. Auf den Baumstämmen bist du sicher. Im Schlamm bleib bloß nicht stehen.", asche: "Hier hat es gebrannt, und so richtig aufgehört hat es nie. Wo der Boden glüht, geh weg.", friedhof: "Ein Friedhof. Wenn die Glocke läutet, solltest du nicht zwischen den Gräbern stehen.", dorf: "Hier wohnt noch jemand. Sie tun so, als wärst du nicht da. Lass sie ruhig dabei.", see: "Ein See. In der Mitte steht ein Leuchtturm. Ohne Boot kommst du da nicht hin." };
 let hinted2 = new Set(); // Gegenden, die sich schon von Weitem gemeldet haben
 function updateLandMood() {
   if (clock % 6 === 0) { const [fx, fy] = feet(), now = inside ? null : landAt(Math.floor(fx / TILE), Math.floor(fy / TILE)); if (now !== landHere) { landHere = now; landFor = 0; } }
@@ -12184,7 +12287,7 @@ Object.assign(FOE_NOTES, {
   aschling: "Fällt beim Sterben nur in sich zusammen. Auf den Haufen muss man noch mal draufhauen, sonst steht er wieder auf.", marmorwitwe: "Rührt sich nicht, solange man sie ansieht. Dreh dich weg, warte auf das Kratzen, dann umdrehen und zuschlagen. Oder Hammer.",
   wiedergaenger: "Kommt nach dem Läuten aus dem Grab und wirft mit seinem eigenen Kreuz. Kann man zurückschicken.", nachbar: "Tut keinem was, solange alles seine Ordnung hat. Klauen, Krach und Hauen gehören nicht zur Ordnung.", nachtwaechter: "Dreht seine Runden. Wen das Licht erwischt, den meldet er. Bleib hinter ihm oder hinter einem Haus.",
 });
-const LAND_FOES = { moor: { looks: ["moorleiche"] }, asche: { looks: ["koehler", "aschling"] }, friedhof: { looks: ["wiedergaenger", "marmorwitwe"] }, dorf: { looks: ["nachbar0", "nachbar1", "nachbar2", "nachtwaechter"] } };
+const LAND_FOES = { moor: { looks: ["moorleiche"] }, asche: { looks: ["koehler", "aschling"] }, friedhof: { looks: ["wiedergaenger", "marmorwitwe"] }, dorf: { looks: ["nachbar0", "nachbar1", "nachbar2", "nachtwaechter"] }, see: { looks: ["ertrunkener", "glotzkrabbe", "drunter"] } };
 Object.assign(VOICES, { moorleiche: ["bubble", 1.4], koehler: ["growl", 0.9], aschling: ["fizz", 0.8], marmorwitwe: ["sob", 0.7], wiedergaenger: ["breath", 1.3], nachbar: ["mumble", 1.4], nachtwaechter: ["tock", 0.8] });
 Object.assign(BOLT_COLORS, { coal: ["#ffe88c", "#ff8a30", "#4c3438"], kreuz: ["#c8935a", "#8a5c38", "#66412a"] });
 BOLT_PAINTERS.coal = ({ x, y, t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRect(px - 3, py + 9, 6, 2); ctx.fillStyle = "#2a1c20"; ctx.fillRect(px - 4, py - 3, 8, 6); ctx.fillRect(px - 3, py - 4, 6, 8); ctx.fillStyle = "#c8401c"; ctx.fillRect(px - 3, py - 3, 6, 6); ctx.fillStyle = (t >> 2) % 2 ? "#ffd866" : "#ff8a30"; ctx.fillRect(px - 2, py - 2, 3, 3); addLight("candle", x, y); };
@@ -12193,10 +12296,11 @@ BOLT_PAINTERS.kreuz = ({ t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRec
 // AUS DEM BODEN: Erst blubbert oder zittert es, dann kommt jemand
 let stirs = [];
 function riseHere(type, x, y, level) { const foe = spawnFoe(type, x, y, { level, hunt: true }); sound("rise", foe, 1.3); hint("fight", "Da kommt was aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); return foe; }
-function stirUp(type, x, y, level, time = 90) { if (stirs.some(one => Math.hypot(one.x - x, one.y - y) < 20)) return; stirs.push({ type, x, y, level, t: 0, time }); }
+function stirUp(type, x, y, level, time = 90, more = {}) { if (stirs.some(one => Math.hypot(one.x - x, one.y - y) < 20)) return; stirs.push({ type, x, y, level, t: 0, time, ...more }); }
 function updateStirs() {
   for (const one of stirs) { one.t++;
-    if (one.type === "moorleiche") { if (one.t % 7 === 0) { burst(one.x, one.y, 1, ["#8c8658", "#5c5638", "#1f1b14"], 3, 0.6); if (one.t % 21 === 0) sound("bubble", one, 0.7); } } else if (one.t % 4 === 0) { burst(one.x, one.y, 2, ["#60524a", "#393132", "#463c3b"], 3, 0.8); if (one.t % 24 === 0) sound("scratch", one, 0.7); }
+    if (one.type === "ertrunkener") { if (one.t % 6 === 0) { burst(one.wx, one.wy, 1, ["#a8c0e4", "#5c80a0", "#e4f0ff"], 3, 0.5); if (one.t % 24 === 0) { sound("bubble", one, 0.8); rings.push({ x: one.wx, y: one.wy, t: 0, size: 12, life: 30, slow: true, tint: "200, 220, 240" }); } } } // siehe 11z
+    else if (one.type === "moorleiche") { if (one.t % 7 === 0) { burst(one.x, one.y, 1, ["#8c8658", "#5c5638", "#1f1b14"], 3, 0.6); if (one.t % 21 === 0) sound("bubble", one, 0.7); } } else if (one.t % 4 === 0) { burst(one.x, one.y, 2, ["#60524a", "#393132", "#463c3b"], 3, 0.8); if (one.t % 24 === 0) sound("scratch", one, 0.7); }
     if (one.t >= one.time) riseHere(one.type, one.x, one.y, one.level);
   }
   if (stirs.length) stirs = stirs.filter(one => one.t < one.time);
@@ -12214,7 +12318,7 @@ function updateLandFoes() { // wer sich in der Gegend zeigt
     else if (crowd("aschling") < 4 + more) for (let n = 0; n < 2 + more; n++) spawnFoe("aschling", spot[0] + (n - 1) * 17, spot[1] + (n % 2) * 13, { level, state: "still" });
   } else if (kind === "friedhof") {
     nextLandFoe = clock + 60 * 14; if (crowd("marmorwitwe") > more) return; const spot = landSpot(hx, hy, 130, 250); if (spot) spawnFoe("marmorwitwe", ...spot, { level, state: "idle" });
-  } else { nextLandFoe = clock + 40; updateVillage(); }
+  } else if (kind === "see") updateShore(); else { nextLandFoe = clock + 40; updateVillage(); }
 }
 function landSpot(x, y, from, to) { for (let n = 0; n < 6; n++) { const spot = freeSpot(x, y, from, to, 14); if (spot && landAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)) === landHere && !tileAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)).vent) return spot; } return null; }
 function updateBell() { // läutet die Glocke, stehen sie auf
@@ -12368,6 +12472,232 @@ HELP["Unterwegs"].splice(6, 0,
   ["Aschewald", "Fängt ein Loch im Boden an zu glühen, hast du eine Sekunde, um wegzugehen. Monster vertragen das Feuer übrigens auch nicht. Wer eine Feuerlilie gegessen hat, merkt nichts davon."],
   ["Friedhof", "Alle paar Minuten läutet die Glocke, dann gehen in deiner Nähe Gräber auf. Such dir vorher einen freien Platz. Und wenn eine Marmorfrau herumsteht, lass sie nicht aus den Augen."],
   ["Das Dorf", "Hier wohnen Leute, die dich nicht beachten. Klau nichts vor ihren Augen, mach keinen Krach und bleib aus dem Licht vom Nachtwächter. Läutet er Alarm, sind alle hinter dir her. Nach einer knappen Minute ist es vergessen.", "In die Häuser kannst du rein, außer sie sind zugenagelt."]);
+
+// ===== 11Z-SEE =====
+// SEEN, BOOT UND INSELN: ein Boot bauen, über das Wasser fahren, Inseln absuchen. Und unter dem Boot schwimmt etwas mit
+Object.assign(HARVEST, { trauerweide: { tool: "axe", level: 1, hits: 8, crumbs: ["#7fb458", "#3c5c48", "#66412a"], loot: [["stick", 2, 4, 1], ["lindrelholz", 1, 2, 0.9]] } }); SWAY.trauerweide = 1; TALL.add("trauerweide");
+RECIPES.push({ id: "boot", at: ["werkbank"], needs: { lindrelholz: 14, fetzen: 4 } }); PLURAL.boot = "e"; PLURAL.perle = "n"; BUYS.push(["perle", 1, 9]);
+LOOT.seekiste = { rolls: 5, items: [["barren", 2, 4, 5], ["erz", 2, 5, 3], ["zahn", 4, 9, 4], ["knallschaedel", 1, 3, 2], ["verband", 1, 3, 2], ["perle", 1, 1, 1.6], ["kartenstueck", 1, 1, 1], ["fackel", 3, 6, 2]] };
+Object.assign(FOE_TONES, { ertrunkener: { M: "#a8c4bc", c: "#7ea098", C: "#587a78", p: "#36504f", "*": "#2c3c4c" }, glotzkrabbe: { M: "#c86a58", c: "#a04840", C: "#74302f", p: "#4a1c22", "*": "#15121c" }, drunter: { M: "#5c8480", c: "#3f6466", C: "#2a484e", p: "#182c34", "*": "#ffd866" } });
+Object.assign(FOES, {
+  glotzkrabbe: { name: "Glotzkrabbe", hp: 11, power: 1.9, speed: 0.95, r: 9, tall: 20, weight: 2, sight: 46, still: true, colors: ["#c86a58", "#a04840", "#f0ece0"],
+    moves: [{ type: "swipe", from: 0, to: 26, wind: 26, time: 14, rest: 40, range: 31, angle: 70 }], loot: [["fleisch", 1, 2, 0.8], ["zahn", 1, 3, 0.5], ["perle", 1, 1, 0.05]] },
+  drunter: { name: "Das Drunter", cause: "Das Drunter", hp: 58, power: 2.7, speed: 0, r: 13, tall: 54, weight: 9, sight: 400, colors: ["#5c8480", "#3f6466", "#8c1f34"],
+    moves: [{ type: "swipe", from: 0, to: 62, wind: 44, time: 17, rest: 56, range: 58, angle: 52 }], loot: [["perle", 1, 2, 1], ["fisch", 2, 4, 1], ["barren", 2, 4, 1], ["zahn", 7, 13, 1]] },
+});
+Object.assign(FOE_NOTES, { ertrunkener: "Steigt aus dem Wasser, wo Blasen kommen. Hängt manchmal auch an der Angel. Im Trockenen wird er nicht freundlicher.", glotzkrabbe: "Hockt als Stein auf den Inseln und bewacht Kisten. Läuft seitwärts, also ziel dahin, wo sie gleich ist.",
+  drunter: "Schwimmt unter dem Boot mit. Wird das Wasser schwarz, dann weg da. Stößt es daneben, bleibt der Kopf eine Weile oben. Das ist deine Gelegenheit." });
+Object.assign(VOICES, { glotzkrabbe: ["tock", 0.7], drunter: ["deep", 1] });
+Object.assign(SOUNDS, {
+  paddle: [0.42, 0.12, () => [rush(chance(520, 700), 1500, 0.2, 0.9, { attack: 0.06, q: 0.7 }), rush(1900, 700, 0.17, 0.45, { at: 0.12 }), sing("sine", chance(250, 330), 150, 0.08, 0.35, { at: 0.22 })]],
+  deep: [0.7, 0.8, sing("sine", 60, 45, 2.1, 0.8, { attack: 0.5, vib: [2, 5] }), sing("triangle", 91, 62, 1.8, 0.35, { attack: 0.5, vib: [3, 6] }), rush(190, 90, 1.9, 0.5, { attack: 0.6, ...low })],
+  surface: [0.8, 0.45, rush(420, 2100, 0.5, 1, { attack: 0.05, q: 0.6 }), thump(72, 32, 0.45, 0.8), sing("sawtooth", 124, 66, 0.9, 0.3, { cut: 620, trem: [19, 0.7], at: 0.08, attack: 0.08 })],
+  horn: [0.6, 0.85, sing("sawtooth", 98, 97, 1.7, 0.5, { cut: 420, attack: 0.25 }), sing("sawtooth", 147, 146, 1.6, 0.25, { cut: 520, attack: 0.3 })],
+});
+const WATER_BITS = ["#a8c0e4", "#5c80a0", "#e4f0ff"], ripple = (x, y, size = 10, life = 28) => rings.push({ x, y, t: 0, size, life, slow: true, tint: "200, 220, 240" });
+
+// BOOT: liegt im Wasser oder trägt die Figur. Beim Fahren stößt sie überall an, wo kein Wasser ist
+const BOAT_HP = 3, BOAT_SPOT = [[-12, -2], [-5, -11]]; // Haltbarkeit, Lage der Bilder zur Figur (von der Seite, von vorn)
+let boat = null, sailing = false, sail = null, hopping = null, waiting = 0; // { x, y, dir, hp, path }, sitzt man drin, Schwung, Sprung ins Boot oder an Land
+const freshSail = () => ({ vx: 0, vy: 0, push: 0, stroke: 0, time: 0 }), sailable = (x, y) => x < FAR && openWater(x, y);
+function afloatBlocked(x, y) {
+  const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1, top = Math.floor((y + BOX.y) / TILE), bottom = Math.ceil((y + BOX.y + BOX.h) / TILE) - 1;
+  for (let ty = top; ty <= bottom; ty++) for (let tx = left; tx <= right; tx++) if (!sailable(tx, ty)) return true;
+  return false;
+}
+function waterFrom(x, y, most) { // zusammenhängendes Wasser ab hier, der Reihe nach: [x, y, von wo]
+  const list = [[x, y, -1]], seen = new Set([x + "," + y]);
+  for (let i = 0; i < list.length && list.length < most; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = list[i][0] + dx, ny = list[i][1] + dy, key = nx + "," + ny; if (!seen.has(key) && sailable(nx, ny)) { seen.add(key); list.push([nx, ny, i]); } }
+  return list;
+}
+function hopTo(x, y, then, swim = false) { const far = Math.hypot(x - hero.x, y - hero.y); hopping = { x0: hero.x, y0: hero.y, x, y, t: 0, time: swim ? Math.max(30, far * 0.8) : 15, swim, then }; if (far > 1) faceTo(x + 8, y + 11); swing = roll = aim = null; sword.queue = []; action.held = false; }
+function stepHop() {
+  const h = hopping, n = Math.min(1, ++h.t / h.time); hero.x = h.x0 + (h.x - h.x0) * n; hero.y = h.y0 + (h.y - h.y0) * n; hero.moving = false; hero.walk = 0;
+  if (h.swim && h.t % 9 === 0) { splash(hero.x + 8, hero.y + 12, 4); if (h.t % 18 === 0) sound("paddle", null, 0.7); } if (n < 1) return; hopping = null; h.then?.();
+}
+const hopLift = () => hopping && !hopping.swim ? Math.sin(hopping.t / hopping.time * Math.PI) * 9 : 0;
+function dryLand() { // nächster Platz am Ufer, in Pixeln wie hero.x und hero.y
+  const cx = Math.floor((hero.x + 8) / TILE), cy = Math.floor((hero.y + 11) / TILE); let best = null, near = Infinity;
+  for (let r = 0; r < 44 && near > r - 1; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const d = Math.hypot(i, j); if (d < near && !isSolid(cx + i, cy + j)) { near = d; best = [(cx + i) * TILE, (cy + j) * TILE]; } }
+  return best ?? homeSpot();
+}
+const boatReady = () => { if (sailing || hopping || inside) return null; const [dx, dy] = FACING[hero.dir], [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE); for (const n of [1, 2]) if (sailable(x + dx * n, y + dy * n)) return [x + dx * n, y + dy * n]; return null; };
+function launchBoat(tile = boatReady()) { // mit dem Boot in der Hand aufs Wasser getippt
+  if (!tile || sailing || hopping) return false; const [x, y] = tile, [fx, fy] = feet(); if (!sailable(x, y)) { toast("Das ist ein Boot. Das gehört aufs Wasser.", 1700); return true; }
+  if (Math.hypot(x * TILE + 8 - fx, y * TILE + 8 - fy) > 46) { toast("Geh näher ans Ufer.", 1300); return true; }
+  if (waterFrom(x, y, 14).length < 10) { toast("Das ist eine Pfütze. Da steht das Boot höchstens drin.", 2200); return true; }
+  if (boat) toast("Dein altes Boot geht beleidigt unter.", 1900); useUp(selected); inventoryChanged(); boat = { x: x * TILE, y: y * TILE, dir: hero.dir, hp: BOAT_HP, path: null };
+  splash(boat.x + 8, boat.y + 12, 16); sound("splash"); climbIn(); save(); return true;
+}
+function climbIn() {
+  if (!boat || sailing || hopping || vitals.dead) return; stopPlacing(); if (building) stopBuilding();
+  if (boat.hp < BOAT_HP) { const wood = Math.min(BOAT_HP - boat.hp, countItem("lindrelholz")); if (wood) { takeItems("lindrelholz", wood); boat.hp += wood; inventoryChanged(); sound("build"); toast(boat.hp === BOAT_HP ? "Ein Brett, ein paar Nägel, dicht." : "Halbwegs geflickt.", 1700); } else toast("Das Boot leckt. Mit Lindrelholz kannst du es flicken.", 2200); }
+  boat.path = null; hopTo(boat.x, boat.y, () => { sailing = true; sail = freshSail(); hero.dir = boat.dir; splash(hero.x + 8, hero.y + 14, 9); sound("splash", null, 0.5); hint("sailing", "Lenken geht wie Laufen. Kurz wischen gibt einen kräftigen Ruderschlag. Zum Aussteigen fährst du gegen das Ufer.", 6400); save(); });
+}
+function shoreAhead(dx, dy) { // Land direkt vor dem Bug, auf dem man stehen kann
+  const left = hero.x + BOX.x, right = left + BOX.w, top = hero.y + BOX.y, bottom = top + BOX.h, mx = Math.floor((left + right) / 2 / TILE), my = Math.floor((top + bottom) / 2 / TILE), fits = (x, y) => !sailable(x, y) && !isSolid(x, y);
+  if (dx) { const x = Math.floor((dx > 0 ? right + 2 : left - 2) / TILE); for (const y of [my, Math.floor(top / TILE), Math.floor((bottom - 1) / TILE)]) if (fits(x, y)) return [x, y]; }
+  if (dy) { const y = Math.floor((dy > 0 ? bottom + 2 : top - 2) / TILE); for (const x of [mx, Math.floor(left / TILE), Math.floor((right - 1) / TILE)]) if (fits(x, y)) return [x, y]; }
+  return null;
+}
+function leaveBoat() { if (!sailing) return; Object.assign(boat, { x: hero.x, y: hero.y, dir: hero.dir }); sailing = false; sail = null; }
+function sailOn(input) {
+  const busy = swing || hand || aim?.gear === "hook" || vitals.dead, x = busy ? 0 : input.x, y = busy ? 0 : input.y, n = Math.hypot(x, y) || 1, pace = 1.6 * (charging() || aim || guarding() ? 0.55 : 1); sail.time++; hero.moving = false; hero.walk = 0;
+  sail.vx += (x / n * pace - sail.vx) * (x || y ? 0.05 : 0.022); sail.vy += (y / n * pace - sail.vy) * (x || y ? 0.05 : 0.022);
+  if (x || y) {
+    const across = x < 0 ? "left" : "right", along = y < 0 ? "up" : "down"; if (!x || !y) hero.dir = x ? across : along; else if (hero.dir !== across && hero.dir !== along) hero.dir = across;
+    if (++sail.stroke % 46 === 8) { sound("paddle", null, 0.8); for (const [ox, oy] of oarTips()) splash(hero.x + ox, hero.y + oy, 3); }
+  }
+  for (const axis of ["x", "y"]) { const v = sail["v" + axis], from = hero[axis]; if (Math.abs(v) < 0.03) continue; moveAxis(axis, v, false); if (Math.abs(hero[axis] - from) < Math.abs(v) * 0.4) { if (Math.abs(v) > 1.7) { sound("wallhit", null, 0.5); shakeScreen(2); } sail["v" + axis] = -v * 0.2; } }
+  Object.assign(boat, { x: hero.x, y: hero.y, dir: hero.dir }); const shore = (x || y) && shoreAhead(x, y);
+  if (!shore) sail.push = 0; else if (++sail.push > 11) { const [tx, ty] = shore; leaveBoat(); sound("place", null, 0.6); hopTo(tx * TILE, ty * TILE, save); }
+}
+function rowHard(x, y) { // ein kräftiger Zug mit beiden Armen
+  if (vitals.dead || vitals.stun || panel || (!x && !y)) return false; const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
+  const n = Math.hypot(x, y); sail.vx += x / n * 2.9; sail.vy += y / n * 2.9; sail.stroke = 0; vitals.stamina -= cost * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
+  sound("paddle", null, 1.5); for (const [ox, oy] of oarTips()) splash(hero.x + ox, hero.y + oy, 8); return true;
+}
+function sinkBoat() {
+  splash(hero.x + 8, hero.y + 12, 30); burst(hero.x + 8, hero.y + 10, 6, ["#a87448", "#8a5c38", "#66412a"], 22, 1.6); sound("break"); leaveBoat(); boat = null; shockMind(10);
+  if (!vitals.dead) { hopTo(...dryLand(), save, true); toast("Das Boot ist hin. Schwimm!", 2200); }
+}
+function updateBoat() {
+  if (!boat || hopping) return; const mid = [boat.x + 8, boat.y + 14];
+  if (sailing) { const fast = Math.hypot(sail.vx, sail.vy); if (fast > 0.5 && sail.time % Math.round(20 / fast) === 0) ripple(...mid, 13, 34); if (boat.hp < 2 && clock % 12 === 0) burst(...mid, 2, WATER_BITS, 2, 0.4); return; }
+  if (boat.path) { // kommt von allein angetrieben
+    const [tx, ty] = boat.path[0], dx = tx * TILE - boat.x, dy = ty * TILE - boat.y, d = Math.hypot(dx, dy); if (clock % 15 === 0) ripple(...mid, 11);
+    if (d > 1.3) { boat.x += dx / d * 1.1; boat.y += dy / d * 1.1; if (Math.abs(dx) > 2 || Math.abs(dy) > 2) boat.dir = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up"; return; }
+    boat.path.shift(); if (!boat.path.length) { boat.path = null; sound("creak", { x: mid[0], y: mid[1] }, 0.7); toast(talkOf(["Dein Boot kommt angetrieben. Gerudert hat keiner.", "Da ist ja dein Boot. Die Ruder sind nass.", "Das Boot hat dich gefunden. Nett von ihm."], clock, 3), 2600); save(); } return;
+  }
+  if (clock % 30 || inside || vitals.dead) return; waiting = !hero.moving && Math.hypot(boat.x - hero.x, boat.y - hero.y) > 9 * TILE ? waiting + 1 : 0; if (waiting < 7) return; waiting = 0; // steht man eine Weile am Ufer, kommt es
+  const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE); let spot = null; for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [2, 0], [-2, 0], [0, -2]]) if (!spot && sailable(cx + i, cy + j)) spot = [cx + i, cy + j]; if (!spot) return;
+  const water = waterFrom(...spot, 160); if (water.length < 14) return; let last = 0; water.forEach(([x, y], i) => { if (Math.hypot(x - cx, y - cy) > Math.hypot(water[last][0] - cx, water[last][1] - cy) && Math.hypot(x - cx, y - cy) < 9) last = i; });
+  const path = []; for (let i = last; i >= 0; i = water[i][2]) path.push(water[i].slice(0, 2)); [boat.x, boat.y] = path[0].map(v => v * TILE); boat.path = path;
+}
+function boatTarget(x, y, here) { return boat && !sailing && !hopping && !boat.path && Math.abs(boat.x - x * TILE) < 20 && Math.abs(boat.y + 3 - y * TILE) < 13 ? { ...here, icon: "boot", use: climbIn } : null; }
+
+// ZEICHNEN: erst das Heck, dann die Figur, dann die Bordwand davor
+const sideOn = dir => dir === "left" || dir === "right", oarTips = () => { const n = Math.sin((sail?.stroke ?? 0) / 46 * 6.28); return sideOn(hero.dir) ? [[8 - n * 9, 22]] : [[-9, 15 - n * 6], [25, 15 - n * 6]]; };
+const boatHalf = (dir, part, x, y) => { const turned = sideOn(dir) ? 0 : 1, [ox, oy] = BOAT_SPOT[turned]; ctx.drawImage(images["boot" + turned + part], x + ox, y + oy); };
+const pixelLine = (x0, y0, x1, y1, color) => { ctx.fillStyle = color; const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) ctx.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 2, 1); };
+const boatBob = () => Math.round(Math.sin(clock / 24)) + (boat?.hp < 2 ? 2 : 0);
+function drawSailor(x, y) {
+  y += boatBob(); boatHalf(hero.dir, 0, x, y); ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 60, 136, 60 + (vitals.dead ? 9 : 13)); ctx.clip(); drawHero(x, y - 5); ctx.restore(); boatHalf(hero.dir, 1, x, y);
+  if (swing || vitals.dead) return; for (const [ox, oy] of oarTips()) { const hx = sideOn(hero.dir) ? 8 : ox < 0 ? 2 : 13; pixelLine(x + hx, y + 10, x + ox, y + oy, "#452a20"); pixelLine(x + hx, y + 9, x + ox, y + oy - 1, "#a87448"); ctx.fillStyle = "#8a5c38"; ctx.fillRect(Math.round(x + ox) - 1, Math.round(y + oy) - 1, 4, 3); }
+}
+ROW_PAINTERS.push(() => {
+  if (boat && !sailing && !inside) { const x = Math.round(boat.x) - camera.x, y = Math.round(boat.y) - camera.y + boatBob(); if (x > -40 && y > -40 && x < viewW + 40 && y < viewH + 40) inRow(boat.y + 13, () => { boatHalf(boat.dir, 0, x, y); boatHalf(boat.dir, 1, x, y); }); }
+  for (const land of landsInView(280)) if (beaconLit(land)) { // das Licht dreht sich
+    const x = land.x * TILE + 8, y = land.y * TILE - 104, a = clock / 95; addLight("fire", x, y); for (const turn of [0, Math.PI]) for (let n = 1; n < 9; n++) addLight(n < 5 ? "torch" : "fire", x + Math.cos(a + turn) * n * 27, y + Math.sin(a + turn) * n * 21 + n * 7);
+  }
+});
+
+// DAS DRUNTER: ein langer Schatten, der mitschwimmt, von unten stößt und manchmal den Kopf hebt
+const DEEP_LINKS = 16, DEEP_FAT = [7, 8, 7, 6, 6, 7, 9, 11, 12, 12, 11, 9, 7, 5, 4, 3], deepCanvas = newCanvas(180, 180), DEEP_REST = 60 * 60 * 25;
+const freshDeep = () => ({ mode: "rest", t: 0, until: 0, hp: 1, x: 0, y: 0, a: 0, v: 0, turn: 0, links: [], foe: null, next: 0, seen: 0, fade: 0 }); let deep = freshDeep(), beacons = new Map();
+const beaconLit = land => (beacons.get(land.id) ?? 0) > clock, deepMode = mode => { deep.mode = mode; deep.t = 0; };
+function steerDeep(x, y, top) {
+  const want = Math.atan2(y - deep.y, x - deep.x), off = Math.atan2(Math.sin(want - deep.a), Math.cos(want - deep.a)); deep.a += Math.max(-0.055, Math.min(0.055, off)); deep.v += (top * (Math.abs(off) > 1.6 ? 0.5 : 1) - deep.v) * 0.04;
+  deep.x += Math.cos(deep.a) * deep.v; deep.y += Math.sin(deep.a) * deep.v * 0.85; deep.links[0] = [deep.x, deep.y];
+  for (let i = 1; i < deep.links.length; i++) { const [px, py] = deep.links[i - 1], [qx, qy] = deep.links[i], d = Math.hypot(px - qx, py - qy); if (d > 6.4) deep.links[i] = [px - (px - qx) / d * 6.4, py - (py - qy) / d * 6.4]; }
+}
+function deepAt(x, y) { deep.x = x; deep.y = y; deep.v = 0; deep.links = Array.from({ length: DEEP_LINKS }, () => [x, y]); }
+function updateDeep() {
+  const lake = landHere?.kind === "see" ? landHere : null, [hx, hy] = feet(); deep.t++; deep.fade = Math.max(0, Math.min(1, deep.fade + (["rest", "leave", "up"].includes(deep.mode) ? -0.012 : 0.012)));
+  if (deep.mode === "rest") {
+    if (!lake || !sailing || sail.time < 480 || clock < deep.until || beaconLit(lake) || vitals.dead) return; const a = Math.atan2(sail.vy, sail.vx) + Math.PI + (Math.random() - 0.5); deepAt(hx + Math.cos(a) * 150, hy + Math.sin(a) * 130); deep.a = a + Math.PI; deep.turn = a; deepMode("follow"); deep.next = clock + 60 * (13 + Math.random() * 8);
+    sound("deep", deep); hint("drunter", "Unter dem Boot schwimmt etwas mit. Es ist länger als das Boot.", 4800); return;
+  }
+  if (deep.mode === "up") { updateDeepHead(hx, hy); return; }
+  if (deep.mode !== "leave" && (!lake || beaconLit(lake) || vitals.dead || (!sailing && deep.t > 1500))) deepMode("leave");
+  if (deep.mode === "leave") { const a = Math.atan2(deep.y - hy, deep.x - hx); steerDeep(hx + Math.cos(a) * 400, hy + Math.sin(a) * 400, 1.7); if (!deep.fade) { deepMode("rest"); deep.until = Math.max(deep.until, clock + 60 * 45); } }
+  else if (deep.mode === "follow") {
+    deep.turn += 0.011; const r = sailing ? 54 + Math.sin(clock / 90) * 16 : 104; steerDeep(hx + Math.cos(deep.turn) * r, hy + Math.sin(deep.turn) * r * 0.8, 1.55); if (clock % 400 === 0) sound("deep", deep, 0.5);
+    if (sailing && clock > deep.next && !swing) deepMode("aim");
+  } else if (deep.mode === "aim") { steerDeep(hx + sail?.vx * 14, hy + sail?.vy * 14, 2.3); if (!sailing) deepMode("follow"); else if (Math.hypot(deep.x - hx, deep.y - hy) < 16 || deep.t > 170) { deep.hx = hx + sail.vx * 9; deep.hy = hy + sail.vy * 9; deepMode("strike"); sound("deep", null, 1.2); hint("drunter2", "Das Wasser unter dir wird schwarz. Weg da! Kurz wischen gibt einen kräftigen Ruderschlag.", 4200, { now: true }); } }
+  else if (deep.mode === "strike") { // der Schatten wächst, dann kommt der Kopf von unten
+    steerDeep(deep.hx, deep.hy, 0.9); const time = deep.seen ? 68 : 132; if (deep.t % 5 === 0) burst(deep.hx + (Math.random() - 0.5) * 30, deep.hy + (Math.random() - 0.5) * 18, 1, WATER_BITS, 1, 0.5); if (deep.t % 22 === 0) { ripple(deep.hx, deep.hy, 18 + deep.t / 5, 30); sound("bubble", null, 0.8); } if (deep.t >= time) { deep.seen++; deepStrike(hx, hy); }
+  }
+}
+function deepStrike(hx, hy) {
+  const { hx: x, hy: y } = deep, level = landHere?.level ?? 0, hit = sailing && Math.hypot(hx - x, (hy - y) * 1.15) < 25; splash(x, y, 26); ripple(x, y, 34, 34); shakeScreen(hit ? 10 : 6); sound("surface", { x, y }); deep.next = clock + 60 * (15 + Math.random() * 10);
+  if (hit) {
+    const a = Math.hypot(hx - x, hy - y) > 2 ? Math.atan2(hy - y, hx - x) : Math.random() * 6.28; sail.vx += Math.cos(a) * 3.6; sail.vy += Math.sin(a) * 3.6; boat.hp--; sound("break"); burst(hx, hy, 4, ["#a87448", "#8a5c38", "#66412a"], 12, 1.4); vitals.safe = Math.min(vitals.safe, clock); hurtHero(1.4 * LEVEL_POWER[level], x, y, { cause: "Das Drunter", pierce: true, push: 0 });
+    deepMode("follow"); if (boat.hp <= 0) sinkBoat(); else if (!vitals.dead) toast(boat.hp === 1 ? "Das Boot läuft voll. An Land mit dir!" : "Das hat gekracht. Ein Brett ist lose.", 2400); return;
+  }
+  if (!sailable(Math.floor(x / TILE), Math.floor(y / TILE))) { deepMode("follow"); return; }
+  const foe = spawnFoe("drunter", x, y, { level, state: "idle", hunt: true }); foe.hp = Math.max(1, foe.max * deep.hp); foe.cool = 40; deep.foe = foe; deep.from = foe.hp; deepMode("up"); hint("drunter3", "Vorbei! Jetzt steckt der Kopf oben. Fahr ran und hau drauf, oder schieß.", 4200, { now: true }); hint("fight", "Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true });
+}
+function updateDeepHead(hx, hy) { // der Kopf ist oben: ein paar Sekunden lang kann man ihn treffen
+  const { foe } = deep; if (!foes.includes(foe) && !foe.gone) { deepMode("rest"); return; } if (deep.t % 26 === 0) ripple(foe.x, foe.y, 17, 34);
+  if (foe.gone && foe.hp <= 0) { deep = { ...freshDeep(), seen: deep.seen, until: clock + DEEP_REST }; splash(foe.x, foe.y, 34); shakeScreen(8); sound("deep", null, 1.3); cue(90, () => { announce("Das Wasser wird ganz glatt. Da unten ist jetzt Platz.", 3600); sound("quiet"); }); save(); return; }
+  const tired = deep.t > 700 || foe.hp < deep.from - foe.max * 0.36 || Math.hypot(hx - foe.x, hy - foe.y) > 170 || vitals.dead; if (!tired || ["wind", "hit"].includes(foe.state)) return;
+  deep.hp = foe.hp / foe.max; foe.gone = true; splash(foe.x, foe.y, 22); ripple(foe.x, foe.y, 30, 34); sound("splash", foe, 1.2); deepAt(foe.x, foe.y); deep.a = Math.atan2(foe.y - hy, foe.x - hx); deep.foe = null; deepMode("follow"); deep.next = clock + 60 * (16 + Math.random() * 10);
+}
+SPECIALS.push((foe, far) => { // steht fest im Wasser und schnappt nur zu
+  if (foe.type !== "drunter") return false; foe.x = foe.homeX; foe.y = foe.homeY; foe.vx = foe.vy = 0; if (foe.state === "chase" || foe.state === "idle") { turnTo(foe, hero.x + 8); foe.walk += 0.4; if (foe.cool <= 0 && far < 66 && !vitals.dead) beginMove(foe, foe.kind.moves[0]); return true; } return false;
+});
+SPECIALS.push((foe, far) => { // Krabben laufen seitwärts
+  if (foe.type !== "glotzkrabbe" || foe.state !== "chase" || far > 90) return false; if (foe.t % 70 === 0) foe.turn *= -1; if (foe.t % 70 < 34) { const [hx, hy] = feet(), dx = (hx - foe.x) / far, dy = (hy - foe.y) / far; pushFoe(foe, -dy * foe.turn * 1.25, dx * foe.turn * 1.25); foe.walk += 1; } return false;
+});
+GROUND_PAINTERS.push(() => { // der Schatten im Wasser. Was unter Land liegt, wird weggeschnitten
+  if (!deep.fade || !deep.links.length || inside) return; const [mx, my] = deep.links[7], left = Math.round(mx) - 90, top = Math.round(my) - 90; if (left > camera.x + viewW || top > camera.y + viewH || left + 180 < camera.x || top + 180 < camera.y) return; const c = deepCanvas.getContext("2d"); c.clearRect(0, 0, 180, 180); c.fillStyle = "#03080e";
+  deep.links.forEach(([x, y], i) => { const r = DEEP_FAT[i] + (i > 5 && i < 12 ? Math.sin(clock / 14 + i) : 0); for (let j = -r; j <= r; j++) { const w = Math.sqrt(Math.max(0, r * r - j * j)); c.fillRect(Math.round(x - w) - left, Math.round(y + j * 0.75) - top, Math.round(w * 2), 1); } if (i === 7 || i === 10) for (const s of [-1, 1]) { const [bx, by] = deep.links[i - 1], a = Math.atan2(by - y, bx - x) + s * (1.9 + Math.sin(clock / 20 + i) * 0.35); for (let n = 0; n < 19; n++) c.fillRect(Math.round(x + Math.cos(a) * n) - left, Math.round(y + Math.sin(a) * n * 0.8) - top, 4 - (n >> 3), 3 - (n >> 3)); } }); // Flossen
+  if (deep.mode === "strike") { const n = Math.min(1, deep.t / (deep.seen ? 68 : 132)), r = 6 + n * 20; for (let j = -r; j <= r; j++) { const w = Math.sqrt(r * r - j * j); c.fillRect(Math.round(deep.hx - w) - left, Math.round(deep.hy + j * 0.72) - top, Math.round(w * 2), 1); } }
+  for (let y = Math.floor(top / TILE); y <= (top + 180) / TILE; y++) for (let x = Math.floor(left / TILE); x <= (left + 180) / TILE; x++) if (!openWater(x, y)) c.clearRect(x * TILE - left, y * TILE - top, TILE, TILE);
+  ctx.globalAlpha = (deep.mode === "strike" ? 0.74 : 0.56) * deep.fade; ctx.drawImage(deepCanvas, left - camera.x, top - camera.y); ctx.globalAlpha = 1; const [x, y] = deep.links[0]; if (deep.fade > 0.6 && openWater(Math.floor(x / TILE), Math.floor(y / TILE)) && clock % 260 > 14) { ctx.fillStyle = "rgba(255, 216, 102, 0.6)"; for (const s of [-1, 1]) ctx.fillRect(Math.round(x + Math.cos(deep.a + s * 1.2) * 4) - camera.x, Math.round(y + Math.sin(deep.a + s * 1.2) * 3) - camera.y, 1, 1); }
+});
+
+// INSELN UND UFER
+let watched = new Set(); // Inseln, auf denen die Krabben schon sitzen
+function updateIsles() {
+  if (landHere?.kind !== "see") { if (watched.size && !landHere) watched.clear(); return; } if (clock % 20) return; const [hx, hy] = feet();
+  landHere.isles.forEach((isle, n) => { const key = landHere.id + ":" + n; if (watched.has(key) || isle.look === "wrack" || Math.hypot(isle.x * TILE - hx, isle.y * TILE - hy) > 190) return; watched.add(key); const chest = isle.look === "turm" ? [isle.x - 3, isle.y + 1] : isle.look === "weide" ? [isle.x, isle.y - 1] : [isle.x, isle.y]; if (taken.has("" + chest) && Math.random() < 0.7) return;
+    let left = isle.look === "weide" ? 1 : 2 + (landHere.level > 1 ? 1 : 0); for (const [i, j] of [[-1, 1], [1, 1], [2, 0], [-2, 0], [0, 2], [-1, -1], [1, 2]]) { const x = chest[0] + i, y = chest[1] + j; if (left && !isSolid(x, y) && !blockAt(landHere, x, y, 1)) { spawnFoe("glotzkrabbe", x * TILE + 8, y * TILE + 9, { level: landHere.level, state: "still" }); left--; } } });
+}
+function updateShore() { // wo Blasen kommen, steigt jemand an Land
+  nextLandFoe = clock + 60 * (17 + Math.random() * 18); if (sailing || hopping || landFor < 700 || beaconLit(landHere) || crowd("ertrunkener") + stirs.length > (landHere.level > 1 ? 1 : 0)) return; const spot = wetSpot(40, 112); if (spot) drownedRise(spot, landHere.level);
+}
+function wetSpot(from, to) { // Uferstück mit Wasser daneben: [x, y, wx, wy] in Pixeln
+  const [hx, hy] = feet(); for (let n = 0; n < 40; n++) { const a = Math.random() * 6.28, r = from + Math.random() * (to - from), x = Math.floor((hx + Math.cos(a) * r) / TILE), y = Math.floor((hy + Math.sin(a) * r) / TILE); if (foeSolid(x, y) || noWay(x, y)) continue; for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (openWater(x + i, y + j)) return [x * TILE + 8, y * TILE + 9, (x + i) * TILE + 8, (y + j) * TILE + 8]; } return null;
+}
+function drownedRise([x, y, wx, wy], level) { stirUp("ertrunkener", x, y, level, 84, { wx, wy }); }
+Object.assign(DEEDS, {
+  seekiste: { once: true, act(x, y, tile, used) {
+    if (used) { toast("Leer. Eine kleine Krabbe wohnt jetzt drin und ist sauer.", 1900); return; } const { level } = tile.land; taken.add(x + "," + y); refreshTile(x, y); sound("chest"); toast("Das Schloss ist durchgerostet. Zum Glück.", 1700); spill(x, y, [["zahn", 2, 5]]); for (const [id, count] of rollLoot("seekiste", level)) dropItem(id, count, x * TILE + 8, y * TILE + 14, { vy: 0.7 });
+    save(); if (Math.random() < 0.65) cue(70, () => { const spot = wetSpot(24, 90); if (spot && !inside) { drownedRise(spot, level); announce("Hinter dir tropft etwas.", 1900, { now: true }); } });
+  } },
+  wrack: { once: true, act(x, y, tile, used) {
+    const key = tile.block.left + "," + tile.block.bottom; if (used || taken.has(key)) { toast("Nur noch Muscheln und ein sehr langer Kratzer im Rumpf.", 2000); return; } taken.add(key); for (let i = tile.block.left; i <= tile.block.right; i++) taken.add(i + "," + y); sound("break", null, 0.6);
+    toast("Im Logbuch steht jeden Tag dasselbe: Es ist noch da. Nur am letzten Tag steht nichts.", 3800); for (const [id, count] of rollLoot("chest", tile.land.level)) dropItem(id, count, x * TILE + 8, y * TILE + 22, { vy: 0.8 }); spill(x, y, [["fetzen", 2, 4], ["perle", 1, 1, 0.5], ["kartenstueck", 1, 1, 0.4]]); save();
+  } },
+  bootshaus: { once: true, icon: "tuer", act(x, y, tile, used) {
+    const key = tile.block.left + "," + tile.block.bottom; if (used || taken.has(key)) { toast(nextOf(["Drinnen tropft es. Das Dach ist aber heil.", "An der Wand steht, wie viele Fische er gefangen hat. Daneben, wie viele ihn."], x, y), 2600); return; } taken.add(key); for (let i = tile.block.left; i <= tile.block.right; i++) taken.add(i + "," + y); sound("door");
+    ask("Bootshaus", ["Auf der Werkbank liegen Bretter und Stoff, daneben ein Zettel.", "Bin nur kurz draußen auf dem Wasser. Nehmt euch, was ihr braucht. Und guckt nicht nach unten."], ["Einstecken", () => { spill(x, y, [["lindrelholz", 9, 9], ["fetzen", 4, 4], ["bratfisch", 1, 2]]); hint("bootbauen", "Aus Lindrelholz und Fetzen baust du an der Werkbank ein Boot.", 4600); save(); }]);
+  } },
+  leuchtturm: { icon: "kohle", act(x, y, tile) {
+    const { land } = tile; if (beaconLit(land)) { toast("Oben brennt es noch. Das Wasser bleibt so lange ruhig.", 2200); return; }
+    ask("Der Leuchtturm", ["Oben steht ein Ofen mit einem Spiegel dahinter. Der ist kalt, aber sauber geputzt.", "Solange das Licht brennt, traut sich nichts aus der Tiefe hoch. Vier Stück Kohle reichen zehn Minuten."], ["Wieder gehen"], ["Anzünden", () => lightBeacon(land)]);
+  } },
+  anker: { minor: true, act(x, y) { toast(nextOf(["Die Kette führt ins Wasser. Und sie ist straff.", "Du ziehst dran. Es zieht zurück.", "Du lässt die Kette lieber in Ruhe."], x, y), 2400); sound("mine", null, 0.4); } },
+  netz: { minor: true, act(x, y) { toast(talkOf(["Im Netz hängt ein Stiefel. Drin steckt noch, was in Stiefeln so steckt.", "Das Loch im Netz ist so groß wie ein Scheunentor.", "Frisch geflickt. Mit Haar."], x, y), 2600); } },
+});
+function lightBeacon(land) {
+  if (countItem("kohle") < 4) { toast("Du brauchst vier Stück Kohle.", 1700); return; } takeItems("kohle", 4); inventoryChanged(); beacons.set(land.id, clock + MINUTE * 10); sound("fire"); cue(40, () => { sound("horn"); announce("Der Leuchtturm brennt. Draußen auf dem See dreht etwas ab.", 3200); });
+  const r = Math.ceil((land.reach + 6) / CHUNK), cx = Math.floor(land.x / CHUNK), cy = Math.floor(land.y / CHUNK); for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.hypot(i, j) <= r) uncover(cx + i, cy + j); save(); // von oben sieht man alles
+}
+Object.assign(MAP_ICONS, {
+  see: mapIcon(p => { p.rect(0, 8, 13, 4, (x, y) => (x + y * 2) % 5 === 0 ? "#7c9cb4" : "#24465c"); p.poly([[5, 9], [5.6, 3], [8, 3], [8.6, 9]], (x, y) => y % 4 < 2 ? "8" : "w"); p.rect(5, 1, 4, 2, "z"); }),
+  boot: mapIcon(p => { p.poly([[0, 6], [13, 6], [10, 11], [3, 11]], (x, y) => y > 8 ? "T" : "t"); p.line(3, 6, 10, 1, "y"); p.line(0, 12, 12, 12, "#7c9cb4"); }),
+});
+WORLD_MARKS.push(() => boat && !sailing ? [{ icon: "boot", x: boat.x / TILE + 0.5, y: boat.y / TILE + 0.5, name: "Dein Boot" }] : []);
+HELP["Unterwegs"].push(
+  ["Boot", "Aus 14 Lindrelholz und 4 Fetzen baust du an der Werkbank ein Boot. Nimm es in die Hand und tipp aufs Wasser. Kurz wischen gibt einen Ruderschlag, zum Aussteigen fährst du ans Ufer. Mit Lindrelholz im Rucksack flickst du es beim Einsteigen. Lässt du es liegen, kommt es dir irgendwann von allein nach."],
+  ["Der See", "Auf jeder Insel steht eine Kiste, und auf jeder Kiste passt jemand auf. Unter dem Boot schwimmt etwas mit. Wird das Wasser schwarz, dann weg da. Vier Kohle machen den Leuchtturm an, dann ist zehn Minuten Ruhe."]);
+STEPS.push(() => { updateBoat(); updateDeep(); updateIsles(); });
+remember("see", () => ({ boat: boat && { x: boat.x, y: boat.y, dir: boat.dir, hp: boat.hp }, sailing, tief: { hp: deep.hp, until: deep.until, seen: deep.seen }, feuer: [...beacons] }), data => {
+  boat = data?.boat ? { ...data.boat, path: null } : null; sailing = !!(boat && data.sailing); sail = sailing ? freshSail() : null; hopping = null; waiting = 0; deep = { ...freshDeep(), ...data?.tief }; beacons = new Map(data?.feuer); watched.clear(); if (sailing) { hero.x = boat.x; hero.y = boat.y; }
+});
 
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
@@ -12544,6 +12874,7 @@ function tapWorld(tile) {
   else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
+  else if (item?.boat) launchBoat(tile);
   else if (item?.gear) tapGear(tile);
   else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
@@ -12594,7 +12925,7 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
-  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
+  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())) || (held?.boat && boatReady() && (!target || target.minor)), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon, left); if (ranged && held.gear === "bow") $("act").querySelector("span").textContent = left; // beim Bogen zählt die Zahl die Pfeile
@@ -12630,6 +12961,7 @@ function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was 
 }
 
 function blocked(x, y) {
+  if (sailing) return afloatBlocked(x, y); // im Boot ist es genau andersherum
   const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1;
   const top = Math.floor((y + BOX.y) / TILE), bottom = Math.ceil((y + BOX.y + BOX.h) / TILE) - 1;
   for (let ty = top; ty <= bottom; ty++) for (let tx = left; tx <= right; tx++)
@@ -12688,11 +13020,11 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   if (telling) { updateKlang(); return; } // ein Bild erzählt
   if (travel) { updateTravel(); updateKlang(); return; } // zwischen zwei Orten
-  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || heldFast() ? still : readInput();
+  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || hopping || heldFast() ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
+    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);

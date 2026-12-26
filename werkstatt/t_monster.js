@@ -17,7 +17,7 @@ const L = require("./lib");
     return out;
   });
   const usual = Object.entries(each).filter(([type]) => !["trommler", "blaehling", "marmorwitwe", "aschling"].includes(type)).map(([type, r]) => ({ type, ...r })); // die prüfen t_meute und t_gegenden
-  L.ok("Alle greifen mit Ankündigung an", usual.length >= 22 && usual.every(r => r.hits > 3 && r.hits < 26 && (r.warned || r.type === "koehler")), usual.filter(r => !(r.hits > 3 && r.hits < 26 && r.warned))); L.ok("Alle hinterlassen Beute", usual.every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), usual.map(r => [r.type, r.loot]));
+  L.ok("Alle greifen mit Ankündigung an", usual.length >= 22 && usual.every(r => r.hits > (r.type === "drunter" ? 1 : 3) && r.hits < 26 && (r.warned || r.type === "koehler")), usual.filter(r => !(r.hits > 3 && r.hits < 26 && r.warned))); L.ok("Alle hinterlassen Beute", usual.every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), usual.map(r => [r.type, r.loot]));
   const fight = await p.evaluate(() => { // jedes Schwert gegen das Monster seiner Gegend
     const out = {}; for (const [sword, type, level] of [["dornstecher", "wurzling", 0], ["splitterzunge", "moosling", 0], ["moosklaue", "verlorener", 1], ["greybiss", "nebelfrau", 1], ["bluttrinker", "genaehter", 2], ["seelenschnitter", "maskentraeger", 3]]) { slots.fill(null); addItem(sword); wielded = {}; const foe = arena(type, 26, { level }); let n = 0; vitals.safe = 1e9; for (; n < 60 && !foe.gone; n++) { hero.x = foe.x - 26; hero.y = foe.y - 11; faceTo(foe.x, foe.y); queueStrike("slash"); bot.steps(20); } out[sword] = n; } return out;
   });

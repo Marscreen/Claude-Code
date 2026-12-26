@@ -51,7 +51,7 @@ const L = require("./lib");
       if (guardians.size !== 8) out.fail.push([s, "Hüter", guardians.size]);
       let near = Infinity; const seen = [];
       for (const [id, kind] of guardians) { const ruin = ruinField(...id.split(",").map(Number)); if (ruin?.kind !== kind || ruin.index !== GUARDIAN) out.fail.push([s, "Halle fehlt", id]); else out.kinds.set(kind * 15 + GUARDIAN, 1); }
-      for (let fy = -9; fy <= 9; fy++) for (let fx = -9; fx <= 9; fx++) {
+      for (let fy = -11; fy <= 11; fy++) for (let fx = -11; fx <= 11; fx++) {
         const ruin = ruinField(fx, fy); if (!ruin) continue;
         out.count++; if (ruin.guard) out.guards++; out.kinds.set(ruin.kind * 15 + ruin.index, 1);
         near = Math.min(near, Math.hypot((ruin.left + ruin.right) / 2 - places[0].doorX, (ruin.top + ruin.bottom) / 2 - places[0].doorY));
