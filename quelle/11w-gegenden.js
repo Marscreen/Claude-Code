@@ -113,7 +113,7 @@ let sunk = 0, firmSpot = null, landHere = null, landFor = 0; // wie tief du stec
 const softAt = (x, y) => { const tile = tileAt(x, y); return tile.ground === "mire" && !tile.floor && !tile.thing && !tile.object; };
 PACES.push(() => sunk > 0.02 && !buffed("feet") ? 0.72 - sunk * 0.3 : 1);
 function updateSinking() {
-  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), soft = !inside && softAt(x, y) && !roll && !buffed("feet");
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), soft = !inside && softAt(x, y) && !roll && !riding && !buffed("feet"); // Klapper wiegt fast nichts
   if (!soft) { sunk = Math.max(0, sunk - 0.05); if (!inside && !isSolid(x, y)) firmSpot = [hero.x, hero.y]; return; }
   if (vitals.dead) return; const held = grabbed?.foe.kind.swamp; sunk = Math.max(0.06, sunk + (held ? 1 / 170 : hero.moving ? -1 / 110 : 1 / 250));
   if (clock % 26 === 0) { sound("bubble", null, 0.3 + sunk * 0.6); burst(fx, fy + 3, 1, ["#645c3c", "#2d261c"], 2, 0.5); }
@@ -123,7 +123,7 @@ function updateSinking() {
   if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
 }
 function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
-  if (sailing) { drawSailor(x, y); return; } if (seat) { drawSeated(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  if (sailing) { drawSailor(x, y); return; } if (riding) { drawRider(x, y); return; } if (seat) { drawSeated(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
   ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore(); if (hopping) return;
   ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
 }

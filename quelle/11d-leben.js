@@ -57,7 +57,7 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
-  if (hopping) return false; if (sailing) return rowHard(x, y);
+  if (hopping) return false; if (sailing) return rowHard(x, y); if (riding) return leapNag(x, y);
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
   const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
@@ -147,7 +147,7 @@ function showDeath(lost) { // lost = du hattest etwas dabei
   setTimeout(() => { $("wake").disabled = $("wakeEasy").disabled = false; }, 1500);
 }
 function respawn() {
-  if (!vitals.dead) return; leaveBoat(); hopping = null;
+  if (!vitals.dead) return; leaveBoat(); getOff(true); hopping = null;
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();

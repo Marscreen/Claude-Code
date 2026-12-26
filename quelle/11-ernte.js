@@ -103,7 +103,7 @@ function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
   hero.dir = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up";
 }
-function pressAction(tile = null) { action.held = action.pressed = true; action.tile = tile; }
+function pressAction(tile = null) { if (riding) { if (rodeo) return; getOff(); if (!tile) return; } action.held = action.pressed = true; action.tile = tile; } // vom Pferd aus steigt man erst mal ab
 function releaseAction() { action.held = false; }
 
 // Schlagbewegungen. turn = Winkel über die Zeit (0 = nach vorne, 90 = zur Seite oder nach oben),

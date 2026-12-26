@@ -126,7 +126,7 @@ function draw() {
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
-    if (!seat) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
+    if (!seat && !riding) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
     drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {

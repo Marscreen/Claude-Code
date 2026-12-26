@@ -63,7 +63,7 @@
   #pad span { position: absolute; right: 2u; bottom: 1u; color: #e8d4a4; text-shadow: var(--rim); }
   #pad .mark { left: 5u !important; top: 5u !important; width: 10u !important; height: 10u !important; margin: 0 !important; }
   #tools { position: fixed; right: var(--right); top: var(--top); display: grid; gap: 3u; }
-  #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:active img { margin-top: -7u; }
+  #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:nth-child(5) { background: var(--tool1); } #tools button:active img { margin-top: -7u; }
   :is(#tools button, #bag).news::after { content: ""; position: absolute; right: -2u; top: -3u; width: 7u; height: 9u; background: var(--drop); }
   #combo { position: fixed; right: var(--right); bottom: calc(var(--bottom) + var(--belt) + var(--lift, 0px) + 16u + 2 * var(--big)); text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: var(--rim); }
   #combo.show { opacity: 1; transition: none; } #combo b { display: block; color: #ffd866; }
@@ -192,7 +192,7 @@
 <div id="stick"><div id="knob"></div></div>
 <div id="combo"></div>
 <div id="pad"><button id="wall" type="button" aria-label="Wand" hidden></button><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="guard" type="button" aria-label="Blocken" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
-<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button></div>
+<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button><button id="horse" type="button" aria-label="Klapper" hidden></button></div>
 <section id="inventory" class="panel" aria-label="Rucksack" hidden>
   <header><h2 id="bagTitle">Rucksack</h2><button class="close" type="button" aria-label="Schließen"></button></header>
   <button id="figureOpen" type="button" aria-label="Deine Figur"></button><button id="scarsOpen" type="button" aria-label="Narben"></button>

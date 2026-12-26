@@ -81,7 +81,7 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   showNote(picked !== null && slots[picked] && ITEMS[slots[picked].id]);
-  $("bagTitle").textContent = chest ? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
+  $("bagTitle").textContent = chest ? chest.thing.name ?? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
   showWorn();
 }
 const verbOf = item => item.verb ?? (item.wear ? item.wear === "head" ? "Aufsetzen" : "Anziehen" : item.eat ? item.eat.hunger ? "Essen" : "Verbinden" : "");

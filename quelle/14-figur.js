@@ -72,7 +72,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
+    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(rodeo || (swing && !riding) || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);

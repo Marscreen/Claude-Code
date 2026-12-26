@@ -144,6 +144,7 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
+  if (riding) { if (shownAction !== "ritt") { shownAction = "ritt"; fillSlot($("act"), "absteigen", 1); $("act").classList.remove("idle", "weak"); } return; }
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
   const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())) || (held?.boat && boatReady() && (!target || target.minor)), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
   if (state === shownAction) return;

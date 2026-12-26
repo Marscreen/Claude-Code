@@ -116,8 +116,8 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
 }
 const lookOut = { x: 0, y: 0 }; // beim Zielen wandert der Blick ein Stück in die Richtung mit
 function updateLookOut() {
-  const far = aim && aim.t > 0 ? 1 : 0, goalX = far && Math.cos(aim.angle) * viewW * 0.3, goalY = far && Math.sin(aim.angle) * viewH * 0.17, ease = far ? 0.13 : 0.09;
-  lookOut.x += (goalX - lookOut.x) * ease; lookOut.y += (goalY - lookOut.y) * ease; if (!far && Math.abs(lookOut.x) + Math.abs(lookOut.y) < 0.6) lookOut.x = lookOut.y = 0;
+  const far = aim && aim.t > 0 ? 1 : 0, fast = !far && riding && !rodeo && hero.moving ? (riding.v - 1) * 0.2 : 0, goalX = far ? Math.cos(aim.angle) * viewW * 0.3 : (riding?.dx ?? 0) * viewW * fast, goalY = far ? Math.sin(aim.angle) * viewH * 0.17 : (riding?.dy ?? 0) * viewH * fast * 0.6, ease = far ? 0.13 : riding ? 0.035 : 0.09;
+  lookOut.x += (goalX - lookOut.x) * ease; lookOut.y += (goalY - lookOut.y) * ease; if (!far && !fast && Math.abs(lookOut.x) + Math.abs(lookOut.y) < 0.6) lookOut.x = lookOut.y = 0;
 }
 function inView(angle, most) { // so weit reicht der Bildschirm in diese Richtung. Was man nicht sieht, soll man auch nicht treffen
   const dx = Math.abs(Math.cos(angle)), dy = Math.abs(Math.sin(angle)), x = dx > 0.01 ? (viewW / 2 - 10) / dx + viewW * 0.3 : most, y = dy > 0.01 ? (viewH / 2 - 28) / dy + viewH * 0.17 : most;

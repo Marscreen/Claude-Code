@@ -54,7 +54,7 @@ function launchBoat(tile = boatReady()) { // mit dem Boot in der Hand aufs Wasse
   splash(boat.x + 8, boat.y + 12, 16); sound("splash"); climbIn(); save(); return true;
 }
 function climbIn() {
-  if (!boat || sailing || hopping || vitals.dead) return; stopPlacing(); if (building) stopBuilding();
+  if (!boat || sailing || hopping || vitals.dead) return; getOff(true); stopPlacing(); if (building) stopBuilding();
   if (boat.hp < BOAT_HP) { const wood = Math.min(BOAT_HP - boat.hp, countItem("lindrelholz")); if (wood) { takeItems("lindrelholz", wood); boat.hp += wood; inventoryChanged(); sound("build"); toast(boat.hp === BOAT_HP ? "Ein Brett, ein paar Nägel, dicht." : "Halbwegs geflickt.", 1700); } else toast("Das Boot leckt. Mit Lindrelholz kannst du es flicken.", 2200); }
   boat.path = null; hopTo(boat.x, boat.y, () => { sailing = true; sail = freshSail(); hero.dir = boat.dir; splash(hero.x + 8, hero.y + 14, 9); sound("splash", null, 0.5); hint("sailing", "Lenken geht wie Laufen. Kurz wischen gibt einen kräftigen Ruderschlag. Zum Aussteigen fährst du gegen das Ufer.", 6400); save(); });
 }

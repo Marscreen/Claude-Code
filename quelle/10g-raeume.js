@@ -70,7 +70,7 @@ function wayAt(x, y) {
   return null;
 }
 function takeWay(way) {
-  if (travel || vitals.dead || way.before?.(way)) return;
+  if (travel || vitals.dead || way.before?.(way)) return; if (riding) getOff(true);
   if ((siege || wakeful()) && !way.free) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
