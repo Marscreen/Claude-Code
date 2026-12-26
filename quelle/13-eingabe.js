@@ -94,6 +94,7 @@ function tapWorld(tile) {
   else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
+  else if (item?.boat) launchBoat(tile);
   else if (item?.gear) tapGear(tile);
   else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
@@ -144,7 +145,7 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
-  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
+  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())) || (held?.boat && boatReady() && (!target || target.minor)), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
   if (state === shownAction) return;
   shownAction = state;
   fillSlot($("act"), icon, left); if (ranged && held.gear === "bow") $("act").querySelector("span").textContent = left; // beim Bogen zählt die Zahl die Pfeile

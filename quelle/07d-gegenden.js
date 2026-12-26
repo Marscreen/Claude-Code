@@ -13,6 +13,9 @@ const LANDS = { // near, wide = Ring um die Hütte, in dem die sichere liegt. gr
   asche: { title: "Aschewald", reach: 25, near: 180, wide: 80, step: "stepAsh", names: ["Köhlerforst", "Schwarzer Schlag", "Rußholz", "Der alte Brand", "Funkenloh", "Kratzhals"], ground: {
     ash: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], soil: ["#141216", "#201c21", "#2a252a", "#352e33", "#58443e"], gravel: ["#1c1a20", "#302d34", "#3c3840", "#4a464e", "#68626a"], path: ["#1e1a1c", "#2f292a", "#3b3434", "#483f3e", "#64564e"], grass: ["#282a24", "#383a2e", "#434434", "#50503e", "#6a684e"],
     sand: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], water: ["#140c0e", "#1e1214", "#28181a", "#362022", "#5c3430"] } },
+  see: { title: "See", reach: 31, near: 96, wide: 70, names: ["Blinder See", "Kaltwasser", "Kein Grund", "Muttersee", "Schwarzer Teller", "Tiefer Heinrich"], ground: { // neue Sorten immer hinten anhängen, sonst rutschen alte Welten durcheinander
+    grass: ["#1c2e28", "#2a4036", "#355043", "#426050", "#5c7c66"], sand: ["#3c3a38", "#5a564e", "#6c675c", "#7e786a", "#9c9480"], water: ["#070f18", "#0c1a28", "#112536", "#1a3448", "#4c7890"], logs: ["#14100e", "#382c22", "#50402e", "#66543c", "#887454"],
+    path: ["#26241f", "#3a372e", "#48443a", "#575246", "#746e5c"], soil: ["#26241f", "#3a372e", "#48443a", "#575246", "#746e5c"], gravel: ["#2c2e32", "#44484c", "#54585c", "#66696c", "#868a8a"] } },
 };
 for (const look of Object.values(LANDS)) look.pixels = Object.fromEntries(Object.entries(look.ground).map(([name, tones]) => [name, tones.map(hex => { const v = parseInt(hex.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; })]));
 for (const look of Object.values(LANDS)) if (look.pixels.logs) { look.pixels.logs2 = look.pixels.logs; look.ground.logs2 = look.ground.logs; }
@@ -42,9 +45,10 @@ function landFits(x, y, reach, shy) { // Platz ohne Wege, Orte und Hallen von H�
 }
 let hallsOfGuards = { key: null, list: [] };
 function guardHalls() { if (hallsOfGuards.key !== guardians) hallsOfGuards = { key: guardians, list: [...guardians].map(([id, kind]) => placeRuin(...id.split(",").map(Number), kind, GUARDIAN)).filter(Boolean) }; return hallsOfGuards.list; }
-function placeLands(shy = false) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
-  landFields.clear(); sureLands = new Map(); lastLand = null;
+function placeLands(shy = false, wanted = Object.keys(LANDS)) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
+  landFields.clear(); for (const [id, [kind]] of sureLands) if (wanted.includes(kind)) sureLands.delete(id); lastLand = null;
   Object.entries(LANDS).forEach(([kind, { near, wide, reach }], salt) => {
+    if (!wanted.includes(kind)) return;
     const from = random(salt, 7, 910) * Math.PI * 2;
     for (let n = 0; n < 1400; n++) {
       const angle = from + n * 2.39996, far = near + (n * 0.618 % 1) * (wide + n * 0.08), x = Math.round(Math.cos(angle) * far), y = Math.round(Math.sin(angle) * far), id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD), i = loop(x, LAND_FIELD), j = loop(y, LAND_FIELD);
@@ -56,8 +60,9 @@ function placeLands(shy = false) { // der goldene Winkel tastet den ganzen Ring 
 function landField(fx, fy) { // Gegend in diesem Feld oder null
   const id = fx + "," + fy; if (landFields.has(id)) return landFields.get(id);
   let spot = sureLands.get(id) ?? null;
-  if (!spot && !noLands.has(id) && random(fx, fy, 911) < 0.72) {
-    const kind = Object.keys(LANDS)[Math.floor(random(fx, fy, 912) * 4)], { reach } = LANDS[kind], room = LAND_FIELD - 2 * reach - 12;
+  const dry = random(fx, fy, 911) < 0.72; // in den übrigen Feldern liegt oft ein See
+  if (!spot && !noLands.has(id) && (dry || random(fx, fy, 945) < 0.62)) {
+    const kind = dry ? Object.keys(LANDS)[Math.floor(random(fx, fy, 912) * 4)] : "see", { reach } = LANDS[kind], room = LAND_FIELD - 2 * reach - 12;
     for (let n = 0; n < 8 && !spot; n++) { const x = fx * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 913) * room), y = fy * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 914) * room); if (landFits(x, y, reach, false)) spot = [kind, x, y]; }
   }
   const land = spot && makeLand(id, ...spot); if (landFields.size > 400) landFields.clear(); landFields.set(id, land); return land;
@@ -96,6 +101,13 @@ const LAND_PLANS = { // was fest an seinem Platz steht
     for (const one of land.blocks) one.garden = !one.gate && !land.blocks.some(other => other.left > one.right && other.left < one.right + 6 && other.top <= one.bottom && other.bottom >= one.top - 1);
   },
 };
+LAND_PLANS.see = (land, block, way, pick) => { // Steg und Bootshaus im Süden, in der Mitte der Leuchtturm, vier kleine Inseln
+  land.isles = [{ x: land.x, y: land.y, r: 6.4, look: "turm" }]; const looks = ["kiste", "wrack", "kiste", "weide"], from = Math.floor(pick(920) * 4), turn = 45 + (pick(921) - 0.5) * 26;
+  for (let n = 0; n < 4; n++) { const a = (turn + n * 90 + (pick(922 + n) - 0.5) * 22) * Math.PI / 180, far = 15 + pick(926 + n) * 3.4, look = looks[(from + n) % 4]; land.isles.push({ x: Math.round(land.x + Math.cos(a) * far), y: Math.round(land.y + Math.sin(a) * far), r: look === "weide" ? 2.7 : 3.3, look }); }
+  block("leuchtturm", -1, -1, 3, 2, { door: [land.x, land.y - 1], deed: "leuchtturm" }); const wreck = land.isles.find(({ look }) => look === "wrack"); block("wrack", wreck.x - land.x - 2, wreck.y - land.y, 4, 2, { deed: "wrack" });
+  let v = 18; while (v < 40 && landRim(land, land.x - 5, land.y + v) > 2.4) v++; block("bootshaus", -7, v, 4, 3, { door: [land.x - 5, land.y + v], deed: "bootshaus" }); way(0, 18, 0, 38);
+};
+const landRim = (land, x, y) => land.reach + (noise(x / 6, y / 6, 915) - 0.5) * 9 - Math.hypot(x - land.x, y - land.y); // wie viele Kacheln es noch bis zum Rand der Gegend sind
 const landWay = ({ ways }, x, y) => { for (const [x0, y0, x1, y1, way] of ways) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return way; return 0; };
 const blockAt = ({ blocks }, x, y, margin = 0) => blocks.find(({ left, right, top, bottom, tower }) => (x >= left - margin && x <= right + margin && y >= top - margin && y <= bottom + margin) || (tower && x >= tower[0] && x <= tower[1] && y >= tower[2] && y <= bottom)) ?? null;
 
@@ -149,6 +161,19 @@ const LAND_TILES = {
     if (r < 0.02 + (d > 16 ? 0.15 : 0.02) && free) grows(tile, "tanne", x, y); else if (r > 0.99) stands(tile, "schneemann", x, y); else if (r > 0.984 && free) stands(tile, "waesche", x, y); else if (r > 0.976) stands(tile, "holzstapel", x, y); else if (r > 0.965) tile.item = "stick"; else if (r > 0.72) landDecor(tile, x, y, "schneehauf0", "schneehauf1", "schneehauf2", "halme1");
   },
 };
+LAND_TILES.see = (tile, x, y, land) => {
+  const r = random(x, y, 6), rim = landRim(land, x, y), wave = (noise(x / 2.6, y / 2.6, 946) - 0.5) * 1.8, isle = land.isles.find(one => Math.hypot(x - one.x, y - one.y) < one.r + wave), shore = isle ? isle.r + wave - Math.hypot(x - isle.x, y - isle.y) : 3.8 + wave - rim; // Abstand zum Wasser
+  if (landWay(land, x, y) && (rim > 1.5 || !isle)) { tile.ground = "logs2"; return; }
+  if (shore < 0) { tile.ground = "water"; if (rim < 7 && r < 0.1) tile.decor.push({ image: r < 0.03 ? "lilyBloomsee" : "lilysee", x: Math.floor(random(x, y, 9) * 5), y: 5 }); else if (r > 0.997 && rim > 7) tile.object = some("boje", x, y); return; }
+  const free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2) && !blockAt(land, x, y + 1, 1) && !blockAt(land, x, y + 3); tile.ground = shore < 1.5 ? "sand" : noise(x / 4, y / 4, 947) < 0.3 ? "soil" : "grass";
+  if (isle) { const u = x - isle.x, v = y - isle.y;
+    if (isle.look === "kiste" && !u && !v || isle.look === "turm" && u === -3 && v === 1 || isle.look === "weide" && !u && v === -1) { stands(tile, "seekiste", x, y); tile.object = "seekiste0"; return; }
+    if (isle.look === "weide" && !u && !v) { tile.kind = "trauerweide"; tile.object = "trauerweide2"; return; } if (isle.look === "turm" && u === 3 && v === 1) { stands(tile, "anker", x, y); return; } if (isle.look === "turm" && u === -4 && v === -2) { stands(tile, "netz", x, y); return; }
+    if (isle.look === "kiste" && u === 1 && v === -1 && free) { grows(tile, "trauerweide", x, y); return; }
+  }
+  if (shore < 1.5) { if (r < 0.04) tile.item = "pebble"; else if (r < 0.06) tile.item = "stick"; else if (!isle && r < 0.075 && free) stands(tile, "netz", x, y); else if (r < 0.4) landDecor(tile, x, y, "muscheln0", "muscheln1", "muscheln2", "tang0", "tang1", "tang2"); else if (r > 0.985) landDecor(tile, x, y, "bone", "ribs"); return; }
+  if (r < (isle ? 0.05 : 0.13) && free && !blockAt(land, x, y, 1)) grows(tile, "trauerweide", x, y); else if (r < 0.16) tile.item = "stick"; else if (r < 0.7) landDecor(tile, x, y, "tuftA", "tuftB", "tuftC", "clover", "fern", "leaves");
+};
 function ventAt(land, x, y) { // Glutlöcher: höchstens eins je 5 x 5 Kacheln
   const cx = Math.floor(x / 5), cy = Math.floor(y / 5); if (random(cx, cy, 940) > 0.42 || x - cx * 5 !== 1 + Math.floor(random(cx, cy, 941) * 3) || y - cy * 5 !== 1 + Math.floor(random(cx, cy, 942) * 3)) return false;
   return Math.hypot(x - land.x, y - land.y) > 7 && !landWay(land, x, y);
@@ -159,16 +184,21 @@ function graveAt(land, x, y) { // steht hier ein Grabstein oder eine Eibe?
 }
 function landTile(tile, x, y, land) {
   tile.land = land; tile.zone = Math.max(tile.zone, land.level); const one = blockAt(land, x, y);
-  if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; return; }
+  if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; if (one.deed && y === one.bottom) tile.deed = one.deed; return; }
   if (land.blocks.some(({ door }) => door && x === door[0] && y > door[1] && y < door[1] + 2)) { tile.ground = land.kind === "moor" ? "logs2" : "path"; return; } // vor Türen bleibt frei
-  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe";
+  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe"; if (tile.deed === "seekiste" && taken.has(x + "," + y)) tile.object = "seekiste1";
   if ((tile.kind || DEEDS[tile.deed]?.gone) && taken.has("" + (tile.root ?? [x, y]))) tile.object = tile.kind = tile.deed = null;
+}
+function exploredFields() { // Felder, in denen man schon war
+  const list = new Set(); for (const key of explored.keys()) { const [bx, by] = key.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const x of [bx * BLOCK, (bx + 1) * BLOCK - 1]) for (const y of [by * BLOCK, (by + 1) * BLOCK - 1]) list.add(Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD)); } return list;
 }
 // Der Spielstand merkt sich, wo die Gegenden liegen. Bei alten Spielständen kommen sie nur dorthin, wo noch nie jemand war.
 function setLands(data) {
   noLands = new Set(data?.no); seenLands = new Set(data?.seen); landFields.clear(); lastLand = null;
-  if (data) sureLands = new Map(data.sure.map(([id, ...spot]) => [id, spot]));
-  else { const old = explored.size > 0; placeLands(old); if (old) for (const key of explored.keys()) { const [bx, by] = key.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const x of [bx * BLOCK, (bx + 1) * BLOCK - 1]) for (const y of [by * BLOCK, (by + 1) * BLOCK - 1]) { const id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD); if (!sureLands.has(id)) noLands.add(id); } } landFields.clear(); lastLand = null; }
+  if (data) {
+    sureLands = new Map(data.sure.map(([id, ...spot]) => [id, spot])); const missing = Object.keys(LANDS).filter(kind => ![...sureLands.values()].some(([one]) => one === kind));
+    if (missing.length) { placeLands(true, missing); for (const id of exploredFields()) if (!sureLands.has(id) && random(...id.split(",").map(Number), 911) >= 0.72) noLands.add(id); landFields.clear(); } // seit dem letzten Mal kam eine Sorte dazu
+  } else { const old = explored.size > 0; placeLands(old); if (old) for (const id of exploredFields()) if (!sureLands.has(id)) noLands.add(id); landFields.clear(); lastLand = null; }
   chunks.clear(); bigRocks.clear(); ruinFields.clear(); caves.clear(); mapPaint.clear(); placeGiants(); settle(); findAllRooms();
 }
 remember("gegenden", () => ({ sure: [...sureLands].map(([id, spot]) => [id, ...spot]), no: [...noLands], seen: [...seenLands] }), setLands);

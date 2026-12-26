@@ -130,7 +130,7 @@ function startBuilding() {
   hint("build", "Zieh mit dem Finger über den Boden. Jedes Teil kostet 1 Holz. Laufen kannst du mit dem Kreis links.", 5200);
 }
 function stopBuilding() { building = null; brush = null; document.body.classList.remove("building"); showParts(); }
-function toggleBuilding() { building ? stopBuilding() : startBuilding(); }
+function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } building ? stopBuilding() : startBuilding(); }
 let partsShown = "";
 function showParts() {
   const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), state = building + wood + count;

@@ -152,7 +152,7 @@ later(images, "meiler", () => toImage(paintMeiler())); later(images, "mausoleum"
 HOUSES.forEach((_, look) => later(images, "haus" + look, () => toImage(paintHouse(look))));
 
 // Gras und Kram in den Farben der Gegenden
-const LAND_PLANTS = { moor: { j: "#a0a058", l: "#7c8446", d: "#565f34", D: "#343c28" }, asche: { j: "#6c6864", l: "#545050", d: "#3c383c", D: "#242227" }, friedhof: { j: "#6c8c78", l: "#4c6c60", d: "#34504a", D: "#1e3432" }, dorf: { j: "#b0c0c4", l: "#8a9ca4", d: "#66787f", D: "#48585f" } };
+const LAND_PLANTS = { see: { j: "#86a878", l: "#5c8060", d: "#3c5c48", D: "#243c34" }, moor: { j: "#a0a058", l: "#7c8446", d: "#565f34", D: "#343c28" }, asche: { j: "#6c6864", l: "#545050", d: "#3c383c", D: "#242227" }, friedhof: { j: "#6c8c78", l: "#4c6c60", d: "#34504a", D: "#1e3432" }, dorf: { j: "#b0c0c4", l: "#8a9ca4", d: "#66787f", D: "#48585f" } };
 for (const [kind, plants] of Object.entries(LAND_PLANTS)) for (const [id, art] of Object.entries(CLUTTER)) later(images, id + kind, () => toImage(art, { colors: { ...COLORS, ...plants } }));
 landArt(PROPS, "tanne", 4, v => { // Schneetanne
   const p = new Painter(42, 62, v + 290), base = 58, tall = [48, 40, 52, 30][v], wide = [15, 13, 16, 11][v], green = ["#4c7468", "#34584e", "#223e3a", "#14282a"]; p.limb(21, base, 21, base - 10, 5, 4, ["T", "T", "U"]); p.limb(18, base - 1, 14, base + 1, 2, 1, ["T", "T", "U"]); p.limb(24, base - 1, 28, base + 1, 2, 1, ["T", "T", "U"]);

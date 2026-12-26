@@ -25,7 +25,7 @@ Object.assign(FOE_NOTES, {
   aschling: "Fällt beim Sterben nur in sich zusammen. Auf den Haufen muss man noch mal draufhauen, sonst steht er wieder auf.", marmorwitwe: "Rührt sich nicht, solange man sie ansieht. Dreh dich weg, warte auf das Kratzen, dann umdrehen und zuschlagen. Oder Hammer.",
   wiedergaenger: "Kommt nach dem Läuten aus dem Grab und wirft mit seinem eigenen Kreuz. Kann man zurückschicken.", nachbar: "Tut keinem was, solange alles seine Ordnung hat. Klauen, Krach und Hauen gehören nicht zur Ordnung.", nachtwaechter: "Dreht seine Runden. Wen das Licht erwischt, den meldet er. Bleib hinter ihm oder hinter einem Haus.",
 });
-const LAND_FOES = { moor: { looks: ["moorleiche"] }, asche: { looks: ["koehler", "aschling"] }, friedhof: { looks: ["wiedergaenger", "marmorwitwe"] }, dorf: { looks: ["nachbar0", "nachbar1", "nachbar2", "nachtwaechter"] } };
+const LAND_FOES = { moor: { looks: ["moorleiche"] }, asche: { looks: ["koehler", "aschling"] }, friedhof: { looks: ["wiedergaenger", "marmorwitwe"] }, dorf: { looks: ["nachbar0", "nachbar1", "nachbar2", "nachtwaechter"] }, see: { looks: ["ertrunkener", "glotzkrabbe", "drunter"] } };
 Object.assign(VOICES, { moorleiche: ["bubble", 1.4], koehler: ["growl", 0.9], aschling: ["fizz", 0.8], marmorwitwe: ["sob", 0.7], wiedergaenger: ["breath", 1.3], nachbar: ["mumble", 1.4], nachtwaechter: ["tock", 0.8] });
 Object.assign(BOLT_COLORS, { coal: ["#ffe88c", "#ff8a30", "#4c3438"], kreuz: ["#c8935a", "#8a5c38", "#66412a"] });
 BOLT_PAINTERS.coal = ({ x, y, t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRect(px - 3, py + 9, 6, 2); ctx.fillStyle = "#2a1c20"; ctx.fillRect(px - 4, py - 3, 8, 6); ctx.fillRect(px - 3, py - 4, 6, 8); ctx.fillStyle = "#c8401c"; ctx.fillRect(px - 3, py - 3, 6, 6); ctx.fillStyle = (t >> 2) % 2 ? "#ffd866" : "#ff8a30"; ctx.fillRect(px - 2, py - 2, 3, 3); addLight("candle", x, y); };
@@ -34,10 +34,11 @@ BOLT_PAINTERS.kreuz = ({ t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRec
 // AUS DEM BODEN: Erst blubbert oder zittert es, dann kommt jemand
 let stirs = [];
 function riseHere(type, x, y, level) { const foe = spawnFoe(type, x, y, { level, hunt: true }); sound("rise", foe, 1.3); hint("fight", "Da kommt was aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); return foe; }
-function stirUp(type, x, y, level, time = 90) { if (stirs.some(one => Math.hypot(one.x - x, one.y - y) < 20)) return; stirs.push({ type, x, y, level, t: 0, time }); }
+function stirUp(type, x, y, level, time = 90, more = {}) { if (stirs.some(one => Math.hypot(one.x - x, one.y - y) < 20)) return; stirs.push({ type, x, y, level, t: 0, time, ...more }); }
 function updateStirs() {
   for (const one of stirs) { one.t++;
-    if (one.type === "moorleiche") { if (one.t % 7 === 0) { burst(one.x, one.y, 1, ["#8c8658", "#5c5638", "#1f1b14"], 3, 0.6); if (one.t % 21 === 0) sound("bubble", one, 0.7); } } else if (one.t % 4 === 0) { burst(one.x, one.y, 2, ["#60524a", "#393132", "#463c3b"], 3, 0.8); if (one.t % 24 === 0) sound("scratch", one, 0.7); }
+    if (one.type === "ertrunkener") { if (one.t % 6 === 0) { burst(one.wx, one.wy, 1, ["#a8c0e4", "#5c80a0", "#e4f0ff"], 3, 0.5); if (one.t % 24 === 0) { sound("bubble", one, 0.8); rings.push({ x: one.wx, y: one.wy, t: 0, size: 12, life: 30, slow: true, tint: "200, 220, 240" }); } } } // siehe 11z
+    else if (one.type === "moorleiche") { if (one.t % 7 === 0) { burst(one.x, one.y, 1, ["#8c8658", "#5c5638", "#1f1b14"], 3, 0.6); if (one.t % 21 === 0) sound("bubble", one, 0.7); } } else if (one.t % 4 === 0) { burst(one.x, one.y, 2, ["#60524a", "#393132", "#463c3b"], 3, 0.8); if (one.t % 24 === 0) sound("scratch", one, 0.7); }
     if (one.t >= one.time) riseHere(one.type, one.x, one.y, one.level);
   }
   if (stirs.length) stirs = stirs.filter(one => one.t < one.time);
@@ -55,7 +56,7 @@ function updateLandFoes() { // wer sich in der Gegend zeigt
     else if (crowd("aschling") < 4 + more) for (let n = 0; n < 2 + more; n++) spawnFoe("aschling", spot[0] + (n - 1) * 17, spot[1] + (n % 2) * 13, { level, state: "still" });
   } else if (kind === "friedhof") {
     nextLandFoe = clock + 60 * 14; if (crowd("marmorwitwe") > more) return; const spot = landSpot(hx, hy, 130, 250); if (spot) spawnFoe("marmorwitwe", ...spot, { level, state: "idle" });
-  } else { nextLandFoe = clock + 40; updateVillage(); }
+  } else if (kind === "see") updateShore(); else { nextLandFoe = clock + 40; updateVillage(); }
 }
 function landSpot(x, y, from, to) { for (let n = 0; n < 6; n++) { const spot = freeSpot(x, y, from, to, 14); if (spot && landAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)) === landHere && !tileAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)).vent) return spot; } return null; }
 function updateBell() { // läutet die Glocke, stehen sie auf

@@ -9,6 +9,7 @@ function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was 
 }
 
 function blocked(x, y) {
+  if (sailing) return afloatBlocked(x, y); // im Boot ist es genau andersherum
   const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1;
   const top = Math.floor((y + BOX.y) / TILE), bottom = Math.ceil((y + BOX.y + BOX.h) / TILE) - 1;
   for (let ty = top; ty <= bottom; ty++) for (let tx = left; tx <= right; tx++)
@@ -67,11 +68,11 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   if (telling) { updateKlang(); return; } // ein Bild erzählt
   if (travel) { updateTravel(); updateKlang(); return; } // zwischen zwei Orten
-  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || heldFast() ? still : readInput();
+  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || hopping || heldFast() ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
+    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);

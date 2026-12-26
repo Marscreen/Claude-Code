@@ -65,6 +65,7 @@ function pickBerries(x, y) {
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
   if (home) return home;
+  const craft = boatTarget(x, y, here); if (craft) return craft;
   const fake = fakeChest(x, y); if (fake) return { ...here, use: () => wakeBox(fake), icon: "hand" };
   const way = usableWay(x, y, here); if (way) return way;
   if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
@@ -75,6 +76,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
+  if (tile.block) { const door = usableBlock(tile, x, y, here); if (door) return door; }
   if (tile.deed && DEEDS[tile.deed] && (DEEDS[tile.deed].ready?.(x, y) ?? true)) { const { act, icon = "hand", minor, gone, once } = DEEDS[tile.deed], used = (once || gone) && taken.has(x + "," + y); return { ...here, use: () => act(x, y, tile, used), icon, minor: !!minor || used }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
@@ -154,6 +156,7 @@ function updateAction(input) {
     else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff
     else if (placing && action.pressed) placeThing();
     else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
+    else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.boat && (!target || target.minor) && launchBoat()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
     else if (target?.harvest && (action.pressed || (action.held && !walkingAway))) startHarvest();
     else if (action.pressed && !target && !placeSelected(action.spot ?? undefined) && !(ITEMS[slots[selected]?.id]?.eat && useSlot(selected))) toast("Hier gibt es nichts zu tun.", 900);

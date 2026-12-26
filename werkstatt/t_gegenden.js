@@ -4,7 +4,7 @@ const L = require("./lib");
   const { b, p, errs } = await L.open({ ...L.iphone, monsters: true });
   await p.evaluate(() => {
     newWorld(4711); furnish(); bot.steps(120); bot.hush(); updateWild = updateNests = updatePacks = updateGrusel = updateSiege = () => {}; nextPack = 1e9; clock = 60 * 60 * 30; story.step = 9;
-    window.lands = {}; for (const id of sureLands.keys()) { const land = landField(...id.split(",").map(Number)); lands[land.kind] ??= land; }
+    window.lands = {}; for (const id of sureLands.keys()) { const land = landField(...id.split(",").map(Number)); if (land.kind !== "see") lands[land.kind] ??= land; } // den See prüft t_see
     window.fresh = (kind, u = 0, v = 2) => { const land = lands[kind]; clearFoes(); stirs = []; wisp = null; nextWisp = 1e12; nextToll = 1e12; nextLandFoe = 1e12; alarm = { until: 0, land: null, warned: 0 }; lostFolk.clear(); drops = []; shots = []; slots.fill(null); grabbed = null; webbed = 0; roll = null; swing = null; storm = null; stick.x = stick.y = 0; Object.assign(vitals, { life: 12, dead: 0, stun: 0, safe: 0, stamina: 100, mind: 100, hunger: 80, buffs: {} }); sunk = 0; if (inside) arrive(land.x + u, land.y + v); travel = null; Object.assign(hero, { x: (land.x + u) * TILE, y: (land.y + v) * TILE, dir: "down", moving: false }); settle(); landHere = null; bot.steps(12); bot.hush(); nextLandFoe = 1e12; return land; };
     window.put = (type, dx, dy, more = {}) => spawnFoe(type, hero.x + 8 + dx, hero.y + 12 + dy, { level: 0, state: "chase", ...more });
     window.fresh("moor");

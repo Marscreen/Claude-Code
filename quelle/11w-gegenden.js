@@ -60,7 +60,7 @@ function wishWell(x, y) { // ein Zahn, ein Wunsch
 }
 const SHUT_DOORS = { moor: "Die Tür steckt im Schlamm fest. Drinnen zählt jemand Glockenschläge.", friedhof: "Verschlossen. Durch den Spalt riecht es nach Blumen und altem Mann.", asche: "Die Luke ist heiß. Dahinter schaufelt einer.", dorf: "Abgeschlossen. Drinnen singen sie sehr leise, und zwar rückwärts.", haus: ["Zugenagelt. Von innen.", "Vernagelt. Auf einem Brett steht: Lieber nicht."] };
 function usableBlock(tile, x, y, here) { // Türen, die (noch) nicht aufgehen
-  const { block, land } = tile; if (!block.door || x !== block.door[0] || y !== block.door[1] || block.home !== undefined) return null;
+  const { block, land } = tile; if (block.deed || !block.door || x !== block.door[0] || y !== block.door[1] || block.home !== undefined) return null;
   return { ...here, icon: "tuer", use: () => { sound("wallhit", null, 0.5); toast(block.gate ? SHUT_DOORS[land.kind] : talkOf(SHUT_DOORS.haus, x, y), 2800); } };
 }
 
@@ -71,10 +71,10 @@ function landsInView(more = 90) { // Gegenden, die ins Bild ragen
   for (const x of [camera.x - more, camera.x + viewW + more]) for (const y of [camera.y - more, camera.y + viewH + more]) { const land = landField(Math.floor(x / TILE / LAND_FIELD), Math.floor(y / TILE / LAND_FIELD)); if (land && !list.includes(land)) list.push(land); }
   return list;
 }
-const BLOCK_SHIFT = { turm: 7, meiler: 4, kirche: 5, mausoleum: 5 };
+const BLOCK_SHIFT = { turm: 7, meiler: 4, kirche: 5, mausoleum: 5, leuchtturm: 8, wrack: 5 }; // eine leuchtende Fassung heißt wie die dunkle, nur mit 1 am Ende
 ROW_PAINTERS.push(() => {
   for (const land of landsInView()) for (const block of land.blocks) {
-    const image = images[block.art], left = block.left * TILE - (BLOCK_SHIFT[block.art] ?? 4), top = (block.bottom + 1) * TILE - image.height + 1;
+    const image = images[block.art === "leuchtturm" ? "leuchtturm" + (beaconLit(land) ? 1 : 0) : block.art], left = block.left * TILE - (BLOCK_SHIFT[block.art] ?? 4), top = (block.bottom + 1) * TILE - image.height + 1;
     if (left > camera.x + viewW || top > camera.y + viewH || left + image.width < camera.x || top + image.height < camera.y) continue;
     const behind = hero.x + 13 > left && hero.x + 3 < left + image.width && hero.y + 4 > top && hero.y + 14 < block.top * TILE + 4; // die Figur steht dahinter
     inRow((block.bottom + 1) * TILE - 1, () => { if (behind) ctx.globalAlpha = 0.45; ctx.drawImage(image, left - camera.x, top - camera.y); ctx.globalAlpha = 1; });
@@ -123,8 +123,8 @@ function updateSinking() {
   if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
 }
 function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
-  const deep = Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
-  ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore();
+  if (sailing) { drawSailor(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore(); if (hopping) return;
   ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
 }
 
@@ -155,19 +155,20 @@ Object.assign(LIGHTS, { wispA: makeLight(34, [0, 0, 0], 0.8), wispAGlow: makeLig
 ROW_PAINTERS.push(() => { if (wisp) addLight(wisp.blue ? "wispA" : "wispB", wisp.x, wisp.y - 12); });
 
 // WETTER: blendet langsam über, wenn man in eine Gegend kommt
-const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
+const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0, see: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
 const fogLayer = (alpha, dx, dy) => { const wrap = v => ((v % FOG) + FOG) % FOG; ctx.globalAlpha = alpha; for (let y = -wrap(camera.y + dy); y < viewH; y += FOG) for (let x = -wrap(camera.x + dx); x < viewW; x += FOG) ctx.drawImage(fog, x, y); ctx.globalAlpha = 1; };
 SKY_PAINTERS.push(() => {
-  if (inside) return; const { moor, asche, friedhof, dorf } = moods, fall = (count, speed, paint) => { for (let i = 0; i < count; i++) { const span = viewH + 30, at = clock * (speed + i % 5 * speed * 0.16) + i * 97, round = Math.floor(at / span), y = at % span - 14; paint(i, loop(mix(i, round, 75) * (viewW + 40) + Math.sin(at / 26 + i) * 7 - camera.x, viewW + 16) - 8, y); } };
+  if (inside) return; const { moor, asche, friedhof, dorf, see } = moods, fall = (count, speed, paint) => { for (let i = 0; i < count; i++) { const span = viewH + 30, at = clock * (speed + i % 5 * speed * 0.16) + i * 97, round = Math.floor(at / span), y = at % span - 14; paint(i, loop(mix(i, round, 75) * (viewW + 40) + Math.sin(at / 26 + i) * 7 - camera.x, viewW + 16) - 8, y); } };
   if (moor > 0.02) { fogLayer(moor * 0.75, clock / 9, clock / 31); fogLayer(moor * 0.6, 60 - clock / 17, 40 - clock / 23); }
+  if (see > 0.02) { fogLayer(see * 0.5, clock / 13, clock / 41); fogLayer(see * 0.32, 80 - clock / 25, 10); }
   if (friedhof > 0.02) { fogLayer(friedhof * 0.55, 20 + clock / 21, 0); ctx.globalAlpha = friedhof; fall(viewW * viewH / 1500, 5, (i, x, y) => { ctx.fillStyle = "rgba(168, 188, 208, 0.34)"; ctx.fillRect(Math.round(x), Math.round(y), 1, 4); }); ctx.globalAlpha = 1; }
   if (asche > 0.02) { ctx.globalAlpha = asche; fall(viewW * viewH / 900, 0.55, (i, x, y) => { ctx.fillStyle = i % 4 ? "#7c767c" : "#a8a2a8"; ctx.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); }); ctx.globalAlpha = 1; }
   if (dorf > 0.02) { ctx.globalAlpha = dorf; fall(viewW * viewH / 620, 0.75, (i, x, y) => { ctx.fillStyle = i % 3 ? "#c8d6e6" : "#f4f9ff"; ctx.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }); ctx.globalAlpha = 1; }
 });
 GROUND_PAINTERS.push(() => { for (const { x, y, t, side } of prints) { const px = Math.round(x - camera.x), py = Math.round(y - camera.y); if (px < -4 || py < -4 || px > viewW + 4 || py > viewH + 4) continue; ctx.fillStyle = `rgba(64, 80, 108, ${0.5 * Math.min(1, (1500 - t) / 400)})`; ctx.fillRect(px + (side ? 1 : -3), py, 2, 3); } });
 function footprint(who, x, y) { if (tileAt(Math.floor(x / TILE), Math.floor(y / TILE)).ground !== "snow") return; who.side = !who.side; prints.push({ x, y, t: 0, side: who.side }); if (prints.length > 260) prints.shift(); }
-const DISTANT = { moor: "Im $ blubbert etwas, und zwar im Takt.", asche: "Aus dem $ riecht es verbrannt.", friedhof: "Im $ läutet eine Glocke. Es ist weder Sonntag noch sonst was.", dorf: "Im $ steigt Rauch aus ein paar Schornsteinen." };
-const ARRIVAL = { moor: "Der Boden gibt nach. Auf den Baumstämmen bist du sicher. Im Schlamm bleib bloß nicht stehen.", asche: "Hier hat es gebrannt, und so richtig aufgehört hat es nie. Wo der Boden glüht, geh weg.", friedhof: "Ein Friedhof. Wenn die Glocke läutet, solltest du nicht zwischen den Gräbern stehen.", dorf: "Hier wohnt noch jemand. Sie tun so, als wärst du nicht da. Lass sie ruhig dabei." };
+const DISTANT = { moor: "Im $ blubbert etwas, und zwar im Takt.", asche: "Aus dem $ riecht es verbrannt.", friedhof: "Im $ läutet eine Glocke. Es ist weder Sonntag noch sonst was.", dorf: "Im $ steigt Rauch aus ein paar Schornsteinen.", see: "Im $ riecht es nach Fisch. Nach sehr großem Fisch." };
+const ARRIVAL = { moor: "Der Boden gibt nach. Auf den Baumstämmen bist du sicher. Im Schlamm bleib bloß nicht stehen.", asche: "Hier hat es gebrannt, und so richtig aufgehört hat es nie. Wo der Boden glüht, geh weg.", friedhof: "Ein Friedhof. Wenn die Glocke läutet, solltest du nicht zwischen den Gräbern stehen.", dorf: "Hier wohnt noch jemand. Sie tun so, als wärst du nicht da. Lass sie ruhig dabei.", see: "Ein See. In der Mitte steht ein Leuchtturm. Ohne Boot kommst du da nicht hin." };
 let hinted2 = new Set(); // Gegenden, die sich schon von Weitem gemeldet haben
 function updateLandMood() {
   if (clock % 6 === 0) { const [fx, fy] = feet(), now = inside ? null : landAt(Math.floor(fx / TILE), Math.floor(fy / TILE)); if (now !== landHere) { landHere = now; landFor = 0; } }

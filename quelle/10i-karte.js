@@ -23,7 +23,7 @@ function forgetMap(x, y) { // hier hat sich etwas geändert, beim nächsten Blic
 }
 
 // Farben auf der Karte
-const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], kohlbaum: ["#1c191e", "#2c282c"] };
+const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], trauerweide: ["#3c6440", "#5c8450"], kohlbaum: ["#1c191e", "#2c282c"] };
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;

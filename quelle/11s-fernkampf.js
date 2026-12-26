@@ -315,7 +315,7 @@ function updateHand() {
     if (hand.far < way.far) return;
     if (way.air) { hand.state = "back"; return; }
     hand.x = way.x; hand.y = way.y; sound("hookhit", hand); burst(way.x, way.y, 8, ["#f0ece0", "#b8a888", "#8c7c64"], 5, 0.8);
-    if (way.land && Math.hypot(way.land[0] - hero.x, way.land[1] - hero.y) > 9) { hand.state = "pull"; hand.t = 0; sound("hookpull"); }
+    if (way.land && Math.hypot(way.land[0] - hero.x, way.land[1] - hero.y) > 9) { leaveBoat(); hand.state = "pull"; hand.t = 0; sound("hookpull"); }
     else { hand.state = "back"; if (!way.land) toast("Da drüben ist kein Platz zum Stehen.", 1600); }
   } else if (hand.state === "pull") { // du fliegst
     const dx = way.land[0] - hero.x, dy = way.land[1] - hero.y, far = Math.hypot(dx, dy); vitals.safe = Math.max(vitals.safe, clock + 6); wayRest = true;
