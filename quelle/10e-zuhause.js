@@ -59,6 +59,7 @@ function updateSleep() {
     return;
   }
   if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
+  if (sleeping.t === SLEEP_STEPS - 46 && dreamComes()) return; // siehe 11zg
   if (sleeping.t < SLEEP_STEPS) return;
   sleeping = null; if (!nightmare()) announce(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
 }
