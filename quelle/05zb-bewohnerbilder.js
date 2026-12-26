@@ -3,11 +3,11 @@ const LODGER_LOOKS = { // Nummern aus der Auswahl für die eigene Figur
   rieke: { hair: 2, hairTone: 6, skin: 1, coat: 2, cloth: 6, scarf: 1 }, balduin: { hair: 4, face: 1, skin: 2, coat: 3, cloth: 5, scarf: 6 }, jette: { hair: 5, hairTone: 1, face: 2, skin: 3, coat: 1, cloth: 2, scarf: 7 },
   ottilie: { hair: 6, hairTone: 4, skin: 0, coat: 2, cloth: 7, scarf: 3 }, quast: { hair: 0, hairTone: 5, face: 3, skin: 4, coat: 1, cloth: 4, scarf: 1 }, pim: { hair: 3, hairTone: 3, skin: 0, coat: 0, cloth: 1, scarf: 2, small: true },
 };
-const ring = (p, cx, cy, r, key) => { for (let a = 0; a < 6.28; a += 0.12) p.put(cx + Math.cos(a) * r, cy + Math.sin(a) * r, key); };
+const hoop = (p, cx, cy, r, key) => { for (let a = 0; a < 6.28; a += 0.12) p.put(cx + Math.cos(a) * r, cy + Math.sin(a) * r, key); };
 Object.assign(MORE_FACES, {
   rieke(p, { cx, glow, shoulders, face, eyes }) { // Brille, Dutt, Kochlöffel
     glow(9, 44, 22, "Z", "f"); shoulders(["#7c5494", "#5e3c74", "#402850"], 18, 39); p.poly([[cx - 9, 56], [cx - 6, 41], [cx + 6, 41], [cx + 9, 56]], (x, y) => (x + y) % 7 ? "w" : "e"); ball(p, cx + 1, 7, 6, 5, ["w", "0", "1"], 0.4); ball(p, cx, 16, 11, 7, ["w", "0", "1"], 0.4); face(["#f4d8c0", "#ecc8ac", "#c89c80"], 9, 11, 26);
-    p.poly([[cx - 10, 24], [cx - 8, 15], [cx, 13], [cx + 8, 15], [cx + 10, 24], [cx + 6, 18], [cx - 5, 18]], (x, y) => (x + y) % 4 ? "0" : "1"); eyes(26, 4); for (const s of [-1, 1]) { ring(p, cx + s * 4.5, 26.5, 4, "#8c6a34"); p.rect(cx + s * 7 - 1, 32, 3, 1, "#e0a08c"); } p.rect(cx - 1, 26, 2, 1, "#8c6a34"); p.rect(cx - 1, 29, 3, 2, "#c89c80"); p.rect(cx - 3, 34, 6, 1, "#a04a44"); p.put(cx + 3, 33, "#a04a44");
+    p.poly([[cx - 10, 24], [cx - 8, 15], [cx, 13], [cx + 8, 15], [cx + 10, 24], [cx + 6, 18], [cx - 5, 18]], (x, y) => (x + y) % 4 ? "0" : "1"); eyes(26, 4); for (const s of [-1, 1]) { hoop(p, cx + s * 4.5, 26.5, 4, "#8c6a34"); p.rect(cx + s * 7 - 1, 32, 3, 1, "#e0a08c"); } p.rect(cx - 1, 26, 2, 1, "#8c6a34"); p.rect(cx - 1, 29, 3, 2, "#c89c80"); p.rect(cx - 3, 34, 6, 1, "#a04a44"); p.put(cx + 3, 33, "#a04a44");
     bone(p, 55, 54, 58, 32, 3.4, 3, ["t", "T", "U"]); ball(p, 58, 27, 4.4, 6, ["t", "T", "U"], 0); ball(p, 57, 26, 2.4, 3.4, ["T", "U", "U"], 0);
   },
   balduin(p, { cx, glow, shoulders, face, eyes }) { // Glatze, Vollbart, Ruß, Hammer
@@ -26,7 +26,7 @@ Object.assign(MORE_FACES, {
   },
   quast(p, { cx, glow, shoulders, face, eyes }) { // Einglas, Schnauzer, sehr sauberer Kragen
     glow(57, 20, 20, "Z", "f"); shoulders(["#4a4654", "#34303e", "#1e1a26"], 18, 39); p.poly([[cx - 7, 38], [cx, 50], [cx + 7, 38]], "w"); p.rect(cx - 1, 42, 3, 9, "#8c1f30"); for (const s of [-1, 1]) ball(p, cx + s * 9, 19, 4, 7, ["#c4c4cc", "#a0a0ac", "#6c6c7a"], 0.6); face(["#9c6848", "#8a583a", "#683f2a"], 9, 12, 25); p.poly([[cx - 9, 20], [cx - 7, 12], [cx + 3, 10], [cx + 9, 14], [cx + 9, 20], [cx + 4, 15], [cx - 4, 16]], (x, y) => (x + y) % 4 ? "#a0a0ac" : "#c4c4cc"); eyes(25, 4); p.rect(cx - 6, 22, 5, 1, "#a0a0ac"); p.line(cx + 2, 22, cx + 7, 20, "#a0a0ac");
-    ring(p, cx + 4.5, 25.5, 4.4, "#ffd866"); p.put(cx + 3, 23, "w"); for (let i = 0; i < 9; i++) p.put(cx + 9 + i * 0.7, 28 + i * 1.8, i % 2 ? "#ffd866" : "#a87c28"); p.rect(cx - 1, 27, 3, 4, "#683f2a"); for (const s of [-1, 1]) p.poly([[cx, 32], [cx + s * 9, 31], [cx + s * 7, 34], [cx, 35]], (x, y) => (x + y) % 3 ? "#a0a0ac" : "#c4c4cc"); p.rect(cx - 2, 36, 5, 1, "#4a2820");
+    hoop(p, cx + 4.5, 25.5, 4.4, "#ffd866"); p.put(cx + 3, 23, "w"); for (let i = 0; i < 9; i++) p.put(cx + 9 + i * 0.7, 28 + i * 1.8, i % 2 ? "#ffd866" : "#a87c28"); p.rect(cx - 1, 27, 3, 4, "#683f2a"); for (const s of [-1, 1]) p.poly([[cx, 32], [cx + s * 9, 31], [cx + s * 7, 34], [cx, 35]], (x, y) => (x + y) % 3 ? "#a0a0ac" : "#c4c4cc"); p.rect(cx - 2, 36, 5, 1, "#4a2820");
     for (const [x, tone] of [[6, "#6c9a50"], [14, "#c8323f"]]) { p.rect(x, 39, 7, 13, (a, b) => b < 5 ? "#c8d8dc" : a === 1 ? "#f4f9ff" : tone); p.rect(x + 2, 35, 3, 4, "#a87c4c"); }
   },
   pim(p, { cx, glow, shoulders, face, eyes }) { // Lockenkopf mit Zahnlücke und Zwille
@@ -38,7 +38,7 @@ Object.assign(MORE_FACES, {
 function paintCage(front, open) { // Käfig aus Ästen, mit Draht zusammengebunden. front = die Stäbe vor der Person
   const p = new Painter(26, 36, 71), wood = ["t", "T", "U"], dark = ["U", "U", "k"];
   if (!front) { p.rect(3, 29, 20, 4, (x, y) => (x + y * 2) % 5 ? "f" : "Y"); for (const x of [6, 11, 16, 20]) bone(p, x, 8, x, 28, 2, 2, dark); for (let x = 3; x < 23; x++) p.put(x, 28, "k"); return p.outline().rows; }
-  bone(p, 2, 32, 24, 32, 3, 3, wood); bone(p, 2, 7, 24, 7, 3, 3, wood); bone(p, 3, 8, 13, 2, 2.6, 2.6, wood); bone(p, 23, 8, 13, 2, 2.6, 2.6, wood); ring(p, 13, 1.6, 1.6, "Q"); for (const x of [3, 23]) { bone(p, x, 7, x, 32, 2.6, 2.6, wood); p.rect(x - 1, 9, 3, 1, "Q"); p.rect(x - 1, 30, 3, 1, "W"); } p.outline();
+  bone(p, 2, 32, 24, 32, 3, 3, wood); bone(p, 2, 7, 24, 7, 3, 3, wood); bone(p, 3, 8, 13, 2, 2.6, 2.6, wood); bone(p, 23, 8, 13, 2, 2.6, 2.6, wood); hoop(p, 13, 1.6, 1.6, "Q"); for (const x of [3, 23]) { bone(p, x, 7, x, 32, 2.6, 2.6, wood); p.rect(x - 1, 9, 3, 1, "Q"); p.rect(x - 1, 30, 3, 1, "W"); } p.outline();
   if (!open) { for (const x of [7, 18]) for (let y = 9; y < 31; y++) { p.put(x, y, y % 7 ? "t" : "Q"); p.put(x + 1, y, "U"); } p.rect(18, 17, 7, 8, "k"); p.rect(19, 18, 5, 6, (x, y) => y < 1 || x < 1 ? "J" : x > 3 || y > 4 ? "W" : "Q"); p.rect(21, 20, 1, 3, "k"); p.rect(20, 15, 4, 3, (x, y) => y < 1 || x < 1 || x > 2 ? "Q" : "."); } return p.rows;
 }
 Object.assign(ICONS, { kaefig: icon16(p => { for (const x of [3, 7, 11]) bone(p, x, 5, x, 14, 1.6, 1.6, ["t", "T", "U"]); bone(p, 2, 14, 13, 14, 2, 2, ["t", "T", "U"]); bone(p, 2, 5, 13, 5, 2, 2, ["t", "T", "U"]); p.line(3, 4, 7, 1, "T"); p.line(12, 4, 8, 1, "T"); p.rect(8, 9, 4, 4, "Q"); p.put(9, 10, "k"); }) });

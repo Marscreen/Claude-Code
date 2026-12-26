@@ -100,7 +100,7 @@ function walkLodger(one, speed) {
   if (d <= speed) { one.x = next[0] * TILE; one.y = next[1] * TILE; one.path.shift(); return; } if (!lodgerWalks(...next)) { one.path = null; return; } one.x += dx / d * speed; one.y += dy / d * speed; one.dir = Math.abs(dx) > Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down";
 }
 const lodgerPrize = (who, one) => LODGERS[who].makes[one.made % LODGERS[who].makes.length], prizeItem = (id, one) => id === "barren" ? ["mooskupferbarren", "greyeisenbarren", "blutsteinbarren", "auritbarren"][Math.min(3, Math.max(0, mostDug()))] : id;
-const mostDug = () => ["eldgreyholz", "greyredholz", "aurgreyholz"].filter(id => known.has(id)).length; // Balduin schmilzt, was du schon kennst
+const mostDug = () => ["greyeisenbarren", "blutsteinbarren", "auritbarren"].filter(id => known.has(id)).length; // Balduin schmilzt, was du schon kennst
 function stepLodger(who, one) {
   const kind = LODGERS[who], [fx, fy] = feet(), far = Math.hypot(one.x + 8 - fx, one.y + 11 - fy); if (!one.due) one.due = clock + MINUTE * 5; if (far > 620) return;
   if (one.down) { if (clock < one.down) return; Object.assign(one, { down: 0, hp: LODGER_HP, limp: clock + MINUTE * 3 }); if (far < 200) toast(`${kind.name} steht wieder. Humpelt noch ein bisschen.`, 2400); }

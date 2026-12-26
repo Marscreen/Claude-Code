@@ -99,6 +99,11 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 26. [x] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
 27. [ ] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen
 
+Eigene Ideen obendrauf (vom Nutzer gewünscht, falls noch Volumen da ist):
+
+28. [ ] Kerben im Türrahmen: 33 kleine Auszeichnungen im Buch, jede gibt fünf Zähne
+29. [ ] Schrift: das große U ist nicht mehr mit dem V zu verwechseln
+
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
 - `node werkstatt/bauen.js` macht daraus `index.html`. Nur diese Datei läuft auf dem Handy, sie wird erst nach den Tests neu gebaut.

@@ -1,5 +1,5 @@
 // Buch: Kampflehre, Hilfe und Einstellungen
-const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" }, BOOK_ICONS = { tagebuch: "feder", ruinen: "ruine", kampf: "klingen", hilfe: "kerze", optionen: "zahnrad" };
+const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", kerben: "Kerben", hilfe: "Hilfe", optionen: "Optionen" }, BOOK_ICONS = { tagebuch: "feder", ruinen: "ruine", kampf: "klingen", kerben: "kerben", hilfe: "kerze", optionen: "zahnrad" };
 let bookTab = "tagebuch";
 function openBook(tab = story.news ? "tagebuch" : bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
