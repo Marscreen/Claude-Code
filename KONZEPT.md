@@ -97,13 +97,14 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 24. [x] Musik und Wetter: leise düstere Musik, die sich mit der Gefahr verändert, Regen, Nebel, treibende Blätter
 25. [x] Möbel und Trophäen: je gemütlicher das Haus, desto besser der Schlaf
 26. [x] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
-27. [ ] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen
+27. [x] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen
 
 Eigene Ideen obendrauf (vom Nutzer gewünscht, falls noch Volumen da ist):
 
-28. [ ] Kerben im Türrahmen: 34 kleine Auszeichnungen im Tagebuch, jede gibt fünf Zähne
-29. [ ] Schrift: das große U ist nicht mehr mit dem V zu verwechseln
-30. [ ] Flaschenpost: am Ufer treiben zehn Briefe von einem Leuchtturmwärter, dessen Turm mitten im Wald steht
+28. [x] Kerben im Türrahmen: 34 kleine Auszeichnungen im Tagebuch, jede gibt fünf Zähne
+29. [x] Schrift: das große U ist nicht mehr mit dem V zu verwechseln
+30. [x] Flaschenpost: am Ufer treiben zehn Briefe von einem Leuchtturmwärter, dessen Turm mitten im Wald steht
+31. [x] Stabiler: zwei seltene Abstürze behoben (Seeungeheuer ohne Boot, Klopfen im Albtraum), ein einzelner Fehler hält das Spiel nicht mehr an, zweiter Dauerlauf-Test für alle neuen Orte
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
