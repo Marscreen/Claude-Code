@@ -44,11 +44,13 @@ const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_
 
 const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
 function pressSword(e) {
+  if (tuned) { pressKey(e); return; } // am Funkgerät ist sie die Morsetaste
   if (vitals.dead || vitals.stun || roll || wriggle()) return;
   aim = null; // Schwert geht vor
   if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
 function releaseSword(e) {
+  if (tuned) { releaseKey(e); return; }
   if (!sword.since) return;
   const now = timeOf(e), held = now - sword.since, gap = sword.since - sword.last;
   sword.since = 0; sword.last = now;
@@ -82,13 +84,13 @@ function showBeats(name, fast) { // Rhythmus über den Tasten anzeigen
 }
 let shownSword = null;
 function showSword() { // Taste erscheint mit dem ersten Schwert
-  const id = armed() ? weaponFor() : null, rune = activeRune(), state = id && id + rune + runeLevel(rune);
-  $("guard").hidden = !id;
+  const id = tuned ? "morsetaste" : armed() ? weaponFor() : null, rune = activeRune(), state = id && id + rune + runeLevel(rune);
+  $("guard").hidden = !id || !!tuned;
   if (state === shownSword) return;
   if (id && !shownSword && swordFor()) hint("sword", "Neue Taste: das Schwert. Kurz tippen, lang drücken oder gedrückt halten.", 4200);
   shownSword = state; $("sword").hidden = !id;
   if (id) fillSlot($("sword"), id); else sword.since = 0;
-  if (id && rune) { const mark = new Image(); mark.src = icons["rune" + rune + runeLevel(rune)]; mark.alt = ""; mark.className = "mark"; $("sword").append(mark); }
+  if (id && rune && !tuned) { const mark = new Image(); mark.src = icons["rune" + rune + runeLevel(rune)]; mark.alt = ""; mark.className = "mark"; $("sword").append(mark); }
 }
 
 function updateSword(input) {
