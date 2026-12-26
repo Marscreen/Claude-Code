@@ -96,7 +96,7 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 **Zuhause**
 24. [x] Musik und Wetter: leise düstere Musik, die sich mit der Gefahr verändert, Regen, Nebel, treibende Blätter
 25. [x] Möbel und Trophäen: je gemütlicher das Haus, desto besser der Schlaf
-26. [ ] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
+26. [x] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
 27. [ ] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen
 
 ## Aufbau des Projekts

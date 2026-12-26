@@ -77,6 +77,6 @@ function paintHoof(way) { // Abdruck im Boden: way = in welche Richtung
   const p = new Painter(7, 7), [dx, dy] = way; for (const [x, y] of [[2, 0], [3, 0], [4, 0], [1, 1], [2, 1], [4, 1], [5, 1], [1, 2], [5, 2], [1, 3], [5, 3], [1, 4], [5, 4], [2, 5], [4, 5]].slice(0, 13)) { const a = x - 3, b = y - 3; dy < 0 ? p.put(x, y, "n") : dy > 0 ? p.put(x, 6 - y, "n") : p.put(3 - b * dx, 3 + a, "n"); } return p.rows;
 }
 Object.assign(ICONS, {
-  pferd: icon16(p => { bone(p, 3, 15, 5, 7, 5, 5, NAG_BONE); for (const [x, y] of [[2, 6], [1, 9], [1, 12]]) ball(p, x, y, 1.6, 1.8, NAG_MOSS); nagSkull(p, 6, 6, 0.42, NAG_BONE); p.put(9, 6, NAG_GLOW); }),
+  pferd: icon16(p => { bone(p, 3, 15, 5, 7, 5, 5, NAG_BONE); for (const [x, y] of [[2, 6], [1, 9], [1, 12]]) ball(p, x, y, 1.6, 1.8, NAG_MOSS); nagSkull(p, 6, 6, 0.42, NAG_BONE); for (const row of p.rows) row.forEach((key, x) => { if (key === "*") row[x] = NAG_GLOW; }); }),
   absteigen: icon16(p => { p.rect(3, 1, 5, 8, (x, y) => x < 1 ? "#a0683c" : "#7c4c2c"); p.rect(3, 9, 9, 3, (x, y) => y < 1 ? "#a0683c" : "#7c4c2c"); p.rect(3, 12, 9, 1, "#3c2418"); p.rect(3, 1, 5, 1, "#c89058"); p.rect(12, 2, 2, 4, "#ffd866"); p.poly([[10, 6], [16, 6], [13, 9.5]], "#ffd866"); }),
 });

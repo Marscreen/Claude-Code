@@ -63,7 +63,7 @@
   #pad span { position: absolute; right: calc(var(--u) * 2); bottom: calc(var(--u) * 1); color: #e8d4a4; text-shadow: var(--rim); }
   #pad .mark { left: calc(var(--u) * 5) !important; top: calc(var(--u) * 5) !important; width: calc(var(--u) * 10) !important; height: calc(var(--u) * 10) !important; margin: 0 !important; }
   #tools { position: fixed; right: var(--right); top: var(--top); display: grid; gap: calc(var(--u) * 3); }
-  #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:active img { margin-top: calc(var(--u) * -7); }
+  #tools button { position: relative; width: var(--tap); height: var(--tap); background: var(--tool0); } #tools button:nth-child(2) { background: var(--tool1); } #tools button:nth-child(3) { background: var(--tool2); } #tools button:nth-child(4) { background: var(--tool3); } #tools button:nth-child(5) { background: var(--tool1); } #tools button:active img { margin-top: calc(var(--u) * -7); }
   :is(#tools button, #bag).news::after { content: ""; position: absolute; right: calc(var(--u) * -2); top: calc(var(--u) * -3); width: calc(var(--u) * 7); height: calc(var(--u) * 9); background: var(--drop); }
   #combo { position: fixed; right: var(--right); bottom: calc(var(--bottom) + var(--belt) + var(--lift, 0px) + calc(var(--u) * 16) + 2 * var(--big)); text-align: right; pointer-events: none; opacity: 0; transition: opacity .3s; text-shadow: var(--rim); }
   #combo.show { opacity: 1; transition: none; } #combo b { display: block; color: #ffd866; }
@@ -192,7 +192,7 @@
 <div id="stick"><div id="knob"></div></div>
 <div id="combo"></div>
 <div id="pad"><button id="wall" type="button" aria-label="Wand" hidden></button><button id="sword" type="button" aria-label="Schwert" hidden></button><button id="guard" type="button" aria-label="Blocken" hidden></button><button id="act" type="button" aria-label="Aktion"></button></div>
-<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button></div>
+<div id="tools"><button id="build" type="button" aria-label="Baumenü"></button><button id="house" type="button" aria-label="Hausbau"></button><button id="journal" type="button" aria-label="Buch"></button><button id="chart" type="button" aria-label="Karte"></button><button id="horse" type="button" aria-label="Klapper" hidden></button></div>
 <section id="inventory" class="panel" aria-label="Rucksack" hidden>
   <header><h2 id="bagTitle">Rucksack</h2><button class="close" type="button" aria-label="Schließen"></button></header>
   <button id="figureOpen" type="button" aria-label="Deine Figur"></button><button id="scarsOpen" type="button" aria-label="Narben"></button>
@@ -3768,6 +3768,90 @@ function paintRug(tones, mask) {
   return p.rows;
 }
 
+// ===== 05ZA-KLAPPERBILDER =====
+// KLAPPER, das knochige Pferd. Jede Haltung ist nur ein Satz Gelenke, gemalt wird immer auf die gleiche Weise.
+const NAG_BONE = ["#f2e8d0", "#cbbb9a", "#8e7c60"], NAG_FAR = ["#a5977c", "#80725a", "#584c3c"], NAG_MOSS = ["#94b860", "#5f8448", "#3a5a34"], NAG_REED = ["#d0b070", "#a88850", "#745a34"], NAG_HOLLOW = "#33262c", NAG_GLOW = "#9ff5d8";
+const NAG_W = 60, NAG_H = 54, NAG_GROUND = 49, NAG_MID = 27; // Maße des Bilds von der Seite, Bodenlinie, Mitte
+const nagLeg = (p, [x, y], [kx, ky], [hx, hy], tones, wide = 1) => { // Oberbein, Unterbein, Huf
+  bone(p, x, y, x + kx, y + ky, 4 * wide, 3, tones); bone(p, x + kx, y + ky, x + hx, y + hy - 1, 2.4, 2.4, tones); ball(p, Math.round(x + kx), Math.round(y + ky), 1.6, 1.6, tones, 0); const fx = Math.round(x + hx), fy = Math.round(y + hy); p.rect(fx - 1, fy - 1, 4, 2, "#3c302c"); p.put(fx - 1, fy - 1, "#5c4a40");
+};
+const nagStep = (phase, reach, lift, hind) => { const s = Math.sin(phase) * reach, up = Math.max(0, Math.cos(phase)) * lift; return [[s * 0.45 + (hind ? -2 : 1.5) - (hind ? up * 0.3 : -up * 0.4), 8 - up * 0.45], [s, 17 - up]]; }; // Knie und Huf unter dem Gelenk
+const NAG_POSES = {
+  stand: n => ({ hip: [18, 32], neck: [35, 31], head: [44, 20 + n], turn: 0.42, legs: [[[-1, 8], [2, 17]], [[4, 8], [4, 17]], [[-3, 8], [-3, 17]], [[0, 8], [-2, 18]]], tail: n }),
+  look: n => ({ hip: [18, 32], neck: [35, 31], head: [43, 16 + n], turn: 0.12, legs: [[[-1, 8], [2, 17]], [[4, 8], [4, 17]], [[-3, 8], [-3, 17]], [[0, 8], [-2, 18]]], tail: 2 }),
+  graze: n => ({ hip: [18, 32], neck: [35, 32], head: [44, 39 + n], turn: 0.95, legs: [[[-1, 8], [1, 17]], [[3, 8], [4, 17]], [[-3, 8], [-2, 17]], [[0, 8], [-2, 17]]], tail: n }),
+  walk: n => { const at = n * Math.PI / 2; return { hip: [18, 32 - n % 2], neck: [35, 31 - (n + 1) % 2], head: [44, 20 + n % 2], turn: 0.42, legs: [nagStep(at + Math.PI, 5, 3, true), nagStep(at + Math.PI * 1.5, 5, 3), nagStep(at, 5, 3, true), nagStep(at + Math.PI / 2, 5, 3)], tail: n % 2 }; },
+  run: n => { // gesammelt, Abstoß, gestreckt, Landung
+    const up = [0, 2, 3, 1][n], legs = [[[[3, 7], [8, 14]], [[-2, 7], [-6, 13]], [[1, 8], [5, 16]], [[-1, 7], [-3, 15]]], [[[-3, 8], [-7, 17]], [[5, 5], [5, 11]], [[-5, 8], [-10, 18]], [[6, 4], [9, 10]]], [[[-6, 5], [-12, 11]], [[7, 5], [13, 10]], [[-7, 5], [-14, 9]], [[7, 6], [14, 13]]], [[[0, 7], [3, 12]], [[3, 9], [5, 18]], [[-2, 8], [-1, 13]], [[1, 9], [0, 18]]]][n];
+    return { hip: [17, 32 - [0, 1, 4, 3][n]], neck: [35, 32 - [1, 4, 3, 0][n]], head: [46, [24, 19, 22, 25][n]], turn: 0.34, legs, tail: 3 + up % 2 };
+  },
+  rear: n => ({ hip: [19, 34], neck: [30, 21 + n], head: [36, 9 + n], turn: 0.3, legs: [[[-1, 7], [3, 15]], [[7, 1 + n], [7, 9]], [[-4, 7], [-2, 15]], [[7, -3 - n], [11, 3 - n]]], tail: 1 }),
+  buck: n => ({ hip: [20, 26 - n], neck: [34, 33], head: [44, 31], turn: 1.05, legs: [[[-6, 2], [-12, -2 - n]], [[2, 8], [3, 16]], [[-7, 4], [-14, 3 - n]], [[0, 8], [-1, 16]]], tail: 4 }),
+};
+function nagSkull(p, x, y, turn, tones) { // Schädel von der Seite, Nase nach rechts
+  const dx = Math.cos(turn), dy = Math.sin(turn), at = (along, down) => [Math.round(x + dx * along - dy * down), Math.round(y + dy * along + dx * down)];
+  for (const [side, tone] of [[-1, NAG_REED[2]], [0, NAG_REED[1]]]) { const [ex, ey] = at(-1 - side * 3, -3); p.put(ex, ey, tone); p.put(ex, ey - 1, tone); p.put(ex - 1, ey - 1, tone); p.put(ex - 1, ey - 2, tone); p.put(ex - 1, ey - 3, NAG_REED[side + 1]); } // Ohren aus welken Blättern
+  bone(p, ...at(1, 3), ...at(9, 3.4), 2.6, 2, [tones[1], tones[2], tones[2]]); bone(p, ...at(2, 0), ...at(10.5, 1), 6.4, 4, tones); ball(p, ...at(0, 0), 3.7, 3.7, tones, 0);
+  for (let n = 5; n < 11; n++) { const [tx, ty] = at(n, 3); p.put(tx, ty, n % 2 ? "#fffbe8" : NAG_HOLLOW); } const [ex, ey] = at(2.6, -0.6); p.rect(ex - 1, ey - 1, 3, 3, NAG_HOLLOW); p.put(ex, ey, "*"); const [nx, ny] = at(10.4, 0.2); p.put(nx, ny, NAG_HOLLOW); p.put(...at(6, -0.4), tones[2]); p.put(...at(7, -0.2), tones[2]);
+}
+function paintNag(pose, n, { cloth, bag, lamp } = {}) {
+  const p = new Painter(NAG_W, NAG_H, 61), { hip, neck, head, turn, legs, tail } = NAG_POSES[pose](n), [hx, hy] = hip, [sx, sy] = neck, dx = sx - hx, dy = sy - hy, far = Math.hypot(dx, dy), ux = dx / far, uy = dy / far, on = (t, down) => [hx + dx * t - uy * down, hy + dy * t + ux * down];
+  nagLeg(p, [hx + 1, hy + 1], ...legs[0], NAG_FAR); nagLeg(p, [sx - 2, sy + 1], ...legs[1], NAG_FAR); // die hinteren zuerst
+  for (let i = 0; i < 4; i++) { const sway = [0, 1.5, -1, -7, -10][tail] ?? 0, low = tail > 2 ? 5 : 13; p.line(hx - 3, hy - 1, hx - 6 - i * 0.7 + sway * 0.4, hy + 5 - (tail > 2 ? 5 : 0), NAG_REED[i % 3]); p.line(hx - 6 - i * 0.7 + sway * 0.4, hy + 5 - (tail > 2 ? 5 : 0), hx - 6 - i + sway + (i % 2), hy + low + i % 3, NAG_REED[i % 3]); }
+  p.poly([on(0.06, 0), on(1, 0), on(0.98, 8), on(0.75, 11), on(0.35, 10), on(0.08, 6)], NAG_HOLLOW); // Brustkorb: erst die Höhlung, dann die Rippen
+  if (lamp) { const [lx, ly] = on(0.56, 6).map(Math.round); p.rect(lx - 1, ly - 3, 4, 6, "#ffd866"); p.rect(lx, ly - 2, 2, 4, "#fff6cc"); p.rect(lx - 1, ly - 4, 4, 1, "#6c7488"); p.rect(lx - 1, ly + 3, 4, 1, "#6c7488"); p.put(lx, ly - 5, "#6c7488"); }
+  else ball(p, ...on(0.5, 9).map(Math.round), 3, 1.6, NAG_MOSS);
+  bone(p, ...on(0.3, 9.4), ...on(0.92, 9.6), 1.6, 2.4, [NAG_BONE[1], NAG_BONE[1], NAG_BONE[2]]);
+  for (let i = 0; i < 5; i++) { const t = 0.22 + i * 0.155, deep = 9.6 - Math.abs(i - 2.6) * 0.9, a = on(t, 1), b = on(t - 0.05, deep * 0.55), c = on(t + 0.05, deep); for (const [o, tone] of [[1, NAG_BONE[2]], [0, NAG_BONE[0]]]) { p.line(a[0] + o, a[1], b[0] + o, b[1], tone); p.line(b[0] + o, b[1], c[0] + o, c[1], tone); } }
+  bone(p, hx, hy, sx, sy, 3.6, 3.6, NAG_BONE); for (let t = 0.08; t < 1; t += 0.13) { const [vx, vy] = on(t, -2.4); p.put(vx, vy, NAG_BONE[1]); } // Wirbel
+  const [ax, ay] = head, nx = sx + 1, ny = sy - 1; bone(p, nx, ny, ax - 1, ay + 1, 6, 4, NAG_BONE); for (let t = 0.2; t < 0.95; t += 0.2) p.put(nx + (ax - nx) * t + 1, ny + (ay - ny) * t + 1, NAG_BONE[2]);
+  const back = Math.atan2(ay - ny, ax - nx) - Math.PI / 2; for (let i = 0; i < 6; i++) { const t = i / 5.4, mx = nx + (ax - nx) * t + Math.cos(back) * 2.6, my = ny + (ay - ny) * t + Math.sin(back) * 2.6; ball(p, Math.round(mx), Math.round(my), 2, 2.2, NAG_MOSS); if (i % 2) p.put(mx - 1, my + 2, NAG_MOSS[1]); } p.put(nx + (ax - nx) * 0.55 + Math.cos(back) * 3, ny + (ay - ny) * 0.55 + Math.sin(back) * 3, "#e8c8e0"); // Mähne aus Moos
+  ball(p, hx, hy + 1, 4, 4.4, NAG_BONE, 0); p.rect(hx - 1, hy + 1, 2, 2, NAG_HOLLOW); bone(p, sx - 1, sy, sx - 2, sy + 7, 5, 3, NAG_BONE); // Becken und Schulterblatt
+  nagLeg(p, [hx, hy + 2], ...legs[2], NAG_BONE, 1.15); nagLeg(p, [sx - 2, sy + 1], ...legs[3], NAG_BONE);
+  if (cloth) { const [edge, area, mark] = RUGS[cloth]; for (let i = 0; i < 9; i++) for (let j = -3; j < 5; j++) { const [cx, cy] = on(0.34 + i * 0.045, j); p.put(cx, cy, j > 3 ? i % 2 ? mark : edge : j < -2 || !i || i === 8 ? edge : (i + j) % 4 ? area : mark); } }
+  if (bag) { const [bx, by] = on(0.2, 1).map(Math.round); p.rect(bx - 3, by, 7, 7, (i, j) => j < 3 ? "#a0683c" : i > 5 || j > 5 ? "#5a3420" : "#7c4c2c"); p.rect(bx - 3, by + 3, 7, 1, "#4a2a1a"); p.put(bx, by + 3, "#e8b84c"); p.put(bx, by + 4, "#e8b84c"); }
+  nagSkull(p, ax, ay, turn, NAG_BONE); return p.outline().rows;
+}
+const NAG_FW = 32, NAG_FM = 16; // von vorne und von hinten, zwei Schichten: hinter und vor dem Reiter
+function paintNagFront(n, front, { lamp, cloth, bag } = {}) {
+  const p = new Painter(NAG_FW, NAG_H, 62), up = [0, 1, 0, -1][n], bob = n % 2;
+  if (front) { // Hals und Schädel, auf einen zu
+    for (const side of [-1, 1]) { const ex = NAG_FM + side * 4; p.rect(ex, 13 + bob, 2, 4, NAG_REED[1]); p.put(ex + (side > 0 ? 1 : 0), 12 + bob, NAG_REED[0]); p.put(ex, 15 + bob, NAG_REED[2]); }
+    bone(p, NAG_FM, 34, NAG_FM, 24 + bob, 8, 7, NAG_BONE); ball(p, NAG_FM, 19 + bob, 5, 4.6, NAG_BONE, 0); bone(p, NAG_FM, 21 + bob, NAG_FM, 32 + bob, 8, 5.6, NAG_BONE); ball(p, NAG_FM, 15 + bob, 3, 2, NAG_MOSS); p.put(NAG_FM, 17 + bob, NAG_MOSS[1]); p.put(NAG_FM - 1, 18 + bob, NAG_MOSS[2]);
+    for (const side of [-1, 1]) { p.rect(NAG_FM + (side < 0 ? -4 : 2), 20 + bob, 3, 3, NAG_HOLLOW); p.put(NAG_FM + side * 3, 21 + bob, "*"); p.put(NAG_FM + side * 1.4, 32 + bob, NAG_HOLLOW); p.put(NAG_FM + side * 1.4, 31 + bob, NAG_HOLLOW); }
+    for (let i = -2; i < 3; i++) p.put(NAG_FM + i, 35 + bob, i % 2 ? NAG_HOLLOW : "#fffbe8"); p.rect(NAG_FM - 2, 36 + bob, 5, 1, NAG_BONE[2]); p.rect(NAG_FM, 24 + bob, 1, 5, NAG_BONE[2]); return p.outline().rows;
+  }
+  for (const side of [-1, 1]) nagLeg(p, [NAG_FM + side * 3, 34], [side, 6], [side, 12 - Math.max(0, up * side) * 2], NAG_FAR);
+  ball(p, NAG_FM, 33, 8, 8.5, [NAG_HOLLOW, NAG_HOLLOW, NAG_HOLLOW], 0); if (lamp) { p.rect(NAG_FM - 2, 33, 4, 6, "#ffd866"); p.rect(NAG_FM - 1, 34, 2, 4, "#fff6cc"); }
+  for (let j = 0; j < 4; j++) { const wide = [6, 7, 7, 5][j]; p.line(NAG_FM - wide, 30 + j * 3, NAG_FM - 1, 32 + j * 3, NAG_BONE[1]); p.line(NAG_FM + wide, 30 + j * 3, NAG_FM + 1, 32 + j * 3, NAG_BONE[1]); } p.rect(NAG_FM, 30, 1, 12, NAG_BONE[0]);
+  if (cloth) for (const side of [-1, 1]) p.rect(side < 0 ? NAG_FM - 9 : NAG_FM + 7, 25, 3, 8, (i, j) => j > 6 ? RUGS[cloth][2] : RUGS[cloth][j % 3 ? 1 : 0]); if (bag) for (const side of [-1, 1]) p.rect(side < 0 ? NAG_FM - 11 : NAG_FM + 8, 30, 4, 7, (i, j) => j < 3 ? "#a0683c" : "#7c4c2c");
+  for (const side of [-1, 1]) { nagLeg(p, [NAG_FM + side * 6, 31], [side * 0.6, 8 - Math.max(0, -up * side) * 2], [side * 0.4, 17 - Math.max(0, -up * side) * 4], NAG_BONE); ball(p, NAG_FM + side * 6, 30, 3.4, 3.6, NAG_BONE, 0); }
+  return p.outline().rows;
+}
+function paintNagBack(n, front, { lamp, cloth, bag } = {}) {
+  const p = new Painter(NAG_FW, NAG_H, 63), up = [0, 1, 0, -1][n], bob = n % 2;
+  if (front) { for (let i = 0; i < 6; i++) p.line(NAG_FM - 1 + i * 0.4, 32, NAG_FM - 3 + i * 1.2 + up * 1.6, 44 + i % 3, NAG_REED[i % 3]); return p.outline().rows; }
+  for (const side of [-1, 1]) { const ex = NAG_FM + side * 4; p.rect(ex, 11 + bob, 2, 4, NAG_REED[2]); p.put(ex + (side > 0 ? 1 : 0), 10 + bob, NAG_REED[1]); }
+  for (const side of [-1, 1]) nagLeg(p, [NAG_FM + side * 3, 34], [side, 6], [side, 12 - Math.max(0, -up * side) * 2], NAG_FAR);
+  ball(p, NAG_FM, 17 + bob, 5, 4.6, NAG_BONE, 0); bone(p, NAG_FM, 20 + bob, NAG_FM, 31, 7, 8, NAG_BONE); for (let i = 0; i < 6; i++) ball(p, NAG_FM + (i % 2 ? 1 : 0), 15 + bob + i * 3, 2, 2, NAG_MOSS); // Nacken mit Mähne
+  ball(p, NAG_FM, 33, 8, 7, [NAG_HOLLOW, NAG_HOLLOW, NAG_HOLLOW], 0); if (lamp) p.rect(NAG_FM - 2, 34, 4, 5, "#ffd866");
+  if (cloth) for (const side of [-1, 1]) p.rect(side < 0 ? NAG_FM - 9 : NAG_FM + 7, 24, 3, 7, (i, j) => j > 5 ? RUGS[cloth][2] : RUGS[cloth][j % 3 ? 1 : 0]); if (bag) for (const side of [-1, 1]) p.rect(side < 0 ? NAG_FM - 11 : NAG_FM + 8, 29, 4, 7, (i, j) => j < 3 ? "#a0683c" : "#7c4c2c");
+  for (const side of [-1, 1]) { nagLeg(p, [NAG_FM + side * 6, 31], [side * 0.8, 8 - Math.max(0, up * side) * 2], [side * 0.4, 17 - Math.max(0, up * side) * 4], NAG_BONE, 1.1); ball(p, NAG_FM + side * 5, 31, 4.2, 4, NAG_BONE, 0); p.rect(NAG_FM + side * 5 - 1, 31, 2, 2, NAG_HOLLOW); }
+  bone(p, NAG_FM, 27, NAG_FM, 34, 4, 2.4, NAG_BONE); return p.outline().rows;
+}
+function paintNagHeap(n) { // auseinandergefallen. n = 1: fängt schon wieder an zu wackeln
+  const p = new Painter(44, 28, 64), b = NAG_BONE; for (const [x0, y0, x1, y1, tones] of [[5, 22, 22, 18, NAG_FAR], [38, 22, 20, 16, NAG_FAR], [8, 17, 30, 23, b], [35, 17, 16, 24, b], [12, 24, 36, 23, b]]) { bone(p, x0, y0 - n, x1, y1, 3, 3, tones); ball(p, x0, y0 - n, 2, 2, tones, 0); ball(p, x1, y1, 2, 2, tones, 0); }
+  for (let i = 0; i < 4; i++) { const x = 13 + i * 4; p.line(x, 23, x - 2, 17, b[0]); p.line(x - 2, 17, x + 1, 13 - n, b[0]); p.line(x + 1, 23, x - 1, 17, b[2]); } ball(p, 9, 20, 4, 2.4, NAG_MOSS); ball(p, 33, 20, 3, 2, NAG_MOSS); for (let i = 0; i < 4; i++) p.line(36, 21, 41, 17 + i * 2, NAG_REED[i % 3]);
+  nagSkull(p, 19, 10 - n, 0.3, b); return p.shadow(21, 25, 18, 2).outline().rows;
+}
+function paintHoof(way) { // Abdruck im Boden: way = in welche Richtung
+  const p = new Painter(7, 7), [dx, dy] = way; for (const [x, y] of [[2, 0], [3, 0], [4, 0], [1, 1], [2, 1], [4, 1], [5, 1], [1, 2], [5, 2], [1, 3], [5, 3], [1, 4], [5, 4], [2, 5], [4, 5]].slice(0, 13)) { const a = x - 3, b = y - 3; dy < 0 ? p.put(x, y, "n") : dy > 0 ? p.put(x, 6 - y, "n") : p.put(3 - b * dx, 3 + a, "n"); } return p.rows;
+}
+Object.assign(ICONS, {
+  pferd: icon16(p => { bone(p, 3, 15, 5, 7, 5, 5, NAG_BONE); for (const [x, y] of [[2, 6], [1, 9], [1, 12]]) ball(p, x, y, 1.6, 1.8, NAG_MOSS); nagSkull(p, 6, 6, 0.42, NAG_BONE); for (const row of p.rows) row.forEach((key, x) => { if (key === "*") row[x] = NAG_GLOW; }); }),
+  absteigen: icon16(p => { p.rect(3, 1, 5, 8, (x, y) => x < 1 ? "#a0683c" : "#7c4c2c"); p.rect(3, 9, 9, 3, (x, y) => y < 1 ? "#a0683c" : "#7c4c2c"); p.rect(3, 12, 9, 1, "#3c2418"); p.rect(3, 1, 5, 1, "#c89058"); p.rect(12, 2, 2, 4, "#ffd866"); p.poly([[10, 6], [16, 6], [13, 9.5]], "#ffd866"); }),
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -5739,7 +5823,7 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   showNote(picked !== null && slots[picked] && ITEMS[slots[picked].id]);
-  $("bagTitle").textContent = chest ? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
+  $("bagTitle").textContent = chest ? chest.thing.name ?? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
   showWorn();
 }
 const verbOf = item => item.verb ?? (item.wear ? item.wear === "head" ? "Aufsetzen" : "Anziehen" : item.eat ? item.eat.hunger ? "Essen" : "Verbinden" : "");
@@ -6452,7 +6536,7 @@ function startBuilding() {
   hint("build", "Zieh mit dem Finger über den Boden. Jedes Teil kostet 1 Holz. Laufen kannst du mit dem Kreis links.", 5200);
 }
 function stopBuilding() { building = null; brush = null; document.body.classList.remove("building"); showParts(); }
-function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } building ? stopBuilding() : startBuilding(); }
+function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } if (rodeo) return; getOff(); building ? stopBuilding() : startBuilding(); }
 let partsShown = "";
 function showParts() {
   const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), cloth = countItem("fetzen"), state = building + wood + count + cloth + rugPick;
@@ -6860,7 +6944,7 @@ function wayAt(x, y) {
   return null;
 }
 function takeWay(way) {
-  if (travel || vitals.dead || way.before?.(way)) return;
+  if (travel || vitals.dead || way.before?.(way)) return; if (riding) getOff(true);
   if ((siege || wakeful()) && !way.free) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
@@ -7124,6 +7208,12 @@ function trackSpot() { // Ziel des goldenen Lichts
   const job = story.jobs[story.track]; if (!job) { story.track = "story"; return trackSpot(); }
   return jobSpot(job);
 }
+const toolEdge = { at: -99, left: 1e9, bottom: 0 }; // wo die Tasten oben rechts sind. Dahinter würde man die Zahl nicht lesen können
+function guideSpot(dx, dy) { // Stelle am Bildrand in dieser Richtung
+  if (Math.abs(clock - toolEdge.at) > 60) { const box = $("tools").getBoundingClientRect(), one = canvas.getBoundingClientRect().width / viewW || 1; Object.assign(toolEdge, { at: clock, left: box.width ? box.left / one : 1e9, bottom: box.bottom / one }); }
+  const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale; if (px < toolEdge.left - 16 || py > toolEdge.bottom + 12) return [px, py];
+  return viewW > viewH ? [px, toolEdge.bottom + 13] : [toolEdge.left - 16, py];
+}
 function drawQuestGuide() {
   const spot = trackSpot(); if (!spot || vitals.dead || siege) return;
   const [x, y] = guideTo(...spot), dx = x - hero.x - 8, dy = y - hero.y - 11, sx = Math.round(x - camera.x), sy = Math.round(y - camera.y);
@@ -7132,7 +7222,7 @@ function drawQuestGuide() {
     const lift = Math.round(Math.sin(clock / 14) * 2), top = sy - 30 + lift; ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, top - 1, 5, 6); ctx.fillRect(sx - 1, top - 2, 3, 9); ctx.fillStyle = "#ffd866"; ctx.fillRect(sx - 1, top, 3, 3); ctx.fillRect(sx, top - 1, 1, 6); ctx.fillStyle = "#fff4c8"; ctx.fillRect(sx, top, 1, 2);
     return;
   }
-  const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;
+  const [px, py] = guideSpot(dx, dy);
   for (let i = 0; i < 5; i++) { const lift = (clock / 5 + i * 3) % 14; ctx.fillStyle = i % 2 ? "#ffd866" : "#c88a34"; ctx.globalAlpha = 1 - lift / 16; ctx.fillRect(Math.round(px + Math.sin(clock / 9 + i * 2) * 2), Math.round(py - lift), 2, 2); }
   ctx.globalAlpha = 1; ctx.fillStyle = "#fff4c8"; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
   writeText(Math.round(Math.hypot(dx, dy) / TILE) + "", px + 1, py + 4, "#ffd866");
@@ -8432,13 +8522,13 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return dollAhead() ?? standAhead() ?? nearbyThing() ?? (!best || best.minor ? animalAhead() ?? best : best);
+  const near = nearbyThing(); return dollAhead() ?? standAhead() ?? (near?.minor && best && !best.minor ? best : near) ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
   hero.dir = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up";
 }
-function pressAction(tile = null) { action.held = action.pressed = true; action.tile = tile; }
+function pressAction(tile = null) { if (riding) { if (rodeo) return; getOff(); if (!tile) return; } action.held = action.pressed = true; action.tile = tile; } // vom Pferd aus steigt man erst mal ab
 function releaseAction() { action.held = false; }
 
 // Schlagbewegungen. turn = Winkel über die Zeit (0 = nach vorne, 90 = zur Seite oder nach oben),
@@ -8485,7 +8575,7 @@ function updateAction(input) {
     if (swing.t >= time) swing = null;
   }
   if (!swing) {
-    target = findTarget();
+    target = riding ? null : findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
     if (line) { if (action.pressed) pullLine(); }
     else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff
@@ -9002,7 +9092,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar",
     vitals.stamina = 0; vitals.stun = 46; guard.held = false; toast("Deckung gebrochen!", 1100); // zu erschöpft: die Deckung bricht
     return "block";
   }
-  vitals.life -= power * (1 - armorShare());
+  vitals.life -= power * (1 - armorShare()) * (riding ? 0.6 : 1); if (riding) nagHit(); // einen Teil fängt Klapper ab
   Object.assign(vitals, { hurtAt: clock, safe: clock + 46, cause, stun: Math.max(vitals.stun, stun), px: vitals.px + dx / distance * push, py: vitals.py + dy / distance * push });
   burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt"); if (aim) aim.t = Math.min(aim.t, 0); // die Sehne rutscht dir aus den Fingern
   $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
@@ -9023,7 +9113,7 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
-  if (hopping) return false; if (sailing) return rowHard(x, y);
+  if (hopping) return false; if (sailing) return rowHard(x, y); if (riding) return leapNag(x, y);
   if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
   const cost = ROLL_COST * (scarred("rolle") ? 0.7 : 1); if (vitals.stamina < cost) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
@@ -9113,7 +9203,7 @@ function showDeath(lost) { // lost = du hattest etwas dabei
   setTimeout(() => { $("wake").disabled = $("wakeEasy").disabled = false; }, 1500);
 }
 function respawn() {
-  if (!vitals.dead) return; leaveBoat(); hopping = null;
+  if (!vitals.dead) return; leaveBoat(); getOff(true); hopping = null;
   [hero.x, hero.y] = homeSpot(); hero.dir = "down"; hero.walk = 0;
   Object.assign(vitals, { life: maxLife(), hunger: Math.max(60, vitals.hunger), mind: Math.max(70, vitals.mind), stamina: 100, dead: 0, safe: clock + 120, hurtAt: -999, tired: -999 });
   settle(); clearFoes(); leftBehind.clear(); travel = pound = null; calmHorror(); showDread(); horror.nextStalk = Math.max(horror.nextStalk, clock + MINUTE * 2.5); freeHero(); $("death").hidden = true; writeSave();
@@ -9158,7 +9248,7 @@ function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zu
     const [x, y] = guideTo(ghost.x, ghost.y);
     const dx = x - hero.x - 8, dy = y - hero.y - 11, far = Math.hypot(dx, dy);
     if (Math.abs(dx) < viewW / 2 && Math.abs(dy) < viewH / 2) continue;
-    const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;
+    const [px, py] = guideSpot(dx, dy);
     for (let i = 0; i < 5; i++) { const lift = (clock / 5 + i * 3) % 14; ctx.fillStyle = i % 2 ? "#a8c0e4" : "#5c80c8"; ctx.globalAlpha = 1 - lift / 16; ctx.fillRect(Math.round(px + Math.sin(clock / 9 + i * 2) * 2), Math.round(py - lift), 2, 2); }
     ctx.globalAlpha = 1; ctx.fillStyle = "#f4f9ff"; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
     writeText(Math.round(far / TILE) + "", px + 1, py + 4, "#a8c0e4");
@@ -12018,8 +12108,8 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
 }
 const lookOut = { x: 0, y: 0 }; // beim Zielen wandert der Blick ein Stück in die Richtung mit
 function updateLookOut() {
-  const far = aim && aim.t > 0 ? 1 : 0, goalX = far && Math.cos(aim.angle) * viewW * 0.3, goalY = far && Math.sin(aim.angle) * viewH * 0.17, ease = far ? 0.13 : 0.09;
-  lookOut.x += (goalX - lookOut.x) * ease; lookOut.y += (goalY - lookOut.y) * ease; if (!far && Math.abs(lookOut.x) + Math.abs(lookOut.y) < 0.6) lookOut.x = lookOut.y = 0;
+  const far = aim && aim.t > 0 ? 1 : 0, fast = !far && riding && !rodeo && hero.moving ? (riding.v - 1) * 0.2 : 0, goalX = far ? Math.cos(aim.angle) * viewW * 0.3 : (riding?.dx ?? 0) * viewW * fast, goalY = far ? Math.sin(aim.angle) * viewH * 0.17 : (riding?.dy ?? 0) * viewH * fast * 0.6, ease = far ? 0.13 : riding ? 0.035 : 0.09;
+  lookOut.x += (goalX - lookOut.x) * ease; lookOut.y += (goalY - lookOut.y) * ease; if (!far && !fast && Math.abs(lookOut.x) + Math.abs(lookOut.y) < 0.6) lookOut.x = lookOut.y = 0;
 }
 function inView(angle, most) { // so weit reicht der Bildschirm in diese Richtung. Was man nicht sieht, soll man auch nicht treffen
   const dx = Math.abs(Math.cos(angle)), dy = Math.abs(Math.sin(angle)), x = dx > 0.01 ? (viewW / 2 - 10) / dx + viewW * 0.3 : most, y = dy > 0.01 ? (viewH / 2 - 28) / dy + viewH * 0.17 : most;
@@ -12957,7 +13047,7 @@ let sunk = 0, firmSpot = null, landHere = null, landFor = 0; // wie tief du stec
 const softAt = (x, y) => { const tile = tileAt(x, y); return tile.ground === "mire" && !tile.floor && !tile.thing && !tile.object; };
 PACES.push(() => sunk > 0.02 && !buffed("feet") ? 0.72 - sunk * 0.3 : 1);
 function updateSinking() {
-  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), soft = !inside && softAt(x, y) && !roll && !buffed("feet");
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), soft = !inside && softAt(x, y) && !roll && !riding && !buffed("feet"); // Klapper wiegt fast nichts
   if (!soft) { sunk = Math.max(0, sunk - 0.05); if (!inside && !isSolid(x, y)) firmSpot = [hero.x, hero.y]; return; }
   if (vitals.dead) return; const held = grabbed?.foe.kind.swamp; sunk = Math.max(0.06, sunk + (held ? 1 / 170 : hero.moving ? -1 / 110 : 1 / 250));
   if (clock % 26 === 0) { sound("bubble", null, 0.3 + sunk * 0.6); burst(fx, fy + 3, 1, ["#645c3c", "#2d261c"], 2, 0.5); }
@@ -12967,7 +13057,7 @@ function updateSinking() {
   if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
 }
 function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
-  if (sailing) { drawSailor(x, y); return; } if (seat) { drawSeated(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  if (sailing) { drawSailor(x, y); return; } if (riding) { drawRider(x, y); return; } if (seat) { drawSeated(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
   ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore(); if (hopping) return;
   ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
 }
@@ -13310,7 +13400,7 @@ function launchBoat(tile = boatReady()) { // mit dem Boot in der Hand aufs Wasse
   splash(boat.x + 8, boat.y + 12, 16); sound("splash"); climbIn(); save(); return true;
 }
 function climbIn() {
-  if (!boat || sailing || hopping || vitals.dead) return; stopPlacing(); if (building) stopBuilding();
+  if (!boat || sailing || hopping || vitals.dead) return; getOff(true); stopPlacing(); if (building) stopBuilding();
   if (boat.hp < BOAT_HP) { const wood = Math.min(BOAT_HP - boat.hp, countItem("lindrelholz")); if (wood) { takeItems("lindrelholz", wood); boat.hp += wood; inventoryChanged(); sound("build"); toast(boat.hp === BOAT_HP ? "Ein Brett, ein paar Nägel, dicht." : "Halbwegs geflickt.", 1700); } else toast("Das Boot leckt. Mit Lindrelholz kannst du es flicken.", 2200); }
   boat.path = null; hopTo(boat.x, boat.y, () => { sailing = true; sail = freshSail(); hero.dir = boat.dir; splash(hero.x + 8, hero.y + 14, 9); sound("splash", null, 0.5); hint("sailing", "Lenken geht wie Laufen. Kurz wischen gibt einen kräftigen Ruderschlag. Zum Aussteigen fährst du gegen das Ufer.", 6400); save(); });
 }
@@ -15265,6 +15355,269 @@ remember("moebel", () => ({ art: [...wallArt].map(([key, { unseen, ...entry }]) 
   wallArt = new Map((data?.art ?? []).filter(([, entry]) => THINGS[entry.id])); rugs = new Map((data?.rugs ?? []).map(([key, wood]) => [key, { wood }])); heard = new Set(data?.heard); cozyBest = data?.best ?? {}; rugPick = RUGS[data?.rugPick] ? data.rugPick : "lindrel"; seat = null; discAt = 0; discSpot = null; shelf = "alltag";
 });
 
+// ===== 11ZL-KLAPPER =====
+// KLAPPER: Hufspuren im Wald führen zu einem Pferd aus Knochen. Es ist schreckhaft, verfressen und wirft einen erst mal ab.
+// Danach trägt es dich doppelt so schnell durch den Wald, springt von allein über alles, was niedrig genug ist, und kommt, wenn du pfeifst.
+const NAG_FOOD = ["beere", "augenruebe", "zahnmais", "blutkuerbis", "fluesterkohl", "fingerwurz", "mushroom"], NAG_BONES = 7, NAG_BAG = 8, NAG_RISE = 60 * 22, NAG_TROT = 1.25, NAG_GALLOP = 2.05;
+const freshNag = () => ({ mode: "away", tame: false, trust: 0, falls: 0, tries: 0, x: 0, y: 0, dir: "right", bones: NAG_BONES, next: 0, until: 0, wait: false, gear: { cloth: null, bag: null, lamp: false }, t: 0, fear: 0, path: null, pose: "stand" });
+let nag = freshNag(), riding = null, rodeo = null, nagTrail = null; // Klapper, wie man gerade reitet, der Zureit-Versuch, die Spur
+const freshRide = () => ({ v: 1, phase: 0, out: [hero.x, hero.y] });
+Object.assign(SOUNDS, {
+  huf: [0.3, 0.12, () => [thump(chance(170, 210), 70, 0.07, 1), rush(chance(1300, 1900), 700, 0.03, 0.5)]],
+  klappern: [0.42, 0.25, () => series(8, i => [rush(chance(1700, 3100), chance(900, 1500), 0.022, chance(0.4, 1), { q: 5, at: i * 0.045 + chance(0, 0.02) })])],
+  wiehern: [0.5, 0.5, () => [sing("sawtooth", chance(930, 1040), 430, 0.95, 0.3, { cut: 2300, trem: [17, 0.75], attack: 0.04 }), sing("square", 1470, 640, 0.8, 0.07, { cut: 2600, trem: [17, 0.8], attack: 0.05 }), ...series(9, i => [rush(chance(1700, 2900), 1200, 0.02, 0.45, { q: 5, at: 0.1 + i * 0.085 })])]],
+  schnauben: [0.38, 0.15, rush(620, 190, 0.34, 1.1, { q: 0.8, trem: [31, 0.6] }), rush(1800, 700, 0.16, 0.35, { at: 0.03 })],
+  pfiff: [0.42, 0.7, sing("sine", 1250, 2250, 0.17, 0.6, { attack: 0.02 }), sing("sine", 2250, 1650, 0.34, 0.6, { at: 0.19, attack: 0.02, vib: [7, 26] })],
+});
+
+// WEGE für vier Hufe: A* über freie Kacheln. Gibt den Weg zurück, notfalls bis zur nächsten Stelle, die noch ging
+const hoofFree = (x, y) => !isSolid(x, y) && !tileAt(x, y).ruin && !roomAt(x, y) && !wayAt(x, y);
+function hoofWay(x0, y0, x1, y1, most = 900) {
+  const open = [[Math.hypot(x1 - x0, y1 - y0), x0, y0]], from = new Map([[x0 + "," + y0, null]]), cost = new Map([[x0 + "," + y0, 0]]); let best = [Infinity, x0, y0];
+  for (let n = 0; n < most && open.length; n++) {
+    let at = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[at][0]) at = i; const [, x, y] = open[at]; open[at] = open.at(-1); open.pop();
+    const rest = Math.hypot(x1 - x, y1 - y); if (rest < best[0]) best = [rest, x, y]; if (rest < 1) break; const here = cost.get(x + "," + y);
+    for (const [dx, dy] of RUG_SIDES) {
+      const i = x + dx, j = y + dy, key = i + "," + j, sum = here + (dx && dy ? 1.42 : 1); if ((cost.get(key) ?? Infinity) <= sum || !hoofFree(i, j) || dx && dy && (!hoofFree(x + dx, y) || !hoofFree(x, y + dy))) continue;
+      cost.set(key, sum); from.set(key, [x, y]); open.push([sum + Math.hypot(x1 - i, y1 - j) * 1.08, i, j]);
+    }
+  }
+  const path = []; for (let at = best.slice(1); at; at = from.get(at.join())) path.unshift(at); return path;
+}
+const nagFar = () => { const [fx, fy] = feet(); return Math.hypot(nag.x + 8 - fx, nag.y + 12 - fy); }, nagSpot = () => ({ x: nag.x + 8, y: nag.y + 12 }), nagTile = () => [Math.floor((nag.x + 8) / TILE), Math.floor((nag.y + 11) / TILE)];
+function trotAlong(speed) { // läuft seinen Weg ab. true = angekommen
+  const next = nag.path?.[0]; if (!next) { nag.path = null; return true; } const dx = next[0] * TILE - nag.x, dy = next[1] * TILE - nag.y, d = Math.hypot(dx, dy); if (d < speed + 0.5) { nag.path.shift(); return !nag.path.length; }
+  nag.x += dx / d * speed; nag.y += dy / d * speed; if (Math.abs(dx) > 5 || Math.abs(dx) >= Math.abs(dy)) nag.dir = dx < 0 ? "left" : "right"; else nag.dir = dy < 0 ? "up" : "down"; nag.phase = (nag.phase ?? 0) + speed; nag.pose = speed > 1.5 ? "run" : "walk";
+  if (Math.floor(nag.phase / 17) !== Math.floor((nag.phase - speed) / 17) && nagFar() < 300) sound("huf", nagSpot(), 0.7); if (nag.pose === "run" && clock % 7 === 0) burst(nag.x + 8, nag.y + 14, 1, ["#988068", "#6c584a"], 2, 0.6); return false;
+}
+
+// DIE SPUR
+const crowded = (x, y) => { let n = 0; for (let j = -1; j <= 4; j++) for (let i = -3; i <= 3; i++) if (isSolid(x + i, y + j)) n += j > 0 && Math.abs(i) < 3 ? 2 : 1; return n; }; // im Dickicht würde man es nicht sehen
+function startTrail() {
+  const [fx, fy] = feet().map(v => Math.floor(v / TILE)); if (!hoofFree(fx, fy)) return false;
+  for (let n = 0, a = Math.random() * 6.28; n < 5; n++, a += 1.3) {
+    const path = hoofWay(fx, fy, Math.round(fx + Math.cos(a) * 34), Math.round(fy + Math.sin(a) * 34), 1100); if (path.length < 24) continue; let best = [9, 0]; for (let i = path.length - 1; i > 19; i--) { const much = crowded(...path[i]); if (much < best[0] && !landAt(...path[i]) && !nearHome(...path[i])) best = [much, i]; }
+    if (!best[1]) continue; path.length = best[1] + 1; const [x, y] = path.at(-1); nagTrail = { path, bone: 7, seen: false }; Object.assign(nag, { mode: "wild", x: x * TILE, y: y * TILE, fear: 0, t: 0, pose: "graze", dir: x < fx ? "right" : "left" }); return true;
+  } return false;
+}
+function stepTrail() {
+  const { path } = nagTrail, [fx, fy] = feet(); if (clock % 20) return; let near = Infinity; path.forEach(([x, y], i) => { if (i > 3) near = Math.min(near, Math.hypot(x * TILE + 8 - fx, y * TILE + 8 - fy)); });
+  if (!nagTrail.seen && near < 80 && !panel) { nagTrail.seen = true; sound("klappern", { x: path[8][0] * TILE, y: path[8][1] * TILE }, 0.7); announce(nag.trust || nag.falls ? "Da sind wieder diese Hufspuren." : "Hufspuren. Daneben liegt eine Rippe. Wer verliert denn beim Laufen eine Rippe?", 4600); }
+  if (nagTrail.bone < path.length - 6) { const [x, y] = path[nagTrail.bone]; if (Math.hypot(x * TILE - fx, y * TILE - fy) < 170) { dropItem("knochen", 1, x * TILE + 12, y * TILE + 12); nagTrail.bone += 13; } }
+  if (nagFar() < 330 && clock % 240 === 0) sound("klappern", nagSpot(), 0.6);
+  nagTrail.lost = near > 26 * TILE && nagFar() > 26 * TILE ? (nagTrail.lost ?? 0) + 1 : 0; if (nagTrail.lost > 60 * 5) { nagTrail = null; nag.mode = "away"; nag.next = clock + MINUTE * 5; } // zu weit weg, die Spur verweht
+}
+function stepWildNag(input) {
+  const d = nagFar(), offer = NAG_FOOD.includes(slots[selected]?.id), busy = !!roll || !!swing, slow = guarding() || charging(); nag.t++;
+  if (nag.mode === "flee") { if (trotAlong(3.1)) { Object.assign(nag, { mode: "wild", fear: 20, t: 0, pose: "look" }); } return; }
+  if (d > 190) { nag.fear = Math.max(0, nag.fear - 1); nag.pose = nag.t % 420 < 300 ? "graze" : "stand"; return; }
+  if (!nag.met) { nag.met = true; hint("klapper", "Ein Pferd, an dem alles fehlt außer den Knochen. Geh nur ein paar Schritte am Stück und bleib stehen, wenn es dich ansieht. Beeren in der Hand helfen.", 7600, { now: true }); }
+  const tired = 1 - Math.min(0.55, nag.falls * 0.12 + nag.trust * 0.2), rate = busy ? 3.4 : hero.moving ? (slow ? 0.14 : 1.05 + (190 - d) / 190) : -0.72; nag.fear = Math.max(0, nag.fear + rate * (rate > 0 ? tired * (offer ? 0.6 : 1) : 1));
+  const [fx, fy] = feet(); if (!nag.path) nag.dir = fx < nag.x + 8 ? "left" : "right"; const before = nag.pose; nag.pose = nag.fear > 26 || d < 50 ? "look" : nag.t % 300 < 200 ? "graze" : "stand"; if (nag.pose === "look" && before === "graze") sound("schnauben", nagSpot(), 0.8);
+  if (nag.fear >= 100) { fleeNag(); return; }
+  if (!hero.moving && !busy && nag.fear < 30 && d > (offer ? 19 : 62) && (offer || nag.trust)) { if (!nag.path || clock % 60 === 0) nag.path = hoofWay(...nagTile(), Math.floor(fx / TILE), Math.floor(fy / TILE), 200).slice(1); if (nag.path.length) trotAlong(0.62); } else nag.path = null;
+}
+function trailComes() { // irgendwann, wenn gerade nichts anderes los ist
+  nag.next ||= clock + MINUTE * (clock > MINUTE * 30 ? 3 : 9); if (clock < nag.next || clock % 90 || story.step < 3 || inside || heroRoom || landHere || kehrHere() || siege || moonUp() || wakeful() || sailing || fighting()) return; if (!startTrail()) nag.next = clock + 60 * 20;
+}
+const GONE_WORDS = ["Weg ist es. Man hört es noch eine ganze Weile klappern.", "Zu schnell. Die Spuren gehen weiter, immerhin.", "Es ist schon wieder abgehauen. Einen Knochen hat es dir dagelassen."];
+function fleeNag() {
+  const [x, y] = nagTile(), [fx, fy] = feet(), a0 = Math.atan2(nag.y - fy, nag.x - fx); let path = [];
+  for (const turn of [0, 0.6, -0.6, 1.3, -1.3, 2.2]) { const way = hoofWay(x, y, Math.round(x + Math.cos(a0 + turn) * 17), Math.round(y + Math.sin(a0 + turn) * 17), 500); if (way.length > path.length) path = way; if (path.length > 12) break; }
+  sound("wiehern", nagSpot()); dropItem("knochen", 1, nag.x + 8, nag.y + 13); nag.falls++; if (path.length < 6) { nag.fear = 60; return; } Object.assign(nag, { mode: "flee", path }); if (nagTrail) nagTrail.path = path.map(tile => [...tile]); toast(pickOne(GONE_WORDS), 2800);
+}
+const FED_WORDS = [["Er kaut sehr gründlich. Dann fällt unten alles wieder raus.", "Es scheint ihm trotzdem geschmeckt zu haben."], ["Er legt dir den Schädel auf die Schulter. Der ist schwerer, als er aussieht.", "Ich glaube, jetzt darfst du aufsteigen. Versuchen kann man es ja."]];
+function feedNag() {
+  const id = NAG_FOOD.includes(slots[selected]?.id) ? slots[selected].id : NAG_FOOD.find(one => countItem(one)); if (!id) { toast("Es schnuppert an deiner leeren Hand und schaut beleidigt weg. Beeren wären gut.", 2800); sound("schnauben", nagSpot()); return; }
+  takeItems(id, 1); inventoryChanged(); sound("eat"); cue(50, () => { for (let i = 0; i < 7; i++) burst(nag.x + 8, nag.y + 9, 3, ["#c8323f", "#5f8448", "#d0b070"], 1, 0.6); }); nag.fear = 0; const words = FED_WORDS[nag.trust]; nag.trust++; cue(70, () => { sound("schnauben", nagSpot(), 0.7); ask("Ein Pferd, so ungefähr", words, ["Braves Pferd"]); }); save();
+}
+
+// ZUREITEN: Es steigt oder es buckelt, und du hältst dagegen
+function startRodeo() { hopTo(nag.x, nag.y - 1, () => { riding = freshRide(); rodeo = { t: 0, grip: 72, side: Math.random() < 0.5 ? -1 : 1, turn: 70, from: 0, time: Math.max(300, 520 - nag.tries * 60) }; nag.dir = "right"; hero.dir = "right"; sound("wiehern", nagSpot()); hint("rodeo", "Halt dagegen! Zieh immer dahin, wohin der Pfeil zeigt.", 3600, { now: true }); }); }
+function stepRodeo(input) {
+  const r = rodeo, pull = Math.sign(input.x), fresh = r.t - r.from < 20; r.t++; hero.dir = nag.dir = "right"; hero.moving = false; nag.x = hero.x; nag.y = hero.y;
+  if (r.t >= r.turn) { r.side = Math.random() < 0.75 ? -r.side : r.side; r.from = r.t; r.turn = r.t + 44 + Math.random() * 26; sound("huf", null, 1.6); sound("klappern", null, 0.7); shakeScreen(3); burst(hero.x + 8 + r.side * 12, hero.y + 14, 1, ["#988068", "#6c584a"], 7, 0.9); }
+  r.grip = Math.min(100, r.grip + (pull === -r.side ? 0.55 : fresh ? 0 : pull === r.side ? -1.5 : -0.95)); if (r.grip <= 0) { thrownOff(r.side); return; }
+  if (r.t > r.time) { rodeo = null; Object.assign(nag, { tame: true, mode: "stay", fear: 0, trust: 3 }); nagTrail = null; sound("chime"); sound("schnauben"); dropItem("zahn", 1, hero.x + 20, hero.y + 12); calmMind(20); writeSave(); cue(30, () => ask("Klapper", ["Er bleibt stehen und schnaubt. Unten fällt ein Zahn raus.", "Das war wohl ein Ja. Weil er bei jedem Schritt klappert, heißt er ab jetzt Klapper."], ["Hallo, Klapper", () => hint("ritt", "Lauf los, dann läuft er. Hat er Schwung, springt er von allein über Steine, Zäune und Bäche. Mit der Pferdetaste oben steigst du ab, und später pfeifst du ihn damit her.", 8200, { now: true })])); }
+}
+const THROWN_WORDS = ["Du liegst im Gras. Er guckt zu dir runter und kaut.", "Fast. Er ist sogar ein bisschen außer Atem, und das ganz ohne Lunge.", "Autsch. Er wartet schon, ob du es noch mal versuchst.", "Das Gras kennst du ja inzwischen. Gleich noch mal."];
+function thrownOff(side) {
+  rodeo = null; riding = null; nag.tries++; Object.assign(nag, { mode: "wild", fear: 0, t: 0 }); sound("wiehern", nagSpot()); sound("thud", null, 0.7); shakeScreen(6); const at = [[side * 34, 6], [side * 26, 14], [-side * 30, 8], [0, 26], [0, -24]].map(([dx, dy]) => [hero.x + dx, hero.y + dy]).find(([x, y]) => !blocked(x, y));
+  const down = () => { vitals.stun = 34; burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a", "#5f8448"], 10, 1); toast(THROWN_WORDS[Math.min(nag.tries, THROWN_WORDS.length) - 1], 3000); }; if (at) hopTo(...at, down); else down();
+}
+
+// REITEN
+function mountNag() {
+  if (riding || hopping || vitals.dead || travel || sailing || seat || roll) return; if (heroRoom || inside) { toast("Hier drin wird nicht geritten.", 1400); return; } if (building) stopBuilding(); if (placing) stopPlacing(); if (nag.mode === "heap") { toast("Er sucht noch sein linkes Vorderbein.", 1800); return; }
+  nag.path = null; nag.mode = "stay"; hopTo(nag.x, nag.y, () => { riding = freshRide(); hero.dir = nag.dir; sound("klappern", null, 0.6); });
+}
+function getOff(quiet = false) { // quiet = ohne Sprung, weil gleich etwas anderes passiert
+  if (!riding) return; riding = rodeo = null; Object.assign(nag, { x: hero.x, y: hero.y, dir: hero.dir, mode: nag.tame ? "stay" : "wild", path: null, t: 0, pose: "stand" }); if (quiet) return;
+  const side = hero.dir === "up" || hero.dir === "down", at = (side ? [[17, 1], [-17, 1], [0, 15], [0, -13]] : [[0, 14], [0, -13], [19, 0], [-19, 0]]).map(([dx, dy]) => [hero.x + dx, hero.y + dy]).find(([x, y]) => !blocked(x, y)); if (at) { const { dir } = hero; hopTo(...at, () => { hero.dir = dir; }); }
+}
+const LOW_KINDS = new Set(["rock0", "log"]), LOW_OBJECTS = /^(bush|fence|rohrkolben|torfstapel|grave|grabhuegel|hay|barrel)/, LOW_THINGS = new Set(["zaun", "stachel", "barrikade", "grube", "pflanze", "lagerfeuer", "kiste", "stuhl", "vogelscheuche"]);
+function lowTile(x, y) { // darüber kommt ein Pferd, das nur aus Knochen besteht, locker weg
+  const tile = tileAt(x, y); if (tile.thing) return LOW_THINGS.has(tile.thing.id); if (tile.giant || tile.block || tile.part) return false; if (tile.ground === "water" && !tile.floor || tile.pit) return tile.object === null; return LOW_KINDS.has(tile.kind) || LOW_OBJECTS.test(tile.object ?? "");
+}
+function leapNag(dx, dy) { // Sprung in Laufrichtung, wenn dahinter Platz ist
+  if (hopping || rodeo || (!dx && !dy)) return false; const n = Math.hypot(dx, dy); dx /= n; dy /= n; let over = false;
+  for (let far = 4; far <= 66; far += 3) {
+    const x = hero.x + dx * far, y = hero.y + dy * far; if (blocked(x, y)) { over = true; const left = Math.floor((x + BOX.x) / TILE), right = Math.ceil((x + BOX.x + BOX.w) / TILE) - 1, top = Math.floor((y + BOX.y) / TILE), bottom = Math.ceil((y + BOX.y + BOX.h) / TILE) - 1; for (let j = top; j <= bottom; j++) for (let i = left; i <= right; i++) if (isSolid(i, j) && !lowTile(i, j)) return false; }
+    else if (over ? true : far > 38) { hopTo(x, y, () => { burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 8, 0.9); sound("huf", null, 1.5); sound("klappern", null, 0.4); makeNoise(4); }); hopping.time = Math.max(13, Math.min(27, far / 2.5)); hopping.high = 9 + far * 0.13; if (riding) riding.v = Math.max(riding.v, 1.7); sound("whoosh", null, 0.6); return true; }
+  } return false;
+}
+PACES.push(() => riding ? riding.v * (guarding() ? 1.6 : 1) : 1);
+function stepRide(input) {
+  const r = riding; if (hopping) { nag.x = hero.x; nag.y = hero.y; r.phase += 2.6; return; }
+  if (vitals.dead || inside || sailing || seat || sleeping || kehrHere() !== kehrseitig(...nagTile()) || Math.hypot(hero.x - nag.x, hero.y - nag.y) > 70) { riding = rodeo = null; nag.mode = nag.tame ? "stay" : "wild"; nag.path = null; return; }
+  if (heroRoom) { getOff(true); [nag.x, nag.y] = r.out; toast("Klapper wartet draußen. Er passt nicht durch die Tür.", 2200); return; } r.out = [hero.x, hero.y];
+  const stuck = Math.hypot(hero.x - nag.x, hero.y - nag.y) < 0.3, moving = hero.moving && !stuck, [dx, dy] = [input.x, input.y]; Object.assign(nag, { x: hero.x, y: hero.y, dir: hero.dir, mode: "ride" });
+  const turned = moving && r.dx !== undefined && r.dx * dx + r.dy * dy < 0; if (moving) { r.dx = dx; r.dy = dy; } r.v = Math.max(1, Math.min(NAG_GALLOP + (moonUp() ? 0.15 : 0), r.v + (turned ? -0.45 : moving ? r.v < NAG_TROT ? 0.03 : 0.0125 : -0.07)));
+  if (moving) { const was = r.phase; r.phase += r.v * 1.25; const beat = r.v > 1.6 ? 15 : 13; if (Math.floor(r.phase / beat) !== Math.floor(was / beat)) { sound("huf", null, r.v > 1.6 ? 1.1 : 0.7); if (r.v > 1.6) burst(hero.x + 8 - dx * 12, hero.y + 14, 1, ["#988068", "#6c584a"], 2, 0.6); } if (clock % 34 === 0) makeNoise(r.v > 1.6 ? 1.6 : 0.6); }
+  if (r.way && r.look && hero.moving && !swing && !aim) hero.dir = r.look; if (r.v > 1.55) trample(r, dx, dy);
+}
+function nagHit() { if (rodeo) { thrownOff(rodeo.side); return; } nag.bones--; sound("klappern"); burst(hero.x + 8, hero.y + 8, 8, NAG_BONE, 5, 1); if (nag.bones <= 0) fallApart(); } // jeder Treffer kostet ihn einen Knochen
+const clearRun = (dx, dy, far) => { for (let d = 4; d <= far; d += 4) if (blocked(hero.x + dx * d, hero.y + dy * d)) return false; return true; };
+function guideNag(input) { // Du sagst die Richtung, den Weg um die Bäume herum sucht er sich selbst
+  const r = riding; if (!r || rodeo) return input; const key = input.x + "," + input.y; if (!input.x && !input.y || r.wayFor !== key) { r.way = null; r.wayFor = key; } if (!input.x && !input.y) return input;
+  const n = Math.hypot(input.x, input.y), dx = input.x / n, dy = input.y / n; if (r.way && clearRun(dx, dy, 44)) r.way = null;
+  if (!r.way) {
+    r.look = null; if (clearRun(dx, dy, 8 + r.v * 7)) return input; if (r.v > 1.5 && leapNag(dx, dy)) return { x: 0, y: 0 }; if (clock < (r.wayAt ?? 0)) return input; r.wayAt = clock + 12;
+    const x = Math.floor((hero.x + 8) / TILE), y = Math.floor((hero.y + 11) / TILE); let tries = 0;
+    search: for (const far of [7, 5, 9]) for (const side of [0, 1, -1, 2, -2, 4, -4]) {
+      const i = Math.round(x + dx * far - dy * side), j = Math.round(y + dy * far + dx * side); if (!hoofFree(i, j)) continue; if (tries++ > 4) break search;
+      const path = hoofWay(x, y, i, j, 130), [ex, ey] = path.at(-1); if (ex === i && ey === j && path.length < far * 2 + 5) { r.way = path; break search; }
+    } if (!r.way) return input;
+  }
+  while (r.way.length && Math.hypot(r.way[0][0] * TILE - hero.x, r.way[0][1] * TILE - hero.y) < 5) r.way.shift(); if (!r.way.length) { r.way = null; return input; }
+  let goal = 0; for (let i = Math.min(3, r.way.length - 1); i > 0; i--) { const gx = r.way[i][0] * TILE - hero.x, gy = r.way[i][1] * TILE - hero.y, d = Math.hypot(gx, gy); if (clearRun(gx / d, gy / d, d)) { goal = i; break; } } if (goal) r.way.splice(0, goal); // Kurven abkürzen
+  const gx = r.way[0][0] * TILE - hero.x, gy = r.way[0][1] * TILE - hero.y, d = Math.hypot(gx, gy) || 1, both = Math.abs(gx) > 0.4 && Math.abs(gy) > 0.4 ? Math.SQRT2 : 1;
+  if (Math.abs(gx) > Math.abs(gy) * 1.3) r.look = gx < 0 ? "left" : "right"; else if (Math.abs(gy) > Math.abs(gx) * 1.3) r.look = gy < 0 ? "up" : "down"; return { x: Math.abs(gx) > 0.4 ? gx / d * both : 0, y: Math.abs(gy) > 0.4 ? gy / d * both : 0 };
+}
+function trample(r, dx, dy) {
+  const [fx, fy] = feet(); for (const foe of foes) if (!foe.gone && !foe.hidden && !foe.phantom && !(foe.trampled > clock) && foe.state !== "sleep" && Math.hypot(foe.x - fx - dx * 8, foe.y - fy - dy * 8) < foe.r + 11) {
+    foe.trampled = clock + 46; hurtFoe(foe, 4 * LEVEL_HP[foe.level], dx * 5, dy * 5, { type: "trample" }); if (!foe.gone && !foe.boss && foe.kind.weight < 4) stunFoe(foe, 40); sound("thud", foe, 0.8); shakeScreen(3); r.v = Math.max(1.15, r.v - (foe.boss || foe.kind.weight >= 4 ? 0.8 : 0.22));
+  }
+}
+function fallApart() {
+  getOff(true); Object.assign(nag, { mode: "heap", until: clock + NAG_RISE, bones: NAG_BONES }); sound("shatter", null, 0.5); sound("klappern", null, 1.4); burst(nag.x + 8, nag.y + 8, 8, NAG_BONE, 22, 1.5); shakeScreen(5); vitals.safe = Math.max(vitals.safe, clock + 40); toast("Klapper ist auseinandergefallen. Das macht er manchmal. Er sammelt sich gleich wieder ein.", 3400);
+}
+// PFEIFEN: Er kommt aus dem Dunkeln angelaufen, egal wo er zuletzt stand
+function whistle() {
+  if (vitals.dead || travel || panel) return; if (riding) { if (!rodeo) getOff(); return; } if (inside || kehrHere()) { sound("pfiff", null, 0.7); toast(kehrHere() ? "Hier drüben antwortet nur das Echo, und das pfeift falsch." : "Drinnen hört er dich nicht.", 2000); return; }
+  if (nag.mode === "heap") { sound("pfiff"); toast("Es klappert irgendwo. Er sucht noch sein linkes Vorderbein.", 2400); return; } if (nagFar() < 34) { mountNag(); return; } if (nag.mode === "come") return;
+  sound("pfiff"); nag.wait = false; cue(26, () => { if (!comeHere(true)) toast("Er findet keinen Weg zu dir. Geh ein Stück ins Freie.", 2200); });
+}
+function comeHere(called) {
+  if (inside || riding || nag.mode === "heap") return false; const [fx, fy] = feet().map(v => Math.floor(v / TILE)); let [x, y] = nagTile(), path = [];
+  if (nagFar() < 420) { path = hoofWay(x, y, fx, fy, 700); const [ex, ey] = path.at(-1); if (Math.hypot(ex - fx, ey - fy) > 3) path = []; } if (!path.length && !called) return false;
+  for (let n = 0, a = Math.atan2(y - fy, x - fx); !path.length && n < 7; n++, a += 0.9) { const way = hoofWay(fx, fy, Math.round(fx + Math.cos(a) * 13), Math.round(fy + Math.sin(a) * 13), 420); if (way.length > 8 || n > 4 && way.length > 3) path = way.reverse(); }
+  if (path.length < 2) return nagFar() < 60; while (path.length > 1 && Math.hypot(path.at(-1)[0] - fx, path.at(-1)[1] - fy) < 1) path.pop(); if (called && nagFar() >= 420) { nag.x = path[0][0] * TILE; nag.y = path[0][1] * TILE; } Object.assign(nag, { mode: "come", path, called }); if (called) sound("wiehern", nagSpot(), 0.9); return true;
+}
+const STAY_POSES = ["stand", "graze", "graze", "stand", "look", "graze"];
+function stepTameNag() {
+  nag.t++; if (nag.bones < NAG_BONES && clock % (60 * 14) === 0) nag.bones++;
+  if (nag.mode === "heap") { if (clock < nag.until) return; nag.mode = "stay"; nag.t = 0; sound("klappern", nagSpot(), 1.2); if (nagFar() < 260) toast("Klapper steht wieder. Das Vorderbein sitzt jetzt allerdings rechts.", 2600); return; }
+  if (nag.mode === "come") { if (trotAlong(nag.called ? 3 : 1.5) || nagFar() < 20) { Object.assign(nag, { mode: "stay", path: null, t: 0, pose: "stand" }); if (nag.called) { sound("schnauben", nagSpot(), 0.7); hint("aufsteigen", "Da ist er. Noch mal die Pferdetaste, und du sitzt oben.", 3200, { now: true }); } } return; }
+  nag.mode = "stay"; nag.pose = STAY_POSES[Math.floor(nag.t / 260) % STAY_POSES.length]; const d = nagFar();
+  if (!nag.wait && !inside && !heroRoom && d > 130 && d < 560 && clock % 80 === 0 && !vitals.dead && !hopping && !sailing) comeHere(false); // er bleibt in deiner Nähe
+  if (d < 90 && clock % 900 === 0 && Math.random() < 0.5) { sound("schnauben", nagSpot(), 0.6); const dog = theDog(); if (dog?.tame && Math.hypot(dog.x - nag.x, dog.y - nag.y) < 70 && Math.random() < 0.4) toast("Asche hat eine Rippe im Maul. Klapper hätte sie gern wieder.", 2800); }
+}
+STEPS.push(input => {
+  if (rodeo) { if (vitals.dead) thrownOff(rodeo.side); else stepRodeo(input); return; } if (riding) { stepRide(input); return; } if (dream || telling) return; if (nag.tame) { stepTameNag(); return; }
+  if (nag.mode === "away") { trailComes(); return; }
+  if (nagTrail) stepTrail(); if (nag.mode === "away" || inside || kehrHere()) return; stepWildNag(input);
+});
+
+// ANFASSEN
+const nagAhead = () => { const [fx, fy] = feet(), dx = nag.x + 8 - fx, dy = nag.y + 12 - fy, d = Math.hypot(dx, dy), [lookX, lookY] = FACING[hero.dir]; return d < 13 || (dx * lookX + dy * lookY) / d > 0.4; };
+const nagAt = (x, y) => { const [nx, ny] = nagTile(), wide = nag.dir === "left" || nag.dir === "right" ? 1 : 0; return Math.abs(x - nx) <= wide && y <= ny && y >= ny - 2; };
+NEARBY.push((x, y) => {
+  if (riding || hopping || inside || nag.mode === "away" || nag.mode === "flee" || nagFar() > (x === undefined ? 27 : 44)) return null; const [nx, ny] = nagTile(); if (x !== undefined && !nagAt(x, y)) return null;
+  if (x === undefined && !nagAhead()) return null; return { x: nx, y: ny, left: nx, top: ny, wide: 1, high: 1, icon: nag.tame || nag.trust > 1 ? "pferd" : NAG_FOOD.find(id => countItem(id)) ?? "hand", minor: nag.tame, use: () => useNag(x !== undefined) };
+});
+function useNag(tapped) { if (!nag.tame) { nag.trust < 2 ? feedNag() : startRodeo(); return; } tapped || nag.mode === "heap" ? askNag() : mountNag(); }
+const NAG_WORDS = ["Der Wind zieht durch seine Rippen. Es klingt ein bisschen nach Blockflöte.", "Im Moos an seinem Hals wohnt eine Spinne. Die beiden verstehen sich.", "Er kaut auf nichts herum. Damit kann er sich stundenlang beschäftigen.", "Er stupst dich an. Ohne Nase tut das ganz schön weh.", "Einer der Hufe ist viel älter als die anderen drei.", "Wenn man ihn hinterm Ohr krault, fällt das Ohr ab. Er hebt es wieder auf."];
+function askNag() {
+  if (nag.mode === "heap") { ask("Klapper", "Ein Haufen Knochen. Der Schädel guckt dich an und wartet, dass du ihm hilfst. Du weißt nur nicht, wo was hingehört.", ["Er schafft das"]); return; } nag.told = ((nag.told ?? Math.floor(Math.random() * 6)) + 1) % NAG_WORDS.length; const { bag } = nag.gear;
+  ask("Klapper", NAG_WORDS[nag.told], ["Aufsteigen", mountNag], ["Kraulen", () => { sound("schnauben"); if (clock > (nag.petted ?? 0) || nag.petted > clock + MINUTE * 9) { nag.petted = clock + MINUTE * 3; calmMind(14); toast("Er hält ganz still. Du auch.", 2000); } else toast("Er dreht den Kopf weg. Genug gekrault.", 1600); }], bag ? ["Satteltasche", openNagBag] : ["Ausstatten", askNagGear], bag ? ["Ausstatten", askNagGear] : [nag.wait ? "Komm mit" : "Warte hier", toggleNag], bag && [nag.wait ? "Komm mit" : "Warte hier", toggleNag]);
+}
+function toggleNag() { nag.wait = !nag.wait; toast(nag.wait ? "Er bleibt hier stehen. Pfeifen kannst du trotzdem nach ihm." : "Er trottet dir wieder hinterher.", 2200); save(); }
+const openNagBag = () => { closePanel(); openPanel("inventory", { thing: { name: "Satteltasche", fixed: true }, items: nag.gear.bag, x: 0, y: 0 }); $("chestAway").hidden = true; sound("chest"); };
+const NAG_GEAR = { bag: { name: "Satteltasche", needs: { fetzen: 6, knochen: 3 }, text: "Acht Fächer. Was da drin ist, bleibt dir auch, wenn du stirbst." }, lamp: { name: "Laterne", needs: { laterne: 1 }, text: "Hast du eine übrig? Im Brustkorb wäre noch Platz." }, cloth: { name: "Decke", needs: { fetzen: 2 }, text: "Dann sitzt du nicht mehr auf der blanken Wirbelsäule." } };
+const priceWords = needs => Object.entries(needs).map(([id, n]) => `${n} ${n > 1 ? PLURAL[id] ?? ITEMS[id].name : ITEMS[id].name}`).join(" und ");
+function askNagGear() {
+  const { gear } = nag, open = Object.entries(NAG_GEAR).filter(([id]) => !gear[id]);
+  ask("Klapper ausstatten", open.length ? open.map(([id, { name, needs, text }]) => `${name}${id === "lamp" ? "" : ", " + priceWords(needs)}: ${text}`) : "Mehr passt an ihn nicht dran. Er hat ja kaum etwas, woran man es festmachen könnte.",
+    ...open.map(([id, { name, needs }]) => [name, () => { if (!hasAll(needs)) { toast(`Dafür brauchst du ${priceWords(needs)}.`, 2200); return; } takeAll(needs); gear[id] = id === "bag" ? Array(NAG_BAG).fill(null) : id === "cloth" ? "greyred" : true; sound("build"); inventoryChanged(); toast({ bag: "Die Tasche hängt. Ein bisschen schief, aber sie hängt.", lamp: "Jetzt leuchtet er von innen.", cloth: "Steht ihm. Noch mal antippen, und du suchst eine andere Farbe aus." }[id], 2600); save(); }]),
+    gear.cloth && ["Andere Decke", () => { gear.cloth = WOODS[(WOODS.indexOf(gear.cloth) + 1) % WOODS.length]; sound("slot"); save(); askNagGear(); }], ["Fertig"]);
+}
+
+// ZEICHNEN
+const nagArts = new Map();
+function nagArt(key, make, mirror) { let image = nagArts.get(key); if (!image) nagArts.set(key, image = toImage(make().map(row => row.map(one => one === "*" ? NAG_HOLLOW : one)), { mirror })); return image; }
+const nagLook = () => { const { cloth, bag, lamp } = nag.gear; return { cloth, bag: !!bag, lamp }; };
+function nagFrame() { // Haltung und Bild, je nachdem was er tut
+  if (rodeo) return [rodeo.side < 0 ? "rear" : "buck", (rodeo.t >> 3) & 1]; if (riding) return hopping ? ["run", hopping.t / hopping.time < 0.3 ? 1 : hopping.t / hopping.time < 0.8 ? 2 : 3] : hero.moving ? riding.v > 1.6 ? ["run", Math.floor(riding.phase / 15) & 3] : ["walk", Math.floor(riding.phase / 10) & 3] : ["stand", (clock >> 5) & 1];
+  return nag.pose === "run" ? ["run", Math.floor(nag.phase / 15) & 3] : nag.pose === "walk" ? ["walk", Math.floor(nag.phase / 9) & 3] : [nag.pose, (clock >> 5) & 1];
+}
+function nagLayers(x, y, dir, [pose, n]) { // Bilder mit Platz: hinter und vor dem Reiter, dazu Sitz und Augen
+  const gear = nagLook(), look = JSON.stringify(gear), side = dir === "left" || dir === "right" || pose === "rear" || pose === "buck", mirror = dir === "left";
+  if (side) {
+    const joints = NAG_POSES[pose](n), { hip, neck, head, turn } = joints, flip = v => mirror ? NAG_W - 1 - v : v, left = x + 8 - (mirror ? NAG_W - NAG_MID : NAG_MID), top = y + 16 - NAG_GROUND, sx = hip[0] + (neck[0] - hip[0]) * 0.44, sy = hip[1] + (neck[1] - hip[1]) * 0.44;
+    return { back: [[nagArt(pose + n + mirror + look, () => paintNag(pose, n, gear), mirror), left, top]], front: [], seat: [left + flip(sx), top + sy - 2], eyes: [[left + flip(Math.round(head[0] + Math.cos(turn) * 2.6 + Math.sin(turn) * 0.6)), top + Math.round(head[1] + Math.sin(turn) * 2.6 - Math.cos(turn) * 0.6)]], lamp: [left + flip(sx + 3), top + sy + 7] };
+  }
+  const step = pose === "stand" || pose === "graze" || pose === "look" ? 0 : n, up = dir === "up", left = x + 8 - NAG_FM, top = y + 16 - NAG_GROUND, head = up ? 0 : pose === "graze" ? 14 : riding ? 11 : 8, paint = up ? paintNagBack : paintNagFront, key = (up ? "up" : "down") + step + look;
+  return { back: [[nagArt(key + "b", () => paint(step, false, gear)), left, top]], front: [[nagArt(key + "f", () => paint(step, true, gear)), left, top + head]], seat: [left + NAG_FM, top + (up ? 28 : 24)], eyes: up ? [] : [[left + NAG_FM - 3, top + head + 21 + step % 2], [left + NAG_FM + 3, top + head + 21 + step % 2]], lamp: [left + NAG_FM, top + 36] };
+}
+let nagEyes = [];
+const nagShade = (x, y, side) => { ctx.fillStyle = COLORS._; const wide = side ? 32 : 22, left = Math.round(x + 8 - wide / 2); ctx.fillRect(left + 3, y + 13, wide - 6, 1); ctx.fillRect(left, y + 14, wide, 2); ctx.fillRect(left + 3, y + 16, wide - 6, 1); }; // bleibt beim Sprung unten
+const nagEyeTone = () => { const f = nag.tame ? 0 : nag.fear; return moonUp() ? "#ff5a48" : f > 70 ? "#ff6a40" : f > 26 ? "#ffd060" : NAG_GLOW; };
+function drawNagAt(x, y, rider, ghost) {
+  const { back, front, seat: at, eyes, lamp } = nagLayers(x, y, riding ? hero.dir : nag.dir, nagFrame()); for (const [image, left, top] of back) ctx.drawImage(image, Math.round(left), Math.round(top)); rider?.(at); for (const [image, left, top] of front) ctx.drawImage(image, Math.round(left), Math.round(top));
+  if (ghost) return; for (const [ex, ey] of eyes) nagEyes.push([Math.round(ex), Math.round(ey)]); if (nag.gear.lamp) addLight("lamp", lamp[0] + camera.x, lamp[1] + camera.y);
+}
+function drawRider(x, y, ghost) { // Figur auf dem Pferd: Oberkörper hinter dem Bein, das man sieht. ghost = schimmert durch Baumkronen
+  if (!ghost) nagShade(x, y, hero.dir === "left" || hero.dir === "right"); y -= hopping ? Math.sin(hopping.t / hopping.time * Math.PI) * (hopping.high ?? 9) : 0; const side = hero.dir === "left" || hero.dir === "right";
+  drawNagAt(x, y, ([sx, sy]) => {
+    const hx = Math.round(sx) - 8, hy = Math.round(sy) - 12 + (hero.moving && riding.v > 1.6 && !hopping ? [0, -1, 0, 0][Math.floor(riding.phase / 15) & 3] : 0); ctx.save(); ctx.beginPath(); ctx.rect(hx - 40, hy - 40, 96, 53); ctx.clip(); drawHero(hx, hy); ctx.restore();
+    if (!side || vitals.dead) return; const lx = hx + 6; ctx.fillStyle = COLORS.k; ctx.fillRect(lx - 1, hy + 12, 5, 8); ctx.fillRect(lx - 1, hy + 18, 7, 4); ctx.fillStyle = heroTone("b"); ctx.fillRect(lx, hy + 12, 3, 6); ctx.fillStyle = heroTone("n"); ctx.fillRect(hero.dir === "left" ? lx - 2 : lx, hy + 18, 5, 2);
+  }, ghost);
+}
+ROW_PAINTERS.push(() => {
+  if (riding || inside || nag.mode === "away" || nag.mode === "ride") return; const x = Math.round(nag.x) - camera.x, y = Math.round(nag.y) - camera.y; if (x < -50 || y < -20 || x > viewW + 50 || y > viewH + 60) return;
+  inRow(nag.y + 12, () => { if (nag.mode === "heap") { const n = nag.until - clock < 200 ? clock >> 3 & 1 : 0; ctx.drawImage(nagArt("heap" + n, () => paintNagHeap(n)), x + 8 - 21, y + 16 - 25); nagEyes.push([x + 8 - 21 + 21, y + 16 - 25 + 10 - n]); } else { nagShade(x, y, nag.dir === "left" || nag.dir === "right"); drawNagAt(x, y); } });
+});
+const hoofArts = {}, hoofArt = way => hoofArts[way.join()] ??= toImage(paintHoof(way).map(row => row.map(key => key === "n" ? "#efe4c8" : key)));
+const trailSteps = function* () { const { path } = nagTrail; for (let i = 4; i < path.length - 1; i++) { const [x, y] = path[i], [nx, ny] = path[i + 1], left = x * TILE - camera.x, top = y * TILE - camera.y; if (left > -16 && top > -16 && left < viewW && top < viewH) yield [left, top, nx - x, ny - y, i]; } };
+GROUND_PAINTERS.push(() => { if (!nagTrail || inside) return; ctx.globalAlpha = 0.5; for (const [left, top, dx, dy, i] of trailSteps()) { const way = Math.abs(dx) >= Math.abs(dy) && dx ? [Math.sign(dx), 0] : [0, Math.sign(dy) || 1], image = hoofArt(way), s = i % 2 ? 3 : -3; ctx.drawImage(image, left + 4 + (way[1] ? s : -3), top + 5 + (way[0] ? s : -3)); ctx.drawImage(image, left + 4 + (way[1] ? -s : 4), top + 5 + (way[0] ? -s : 4)); } ctx.globalAlpha = 1; });
+OVER_PAINTERS.push(() => {
+  if (nagTrail && !inside) for (const [left, top, , , i] of trailSteps()) { const glow = Math.max(0, Math.sin(clock / 26 - i * 0.55)); if (glow > 0.25) { ctx.fillStyle = `rgba(200, 245, 225, ${glow * 0.3})`; ctx.fillRect(left + 6, top + 7, 4, 2); ctx.fillRect(left + 7, top + 6, 2, 4); } } // ein Schimmer läuft in die Richtung, in die es ging
+  if (nagEyes.length) { ctx.fillStyle = nagEyeTone(); for (const [x, y] of nagEyes) ctx.fillRect(x, y, 1, 1); ctx.globalAlpha = 0.28; for (const [x, y] of nagEyes) ctx.fillRect(x - 1, y - 1, 3, 3); ctx.globalAlpha = 1; nagEyes = []; }
+  if (!nag.tame && nag.mode === "wild" && !riding && !inside && nag.fear > 26) { // so viel fehlt noch, bis es wegrennt
+    const x = Math.round(nag.x + 8 - camera.x), y = Math.round(nag.y - camera.y) - 44, full = Math.round(Math.min(1, nag.fear / 100) * 7); ctx.fillStyle = COLORS.k; ctx.fillRect(x - 2, y - 1, 5, 9); ctx.fillRect(x - 2, y + 8, 5, 5); ctx.fillStyle = "#6c5a48"; ctx.fillRect(x - 1, y, 3, 7); ctx.fillStyle = nag.fear > 70 ? "#ff6a40" : "#ffd060"; ctx.fillRect(x - 1, y + 7 - full, 3, full); ctx.fillRect(x - 1, y + 9, 3, 3);
+  }
+  if (rodeo) { // Pfeil und Halt
+    const x = Math.round(hero.x + 8 - camera.x), y = Math.round(hero.y - camera.y), way = -rodeo.side, push = Math.round(Math.abs(Math.sin(clock / 7)) * 4), ax = x + way * (34 + push); ctx.fillStyle = COLORS.k; for (let i = -1; i < 9; i++) ctx.fillRect(ax + way * i - (way < 0 ? 1 : 0), y - 10 - Math.max(0, 9 - i), 2, Math.max(0, 9 - i) * 2 + 2); ctx.fillStyle = "#ffd866"; for (let i = 0; i < 8; i++) ctx.fillRect(ax + way * i, y - 9 - (7 - i), 1, (7 - i) * 2 + 1);
+    const wide = 44, full = Math.round(rodeo.grip / 100 * wide); ctx.fillStyle = COLORS.k; ctx.fillRect(x - wide / 2 - 1, y + 22, wide + 2, 6); ctx.fillStyle = "#3a2c28"; ctx.fillRect(x - wide / 2, y + 23, wide, 4); ctx.fillStyle = rodeo.grip < 30 ? "#e8503c" : "#7fb458"; ctx.fillRect(x - wide / 2, y + 23, full, 4); const done = Math.round(rodeo.t / rodeo.time * wide); ctx.fillStyle = "#ffd866"; ctx.fillRect(x - wide / 2 + Math.min(done, wide - 1), y + 21, 1, 8);
+  }
+});
+
+// TASTE, KARTE, HILFE, SPIELSTAND
+const horseButton = $("horse"); horseButton.addEventListener("click", () => { whistle(); horseButton.blur(); }); let shownHorse = "";
+STEPS.push(() => { if (clock % 10) return; const state = nag.tame && !dream ? riding ? "absteigen" : "pferd" : ""; if (state === shownHorse) return; shownHorse = state; horseButton.hidden = !state; if (state) fillSlot(horseButton, state); });
+MAP_ICONS.pferd = mapIcon(p => { ball(p, 4, 4, 2.6, 2.6, ["w", "e", "q"], 0); bone(p, 5, 5, 10, 8, 4, 3, ["w", "e", "q"]); p.put(5, 4, "k"); p.rect(2, 1, 1, 2, "T"); p.rect(4, 0, 1, 2, "T"); bone(p, 3, 6, 2, 11, 3, 4, ["w", "e", "q"]); });
+WORLD_MARKS.push(() => nag.tame && !riding && nag.mode !== "away" ? [{ icon: "pferd", x: nag.x / TILE + 0.5, y: nag.y / TILE + 0.5, name: "Klapper" }] : []);
+HELP.Klapper = [
+  ["Das Pferd finden", "Irgendwann stößt du im Wald auf Hufspuren. Folge ihnen, der Schimmer läuft in die richtige Richtung. Am Ende grast ein Pferd aus Knochen. Bleib stehen, wenn es dich ansieht, und halte etwas zu fressen in der Hand. Mit gedrücktem Schild gehst du so langsam, dass es sich kaum erschreckt."],
+  ["Reiten", "Je länger er läuft, desto schneller wird er. Im Galopp springt er über Steine, Büsche, Zäune, Gräben und schmale Bäche und rennt kleinere Monster um. Mit einem schnellen Wisch springt er sofort. Schlagen und schießen kannst du auch von oben."],
+  ["Pfeifen", "Mit der Pferdetaste steigst du auf und ab. Ist er nicht in der Nähe, pfeifst du damit nach ihm. Wird er zu oft getroffen, fällt er auseinander. Nach einer halben Minute hat er sich wieder zusammengesucht."],
+  ["Ausstatten", "Tipp ihn an, wenn du neben ihm stehst. Für ein paar Fetzen und Knochen bekommt er eine Satteltasche oder eine Decke, und in den Brustkorb passt eine Laterne."],
+];
+remember("klapper", () => { const { path, met, ...rest } = nag; return { ...rest, mode: nag.tame ? nag.mode === "heap" ? "heap" : "stay" : "away", next: nag.tame || nag.mode === "away" ? nag.next : clock + MINUTE * 2, ride: !!riding && !rodeo }; }, data => {
+  nag = Object.assign(freshNag(), data, { gear: { ...freshNag().gear, ...data?.gear } }); riding = rodeo = nagTrail = null; nag.path = null; nag.fear = 0; nag.pose = "stand"; if (nag.ride && nag.tame) { nag.x = hero.x; nag.y = hero.y; riding = freshRide(); hopping = null; } delete nag.ride; shownHorse = "?";
+});
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -15490,6 +15843,7 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
+  if (riding) { if (shownAction !== "ritt") { shownAction = "ritt"; fillSlot($("act"), "absteigen", 1); $("act").classList.remove("idle", "weak"); } return; }
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
   const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())) || (held?.boat && boatReady() && (!target || target.minor)), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
   if (state === shownAction) return;
@@ -15590,7 +15944,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
+    if (hopping) stepHop(); else if (roll) updateRoll(); else if (sailing) { const { dir } = hero; sailOn(input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } else { const { dir } = hero; walk(rodeo || (swing && !riding) || hand || aim?.gear === "hook" || vitals.dead ? still : guideNag(input)); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
@@ -15726,7 +16080,7 @@ function draw() {
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
-    if (!seat) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
+    if (!seat && !riding) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
     drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
@@ -15827,7 +16181,7 @@ function draw() {
     if (over) for (const paint of over) paint();
   }
   if ((covered || underCrown()) && !sleeping) { // Figur schimmert durch die Baumkronen
-    ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.6; (riding ? drawRider : drawHero)(heroX - camX, heroY - camY, true); ctx.globalAlpha = 1;
   }
   drawRings(); drawLine();
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild
