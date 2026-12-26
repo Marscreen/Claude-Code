@@ -68,6 +68,36 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
     - [x] Alle Texte neu: Jeder redet auf seine Art, und nicht jeder Satz will gruselig sein
     - [x] Der Name: Rindenblut, mit Schriftzug aus Ästen beim Start und eigenem App-Symbol
 
+### Zweiter Bauplan (vom Nutzer ausgesucht am 26.12.2026, Reihenfolge: Kampf zuerst)
+Vorgaben des Nutzers: Verliese hart, die Kehrseite sehr hart. Bewohner sterben nicht für immer (gehen zu Boden, stehen
+später auf und humpeln eine Weile). Das Pferd heißt Klapper. Jede Etappe geht online, sobald sie fertig und geprüft ist.
+
+**Kampf**
+12. [ ] Bogen, Bomben und Haken: aus der Ferne schießen, Wände und Felsen sprengen, sich über Wasser und Gruben ziehen
+13. [ ] Hammer, Sense und Speer: drei neue Waffenarten mit eigenen Schlägen und eigenen Morse-Kombos
+14. [ ] Mehr Monster: acht neue Monster und kleine Anführer, die in Gruppen angreifen und sich absprechen
+15. [ ] Talente: fürs Überleben gibt es Punkte, damit sucht man sich Fähigkeiten aus
+
+**Orte**
+16. [ ] Neue Gegenden: Moor, Aschewald, Friedhof, verlassenes Dorf, jeweils mit eigenen Pflanzen, Monstern und Wetter
+17. [ ] Boot und Inseln: Boot bauen, über Seen fahren, Inseln mit Schätzen, unter dem Boot schwimmt etwas mit
+18. [ ] Vier Verliese wie bei Zelda: viele Räume, Schlüssel, Fallen, Boss, in jedem ein neues Werkzeug, das draußen neue
+    Stellen öffnet (hart)
+19. [ ] Die Kehrseite: ein Tor bauen und in denselben Wald kommen, nur tot, rot und voller Wurzeln. Eigene Monster und
+    Material für die stärksten Sachen (sehr hart)
+
+**Grusel**
+20. [ ] Blutmond: ab und zu wird alles rot, die Bäume bluten, Monster sind stärker, dafür gibt es seltene Beute
+21. [ ] Funkgerät: Morsezeichen kommen herein, mit dem Schwertknopf zurückmorsen und geheime Orte finden
+22. [ ] Albträume zum Spielen: im Schlaf landet man manchmal in einem Traum, wer ihn schafft, bekommt eine Belohnung
+23. [ ] Das falsche Haus: steht manchmal im Wald, drinnen sind die Zimmer nach jeder Tür anders
+
+**Zuhause**
+24. [ ] Musik und Wetter: leise düstere Musik, die sich mit der Gefahr verändert, Regen, Nebel, treibende Blätter
+25. [ ] Möbel und Trophäen: je gemütlicher das Haus, desto besser der Schlaf
+26. [ ] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
+27. [ ] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen
+
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.
 - `node werkstatt/bauen.js` macht daraus `index.html`. Nur diese Datei läuft auf dem Handy, sie wird erst nach den Tests neu gebaut.
