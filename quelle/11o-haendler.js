@@ -6,7 +6,7 @@ Object.assign(LIGHTS, { stand: makeLight(88, [0, 0, 0], 0.95), standGlow: makeLi
 Object.assign(LOOT, { schatz: { rolls: 5, items: [["barren", 3, 6, 5], ["kristall", 2, 3, 4], ["zahn", 5, 9, 4], ["verband", 2, 4, 2], ["stillkerze", 1, 1, 2]] } });
 LOOT.chest.items.push(["kartenstueck", 1, 1, 1.4]); LOOT.hort.items.push(["kartenstueck", 1, 1, 2]); LOOT.siegel.items.push(["kartenstueck", 1, 1, 2.5]);
 Object.assign(BUFFS, { still: { name: "wirst kaum bemerkt", color: "#a878ff", words: "Auf einmal ist es ganz still um dich." } });
-const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1) * (scarred("sohlen") ? 0.75 : 1); // Anteil der Sichtweite, auf die dich Monster bemerken
+const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1) * (scarred("sohlen") ? 0.75 : 1) * (1 - fogNow() * 0.45); // Anteil der Sichtweite, auf die dich Monster bemerken
 
 // Wo er steht
 const stallCovers = (x, y) => { const here = trader?.here; return !!here && x >= here.x && x < here.x + 4 && (y === here.y || y === here.y - 1); };

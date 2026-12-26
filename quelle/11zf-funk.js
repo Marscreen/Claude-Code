@@ -67,7 +67,7 @@ function updateRadio() {
 const STATIC = ["Es rauscht. Ganz hinten redet jemand über Kartoffeln.", "Nur Rauschen. Wenn du den Kopf schief hältst, klingt es wie eine Zugansage.", "Ein Lied, rückwärts. Du kennst den Text trotzdem.", "Jemand atmet. Du sagst Hallo, da legt er auf.", "Der Wetterbericht: dunkel, später dunkel."];
 function useRadio(x, y) {
   if (tuned) { if (tuned.mode === "senden") hearCall(); return; }
-  if (!radio.call) { sound("funkrauschen"); const wait = radio.next - clock; ask("Funkgerät", [pickOne(STATIC), wait > 0 && wait < MINUTE * 2 ? "Der Zeiger zittert schon. Da kommt gleich was." : null], ["Weghören"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]); return; }
+  if (!radio.call) { sound("funkrauschen"); const wait = radio.next - clock; ask("Funkgerät", [staticLine(pickOne(STATIC)), wait > 0 && wait < MINUTE * 2 ? "Der Zeiger zittert schon. Da kommt gleich was." : null], ["Weghören"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]); return; }
   if (nearFoe(110)) { toast("Erst das Viech, dann der Funk.", 1600); return; }
   tuned = { x, y, typed: "", wrong: 0, shake: 0, good: 0 }; hero.dir = "up"; sword.since = 0; sword.queue = []; sound("klick"); hearCall(); showSword();
   if (radio.call.kind === "falle") cue(70, () => toast("Der Ton ist tiefer als sonst.", 2200));

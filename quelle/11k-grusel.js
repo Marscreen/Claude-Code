@@ -94,7 +94,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 const LOUD = 240;
 function makeNoise(amount) {
   if (vitals.dead || buffed("still")) return; if (scarred("sohlen")) amount /= 2;
-  racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
+  racket += amount * (rainNow() > 0.4 || leafNow() > 0.4 ? 0.6 : 1); // Regen und Wind übertönen vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
   if (share > 0.55) hint("noise", "Das ist ganz schön laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand gucken.", 6000);
@@ -114,7 +114,7 @@ function updateNoise() {
 }
 
 // GEWITTER: Regen, Wind, Blitze. Im Blitz sieht man kurz, wer noch da draußen steht.
-const rainNow = () => storm && !kehrHere() ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0;
+const rainNow = () => kehrHere() ? 0 : Math.max(drizzle(), storm ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0);
 const FLASH = [1, 1, 0.9, 0.35, 0.2, 0.75, 1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.14, 0.08];
 const flashNow = () => storm ? FLASH[clock - storm.flash] ?? 0 : 0;
 const inRain = () => rainNow() > 0.3 && !heroRoom;
@@ -293,10 +293,11 @@ function drawHorrorRows() { // steht zwischen den Bäumen und wird von ihnen ver
 function drawRain() {
   const rain = rainNow(); if (!rain) return;
   const lean = 0.18 + (gust ? gustAt(hero.x) * gust.dir * 0.5 : 0), count = Math.round(viewW * viewH / 640 * rain), roof = heroRoom && [heroRoom.left * TILE - camera.x, (heroRoom.top - 1) * TILE - camera.y, (heroRoom.right + 1) * TILE - camera.x, (heroRoom.bottom + 1) * TILE - camera.y];
+  const tint = zoneHere() === 2 && !inside ? ["rgba(188, 116, 112, 0.36)", "rgba(226, 158, 146, 0.5)"] : ["rgba(150, 172, 204, 0.34)", "rgba(190, 208, 232, 0.5)"]; // im roten Wald regnet es rostig
   for (let i = 0; i < count; i++) {
     const speed = 7 + i % 4, span = viewH + 40, fall = clock * speed + i * 83, round = Math.floor(fall / span), y = fall % span - 20, x = loop(Math.floor(mix(i, round, 71) * (viewW + 60) + y * lean) - camera.x, viewW + 20) - 10;
     if (roof && x > roof[0] && x < roof[2] && y > roof[1] && y < roof[3]) continue;
-    ctx.fillStyle = i % 3 ? "rgba(150, 172, 204, 0.34)" : "rgba(190, 208, 232, 0.5)"; for (let n = 0; n < 3; n++) ctx.fillRect(Math.round(x + n * lean * 3), Math.round(y) + n * 3, 1, 3);
+    ctx.fillStyle = tint[i % 3 ? 0 : 1]; for (let n = 0; n < 3; n++) ctx.fillRect(Math.round(x + n * lean * 3), Math.round(y) + n * 3, 1, 3);
     if (i % 3 === 0) { const sx = Math.floor(mix(i, clock >> 3, 72) * viewW), sy = Math.floor(mix(i, clock >> 3, 73) * viewH); if (!roof || sx < roof[0] || sx > roof[2] || sy < roof[1] || sy > roof[3]) { ctx.fillStyle = "rgba(190, 208, 232, 0.4)"; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1 - (clock >> 1) % 2, 1, 1); } }
   }
 }

@@ -3,7 +3,7 @@
 const L = require("./lib");
 (async () => {
   const [, , out, code, cols = "6", scale = "4"] = process.argv;
-  const { b, p, errs } = await L.open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const { b, p, errs } = await L.open({ spuk: !!process.env.SPUK, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const data = await p.evaluate(async ([code, cols, scale]) => {
     const bogen = [];
     window.shot = (name = "", hw = 30, hh = 30, dx = 0, dy = 0) => {
