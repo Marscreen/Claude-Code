@@ -35,6 +35,7 @@ const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
 
 function drawHero(x, y) {
+  y -= hopOf(swing); // beim Sprungangriff in der Luft
   if (vitals.dead || roll) { // liegt am Boden oder rollt ab
     const image = images[roll ? "sideStand" : "downStand"], turn = vitals.dead ? 1 : Math.floor(roll.t / ROLL_TIME * 4.99) * (roll.x < 0 || (!roll.x && roll.y < 0) ? -1 : 1);
     ctx.save(); ctx.translate(x + 8, y + (vitals.dead ? 11 : 9)); ctx.rotate(turn * Math.PI / 2); ctx.drawImage(image, -8, -8); ctx.restore();
@@ -46,6 +47,7 @@ function drawHero(x, y) {
   const pose = now && swingPose(now.type, now.t / SWINGS[now.type].time, hero.dir, now.flip);
   const look = !spin ? hero.dir : Math.abs(pose.along[0]) > Math.abs(pose.along[1]) ? pose.along[0] > 0 ? "right" : "left" : pose.along[1] > 0 ? "down" : "up"; // die Figur dreht sich mit
   const tool = () => {
+    if (now.id !== "faust" && scytheOut()) return; // die Sense ist gerade unterwegs
     if (now.sword) drawTrail(now, x, y);
     const image = now.id === "faust" ? null : heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
     for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm

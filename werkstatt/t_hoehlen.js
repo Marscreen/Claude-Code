@@ -1,7 +1,7 @@
 // Höhlen: Bauplan, Treppen und Leitern, Kristalle, Fallen, Horcher, Wächter, Karte, Tod und Speichern
 const L = require("./lib");
 (async () => {
-  const { b, p, errs } = await L.open(L.iphone);
+  const { b, p, errs } = await L.open({ ...L.iphone, smooth: true });
   await p.evaluate(() => {
     newWorld(4711); furnish(); for (const key of ["fight", "hoehle", "horcher", "noise", "mind", "hunger"]) hinted.add(key);
     window.go = (x, y, n, until) => { stick.x = x; stick.y = y; const steps = bot.steps(n, until); stick.x = stick.y = 0; return steps; };

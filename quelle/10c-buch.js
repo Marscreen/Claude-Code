@@ -98,13 +98,15 @@ const BOOK_PAGES = {
     const head = (title, rhythm) => { const row = element("h3", undefined, "rhythm"); row.append(element("span", title)); if (rhythm) row.append(beats(rhythm)); return row; };
     const known = Object.entries(COMBOS).filter(([rhythm, combo]) => !combo.secret || found.has(rhythm)), hidden = Object.keys(COMBOS).length - known.length;
     return [
-      page("Ein Knopf, drei Angriffe"),
+      page("Ein Knopf, drei Angriffe", ...(TOOLS[swordFor()]?.style ? ["So geht es mit dem Schwert. Hammer, Sense und Speer stehen weiter unten."] : [])),
       head("Stoß", "·"), element("p", "Kurz tippen. Schnell und weit nach vorne."),
       head("Wisch", "–"), element("p", "Etwas länger drücken. Trifft alles vor dir."),
       head("Rundumschlag"), element("p", "Halten, bis die Klinge aufblitzt, dann loslassen."),
       page("Kombos", "Drück im Takt wie beim Morsen, ohne lange Pause. Je schneller du bist, desto härter wird die Kombo."),
       known.map(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)]),
-      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit dem Schwert aus.")]),
+      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit deiner Waffe aus.")]),
+      page("Andere Waffen", "Sie liegen auf derselben Taste. Der Takt bleibt gleich, nur kommt etwas anderes dabei heraus. Geheime Kombos gehen mit jeder Waffe."),
+      Object.values(STYLES).slice(1).map(({ name, text, moves, combos }) => chapter(name, "", () => [element("p", text), ...moves.flatMap(([title, words], i) => [head(title, ["·", "–", null][i]), element("p", i === 2 ? "Halten und loslassen. " + words : words)]), ...Object.entries(combos).flatMap(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)])])),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },

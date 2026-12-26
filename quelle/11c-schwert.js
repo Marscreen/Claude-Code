@@ -52,14 +52,14 @@ function releaseSword(e) {
   if (!sword.since) return;
   const now = timeOf(e), held = now - sword.since, gap = sword.since - sword.last;
   sword.since = 0; sword.last = now;
-  if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike("spin"); showBeats(); }
+  if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike(styleOf(swordFor()).hold); showBeats(); }
   else beat(held < TAP_TIME ? "·" : "–", gap);
 }
 function beat(symbol, gap) { // ein Schlag im Rhythmus
   if (gap > BEAT_GAP) { sword.beats = sword.history = ""; sword.gaps = []; }
   sword.beats += symbol; sword.history = (sword.history + symbol).slice(-9); sword.gaps.push(gap);
-  const rhythm = [sword.history, sword.beats.slice(-4), sword.beats.slice(-3)].find(part => COMBOS[part]), combo = COMBOS[rhythm]; // die längste zählt
-  if (!combo) { queueStrike(symbol === "·" ? "stab" : "slash"); showBeats(); return; }
+  const rhythm = [sword.history, sword.beats.slice(-4), sword.beats.slice(-3)].find(part => comboFor(part)), combo = rhythm && comboFor(rhythm); // die längste zählt
+  if (!combo) { const { tap, long } = styleOf(swordFor()); queueStrike(symbol === "·" ? tap : long); showBeats(); return; }
   const pause = (sword.gaps.at(-1) + sword.gaps.at(-2)) / 2, bonus = 1 + 0.5 * Math.max(0, Math.min(1, (420 - pause) / 300)); // schneller Rhythmus trifft härter
   if (combo.type === "last" && clock - sword.lastCall < 60 * 60) { queueStrike("stab"); toast("Das ging gerade erst. Warte noch ein bisschen."); return; }
   if (combo.type === "last") sword.lastCall = clock;
@@ -98,19 +98,20 @@ function updateSword(input) {
     sword.full = full;
     if (full && clock % 5 === 0) spark(hero.x + Math.random() * 16, hero.y + 12);
   } else sword.full = false;
-  if (!sword.queue.length || (swing?.sword && swing.t < SWINGS[swing.type].cancel)) return;
+  if (!sword.queue.length || (swing?.sword && swing.t < SWINGS[swing.type].cancel) || scytheOut()) return; // eine geworfene Sense muss erst zurück
   const next = sword.queue.shift(), id = next.type === "punch" || next.type === "hack" ? weaponFor() : swordFor();
   if (!id) return;
   if (input.x || input.y) { // mit gedrücktem Stick bestimmt er die Richtung
     const { x, y } = { x: input.x < 0 ? "left" : "right", y: input.y < 0 ? "up" : "down" };
     if (!input.y) hero.dir = x; else if (!input.x) hero.dir = y; else if (hero.dir !== x && hero.dir !== y) hero.dir = x;
   } else aimSword();
-  sword.flip = next.type === "slash" ? !sword.flip : false; // aufeinanderfolgende Hiebe kommen abwechselnd von links und rechts
+  sword.flip = next.type === "slash" || SWINGS[next.type].swap ? !sword.flip : false; // aufeinanderfolgende Hiebe kommen abwechselnd von links und rechts
   swing = { ...next, id, t: 0, sword: true, flip: sword.flip, done: new Set() };
   target = null;
-  sound(next.type === "stab" || next.type === "flurry" ? "stab" : "slash");
+  sound(swingSound(next.type));
 }
-function strikeStep({ type, t }) { // Ausfallschritt und Gleiten
+function strikeStep(now) { // Ausfallschritt und Gleiten
+  const { type, t } = now; styleStep(now);
   const { push = 0, hit, dash } = SWINGS[type], [dx, dy] = FACING[hero.dir], first = [].concat(hit)[0];
   if (dash && t >= dash[0] && t < dash[1]) {
     vitals.safe = Math.max(vitals.safe, clock + 5); // solange trifft nichts
@@ -145,19 +146,21 @@ function inReach({ line, arc }, { x, y, r }) {
 }
 const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus * runeMight();
 function strike(now) {
-  const spec = SWINGS[now.type], [fx, fy] = feet();
+  const base = SWINGS[now.type], spec = base.grow ? { ...base, arc: [base.arc[0] + base.grow * base.hit.indexOf(now.t), base.arc[1]] } : base, [fx, fy] = feet(); // grow = jede Welle geht weiter
   let hits = 0;
   for (const victim of victims(spec.line?.[0] ?? spec.arc[0])) {
     if (!inReach(spec, victim) || (spec.once && now.done.has(victim))) continue;
     now.done.add(victim);
-    if (hurtVictim(victim, strikePower(now), fx, fy, spec.knock, now)) hits++;
+    if (hurtVictim(victim, strikePower(now) * (spec.tip && Math.hypot(victim.x - fx, victim.y - fy) > 29 ? spec.tip : 1), fx, fy, spec.knock, now)) hits++;
+    if (spec.behead && foes.includes(victim) && !victim.gone && !victim.boss && victim.hp < victim.max * spec.behead) hurtVictim(victim, victim.hp + 1, fx, fy, 0, now);
   }
-  if (spec.shot) shoot(spec.shot, now);
+  if (spec.shot) spec.shot === "scythe" ? throwScythe(now) : shoot(spec.shot, now);
+  styleStrike(now, hits);
   runeWave(fx, fy, now);
   if (spec.ring) rings.push({ x: fx, y: fy, t: 0, size: spec.arc[0], life: spec.last ? 26 : 12 });
   if (spec.shake) shakeScreen(spec.shake);
   if (spec.last) sound("scream");
-  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || now.id === "bluttrinker") healHero(spec.heal ? hits * 1.5 : hits * 0.25); }
+  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || TOOLS[now.id].level === 5) healHero(spec.heal ? hits * 1.5 : Math.min(hits, now.id === "bluttrinker" ? 9 : 2) * 0.25); } // alles aus Blutstein heilt
 }
 function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
@@ -186,7 +189,7 @@ function shoot(kind, now) {
 }
 function updateShots() {
   for (const shot of shots) {
-    if (shot.kind === "arrow") { flyArrow(shot); continue; }
+    if (shot.kind === "arrow" || shot.kind === "scythe") { shot.kind === "arrow" ? flyArrow(shot) : flyScythe(shot); continue; }
     shot.t++; shot.x += shot.dx * shot.speed; shot.y += shot.dy * shot.speed;
     if (shot.kind === "bones" && shot.t % 4 === 0) { burst(shot.x, shot.y, 1, ["#b8a888", "#8c7c64", "#5a4840"], 5, 0.9); shakeScreen(2); }
     const tile = tileAt(Math.floor(shot.x / TILE), Math.floor(shot.y / TILE));
@@ -203,7 +206,7 @@ function updateShots() {
 }
 const victimsAt = (x, y, r) => victims(180).filter(v => Math.hypot(v.x - x, v.y - y) < r + v.r);
 function drawShot(shot) {
-  const { kind, x, y, dx, dy, t } = shot; if (kind === "arrow") { drawArrow(shot); return; }
+  const { kind, x, y, dx, dy, t } = shot; if (kind === "arrow") { drawArrow(shot); return; } if (kind === "scythe") { drawScythe(shot); return; }
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y);
   if (kind === "bones") { // Knochenspitzen brechen aus dem Boden
     for (let i = 0; i < 5; i++) {
@@ -229,7 +232,7 @@ function drawRings(loud = false) { // Druckwelle beim Todeskreis. loud = Lärmkr
   }
 }
 function drawTrail(now, x, y) { // Schweif hinter der Klinge
-  const { trail, time, tint } = SWINGS[now.type], tip = 15 + (TOOLS[now.id].level > 3 ? 2 : 0);
+  const { trail, time, tint } = SWINGS[now.type], tip = { hammer: 13, sense: 18, speer: 23 }[TOOLS[now.id].style] ?? 15 + (TOOLS[now.id].level > 3 ? 2 : 0);
   if (!trail) return;
   for (let i = 48; i >= 0; i--) { // in kleinen Schritten, damit keine Lücken entstehen
     const t = now.t - i * 0.1;

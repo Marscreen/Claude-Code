@@ -32,7 +32,7 @@ const L = require("./lib");
   // 2. Jeder Gegenstand hat einen Nutzen
   const useless = await p.evaluate(() => {
     const used = new Set(["zahn", "kartenstueck", "stillkerze", "porzellan", "samen", "hueterherz", "funke"]), all = ids => { for (const id of ids) for (const one of GROUPS[id] ?? [id]) used.add(one); };
-    for (const r of [...RECIPES, ...buildables]) all(Object.keys(r.needs)); for (const [id, item] of Object.entries(ITEMS)) if (item.eat || item.place || item.wear || item.rod || TOOLS[id]) used.add(id);
+    for (const r of [...RECIPES, ...buildables]) all(Object.keys(r.needs)); for (const [id, item] of Object.entries(ITEMS)) if (item.eat || item.place || item.wear || item.rod || item.gear || item.arrow || TOOLS[id]) used.add(id);
     all(TROPHIES); all(Object.keys(RUNES).map(id => RUNES[id].crystal ?? id + "kristall")); all(["fackel", "laterne"]);
     return { useless: Object.keys(ITEMS).filter(id => !used.has(id)), odd: BUYS.filter(([id, n, price]) => !ITEMS[id] || n < 1 || price < 1).map(one => one[0]) };
   });

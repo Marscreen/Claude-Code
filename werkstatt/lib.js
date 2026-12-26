@@ -1,12 +1,13 @@
 // Hilfen für die Tests. SPIEL=Pfad wählt eine andere Datei als index.html.
 const { chromium, devices } = require("playwright"), path = require("path");
 const url = process.env.SPIEL || path.join(__dirname, "..", "index.html");
-exports.open = async ({ monsters = false, ...options } = {}, address = "file://" + url, before) => { // ohne monsters: true bleibt es im Test friedlich
+exports.open = async ({ monsters = false, smooth = false, ...options } = {}, address = "file://" + url, before) => { // ohne monsters: true bleibt es im Test friedlich
   const b = await chromium.launch(), c = await b.newContext(options), p = await c.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   p.on("console", m => m.type() === "error" && !/manifest|ERR_INTERNET|Failed to load/.test(m.text()) && errs.push(m.text()));
   p.setDefaultTimeout(4000);
   if (before) await c.addInitScript(before);
+  if (!smooth) await c.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = run => setTimeout(() => real(run), 34); }); // rund 20 statt 60 Bilder pro Sekunde, das schont den Rechner. Das Spiel selbst läuft gleich schnell
   await c.addInitScript(() => { // kleine Helfer im Spiel
     window.bot = {
       peace() { updateNests = updateWild = updateSiege = updateGrusel = makeNoise = angerForest = () => {}; clearFoes(); calmHorror(); }, // niemand taucht auf, nichts spukt

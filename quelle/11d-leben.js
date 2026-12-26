@@ -99,6 +99,7 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   if (!item || vitals.dead) return false;
   if (item.use) { item.use(i); return true; }
   if (item.wear) { wear(i); return true; }
+  if (item.tool && inventoryOpen()) { wielded[item.tool] = slot.id; toast(`In der Hand: ${item.name}`, 1100); sound("slot"); showSword(); save(); return true; } // Waffe oder Werkzeug auswählen
   if (!item.eat) return false;
   const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
   if (!food && vitals.life >= maxLife()) { toast("Dir fehlt doch gar nichts.", 900); return true; }

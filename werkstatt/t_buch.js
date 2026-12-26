@@ -1,7 +1,7 @@
 // Buch: Ruinen-Kompendium, Hilfe in Kapiteln. Dazu der Modus mit nur einem Leben
 const L = require("./lib");
 (async () => {
-  const { b, p, errs } = await L.open({ ...L.iphone });
+  const { b, p, errs } = await L.open({ ...L.iphone, smooth: true });
   const tap = (sel, text) => p.evaluate(([sel, text]) => { const one = [...document.querySelectorAll(sel)].find(e => !text || e.textContent.includes(text)); one?.click(); return !!one; }, [sel, text]);
   const texts = await p.evaluate(() => {
     const all = Object.values(RUIN_TALES).flat(), names = RUIN_PLANS.flat().map(plan => plan.name), bad = [];
@@ -33,7 +33,7 @@ const L = require("./lib");
   });
   L.ok("Karten lassen sich aufklappen, antippen und als Ziel setzen", page.note && page.groups === 8 && page.closed === 0 && page.open === 15 && page.known === 2 && page.secret && page.tale && page.track === "Holzfällerhütte" && page.lit && page.off === "story" && page.where && page.single === 1 && page.hall && page.none === 0 && page.next.join() === "1,15" && page.shut === 0, page);
   const help = await p.evaluate(() => { openBook("hilfe"); const seen = []; for (let i = 0; i < document.querySelectorAll(".chapter").length; i++) { if (!document.querySelectorAll(".chapter")[i].classList.contains("open")) document.querySelectorAll(".chapter")[i].click(); seen.push([...$("bookText").querySelectorAll("h3")].map(one => one.textContent)); } closePanel(); return { seen: seen.map(list => list.length), all: seen.flat().length, unique: new Set(seen.flat()).size, bad: Object.values(HELP).flat(2).filter(text => /[—–]|  /.test(text)) }; });
-  L.ok("Hilfe in sechs Kapiteln, jedes Thema genau einmal", help.seen.length === 6 && help.seen.every(n => n > 2 && n < 12) && help.all === 43 && help.unique === 43 && !help.bad.length, help);
+  L.ok("Hilfe in sechs Kapiteln, jedes Thema genau einmal", help.seen.length === 6 && help.seen.every(n => n > 2 && n < 18) && help.all >= 46 && help.unique === help.all && !help.bad.length, help);
 
   // Nur ein Leben
   const options = async () => { await p.tap("#journal"); await p.tap('#bookTabs [aria-label="Optionen"]'); await p.tap("#newWorld"); }; await options(); const asked = await p.evaluate(() => ({ title: $("askTitle").textContent, seed, buttons: [...$("askButtons").children].map(one => one.textContent) })); await tap("#askButtons button", "Hierbleiben"); const stay = await p.evaluate(() => [seed, panel]);

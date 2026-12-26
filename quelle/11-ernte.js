@@ -129,7 +129,7 @@ function heldImage(id, type, dir, t, flip = false) {
   if (!image) {
     if (heldImages.size > 400) heldImages.clear();
     const { along, side } = swingPose(type, t / SWINGS[type].time, dir, flip);
-    heldImages.set(key, image = toImage(paintHeld(TOOLS[id], along, side), withTones(TOOLS[id].tones)));
+    heldImages.set(key, image = toImage(TOOLS[id].style ? paintHeldWeapon({ look: id, style: TOOLS[id].style }, along, side) : paintHeld(TOOLS[id], along, side), withTones(TOOLS[id].tones)));
   }
   return image;
 }

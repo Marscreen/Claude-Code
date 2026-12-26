@@ -2,19 +2,19 @@
 // Halten = zielen, loslassen = schießen. Wer auf die Welt tippt, schießt von selbst dorthin.
 const BOWS = {
   krummast: { name: "Krummast", text: "Bogen aus krummem Lindrel. Sieht nach nichts aus, trifft aber.", level: 1, power: 4 },
-  greyheuler: { name: "Greyheuler", text: "Bogen aus Eldgrey. Beim Schießen heult das Holz, und wen es trifft, der zuckt zusammen.", level: 2, power: 10 },
+  greyheuler: { name: "Greyheuler", text: "Bogen aus Eldgrey. Er heult, und wen er trifft, der erschrickt.", level: 2, power: 10 },
   blutpfeifer: { name: "Blutpfeifer", text: "Bogen aus Greyred. Jeder Treffer gibt dir etwas Leben zurück.", level: 3, power: 20 },
-  seelenrufer: { name: "Seelenrufer", text: "Bogen aus Aurgrey. Voll gespannt schießt er drei Pfeile und verbraucht nur einen.", level: 4, power: 34 },
+  seelenrufer: { name: "Seelenrufer", text: "Bogen aus Aurgrey. Voll gespannt drei Pfeile zum Preis von einem.", level: 4, power: 34 },
 };
 const ARROWS = { // mult = Schaden mal, through = durch so viele geht er durch
   kieselpfeil: { name: "Kieselpfeil", text: "Ein Stock mit einem spitzen Stein vorne dran.", mult: 1, through: 1 },
-  knochenpfeil: { name: "Knochenpfeil", text: "Spitzer als Stein. Geht durch den Ersten durch und trifft noch den dahinter.", mult: 1.35, through: 2 },
+  knochenpfeil: { name: "Knochenpfeil", text: "Geht durch den Ersten durch und trifft noch den dahinter.", mult: 1.35, through: 2 },
   brandpfeil: { name: "Brandpfeil", text: "Setzt in Brand, was er trifft. Bei Regen zischt er nur.", mult: 0.9, through: 1, fire: true },
 };
 for (const [id, bow] of Object.entries(BOWS)) { TOOLS[id] = { ...bow, tool: "bow", stack: 1, tones: BOW_LOOKS[id].tones }; newItem(id, { ...TOOLS[id], gear: "bow", art: bowArt(BOW_LOOKS[id]) }); }
 for (const [id, arrow] of Object.entries(ARROWS)) newItem(id, { ...arrow, arrow: true, art: arrowArt(ARROW_LOOKS[id]) });
-newItem("knallschaedel", { name: "Knallschädel", text: "Ein Schädel voller Kohle. Werfen, wegrennen, Ohren zuhalten. Sprengt auch Felsen.", gear: "bomb", stack: 20, art: bombArt() });
-newItem("totengriff", { name: "Totengriff", text: "Eine Knochenhand am Seil. Zieht dich über Wasser und holt leichte Monster heran.", gear: "hook", stack: 1, art: hookArt() });
+newItem("knallschaedel", { name: "Knallschädel", text: "Schädel voller Kohle. Werfen und wegrennen. Sprengt auch Felsen.", gear: "bomb", stack: 20, art: bombArt() });
+newItem("totengriff", { name: "Totengriff", text: "Knochenhand am Seil. Zieht dich zum Baum und Monster zu dir.", gear: "hook", stack: 1, art: hookArt() });
 RECIPES.push({ id: "krummast", at: ["werkbank"], needs: { lindrelholz: 5, fetzen: 3 } }, { id: "greyheuler", at: ["harzofen"], needs: { greyeisenbarren: 2, eldgreyholz: 6, fetzen: 4 } },
   { id: "blutpfeifer", at: ["ritualaltar"], needs: { blutsteinbarren: 3, greyredholz: 8, fetzen: 5 } }, { id: "seelenrufer", at: ["ritualaltar"], needs: { auritbarren: 4, aurgreyholz: 10, fetzen: 6 } },
   { id: "kieselpfeil", at: [], needs: { stick: 1, pebble: 1 }, count: 4 }, { id: "knochenpfeil", at: ["werkbank"], needs: { stick: 1, knochen: 1 }, count: 4 }, { id: "brandpfeil", at: ["werkbank"], needs: { stick: 1, kohle: 1, fetzen: 1 }, count: 4 },
@@ -28,7 +28,7 @@ Object.assign(SOUNDS, {
   arrowhit: [0.5, 0.08, thump(320, 150, 0.06, 0.9), rush(2200, 900, 0.05, 0.9), sing("triangle", 410, 380, 0.16, 0.2, { trem: [44, 0.9] })],
   toss: [0.35, 0, rush(420, 1300, 0.16, 0.9, { attack: 0.07, q: 0.8 })],
   fuse: [0.26, 0, () => [rush(chance(4200, 6200), 3800, chance(0.05, 0.12), 0.8, { q: 1.4 })]],
-  boom: [1, 0.6, thump(88, 24, 0.9, 1.4), rush(900, 60, 0.75, 1.9, low), rush(3400, 500, 0.16, 1.3), rush(300, 70, 1.5, 0.7, { at: 0.18, ...low }), ...series(5, i => [rush(chance(1500, 2900), 700, 0.05, 0.5, { at: 0.25 + i * 0.09 + chance(0, 0.05) })])],
+  boom: [0.62, 0.5, thump(88, 24, 0.9, 1.1), rush(900, 60, 0.75, 1.1, low), rush(3400, 500, 0.16, 0.7), rush(300, 70, 1.5, 0.5, { at: 0.18, ...low }), ...series(5, i => [rush(chance(1500, 2900), 700, 0.05, 0.5, { at: 0.25 + i * 0.09 + chance(0, 0.05) })])],
   hookout: [0.4, 0.05, rush(700, 2500, 0.2, 0.8, { attack: 0.06, q: 1.2 }), ...series(5, i => [rush(2100, 1700, 0.02, 0.7, { at: 0.05 + i * 0.045, q: 4 })])],
   hookhit: [0.6, 0.1, ...series(4, i => [thump(chance(420, 640), 220, 0.05, 0.6, i * 0.022)]), rush(1700, 700, 0.07, 1)],
   hookpull: [0.42, 0, sing("sawtooth", 118, 206, 0.3, 0.3, { cut: 900, trem: [37, 0.9], attack: 0.04 }), rush(500, 1700, 0.3, 0.6, { attack: 0.12, q: 0.8 })],

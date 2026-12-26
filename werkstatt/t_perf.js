@@ -1,5 +1,5 @@
 // Läuft 6 s durch neue Gebiete, Prozessor auf 1/6 gebremst (grob wie ein älteres Handy)
-const L=require('./lib');(async()=>{const{b,c,p}=await L.open(L.iphone);const cdp=await c.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:6});
+const L=require('./lib');(async()=>{const{b,c,p}=await L.open({ ...L.iphone, smooth: true });const cdp=await c.newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:6});
 const t=Date.now();await p.reload({waitUntil:'load',timeout:30000});await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));console.log('Start bis erstes Bild ms',Date.now()-t);
 for(const[name,zone]of[['Startwald',0],['Goldener Kern',3]]){
 const r=await p.evaluate(async zone=>{newWorld(4711);const rr=zone?ZONES[zone].from+40:14;let x=0,y=-rr;while(isSolid(x,y))x++;hero.x=x*16;hero.y=y*16;window.blockedOld??=blocked;await new Promise(r=>setTimeout(r,1500));

@@ -1,0 +1,46 @@
+// Hammer, Sense und Speer: eigene Schläge, eigene Kombos, Besonderheiten
+const L = require("./lib");
+(async () => {
+  const { b, p, errs } = await L.open({ ...L.iphone, monsters: true });
+  await p.evaluate(() => {
+    newWorld(4711); furnish(); bot.steps(260); bot.hush(); Math.random = () => 0.5;
+    window.fresh = (id, dir = "right") => { bot.plaza(9); clearFoes(); shots = []; rings = []; slots.fill(null); vitals.life = 6; vitals.dead = vitals.stun = 0; vitals.safe = clock + 1e6; roll = swing = null; sword.queue = []; sword.beats = sword.history = ""; wielded = {}; if (id) bot.give({ [id]: 1 }); hero.dir = dir; bot.steps(3); drops = []; draw(); };
+    window.doll = (type, dx, dy, hp = 9000) => { const foe = spawnFoe(type, hero.x + 8 + dx, hero.y + 12 + dy, { level: 0, state: "chase" }); foe.hp = foe.max = hp; foe.kind = { ...foe.kind, speed: 0, moves: [{ type: "swipe", from: 0, to: 1, wind: 20, time: 10, rest: 10, reach: 1 }] }; return foe; };
+    window.hit = (type, n = 90) => { swing = null; sword.queue = []; queueStrike(type); bot.steps(n, () => !swing && !sword.queue.length && !scytheOut()); };
+    window.lost = foe => foe.max - foe.hp;
+  });
+  const keys = await p.evaluate(() => {
+    const out = {}; for (const id of ["dornstecher", "greybrecher", "greymahd", "greystachel"]) { fresh(id); const seen = [], push = (symbol, gap = 100) => { sword.queue = []; swing = null; beat(symbol, gap); return sword.queue.at(-1)?.type; };
+      seen.push(push("·", 9999), push("–", 9999)); sword.since = 1; releaseSword({ timeStamp: 2000 }); seen.push(sword.queue.at(-1)?.type); for (const rhythm of ["···", "··–", "–·–", "–––", "–···"]) { let last; [...rhythm].forEach((s, i) => { last = push(s, i ? 100 : 9999); }); seen.push(last); } out[id] = seen.join(" "); } return out;
+  });
+  L.ok("Schwert bleibt, wie es war", keys.dornstecher === "stab slash spin flurry heavy cross doom reap", keys); L.ok("Hammer, Sense und Speer haben eigene Schläge und Kombos, geheime Kombos gehen mit allem", keys.greybrecher === "ram smash quake nails coffin bell slide reap" && keys.greymahd === "cut mow whirl straw hang waltz homing reap" && keys.greystachel === "poke pole rush pins skewer mill dive reap", keys);
+  const pick = await p.evaluate(() => { fresh(); bot.give({ greybiss: 1, greymahd: 1, dornlanze: 1 }); const out = [weaponFor()]; for (const id of ["dornlanze", "greymahd", "greybiss"]) { select(slots.findIndex(s => s?.id === id)); out.push(weaponFor()); } openPanel("inventory"); useSlot(slots.findIndex(s => s?.id === "greymahd")); closePanel(); writeSave(); load(); out.push(weaponFor()); bot.give({ pebble: 40, lindrelholz: 9 }); const recipe = RECIPES.find(r => r.id === "kieselfaust"), at = recipe.at; recipe.at = []; craft(recipe); recipe.at = at; out.push(weaponFor()); return out.join(" "); });
+  L.ok("Antippen wählt die Waffe, sie bleibt nach dem Laden, eine neue nimmt er gleich in die Hand", pick === "greybiss dornlanze greymahd greybiss greymahd kieselfaust", pick);
+  const hammer = await p.evaluate(() => {
+    const out = {}; fresh("greybrecher"); let foe = doll("genaehter", 26, 0); queueStrike("smash"); let stun = false; bot.steps(40, () => { stun ||= foe.state === "stun"; }); out.stun = stun; out.hurt = lost(foe); clearFoes(); foe = doll("verlorener", -30, 10); hit("quake"); out.behind = lost(foe); clearFoes(); const far = doll("verlorener", 80, 0); far.state = "chase"; hit("bell"); out.bell = far.state;
+    clearFoes(); hero.dir = "right"; const x0 = hero.x; hit("coffin"); out.leap = hero.x - x0; const near = doll("verlorener", 54, 0); queueStrike("slide"); bot.steps(20); out.first = lost(near); bot.steps(60); out.wave = lost(near);
+    const rock = bot.find((t, x, y) => t.kind === "rock1" && !blocked((x - 1) * 16, y * 16), 90); fresh("kieselfaust"); const again = bot.find((t, x, y) => t.kind === "rock1" && !blocked((x - 1) * 16, y * 16), 90); hero.x = (again[0] - 1) * 16; hero.y = again[1] * 16; hero.dir = "right"; for (let i = 0; i < 12 && tileAt(...again).object; i++) hit("smash"); out.rock = !tileAt(...again).object;
+    const ore = bot.find((t, x, y) => t.kind === "greyeisen" && !blocked((x - 1) * 16, y * 16), 160, 0, 0); if (ore) { hero.x = (ore[0] - 1) * 16; hero.y = ore[1] * 16; hero.dir = "right"; for (let i = 0; i < 6; i++) hit("smash"); out.ore = !!tileAt(...ore).object; } return out;
+  });
+  L.ok("Der Hammer lässt auch Schwere taumeln, das Erdbeben trifft hinter dir", hammer.stun && hammer.hurt > 20 && hammer.behind > 10, hammer); L.ok("Totenglocke betäubt weit weg, Sargdeckel springt, der Bergrutsch wird immer weiter", hammer.bell === "stun" && hammer.leap > 15 && !hammer.first && hammer.wave > 0, hammer);
+  L.ok("Der Hammer zerschlägt Felsen, aber kein Erz, das zu hart ist", hammer.rock && hammer.ore, hammer);
+  const scythe = await p.evaluate(() => {
+    const out = {}; fresh("moosmaeher"); const three = [doll("verlorener", 28, 0), doll("verlorener", 16, 28), doll("verlorener", 16, -28)]; hit("mow"); out.wide = three.filter(foe => lost(foe) > 0).length;
+    fresh("moosmaeher"); const cx = Math.floor((hero.x + 8) / 16), cy = Math.floor((hero.y + 12) / 16); for (const [dx, dy] of [[1, 0], [1, -1], [1, 1], [2, 0]]) { placed.set((cx + dx) + "," + (cy + dy), { id: "pflanze", kind: "ruebe" in PLANTS ? "ruebe" : Object.keys(PLANTS)[0], grown: dx === 2 ? 0 : PLANT_TIME }); refreshTile(cx + dx, cy + dy); } hit("mow"); out.field = [...placed.values()].filter(t => t.id === "pflanze").length; for (const [key, t] of [...placed]) if (t.id === "pflanze") { placed.delete(key); refreshTile(...key.split(",").map(Number)); }
+    fresh("greymahd"); const foe = doll("verlorener", 66, 0); queueStrike("homing"); bot.steps(14); out.out = scytheOut(); queueStrike("cut"); bot.steps(6); out.waits = !swing || swing.type === "homing"; let once = 0; bot.steps(120, () => { if (lost(foe) > 0 && !once) once = lost(foe); return !scytheOut(); }); out.back = !scytheOut(); out.twice = lost(foe) / once; bot.steps(12);
+    fresh("greymahd"); const weak = doll("verlorener", 24, 0, 100); weak.hp = 19 + TOOLS.greymahd.power * 1.9 * 2; const brute = doll("verlorener", 24, 14, 100); hit("hang"); out.behead = weak.gone && !brute.gone; fresh("bluternte"); vitals.life = 3; doll("verlorener", 24, 0); hit("mow"); out.heal = vitals.life; return out;
+  });
+  L.ok("Die Sense trifft drei auf einmal und erntet reife Felder", scythe.wide === 3 && scythe.field === 1, scythe); L.ok("Heimkehrer: fliegt, trifft hin und zurück, kommt wieder, so lange wartet der nächste Schlag", scythe.out && scythe.waits && scythe.back && scythe.twice > 1.8, scythe); L.ok("Henkersmahl erledigt Angeschlagene, Blutstein heilt", scythe.behead && scythe.heal > 3, scythe);
+  const spear = await p.evaluate(() => {
+    const out = {}; fresh("greystachel"); let foe = doll("verlorener", 50, 0); hit("poke"); out.far = lost(foe); clearFoes(); foe = doll("verlorener", 18, 0); hit("poke"); out.near = lost(foe); fresh("dornstecher"); foe = doll("verlorener", 50, 0); hit("stab"); out.blade = lost(foe);
+    fresh("greystachel"); foe = doll("verlorener", 60, 0); const x0 = hero.x; hit("rush"); out.rush = hero.x - x0; out.rushHit = lost(foe); fresh("greystachel"); foe = doll("verlorener", 120, 0); bolts.push({ kind: "thorn", x: hero.x + 40, y: hero.y + 10, vx: -1, vy: 0, curve: 0, t: 0, life: 200, power: 1, size: 4, foe, back: false }); queueStrike("mill"); bot.steps(12); out.bolts = bolts.length;
+    fresh("greystachel"); foe = doll("verlorener", 70, 20); vitals.safe = 0; queueStrike("dive"); bot.steps(24); out.air = hopOf(swing); out.safe = vitals.safe > clock; bot.steps(40); out.dive = lost(foe); out.at = Math.hypot(foe.x - hero.x - 8, foe.y - hero.y - 12); return out;
+  });
+  L.ok("Der Speer reicht doppelt so weit, und die Spitze trifft am härtesten", spear.far > spear.near * 1.25 && spear.near > 0 && !spear.blade, spear); L.ok("Sturmlauf, Windmühle und Himmelssturz tun, was sie sollen", spear.rush > 50 && spear.rushHit > 0 && !spear.bolts && spear.air > 15 && spear.safe && spear.dive > 20 && spear.at < 40, spear);
+  const all = await p.evaluate(() => {
+    const out = { bad: [] }; for (const id of Object.keys(WEAPONS)) { const recipe = RECIPES.find(r => r.id === id); if (!recipe || !ITEMS[id].icon || ITEMS[id].art.length !== 16 || ITEMS[id].art.some(row => row.length !== 16) || Object.keys(recipe.needs).some(need => !ITEMS[need])) out.bad.push(id); fresh(id); for (const type of [...Object.values(styleOf(id).combos).map(c => c.type), styleOf(id).tap, styleOf(id).long, styleOf(id).hold]) for (const dir of ["up", "down", "left", "right"]) { hero.dir = dir; swing = null; sword.queue = []; queueStrike(type); for (let i = 0; i < 24; i++) { bot.steps(3); if (i % 3 === 0) draw(); } } }
+    openBook("kampf"); out.chapters = [...$("bookText").querySelectorAll(".chapter")].map(c => c.textContent); [...$("bookText").querySelectorAll(".chapter")][1].click(); out.text = $("bookText").textContent.includes("Heimkehrer"); closePanel(); return out;
+  });
+  L.ok("Alle zwölf Waffen lassen sich bauen und in jede Richtung schwingen", !all.bad.length, all); L.ok("Im Buch steht jede Waffenart mit ihren Kombos", all.chapters.join() === "Hammer,Sense,Speer" && all.text, all);
+  L.ok("Keine Fehler", !errs.length, errs.slice(0, 5)); L.end(); await b.close();
+})();
