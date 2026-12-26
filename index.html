@@ -2849,6 +2849,138 @@ function paintKeeper(kind, stage) { // Wächterbaum: Keim, junger Baum, ausgewac
   return p.outline().shadow(cx, y, Math.round(20 * k), 2).rows;
 }
 
+// ===== 05N-FERNBILDER =====
+// BILDER FÜR DIE FERNE: Bögen, Pfeile, Knallschädel, Totengriff und Risse im Fels
+// Ein Bogen läuft von Spitze (-1) zu Spitze (1). wide = halbe Länge, out = wie weit er sich wölbt, tip = was an den Enden wächst
+const BOW_LOOKS = {
+  krummast: { tones: TONES.lindrel, wrap: ["y", "Y"], string: "#d8ccb0", wide: 6, out: 5.6, tip: (p, x, y, side) => { p.put(x - 1, y, "l"); p.put(x - 1, y - 1, "j"); }, knots: [-0.55, 0.4] },
+  greyheuler: { tones: TONES.eldgrey, wrap: ["6", "5"], string: "#c8d0d8", wide: 6.2, out: 6, tip: (p, x, y, side) => { p.put(x - 1, y, "1"); p.put(x - 2, y - side, "2"); }, holes: [-0.62, -0.38, 0.38, 0.62] },
+  blutpfeifer: { tones: { M: "#e88880", c: "#b03c48", C: "#8c1f34", p: "#4c0c24" }, wrap: ["o", "O"], string: "#f0a0a8", wide: 6.4, out: 6.2, tip: (p, x, y, side) => { p.put(x - 1, y, "7"); p.put(x - 1, y + side, "8"); }, thorns: [-0.7, -0.42, 0.42, 0.7] },
+  seelenrufer: { tones: { M: "#ffe88c", c: "#6c627c", C: "#4a4254", p: "#221d2a" }, wrap: ["g", "G"], string: "#ffe88c", wide: 6.4, out: 6.4, tip: (p, x, y, side) => { p.put(x - 1, y, "g"); p.put(x - 2, y - side, "G"); p.put(x - 1, y + side, "g"); }, bands: [-0.75, -0.45, 0.45, 0.75], eye: true },
+};
+function bowArt({ wrap, wide, out, tip, knots = [], holes = [], thorns = [], bands = [], eye }) { // steht im Bild, die Sehne ist links
+  const p = new Painter(16, 16), spot = (s, more = 0) => { const a = s * 1.25, o = Math.max(0, Math.abs(s) - 0.84) * -7; return [3.6 + (Math.cos(a) - 0.315) * out * 1.46 + o + Math.cos(a) * more, 7.6 + Math.sin(a) * wide * 1.054 + Math.sin(a) * more]; };
+  const [ax, ay] = spot(-1), [bx, by] = spot(1); p.line(ax, ay, bx, by, "1");
+  for (let s = -1; s <= 1; s += 0.02) { const [x, y] = spot(s), [ox, oy] = spot(s, 1.1), t = Math.floor((s + 1) * 14) % 4; p.put(ox, oy, t === 1 ? "p" : "C"); p.put(x, y, t === 2 ? "M" : "c"); }
+  for (const s of knots) p.put(...spot(s, 1.6), "p");
+  for (const s of holes) p.put(...spot(s, 0.5), "k");
+  for (const s of thorns) p.put(...spot(s, 2.3), "7");
+  for (const s of bands) { p.put(...spot(s), "g"); p.put(...spot(s, 1.1), "G"); }
+  for (let s = -0.16; s <= 0.17; s += 0.04) { p.put(...spot(s), wrap[0]); p.put(...spot(s, 1.1), wrap[1]); }
+  tip(p, Math.round(ax), Math.round(ay), -1); tip(p, Math.round(bx), Math.round(by), 1); p.outline();
+  if (eye) { const [x, y] = spot(0, 0.4).map(Math.round); p.rect(x - 1, y - 1, 3, 3, "k"); p.put(x, y, "8"); p.put(x - 1, y - 1, "w"); }
+  return p.rows;
+}
+const ARROW_LOOKS = { // Spitze hell und dunkel, Federn, Schaft
+  kieselpfeil: { head: ["#e0e0ea", "#8c8c9c"], wing: ["#b8a888", "#8c7c64"], shaft: ["#a87448", "#66412a"] },
+  knochenpfeil: { head: ["#ffffff", "#c8bca0"], wing: ["#c8323f", "#8c1f34"], shaft: ["#e4dcc8", "#a89878"] },
+  brandpfeil: { head: ["#ffd866", "#e8541c"], wing: ["#4a4656", "#2a2534"], shaft: ["#8a5c38", "#452a20"], fire: true },
+};
+function arrowArt({ head, wing, shaft, fire }) { // zwei Stück, schräg nebeneinander
+  const p = new Painter(16, 16);
+  for (const [dx, dy] of [[-2, -2], [2, 2]]) {
+    p.line(3 + dx, 12 + dy, 11 + dx, 4 + dy, shaft[0]); p.line(4 + dx, 12 + dy, 12 + dx, 4 + dy, shaft[1]);
+    p.poly([[10 + dx, 3 + dy], [14.6 + dx, 0.4 + dy], [12.4 + dx, 5.4 + dy]], (x, y) => x - dx + y - dy < 15 ? head[0] : head[1]);
+    for (const n of [0, 2]) { p.put(2 + n + dx, 11 - n + dy, wing[0]); p.put(1 + n + dx, 11 - n + dy, wing[0]); p.put(4 + n + dx, 13 - n + dy, wing[1]); p.put(4 + n + dx, 14 - n + dy, wing[1]); }
+  }
+  p.outline(); if (fire) for (const [x, y, key] of [[13, 0, "z"], [14, 1, "Z"], [12, 1, "Z"], [11, 0, "Z"], [15, 3, "z"], [14, 4, "Z"], [10, 1, "#e8541c"]]) p.put(x, y, key);
+  return p.rows;
+}
+function bombArt(lit = false) { // Schädel, vollgestopft bis unter die Decke
+  const p = new Painter(16, 16, 3);
+  p.line(9, 4, 11, 2, "t"); p.line(10, 4, 12, 2, "T");
+  ball(p, 7, 8, 5.6, 5, ["w", "e", "E"], 0.2); p.rect(4, 12, 7, 3, (x, y) => y === 2 ? "E" : x % 2 ? "e" : "w"); p.rect(4, 13, 7, 1, (x) => x % 2 ? "k" : "w");
+  p.rect(3, 7, 4, 4, "k"); p.rect(8, 7, 4, 4, "k"); p.rect(4, 8, 2, 2, lit ? "z" : "Z"); p.rect(9, 8, 2, 2, lit ? "z" : "Z"); p.put(4, 8, "#e8541c"); p.put(10, 9, "#e8541c"); p.put(7, 11, "k"); p.line(2, 5, 4, 3, "E");
+  p.outline(); p.put(13, 1, "z"); p.put(12, 0, "Z"); p.put(14, 2, "Z"); p.put(14, 0, "#e8541c"); if (lit) { p.put(12, 1, "w"); p.put(13, 0, "z"); p.put(15, 1, "Z"); }
+  return p.rows;
+}
+function hookArt() { // Knochenhand am Seil
+  const p = new Painter(16, 16, 5);
+  for (const [cx, cy] of [[4, 11], [5, 12]]) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283; p.put(cx + Math.cos(a) * 3.2, cy + Math.sin(a) * 2.6, (i + cx) % 3 ? "y" : "Y"); }
+  bone(p, 6, 10, 8.4, 7.6, 2.4, 2.8, ["w", "e", "E"]); ball(p, 9.4, 6.6, 2.7, 2.5, ["w", "e", "E"], 0);
+  for (const [x0, y0, x1, y1, x2, y2] of [[8, 5, 7, 2, 9, 1], [10, 4, 11, 1, 13, 1], [11, 5, 14, 4, 14, 6], [11, 8, 13, 9, 13, 11]]) { p.line(x0, y0, x1, y1, "w"); p.line(x1, y1, x2, y2, "e"); }
+  p.outline(); p.put(9, 6, "E"); p.put(10, 7, "E"); return p.rows;
+}
+// Im Spiel: gezündeter Schädel am Boden und in der Hand
+function bombSprite(lit) {
+  const p = new Painter(13, 14, 3);
+  ball(p, 6, 7, 4.6, 4.2, lit ? ["#ffffff", "#ffd8a0", "#e89838"] : ["w", "e", "E"], 0.15); p.rect(4, 10, 5, 2, (x, y) => y ? x % 2 ? "k" : "e" : "w");
+  p.rect(3, 6, 3, 3, "k"); p.rect(7, 6, 3, 3, "k"); p.put(4, 7, lit ? "w" : "Z"); p.put(8, 7, lit ? "w" : "Z"); p.line(7, 3, 9, 1, "T");
+  return p.outline().rows;
+}
+function bombInHand(lit) { // kleiner, damit sie nicht das Gesicht verdeckt
+  const p = new Painter(10, 11, 3);
+  ball(p, 5, 5.4, 3.2, 2.9, lit ? ["#ffffff", "#ffd8a0", "#e89838"] : ["w", "e", "E"], 0.1); p.rect(3, 8, 4, 1, (x) => x % 2 ? "e" : "w"); p.rect(3, 5, 2, 2, "k"); p.rect(6, 5, 2, 2, "k"); p.put(6, 2, "T"); p.put(7, 1, "T");
+  return p.outline().rows;
+}
+const fernImages = { bomb: toImage(bombSprite(false)), bombLit: toImage(bombSprite(true)), small: toImage(bombInHand(false)), smallLit: toImage(bombInHand(true)) };
+// Risse: Wände in Höhlen und große Felsen, hinter denen etwas liegt. Klingt hohl.
+function paintCrack(p, points, light = "J") { for (let i = 1; i < points.length; i++) { const [a, b] = [points[i - 1], points[i]]; p.line(a[0] + 1, a[1] + 1, b[0] + 1, b[1] + 1, light); p.line(a[0], a[1], b[0], b[1], "k"); } }
+Object.assign(RUIN_ART, {
+  bruch(variant) { // Stück Felswand voller Risse, 16 breit und so hoch wie die Wand
+    const p = new Painter(20, 31, variant + 61), ways = [[[[10, 1], [8, 7], [11, 12], [7, 18], [10, 24], [8, 29]], [[8, 7], [3, 10], [4, 15]], [[11, 12], [16, 15], [15, 20]], [[7, 18], [2, 22]], [[10, 24], [15, 27]]], [[[9, 1], [12, 6], [9, 11], [12, 17], [8, 23], [11, 29]], [[12, 6], [17, 9]], [[9, 11], [4, 13], [2, 18]], [[12, 17], [17, 21], [16, 26]], [[8, 23], [3, 26]]]][variant % 2];
+    for (const [x, y, w, h] of [[8, 11, 4, 5], [7, 18, 4, 4]]) p.rect(x, y, w, h, "k");
+    for (const way of ways) paintCrack(p, way, "Q");
+    for (let i = 0; i < 9; i++) { const x = 2 + mix(i, variant, 62) * 15; p.rect(Math.round(x), 28 + (i % 3 ? 1 : 0), i % 2 ? 2 : 3, 2, i % 3 ? "q" : "J"); p.put(Math.round(x) + 1, 30, "W"); }
+    return p.rows;
+  },
+});
+function crackRock(rows, salt) { // derselbe Fels, aber gesprungen
+  const p = new Painter(rows[0].length, rows.length); p.stamp({ rows: rows.map(row => [...row]) }, 0, 0);
+  const w = p.width, h = p.height, x = w * (0.42 + mix(salt, 1, 63) * 0.16), solid = (i, j) => !".k_".includes(p.rows[Math.round(j)]?.[Math.round(i)] ?? "."), way = [[x, h * 0.16], [x - w * 0.07, h * 0.34], [x + w * 0.06, h * 0.5], [x - w * 0.03, h * 0.68], [x + w * 0.04, h * 0.86]];
+  const cracks = [way, [way[1], [x - w * 0.24, h * 0.4], [x - w * 0.3, h * 0.56]], [way[2], [x + w * 0.22, h * 0.56], [x + w * 0.27, h * 0.72]], [way[3], [x - w * 0.2, h * 0.78]]];
+  for (const list of cracks) for (let i = 1; i < list.length; i++) { const [ax, ay] = list[i - 1], [bx, by] = list[i], n = Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))); for (let k = 0; k <= n; k++) { const px = ax + (bx - ax) * k / n, py = ay + (by - ay) * k / n; if (solid(px + 1, py)) p.put(px + 1, py, "J"); if (solid(px, py)) p.put(px, py, "k"); } }
+  const [gx, gy] = way[2].map(Math.round); // ein Loch, in dem etwas glänzt, und Brocken davor
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { const far = Math.abs(i) * 0.9 + Math.abs(j) + mix(i, j, salt + 64) * 1.4; if (far < 4.4) p.put(gx + i, gy + j, "k"); else if (far < 5.4 && i + j > 0) p.put(gx + i, gy + j, "J"); }
+  p.put(gx - 1, gy + 1, "g"); p.put(gx, gy + 1, "G"); p.put(gx + 1, gy, "G"); p.put(gx + 1, gy - 1, "g"); p.put(gx - 1, gy - 1, "X");
+  for (let i = 0; i < 6; i++) { const bx = Math.round(w * (0.2 + mix(i, salt, 65) * 0.6)), size = i % 3 ? 2 : 3; p.rect(bx, h - 4 - (i % 2), size + 1, size, "k"); p.rect(bx, h - 4 - (i % 2), size, size - 1, i % 2 ? "J" : "q"); }
+  return p.rows;
+}
+
+// ===== 05O-WAFFENBILDER =====
+// WAFFENBILDER: Hammer, Sense und Speer. Dieselben Formen gelten für das Symbol und für das Bild in der Hand.
+// Punkte wie bei den anderen Werkzeugen: [Abstand vom Griffende, seitlich davon]. pole = Ende des Stiels, grip = wo er angefasst wird, big = Vergrößerung in der Hand
+const STYLE_ART = { hammer: { pole: 12.4, grip: 3.4, big: 1.14 }, sense: { pole: 14.8, grip: 5.6, big: 1.24 }, speer: { pole: 13.6, grip: 6.2, big: 1.4 } };
+const WEAPON_LOOKS = {
+  kieselfaust: { handle: "lindrel", tones: TONES.stone, wrap: ["y", "Y"], tied: true, heads: [[[8.6, -3.4], [10.4, -5.2], [13.4, -5.4], [15.4, -3.2], [15.6, 1.4], [14.2, 4.6], [11.2, 5.4], [8.8, 3.6], [8, 0]]] },
+  greybrecher: { handle: "eldgrey", tones: TONES.greyeisen, wrap: ["r", "R"], heads: [[[9.2, -6.2], [14.4, -6.2], [14.4, -4], [15.6, -2.6], [15.6, 2.6], [14.4, 4], [14.4, 6.2], [9.2, 6.2], [9.2, 4], [8.2, 2.2], [8.2, -2.2], [9.2, -4]]] },
+  blutstampfer: { handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], heads: [[[8.6, -5], [10.8, -7.4], [12.2, -5.4], [14.8, -6], [14.4, -2.8], [16.8, 0], [14.4, 2.8], [14.8, 6], [12.2, 5.4], [10.8, 7.4], [8.6, 5], [9.4, 0]]] },
+  seelenamboss: { handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], eye: 12, heads: [[[8.6, -3.2], [10, -5.4], [12.4, -7.6], [15.4, -7], [15.8, 5.6], [14.6, 7.8], [12.6, 5.8], [10, 4.6], [8.6, 3.2]]] },
+  moosmaeher: { handle: "lindrel", tones: TONES.mooskupfer, wrap: ["m", "d"], edge: true, heads: [[[13.4, -1.6], [15.6, -1.4], [16.6, 1.6], [15.8, 5.2], [13.2, 8], [8.6, 9.6], [11.6, 6.6], [13, 3.8], [13.2, 1]]] },
+  greymahd: { handle: "eldgrey", tones: TONES.greyeisen, wrap: ["r", "R"], edge: true, heads: [[[13, -1.8], [15.8, -2.6], [17, 0.8], [16.6, 4.8], [14, 8.2], [8, 10.2], [10.2, 8], [9.8, 6.6], [12, 6], [11.6, 4.4], [13.2, 3.6], [12.8, 1]]] },
+  bluternte: { handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], edge: true, heads: [[[13.4, -1.4], [16, -1], [17, 2], [15.8, 6.4], [12.8, 8.8], [7.4, 9.8], [11.4, 6.8], [13, 3.8], [13.2, 1]], [[9.6, 0.6], [11, 2.6], [10.6, 4.8], [7.6, 6.6], [9.2, 4], [9, 1.6]]] },
+  seelenmahd: { handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], edge: true, eye: 14, heads: [[[12.6, -1.4], [14.4, -5], [15.4, -1.8], [17.6, 1.4], [17, 6], [13.6, 9.4], [7, 10.8], [11, 7.4], [12.6, 4.4], [12.6, 1]]] },
+  dornlanze: { handle: "lindrel", tones: TONES.wood, wrap: ["l", "d"], tied: true, ridge: true, heads: [[[12.6, 1], [14.4, 2], [19.6, 0], [14.4, -2], [12.6, -1]], [[9.4, 0.4], [11, 3], [11.2, 0.4]], [[11.6, -0.4], [13, -3.2], [13.2, -0.4]]] },
+  greystachel: { handle: "eldgrey", tones: TONES.greyeisen, wrap: ["r", "R"], ridge: true, heads: [[[12.8, 1.2], [12, 3.8], [15.4, 2.6], [19.8, 0], [15.4, -2.6], [12, -3.8], [12.8, -1.2]]] },
+  blutstachel: { handle: "greyred", tones: TONES.blutstein, wrap: ["g", "G"], ridge: true, heads: [[[12, 1.4], [12.4, 3], [14, 2.2], [14.4, 3.8], [16.2, 2], [19.9, 0], [16.2, -2], [14.4, -3.8], [14, -2.2], [12.4, -3], [12, -1.4]]] },
+  seelenstachel: { handle: "aurgrey", tones: TONES.aurit, wrap: ["8", "9"], ridge: true, eye: 13, heads: [[[11.8, 1.2], [11.6, 4], [13.4, 5.2], [18, 4.4], [15, 3], [14.6, 1.8], [19.9, 0], [14.6, -1.8], [15, -3], [18, -4.4], [13.4, -5.2], [11.6, -4], [11.8, -1.2]]] },
+};
+function headTone({ edge, ridge }, u, v, reach) { // Hammer: heller Rand. Sense: innen die Schneide. Speer: Grat in der Mitte
+  if (ridge) return Math.abs(v) < 0.6 && u > 13 ? "p" : v < 0 ? Math.abs(v) > reach * 0.4 ? "M" : "c" : "C";
+  if (edge) { const inner = u - 13.2 + 0.045 * v * v; return inner < 0.8 ? "M" : inner < 1.9 ? "c" : inner < 3.4 ? "C" : "p"; }
+  return v < -reach * 0.62 || u > 14.6 ? "M" : v < -reach * 0.2 ? "c" : v > reach * 0.62 ? "p" : Math.floor(u) % 3 ? "C" : "p";
+}
+function weaponArt(id, style) { // Symbol, 16 x 16
+  const look = WEAPON_LOOKS[id], { heads, wrap, eye, tied } = look, p = new Painter(16, 16), [light, mid, dark] = HANDLES[look.handle], at = ([u, v]) => [1.2 + u * 0.7 + v * 0.62, 14.8 - u * 0.7 + v * 0.62];
+  for (let i = 0; i < STYLE_ART[style].pole * 0.7; i++) { p.put(1 + i, 14 - i, light); p.put(2 + i, 14 - i, i % 3 === 1 ? dark : mid); }
+  for (const head of heads) { const reach = Math.max(...head.map(point => Math.abs(point[1]))); p.poly(head.map(at), (x, y) => { const right = x + 0.5 - 1.2, up = 14.8 - y - 0.5; return headTone(look, (right + up) / 1.4, (right - up) / 1.24, reach); }); }
+  for (const [u, key] of tied ? [[9.6, 0], [10.6, 1], [11.6, 0]] : [[STYLE_ART[style].pole - 5.6, 0], [STYLE_ART[style].pole - 4.8, 1]]) { const [x, y] = at([u, 0]).map(Math.floor); p.put(x, y, wrap[key]); p.put(x + 1, y, wrap[key]); }
+  p.outline(); if (eye) { const [x, y] = at([eye, 0]).map(Math.floor); p.put(x, y, "8"); p.put(x + 1, y, "k"); }
+  return p.rows;
+}
+function paintHeldWeapon({ look, style }, along, side) { // in der Hand, in jeder Lage. Der Griff liegt genau in der Bildmitte
+  const p = new Painter(HELD_SIZE, HELD_SIZE), middle = HELD_SIZE / 2, { pole, grip, big } = STYLE_ART[style], { heads, wrap, eye } = WEAPON_LOOKS[look], [light, mid, dark] = HANDLES[WEAPON_LOOKS[look].handle];
+  const at = ([u, v]) => [middle + (u - grip) * big * along[0] + v * big * side[0], middle + (u - grip) * big * along[1] + v * big * side[1]], flat = Math.abs(along[0]) > Math.abs(along[1]), turn = along[0] * side[1] - along[1] * side[0], thin = Math.abs(turn) < 0.2;
+  for (let u = 0; u <= pole; u += 0.3) { const [x, y] = at([u, 0]).map(Math.floor), tied = u > pole - 6 && u < pole - 4.4; p.put(x, y, tied ? wrap[0] : light); p.put(flat ? x : x + 1, flat ? y + 1 : y, tied ? wrap[1] : Math.floor(u) % 3 === 1 ? dark : mid); }
+  for (const head of heads) {
+    const reach = Math.max(...head.map(point => Math.abs(point[1]))), points = head.map(at);
+    points.forEach(([x, y], i) => { const [bx, by] = points[(i + 1) % points.length]; p.line(x - 0.5, y - 0.5, bx - 0.5, by - 0.5, "C"); });
+    p.poly(points, (x, y) => { if (thin) return "c"; const px = (x + 0.5 - middle) / big, py = (y + 0.5 - middle) / big; return headTone(WEAPON_LOOKS[look], (px * side[1] - py * side[0]) / turn + grip, (py * along[0] - px * along[1]) / turn, reach); });
+  }
+  p.outline(); if (eye) { const [x, y] = at([eye, 0]).map(Math.floor); p.put(x, y, "8"); p.put(x + 1, y, "k"); }
+  return p.rows;
+}
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -3317,7 +3449,8 @@ function bigRock(x, y) {
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
       fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
-    bigRocks.set(id, fits ? { left, top, wide, high, content: rockAt(size, left, top + high - 1) } : null);
+    const content = fits && rockAt(size, left, top + high - 1); if (fits && size === 2 && random(cx, cy, 883) < 0.16) Object.assign(content, { object: content.object + "x", crack: true }); // hohl und voller Risse
+    bigRocks.set(id, fits ? { left, top, wide, high, content } : null);
   }
   const rock = bigRocks.get(id);
   return rock && x >= rock.left && x < rock.left + rock.wide && y >= rock.top && y < rock.top + rock.high ? rock.content : null;
@@ -4409,6 +4542,8 @@ function select(i) { // Platz in der Schnellleiste wählen
   if (ITEMS[id]?.place && id !== "samen") hint("place" + id, "Zum Aufstellen tippst du auf den Boden.");
   if (ITEMS[id]?.eat) hint("eat", "Tipp noch mal drauf, um es zu benutzen.");
   if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tipp drauf.");
+  if (ITEMS[id]?.gear) hint("gear" + ITEMS[id].gear, { bow: "Die große Taste gedrückt halten spannt den Bogen, loslassen schießt. Oder tipp einfach auf dein Ziel.", bomb: "Je länger du die große Taste hältst, desto weiter fliegt er. Und dann renn!", hook: "Zeig mit dem Steuerkreis auf einen Baum oder Felsen und drück die große Taste. Die Hand zieht dich hin." }[ITEMS[id].gear], 5200);
+  if (ITEMS[id]?.arrow) hint("arrow", "Pfeile bleiben im Rucksack. In den Gürtel gehört der Bogen.", 3600);
   if (id === "samen") hint("plant", "Tipp auf Gras oder Erde, dann pflanzt du ihn ein.");
   if (ITEMS[id]?.wear) hint("wear", "Tipp noch mal drauf, dann ziehst du es an.");
 }
@@ -4635,7 +4770,7 @@ function craft(recipe) {
   if (recipe.seconds) smelt(recipe, stationFor(recipe).thing);
   else {
     takeAll(recipe.needs);
-    if (TOOLS[recipe.id]) delete wielded[TOOLS[recipe.id].tool]; // ab jetzt wieder das stärkste
+    if (TOOLS[recipe.id]) { const { tool, style } = TOOLS[recipe.id]; if (style) wielded[tool] = recipe.id; else delete wielded[tool]; } // ab jetzt wieder das stärkste, einen neuen Hammer will man gleich ausprobieren
     const rest = addItem(recipe.id, recipe.count ?? 1);
     if (rest) dropItem(recipe.id, rest, hero.x + 8, hero.y + 14);
     const { wear: place, armor } = ITEMS[recipe.id], at = place ? slots.findIndex(slot => slot?.id === recipe.id) : -1;
@@ -4877,13 +5012,15 @@ const BOOK_PAGES = {
     const head = (title, rhythm) => { const row = element("h3", undefined, "rhythm"); row.append(element("span", title)); if (rhythm) row.append(beats(rhythm)); return row; };
     const known = Object.entries(COMBOS).filter(([rhythm, combo]) => !combo.secret || found.has(rhythm)), hidden = Object.keys(COMBOS).length - known.length;
     return [
-      page("Ein Knopf, drei Angriffe"),
+      page("Ein Knopf, drei Angriffe", ...(TOOLS[swordFor()]?.style ? ["So geht es mit dem Schwert. Hammer, Sense und Speer stehen weiter unten."] : [])),
       head("Stoß", "·"), element("p", "Kurz tippen. Schnell und weit nach vorne."),
       head("Wisch", "–"), element("p", "Etwas länger drücken. Trifft alles vor dir."),
       head("Rundumschlag"), element("p", "Halten, bis die Klinge aufblitzt, dann loslassen."),
       page("Kombos", "Drück im Takt wie beim Morsen, ohne lange Pause. Je schneller du bist, desto härter wird die Kombo."),
       known.map(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)]),
-      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit dem Schwert aus.")]),
+      Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit deiner Waffe aus.")]),
+      page("Andere Waffen", "Sie liegen auf derselben Taste. Der Takt bleibt gleich, nur kommt etwas anderes dabei heraus. Geheime Kombos gehen mit jeder Waffe."),
+      Object.values(STYLES).slice(1).map(({ name, text, moves, combos }) => chapter(name, "", () => [element("p", text), ...moves.flatMap(([title, words], i) => [head(title, ["·", "–", null][i]), element("p", i === 2 ? "Halten und loslassen. " + words : words)]), ...Object.entries(combos).flatMap(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)])])),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },
@@ -6383,6 +6520,7 @@ function makeCave(ruin, above) {
   if (inner.length && random(fx, fy, 876) < [0.35, 0.6, 0.6, 0.75][zone]) { const at = middle(inner[roll(inner.length)]); if (at) lairs.push({ key: id + ":horcher", type: "horcher", at }); }
   const cave = { id, cave: true, zone, above, end, kind: CAVE_KIND + zone, index: 0, flip: false, guard: null, left, top, right, bottom, exit: [left + foot[0], top + foot[1] - 1], back: heel && [left + heel[0], top + heel[1] - 1], beats, spikes, lairs,
     nests: spot([], "n"), chests: spot([], "C"), plan: { name: names[Math.floor(random(fx, fy, 875) * names.length)], rows, width: W, height: H } };
+  hideNiche(cave, rows);
   cave.room = { cave, tiles: new Set(), walls: new Set(), left, top, right, bottom, alpha: 0, lit: false };
   return cave;
 }
@@ -6406,7 +6544,7 @@ function paintCave(cave, chunk, c) {
   const size = CHUNK * TILE, pad = 4, wide = size + pad * 2, high = size + pad + CLIFF + 12, x0 = chunk.cx * size - pad, y0 = chunk.cy * size - pad, { rows } = cave.plan, { colors, pixels } = RUIN_KINDS[cave.kind], water = CAVE_WATER[cave.zone], map = new Uint8Array(wide * high);
   for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { // 0 = Fels, 1 = Boden, 2 = Wasser
     const px = x0 + i, py = y0 + j, e = (py & 63) * TEX + (px & 63), letter = rows[(py + EDGE_Y[e] >> 4) - cave.top]?.[(px + EDGE_X[e] >> 4) - cave.left] ?? "#";
-    map[j * wide + i] = letter === "=" ? 2 : "#Hh".includes(letter) ? 0 : 1;
+    map[j * wide + i] = letter === "=" ? 2 : "#HhX".includes(letter) ? 0 : 1; // H, h und X stehen vor der Wand
   }
   const data = c.createImageData(size, size), out = new Uint32Array(data.data.buffer), tones = Object.fromEntries(["J", "q", "Q", "W", "m", "d", "k"].map(key => [key, ink(colors[key])])), dark = ink(NOTHING), dust = ink("#0d0c15"), salt = cave.kind * 7;
   for (let i = 0; i < size; i++) {
@@ -6753,6 +6891,7 @@ function usableAt(x, y) {
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
+  if (tile.crack) return { ...here, left: tile.root[0], top: tile.root[1] - 1, wide: 3, high: 2, use: () => knockRock(x, y), icon: "hand", crack: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -6805,7 +6944,7 @@ function heldImage(id, type, dir, t, flip = false) {
   if (!image) {
     if (heldImages.size > 400) heldImages.clear();
     const { along, side } = swingPose(type, t / SWINGS[type].time, dir, flip);
-    heldImages.set(key, image = toImage(paintHeld(TOOLS[id], along, side), withTones(TOOLS[id].tones)));
+    heldImages.set(key, image = toImage(TOOLS[id].style ? paintHeldWeapon({ look: id, style: TOOLS[id].style }, along, side) : paintHeld(TOOLS[id], along, side), withTones(TOOLS[id].tones)));
   }
   return image;
 }
@@ -6813,6 +6952,7 @@ function heldImage(id, type, dir, t, flip = false) {
 function updateAction(input) {
   updateSword(input);
   if (swing) {
+    aim = null;
     const { hit, time } = SWINGS[swing.type];
     swing.t++;
     if (swing.sword) { strikeStep(swing); runeSwing(); if ([].concat(hit).includes(swing.t)) strike(swing); }
@@ -6823,6 +6963,7 @@ function updateAction(input) {
     target = findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
     if (line) { if (action.pressed) pullLine(); }
+    else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff
     else if (placing && action.pressed) placeThing();
     else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }
@@ -7074,20 +7215,21 @@ const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_
 const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
 function pressSword(e) {
   if (vitals.dead || vitals.stun || roll) return;
+  aim = null; // Schwert geht vor
   if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
 function releaseSword(e) {
   if (!sword.since) return;
   const now = timeOf(e), held = now - sword.since, gap = sword.since - sword.last;
   sword.since = 0; sword.last = now;
-  if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike("spin"); showBeats(); }
+  if (held >= CHARGE_TIME) { sword.beats = sword.history = ""; queueStrike(styleOf(swordFor()).hold); showBeats(); }
   else beat(held < TAP_TIME ? "·" : "–", gap);
 }
 function beat(symbol, gap) { // ein Schlag im Rhythmus
   if (gap > BEAT_GAP) { sword.beats = sword.history = ""; sword.gaps = []; }
   sword.beats += symbol; sword.history = (sword.history + symbol).slice(-9); sword.gaps.push(gap);
-  const rhythm = [sword.history, sword.beats.slice(-4), sword.beats.slice(-3)].find(part => COMBOS[part]), combo = COMBOS[rhythm]; // die längste zählt
-  if (!combo) { queueStrike(symbol === "·" ? "stab" : "slash"); showBeats(); return; }
+  const rhythm = [sword.history, sword.beats.slice(-4), sword.beats.slice(-3)].find(part => comboFor(part)), combo = rhythm && comboFor(rhythm); // die längste zählt
+  if (!combo) { const { tap, long } = styleOf(swordFor()); queueStrike(symbol === "·" ? tap : long); showBeats(); return; }
   const pause = (sword.gaps.at(-1) + sword.gaps.at(-2)) / 2, bonus = 1 + 0.5 * Math.max(0, Math.min(1, (420 - pause) / 300)); // schneller Rhythmus trifft härter
   if (combo.type === "last" && clock - sword.lastCall < 60 * 60) { queueStrike("stab"); toast("Das ging gerade erst. Warte noch ein bisschen."); return; }
   if (combo.type === "last") sword.lastCall = clock;
@@ -7126,19 +7268,20 @@ function updateSword(input) {
     sword.full = full;
     if (full && clock % 5 === 0) spark(hero.x + Math.random() * 16, hero.y + 12);
   } else sword.full = false;
-  if (!sword.queue.length || (swing?.sword && swing.t < SWINGS[swing.type].cancel)) return;
+  if (!sword.queue.length || (swing?.sword && swing.t < SWINGS[swing.type].cancel) || scytheOut()) return; // eine geworfene Sense muss erst zurück
   const next = sword.queue.shift(), id = next.type === "punch" || next.type === "hack" ? weaponFor() : swordFor();
   if (!id) return;
   if (input.x || input.y) { // mit gedrücktem Stick bestimmt er die Richtung
     const { x, y } = { x: input.x < 0 ? "left" : "right", y: input.y < 0 ? "up" : "down" };
     if (!input.y) hero.dir = x; else if (!input.x) hero.dir = y; else if (hero.dir !== x && hero.dir !== y) hero.dir = x;
   } else aimSword();
-  sword.flip = next.type === "slash" ? !sword.flip : false; // aufeinanderfolgende Hiebe kommen abwechselnd von links und rechts
+  sword.flip = next.type === "slash" || SWINGS[next.type].swap ? !sword.flip : false; // aufeinanderfolgende Hiebe kommen abwechselnd von links und rechts
   swing = { ...next, id, t: 0, sword: true, flip: sword.flip, done: new Set() };
   target = null;
-  sound(next.type === "stab" || next.type === "flurry" ? "stab" : "slash");
+  sound(swingSound(next.type));
 }
-function strikeStep({ type, t }) { // Ausfallschritt und Gleiten
+function strikeStep(now) { // Ausfallschritt und Gleiten
+  const { type, t } = now; styleStep(now);
   const { push = 0, hit, dash } = SWINGS[type], [dx, dy] = FACING[hero.dir], first = [].concat(hit)[0];
   if (dash && t >= dash[0] && t < dash[1]) {
     vitals.safe = Math.max(vitals.safe, clock + 5); // solange trifft nichts
@@ -7173,25 +7316,27 @@ function inReach({ line, arc }, { x, y, r }) {
 }
 const strikePower = ({ id, type, bonus }) => TOOLS[id].power * SWINGS[type].mult * bonus * runeMight();
 function strike(now) {
-  const spec = SWINGS[now.type], [fx, fy] = feet();
+  const base = SWINGS[now.type], spec = base.grow ? { ...base, arc: [base.arc[0] + base.grow * base.hit.indexOf(now.t), base.arc[1]] } : base, [fx, fy] = feet(); // grow = jede Welle geht weiter
   let hits = 0;
   for (const victim of victims(spec.line?.[0] ?? spec.arc[0])) {
     if (!inReach(spec, victim) || (spec.once && now.done.has(victim))) continue;
     now.done.add(victim);
-    if (hurtVictim(victim, strikePower(now), fx, fy, spec.knock, now)) hits++;
+    if (hurtVictim(victim, strikePower(now) * (spec.tip && Math.hypot(victim.x - fx, victim.y - fy) > 29 ? spec.tip : 1), fx, fy, spec.knock, now)) hits++;
+    if (spec.behead && foes.includes(victim) && !victim.gone && !victim.boss && victim.hp < victim.max * spec.behead) hurtVictim(victim, victim.hp + 1, fx, fy, 0, now);
   }
-  if (spec.shot) shoot(spec.shot, now);
+  if (spec.shot) spec.shot === "scythe" ? throwScythe(now) : shoot(spec.shot, now);
+  styleStrike(now, hits);
   runeWave(fx, fy, now);
   if (spec.ring) rings.push({ x: fx, y: fy, t: 0, size: spec.arc[0], life: spec.last ? 26 : 12 });
   if (spec.shake) shakeScreen(spec.shake);
   if (spec.last) sound("scream");
-  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || now.id === "bluttrinker") healHero(spec.heal ? hits * 1.5 : hits * 0.25); }
+  if (hits) { freeze = Math.max(freeze, spec.freeze ?? 2); sound("hit"); if (spec.heal || TOOLS[now.id].level === 5) healHero(spec.heal ? hits * 1.5 : Math.min(hits, now.id === "bluttrinker" ? 9 : 2) * 0.25); } // alles aus Blutstein heilt
 }
 function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
   victim.hurt(damage, (victim.x - fx) / distance * knock, (victim.y - fy) / distance * knock, { ...info, lucky });
   if (victim.plant) return false;
-  const colors = info.sword && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
+  const colors = (info.sword || info.shot) && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
   for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3, s = 0.8 + Math.random() * 1.6; particles.push({ x: victim.x, y: victim.y, z: 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: Math.random(), fall: 0.08, life: 7 + Math.random() * 7, color: colors[i % 3], size: 1, glow: true }); }
   return true;
 }
@@ -7214,6 +7359,7 @@ function shoot(kind, now) {
 }
 function updateShots() {
   for (const shot of shots) {
+    if (shot.kind === "arrow" || shot.kind === "scythe") { shot.kind === "arrow" ? flyArrow(shot) : flyScythe(shot); continue; }
     shot.t++; shot.x += shot.dx * shot.speed; shot.y += shot.dy * shot.speed;
     if (shot.kind === "bones" && shot.t % 4 === 0) { burst(shot.x, shot.y, 1, ["#b8a888", "#8c7c64", "#5a4840"], 5, 0.9); shakeScreen(2); }
     const tile = tileAt(Math.floor(shot.x / TILE), Math.floor(shot.y / TILE));
@@ -7229,7 +7375,8 @@ function updateShots() {
   rings = rings.filter(ring => ring.t < ring.life);
 }
 const victimsAt = (x, y, r) => victims(180).filter(v => Math.hypot(v.x - x, v.y - y) < r + v.r);
-function drawShot({ kind, x, y, dx, dy, t }) {
+function drawShot(shot) {
+  const { kind, x, y, dx, dy, t } = shot; if (kind === "arrow") { drawArrow(shot); return; } if (kind === "scythe") { drawScythe(shot); return; }
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y);
   if (kind === "bones") { // Knochenspitzen brechen aus dem Boden
     for (let i = 0; i < 5; i++) {
@@ -7255,7 +7402,7 @@ function drawRings(loud = false) { // Druckwelle beim Todeskreis. loud = Lärmkr
   }
 }
 function drawTrail(now, x, y) { // Schweif hinter der Klinge
-  const { trail, time, tint } = SWINGS[now.type], tip = 15 + (TOOLS[now.id].level > 3 ? 2 : 0);
+  const { trail, time, tint } = SWINGS[now.type], tip = { hammer: 13, sense: 18, speer: 23 }[TOOLS[now.id].style] ?? 15 + (TOOLS[now.id].level > 3 ? 2 : 0);
   if (!trail) return;
   for (let i = 48; i >= 0; i--) { // in kleinen Schritten, damit keine Lücken entstehen
     const t = now.t - i * 0.1;
@@ -7328,7 +7475,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar",
   }
   vitals.life -= power * (1 - armorShare());
   Object.assign(vitals, { hurtAt: clock, safe: clock + 46, cause, stun: Math.max(vitals.stun, stun), px: vitals.px + dx / distance * push, py: vitals.py + dy / distance * push });
-  burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt");
+  burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt"); if (aim) aim.t = Math.min(aim.t, 0); // die Sehne rutscht dir aus den Fingern
   $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
   if (panel) closePanel();
   if (vitals.life <= 0.01) die();
@@ -7389,6 +7536,7 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   if (!item || vitals.dead) return false;
   if (item.use) { item.use(i); return true; }
   if (item.wear) { wear(i); return true; }
+  if (item.tool && inventoryOpen()) { wielded[item.tool] = slot.id; toast(`In der Hand: ${item.name}`, 1100); sound("slot"); showSword(); save(); return true; } // Waffe oder Werkzeug auswählen
   if (!item.eat) return false;
   const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
   if (!food && vitals.life >= maxLife()) { toast("Dir fehlt doch gar nichts.", 900); return true; }
@@ -7420,7 +7568,7 @@ function die() {
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
-  releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
+  releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = aim = hand = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); unread = unread.filter(one => one.keep); shakeScreen(9); sound("death");
   showDeath(items.length > 0); writeSave();
 }
@@ -7524,7 +7672,7 @@ let nestRest = new Map(); // Nest "x,y" → ab wann es wieder jemanden ausspuckt
 let nestLeft = new Map(); // wie viele noch in einem Nest stecken, bevor es Ruhe gibt
 let bolts = [], marks = [], fades = [], nextWild = 0;
 const NEST_REST = 60 * 60 * 9;
-function clearFoes() { foes = []; bolts = []; marks = []; fades = []; siege = null; }
+function clearFoes() { foes = []; bolts = []; marks = []; fades = []; siege = null; clearGear(); }
 
 function spawnFoe(type, x, y, { level = 0, state = "rise", ruin = null, nest = null, hunt = false, siege = false, boss = null } = {}) {
   const kind = boss ?? FOES[type], hp = boss ? boss.hp : kind.hp * LEVEL_HP[level];
@@ -7769,7 +7917,7 @@ function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden) return;
   if (foe.phantom) { dissolve(foe); return; }
   if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
-  const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type);
+  const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
   if (foe.state === "sleep") { wakeBoss(foe); return; }
   if (foe.state === "still" || foe.state === "idle") { setFoe(foe, foe.state === "still" ? "wake" : "chase"); foe.hunt = true; }
   if (foe.state === "stun" || foe.state === "trapped") damage *= 1.35;
@@ -9657,7 +9805,7 @@ function traderLeaves(text) {
 function freshStock() { // was heute auf dem Brett liegt: { id, count, price, left }
   const zone = zoneHere(), dear = trader.grudge ? 1.5 : 1, list = [], add = (id, count, price, left) => list.push({ id, count, price: Math.ceil(price * dear), left });
   add("fackel", 5, 1, 4); add("verband", 2, 2, 3); add("samen", 2, 1, 4); add("kartenstueck", 1, 3, 1 + trader.visits % 2);
-  const more = [["tee", 1, 2, 3], ["kohle", 6, 1, 4], ["kuchen", 1, 3, 2], ["stillkerze", 1, 4, 2], [HERE.kristall[zone % 3], 1, 4, 3], [HERE.barren[zone], 2, 3 + zone, 3]].sort(() => Math.random() - 0.5);
+  const more = [["tee", 1, 2, 3], ["kohle", 6, 1, 4], ["kuchen", 1, 3, 2], ["stillkerze", 1, 4, 2], [HERE.kristall[zone % 3], 1, 4, 3], [HERE.barren[zone], 2, 3 + zone, 3], ["kieselpfeil", 10, 1, 4], ["knallschaedel", 2, 3, 2]].sort(() => Math.random() - 0.5);
   if (trader.visits === 1) more.unshift(["stillkerze", 1, 4, 2]);
   for (const [i, ware] of more.entries()) if (list.length < 7 && !list.some(({ id }) => id === ware[0])) add(...more[i]);
   if (trader.visits > 1 && !countItem("maske") && vitals.worn.head !== "maske") add("maske", 1, 14, 1);
@@ -9866,7 +10014,7 @@ const natureOf = foe => foe.boss?.id ?? foe.type;
 const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
 function runeHit(foe, info) { // jeder Treffer aus deiner Hand
-  const kind = activeRune(); if (!kind || !info.sword || !touchable(foe)) return;
+  const kind = activeRune(); if (!kind || !(info.sword || info.shot) || !touchable(foe)) return;
   const level = runeLevel(kind); if (kind === "glut") ignite(foe, level, TOOLS[info.id].power); else if (kind === "frost") chill(foe, level); else drink(foe, level);
 }
 function ignite(foe, level, power) {
@@ -10209,6 +10357,557 @@ function keeperStrikes(x, y, ring) { // eine Wurzel für das Monster, das dir am
   addMark(foe, foe.x + foe.vx * 8, foe.y, { r: 12, delay: 24, kind: "ally", power: foe.boss ? 12 : Math.max(6, foe.max * 0.26) });
 }
 
+// ===== 11S-FERNKAMPF =====
+// FERNKAMPF: Bogen, Knallschädel und Totengriff. Was davon im Gürtel gewählt ist, liegt auf der großen Taste.
+// Halten = zielen, loslassen = schießen. Wer auf die Welt tippt, schießt von selbst dorthin.
+const BOWS = {
+  krummast: { name: "Krummast", text: "Bogen aus krummem Lindrel. Sieht nach nichts aus, trifft aber.", level: 1, power: 4 },
+  greyheuler: { name: "Greyheuler", text: "Bogen aus Eldgrey. Er heult, und wen er trifft, der erschrickt.", level: 2, power: 10 },
+  blutpfeifer: { name: "Blutpfeifer", text: "Bogen aus Greyred. Jeder Treffer gibt dir etwas Leben zurück.", level: 3, power: 20 },
+  seelenrufer: { name: "Seelenrufer", text: "Bogen aus Aurgrey. Voll gespannt drei Pfeile zum Preis von einem.", level: 4, power: 34 },
+};
+const ARROWS = { // mult = Schaden mal, through = durch so viele geht er durch
+  kieselpfeil: { name: "Kieselpfeil", text: "Ein Stock mit einem spitzen Stein vorne dran.", mult: 1, through: 1 },
+  knochenpfeil: { name: "Knochenpfeil", text: "Geht durch den Ersten durch und trifft noch den dahinter.", mult: 1.35, through: 2 },
+  brandpfeil: { name: "Brandpfeil", text: "Setzt in Brand, was er trifft. Bei Regen zischt er nur.", mult: 0.9, through: 1, fire: true },
+};
+for (const [id, bow] of Object.entries(BOWS)) { TOOLS[id] = { ...bow, tool: "bow", stack: 1, tones: BOW_LOOKS[id].tones }; newItem(id, { ...TOOLS[id], gear: "bow", art: bowArt(BOW_LOOKS[id]) }); }
+for (const [id, arrow] of Object.entries(ARROWS)) newItem(id, { ...arrow, arrow: true, art: arrowArt(ARROW_LOOKS[id]) });
+newItem("knallschaedel", { name: "Knallschädel", text: "Schädel voller Kohle. Werfen und wegrennen. Sprengt auch Felsen.", gear: "bomb", stack: 20, art: bombArt() });
+newItem("totengriff", { name: "Totengriff", text: "Knochenhand am Seil. Zieht dich zum Baum und Monster zu dir.", gear: "hook", stack: 1, art: hookArt() });
+RECIPES.push({ id: "krummast", at: ["werkbank"], needs: { lindrelholz: 5, fetzen: 3 } }, { id: "greyheuler", at: ["harzofen"], needs: { greyeisenbarren: 2, eldgreyholz: 6, fetzen: 4 } },
+  { id: "blutpfeifer", at: ["ritualaltar"], needs: { blutsteinbarren: 3, greyredholz: 8, fetzen: 5 } }, { id: "seelenrufer", at: ["ritualaltar"], needs: { auritbarren: 4, aurgreyholz: 10, fetzen: 6 } },
+  { id: "kieselpfeil", at: [], needs: { stick: 1, pebble: 1 }, count: 4 }, { id: "knochenpfeil", at: ["werkbank"], needs: { stick: 1, knochen: 1 }, count: 4 }, { id: "brandpfeil", at: ["werkbank"], needs: { stick: 1, kohle: 1, fetzen: 1 }, count: 4 },
+  { id: "knallschaedel", at: ["werkbank"], needs: { knochen: 2, kohle: 3, fetzen: 1 }, count: 2 }, { id: "totengriff", at: ["werkbank"], needs: { greyeisenbarren: 2, knochen: 5, fetzen: 6 } });
+Object.assign(PLURAL, { kieselpfeil: "e", knochenpfeil: "e", brandpfeil: "e", knallschaedel: "" });
+LOOT.chest.items.push(["kieselpfeil", 4, 9, 2], ["knallschaedel", 1, 2, 1]); LOOT.hort.items.push(["knochenpfeil", 5, 10, 2], ["knallschaedel", 1, 3, 2]); LOOT.crate.items.push(["kieselpfeil", 2, 5, 1]);
+Object.assign(SOUNDS, {
+  bowdraw: [0.3, 0, sing("sawtooth", 92, 158, 0.42, 0.34, { cut: 720, trem: [23, 0.85], attack: 0.1 }), rush(900, 1500, 0.4, 0.3, { attack: 0.25, q: 2 })],
+  bowshot: [0.5, 0.1, sing("triangle", 210, 120, 0.12, 0.8), rush(3200, 900, 0.14, 0.9, { q: 0.9 }), thump(170, 90, 0.06, 0.5)],
+  bowhowl: [0.4, 0.5, sing("sine", 620, 410, 0.42, 0.4, { attack: 0.03, vib: [9, 22] }), sing("sine", 930, 610, 0.36, 0.22, { attack: 0.05, vib: [8, 30] })],
+  arrowhit: [0.5, 0.08, thump(320, 150, 0.06, 0.9), rush(2200, 900, 0.05, 0.9), sing("triangle", 410, 380, 0.16, 0.2, { trem: [44, 0.9] })],
+  toss: [0.35, 0, rush(420, 1300, 0.16, 0.9, { attack: 0.07, q: 0.8 })],
+  fuse: [0.26, 0, () => [rush(chance(4200, 6200), 3800, chance(0.05, 0.12), 0.8, { q: 1.4 })]],
+  boom: [0.62, 0.5, thump(88, 24, 0.9, 1.1), rush(900, 60, 0.75, 1.1, low), rush(3400, 500, 0.16, 0.7), rush(300, 70, 1.5, 0.5, { at: 0.18, ...low }), ...series(5, i => [rush(chance(1500, 2900), 700, 0.05, 0.5, { at: 0.25 + i * 0.09 + chance(0, 0.05) })])],
+  hookout: [0.4, 0.05, rush(700, 2500, 0.2, 0.8, { attack: 0.06, q: 1.2 }), ...series(5, i => [rush(2100, 1700, 0.02, 0.7, { at: 0.05 + i * 0.045, q: 4 })])],
+  hookhit: [0.6, 0.1, ...series(4, i => [thump(chance(420, 640), 220, 0.05, 0.6, i * 0.022)]), rush(1700, 700, 0.07, 1)],
+  hookpull: [0.42, 0, sing("sawtooth", 118, 206, 0.3, 0.3, { cut: 900, trem: [37, 0.9], attack: 0.04 }), rush(500, 1700, 0.3, 0.6, { attack: 0.12, q: 0.8 })],
+});
+
+// ZIELEN
+const AIM_RANGE = 170, BOW_FULL = 34, BOW_SNAP = 10, ARROW_SPEED = 5.2, THROW_FAR = 104, FUSE = 78, BLAST = 40, HAND_FAR = 124, LEAST_DRAW = { bow: 8, bomb: 5, hook: 2 };
+let aim = null;        // wer gerade zielt: { gear, id, t, angle, foe, point, auto }
+let bombs = [];        // gezündete Schädel
+let groundFires = [];       // kleine Feuer am Boden
+let scorches = [];     // Brandflecken
+let hand = null;       // der Totengriff unterwegs
+let nextShot = 0;
+const gearOf = () => ITEMS[slots[selected]?.id]?.gear;
+const FACE_ANGLE = { right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2 };
+const quiver = () => slots.findIndex(slot => ITEMS[slot?.id]?.arrow); // es fliegt immer der Pfeil, der im Rucksack am weitesten vorne liegt
+const arrowCount = () => slots.reduce((sum, slot) => sum + (ITEMS[slot?.id]?.arrow ? slot.count : 0), 0);
+function clearGear() { aim = hand = null; lookOut.x = lookOut.y = 0; bombs = []; groundFires = []; scorches = []; nextShot = 0; }
+function stopsShot(x, y) { // hohe Dinge halten Pfeile auf. Über Wasser, Zäune, Büsche und kleine Steine fliegen sie weg
+  const tile = tileAt(x, y), { object, thing } = tile;
+  if (tile.growing) return growthOf(x, y) > 3;
+  if (!object || tile.walk) return stallCovers(x, y);
+  if (thing) return !(["zaun", "grube", "barrikade"].includes(thing.id) || (thing.id === "tuer" && doorOpen(x, y)));
+  return !(object === "fence" || object.startsWith("bush") || tile.kind === "rock0" || tile.kind === "log" || (tile.part && RUIN_PARTS[tile.part].low));
+}
+function clearShot(x0, y0, x1, y1) {
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 7);
+  for (let i = 1; i < n; i++) if (stopsShot(Math.floor((x0 + (x1 - x0) * i / n) / TILE), Math.floor((y0 + (y1 - y0) * i / n) / TILE))) return false;
+  return true;
+}
+const aimable = foe => !foe.gone && !foe.hidden && !["sleep", "still", "rise"].includes(foe.state);
+function dummyNear(range) { // die Strohpuppe zählt beim Zielen wie ein Gegner
+  const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE);
+  for (let y = cy - 7; y <= cy + 7; y++) for (let x = cx - 7; x <= cx + 7; x++) if (tileAt(x, y).object === "puppe" && Math.hypot(x * TILE + 8 - fx, y * TILE + 11 - fy) < range) return { x: x * TILE + 8, y: y * TILE + 11, z: 0, r: 6, kind: { tall: 22 }, straw: true };
+  return null;
+}
+function aimFoe(range) { // der Beste zum Anvisieren: nah, sichtbar und möglichst da, wo du hinsiehst
+  const [fx, fy] = feet(), [dx, dy] = FACING[hero.dir]; let best = null, bestScore = Infinity;
+  for (const foe of foes) {
+    if (!aimable(foe)) continue;
+    const ex = foe.x - fx, ey = foe.y - fy, far = Math.hypot(ex, ey) || 1, score = far * (1.5 - (ex * dx + ey * dy) / far * 0.5);
+    if (far > range || score >= bestScore || offScreen(foe.x, foe.y - 8, -2) || !clearShot(fx, fy, foe.x, foe.y)) continue;
+    best = foe; bestScore = score;
+  }
+  return best ?? dummyNear(range * 0.7);
+}
+function gearFirst() { // gehört die große Taste jetzt dem Bogen oder dem, was vor dir steht?
+  const gear = gearOf(); if (!gear) return false;
+  if (!target || target.minor) return true;
+  if (gear !== "bow" && (target.harvest || target.crack)) return true; // sonst käme man mit der Knochenhand von keiner Insel mehr weg
+  const foe = nearFoe(150); return !!foe && aimable(foe);
+}
+function lookAt(angle) { const x = Math.cos(angle), y = Math.sin(angle); hero.dir = Math.abs(x) > Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up"; }
+function startAim(more) {
+  const id = slots[selected].id, gear = gearOf();
+  if (gear === "bow" && quiver() < 0) { action.held = false; toast("Keine Pfeile mehr. Vier Stück baust du aus einem Stock und einem Stein.", 2600); return false; }
+  aim = { gear, id, t: Math.min(0, clock - nextShot), angle: FACE_ANGLE[hero.dir], foe: null, point: null, auto: 0, ...more };
+  if (gear === "bow") sound("bowdraw"); return true;
+}
+function tapGear([tx, ty]) { // auf die Welt getippt: schießt von selbst dorthin
+  const x = tx * TILE + 8, y = ty * TILE + 8, gear = gearOf(); if (!gear || aim || hand || swing) return;
+  const near = [...foes.filter(aimable)].map(foe => [Math.hypot(foe.x - x, foe.y - foe.z - foe.kind.tall / 3 - y) - foe.r, foe]).sort((a, b) => a[0] - b[0])[0];
+  startAim({ auto: gear === "bow" ? BOW_FULL - 8 : 7, point: [x, y], foe: near && near[0] < 15 ? near[1] : null });
+}
+function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schädel oder Knochenhand
+  const gear = gearOf();
+  if (hand) { if (action.pressed) action.held = false; return true; }
+  if (aim && (panel || roll || vitals.stun || guarding() || aim.id !== slots[selected]?.id)) { aim = null; action.held = false; return true; }
+  if (!aim) { if (!gear || !action.pressed || action.tile || !gearFirst()) return false; if (!startAim()) return true; }
+  const [fx, fy] = feet(), stick = input.x || input.y, range = gear === "hook" ? HAND_FAR : gear === "bomb" ? THROW_FAR + 8 : AIM_RANGE;
+  aim.t++;
+  if (aim.foe && !aim.foe.straw && (!aimable(aim.foe) || Math.hypot(aim.foe.x - fx, aim.foe.y - fy) > range + 24)) aim.foe = null;
+  if (!aim.point) {
+    if (gear === "hook" && stick) aim.foe = null; // die Hand geht dahin, wohin der Steuerkreis zeigt
+    else if (!aim.foe && (aim.t < 3 || clock % 8 === 0)) aim.foe = aimFoe(range);
+    else if (aim.foe && clock % 30 === 0 && !clearShot(fx, fy, aim.foe.x, aim.foe.y)) aim.foe = null;
+  }
+  if (aim.foe) aim.angle = Math.atan2(aim.foe.y - fy, aim.foe.x - fx);
+  else if (aim.point) aim.angle = Math.atan2(aim.point[1] - fy, aim.point[0] - fx);
+  else if (stick) aim.angle = Math.atan2(input.y, input.x);
+  lookAt(aim.angle);
+  if (gear === "bow" && aim.t === BOW_FULL) { sound("slot", null, 1.6); for (let i = 0; i < 4; i++) spark(fx + Math.cos(aim.angle) * 12, fy - 3 + Math.sin(aim.angle) * 10); }
+  if (aim.auto ? aim.t >= aim.auto : !action.held && aim.t >= LEAST_DRAW[gear]) letGo();
+  return true;
+}
+const lookOut = { x: 0, y: 0 }; // beim Zielen wandert der Blick ein Stück in die Richtung mit
+function updateLookOut() {
+  const far = aim && aim.t > 0 ? 1 : 0, goalX = far && Math.cos(aim.angle) * viewW * 0.3, goalY = far && Math.sin(aim.angle) * viewH * 0.17, ease = far ? 0.13 : 0.09;
+  lookOut.x += (goalX - lookOut.x) * ease; lookOut.y += (goalY - lookOut.y) * ease; if (!far && Math.abs(lookOut.x) + Math.abs(lookOut.y) < 0.6) lookOut.x = lookOut.y = 0;
+}
+function inView(angle, most) { // so weit reicht der Bildschirm in diese Richtung. Was man nicht sieht, soll man auch nicht treffen
+  const dx = Math.abs(Math.cos(angle)), dy = Math.abs(Math.sin(angle)), x = dx > 0.01 ? (viewW / 2 - 10) / dx + viewW * 0.3 : most, y = dy > 0.01 ? (viewH / 2 - 28) / dy + viewH * 0.17 : most;
+  return Math.max(40, Math.min(most, x, y));
+}
+function throwSpot() { // wo der Schädel landet: je länger du hältst, desto weiter
+  const [fx, fy] = feet(), goal = aim.foe ? [aim.foe.x, aim.foe.y] : aim.point; let far = 26 + Math.min(1, Math.max(0, aim.t) / 42) * (inView(aim.angle, THROW_FAR) - 26);
+  if (goal) far = Math.min(THROW_FAR + 8, Math.hypot(goal[0] - fx, goal[1] - fy));
+  return [fx + Math.cos(aim.angle) * far, fy + Math.sin(aim.angle) * far];
+}
+function letGo() {
+  const now = aim, spot = now.gear === "bomb" ? throwSpot() : null; aim = null; action.held = false;
+  if (now.gear === "bow") looseArrow(now); else if (now.gear === "bomb") throwBomb(...spot); else sendHand(now);
+}
+
+// PFEILE
+function looseArrow({ id, t, angle, foe }) {
+  const at = quiver(); if (at < 0) return;
+  const look = slots[at].id, arrow = ITEMS[look], share = Math.min(1, t / BOW_FULL), full = share === 1, snap = full && t <= BOW_FULL + BOW_SNAP, wet = arrow.fire && inRain(), [fx, fy] = feet();
+  const speed = ARROW_SPEED * (0.7 + 0.3 * share), power = TOOLS[id].power * arrow.mult * (0.4 + 0.6 * share) * (snap ? 1.3 : 1) * runeMight();
+  useUp(at); inventoryChanged(); nextShot = clock + 11;
+  for (const side of id === "seelenrufer" && full ? [0, -0.17, 0.17] : [0]) {
+    const dx = Math.cos(angle + side), dy = Math.sin(angle + side), far = foe ? Math.max(20, Math.hypot(foe.x - fx, foe.y - fy)) : 120;
+    shots.push({ kind: "arrow", look, x: fx + dx * 9, y: fy + dy * 7, z: 8, rise: foe ? (foe.z + Math.min(18, foe.kind.tall * 0.45) - 8) / far : -4 / far, dx, dy, t: 0, life: Math.round(AIM_RANGE * (0.6 + 0.4 * share) / speed), speed, power, done: new Set(), through: arrow.through, fire: !!arrow.fire && !wet, spare: side !== 0, stuck: 0, info: { id, type: "arrow", shot: true, combo: snap ? "Volltreffer" : undefined } });
+  }
+  sound("bowshot"); if (id === "greyheuler") sound("bowhowl"); if (wet) sound("hiss", null, 0.6); vitals.px -= Math.cos(angle) * 0.5; vitals.py -= Math.sin(angle) * 0.5;
+}
+function flyArrow(shot) {
+  shot.t++;
+  if (shot.stuck) { if (!--shot.stuck) endArrow(shot); return; }
+  for (let i = 0; i < 2; i++) {
+    const nx = shot.x + shot.dx * shot.speed / 2, ny = shot.y + shot.dy * shot.speed / 2, tx = Math.floor(nx / TILE), ty = Math.floor(ny / TILE), tile = tileAt(tx, ty), key = tx + "," + ty;
+    if (tile.object === "puppe" && !shot.done.has(key) && Math.hypot(nx - tx * TILE - 8, ny - ty * TILE - 11) < 9) { shot.done.add(key); hitDummy(tx, ty, shot.power, shot.dx, shot.info); stickArrow(shot); return; }
+    if (tile.part && !shot.done.has(key)) { const part = RUIN_PARTS[tile.part]; shot.done.add(key); if (part.shot?.(tx, ty, shot)) { stickArrow(shot); return; } if (part.breaks) { breakPart(tx, ty); stickArrow(shot); return; } }
+    if (stopsShot(tx, ty)) { if (stallCovers(tx, ty)) strikeTrader(); stickArrow(shot); return; }
+    shot.x = nx; shot.y = ny; shot.z = Math.max(1, shot.z + shot.rise * shot.speed / 2);
+    for (const foe of foes) {
+      if (foe.gone || foe.hidden || shot.done.has(foe) || Math.hypot(foe.x - nx, foe.y - ny) > foe.r + 5) continue;
+      shot.done.add(foe); arrowHits(foe, shot);
+      if (!--shot.through) { if (!shot.spare && !shot.fire && Math.random() < 0.4) dropItem(shot.look, 1, shot.x, shot.y); shot.life = 0; return; }
+    }
+  }
+  if (shot.fire && shot.t % 2 === 0) particles.push({ x: shot.x, y: shot.y, z: shot.z, vx: 0, vy: 0, vz: 0.25, fall: 0, life: 12, color: ["#ffd866", "#ff9840", "#e8541c"][shot.t % 3], size: 1, glow: true });
+  if (shot.t >= shot.life - 1) { const tx = Math.floor(shot.x / TILE), ty = Math.floor(shot.y / TILE); if (openWater(tx, ty)) { splash(shot.x, shot.y, 5); sound("plop", shot, 0.7); shot.life = 0; } else { shot.z = 1; stickArrow(shot); } }
+}
+function arrowHits(foe, shot) {
+  const unaware = foe.state === "idle" || foe.state === "still"; // wer dich noch nicht bemerkt hat, den trifft es härter
+  hurtVictim(foe, shot.power * (unaware ? 1.5 : 1), shot.x - shot.dx * 9, shot.y - shot.dy * 9, 1.1, shot.info); sound("arrowhit", foe);
+  if (shot.info.id === "blutpfeifer") healHero(0.3);
+  if (foe.gone) return;
+  if (shot.fire) ignite(foe, 1, TOOLS[shot.info.id].power);
+  if (shot.info.id === "greyheuler" && !foe.boss && !["hit", "trapped", "rise"].includes(foe.state)) stunFoe(foe, 24);
+}
+function stickArrow(shot) { shot.stuck = 26; shot.life = shot.t + 60; sound("arrowhit", shot, 0.7); burst(shot.x, shot.y, shot.z, ["#8a5c38", "#66412a", "#b8a888"], 3, 0.5); if (shot.fire) { lightGround(shot.x, shot.y, TOOLS[shot.info.id].power); shot.stuck = 8; } }
+function endArrow(shot) { shot.life = 0; if (shot.spare || shot.fire) return; if (Math.random() < 0.65) dropItem(shot.look, 1, shot.x, shot.y); else burst(shot.x, shot.y, 2, ["#8a5c38", "#66412a"], 4, 0.6); }
+function lightGround(x, y, power) { if (inRain()) { sound("hiss", { x, y }, 0.6); return; } groundFires.push({ x, y, t: 0, life: 260, power }); if (groundFires.length > 24) groundFires.shift(); sound("ignite", { x, y }, 0.7); }
+function updateGroundFires() {
+  for (const flame of groundFires) {
+    flame.t += rainNow() > 0.3 && !heroRoom ? 4 : 1;
+    if (flame.t % 5 === 0) particles.push({ x: flame.x + (Math.random() - 0.5) * 7, y: flame.y, z: 2 + Math.random() * 4, vx: 0, vy: 0, vz: 0.35, fall: 0, life: 16, color: ["#ffd866", "#ff9840", "#e8541c"][flame.t % 3], size: 1, glow: true });
+    if (flame.t % 12 === 0) for (const foe of foes) if (touchable(foe) && !(foe.burn > 40) && !(foe.kind.flies > 6) && Math.hypot(foe.x - flame.x, foe.y - flame.y) < foe.r + 8) ignite(foe, 1, flame.power);
+  }
+  groundFires = groundFires.filter(flame => flame.t < flame.life);
+}
+
+// KNALLSCHÄDEL
+function throwBomb(x, y) {
+  const [fx, fy] = feet(), far = Math.hypot(x - fx, y - fy), time = Math.round(11 + far / 6.5);
+  useUp(selected); inventoryChanged(); nextShot = clock + 20;
+  bombs.push({ x: fx, y: fy, z: 14, vx: (x - fx) / time, vy: (y - fy) / time, fly: time, time, t: 0, fuse: FUSE }); sound("toss"); sound("fuse");
+}
+function updateBombs() {
+  for (const bomb of bombs) {
+    bomb.t++;
+    if (bomb.fly > 0) {
+      const nx = bomb.x + bomb.vx, ny = bomb.y + bomb.vy, s = 1 - (bomb.fly - 1) / bomb.time;
+      if (stopsShot(Math.floor(nx / TILE), Math.floor(ny / TILE))) { bomb.vx *= -0.25; bomb.vy *= -0.25; bomb.fly = Math.min(bomb.fly, 7); } else { bomb.x = nx; bomb.y = ny; }
+      bomb.z = Math.max(0, 14 * (1 - s) + Math.sin(s * Math.PI) * (8 + bomb.time * 0.7));
+      if (!--bomb.fly) { bomb.z = 0; if (openWater(Math.floor(bomb.x / TILE), Math.floor(bomb.y / TILE))) { bomb.sunk = true; splash(bomb.x, bomb.y, 10); sound("plop", bomb); } else { sound("thud", bomb, 0.35); bomb.vx *= 0.4; bomb.vy *= 0.4; bomb.hop = 12; } }
+    } else if (bomb.hop > 0) {
+      bomb.hop--; bomb.z = Math.sin(bomb.hop / 12 * Math.PI) * 3; const nx = bomb.x + bomb.vx, ny = bomb.y + bomb.vy;
+      if (!isSolid(Math.floor(nx / TILE), Math.floor(ny / TILE))) { bomb.x = nx; bomb.y = ny; } bomb.vx *= 0.86; bomb.vy *= 0.86;
+    }
+    if (!bomb.sunk) { if (bomb.t % 3 === 0) particles.push({ x: bomb.x + 3, y: bomb.y, z: bomb.z + 13, vx: (Math.random() - 0.5) * 0.7, vy: 0, vz: 0.3 + Math.random() * 0.5, fall: 0.03, life: 12, color: bomb.t % 2 ? "#ffd866" : "#ff9840", size: 1, glow: true }); if (bomb.t % 9 === 0) sound("fuse", bomb); }
+    if (bomb.t >= bomb.fuse) { bomb.gone = true; explode(bomb.x, bomb.y); }
+  }
+  bombs = bombs.filter(bomb => !bomb.gone);
+}
+const blastPower = () => Math.max(8, ...slots.map(slot => { const tool = TOOLS[slot?.id]; return tool?.tool === "sword" || tool?.tool === "bow" ? tool.power * 4.6 : 0; }));
+function explode(x, y, { power = blastPower(), range = BLAST, sore = 3, cause = "Dein eigener Knallschädel" } = {}) {
+  const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE), wet = openWater(tx, ty), done = new Set();
+  sound("boom", { x, y }, 1.6); shakeScreen(12); freeze = Math.max(freeze, 3); makeNoise(48);
+  rings.push({ x, y, t: 0, size: range + 12, life: 15, tint: "255, 200, 110" }, { x, y, t: 0, size: range * 0.7, life: 24, slow: true, tint: "255, 150, 60" });
+  scorches.push({ x, y, t: 0, wet }); if (scorches.length > 20) scorches.shift();
+  burst(x, y, 5, ["#ffd866", "#ff9840", "#e8541c", "#4a4656"], 24, 2.1); burst(x, y, 4, ["#f0ece0", "#b8a888", "#8c7c64"], 8, 1.8);
+  for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, s = 1 + Math.random() * 2; particles.push({ x, y, z: 6, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.75, vz: 0.4 + Math.random(), fall: 0.03, life: 14 + Math.random() * 16, color: ["#fffbe8", "#ffd866", "#ff9840", "#e8541c"][i % 4], size: 2, glow: true }); }
+  for (let i = 0; i < 12; i++) particles.push({ x: x + (Math.random() - 0.5) * 30, y: y + (Math.random() - 0.5) * 18, z: 4, vx: (Math.random() - 0.5) * 0.3, vy: 0, vz: 0.35 + Math.random() * 0.4, fall: 0, life: 50 + Math.random() * 30, color: i % 2 ? "#4a4656" : "#332d3c", size: 2 });
+  for (const foe of [...foes]) {
+    const far = Math.hypot(foe.x - x, foe.y - y) || 1, gap = Math.max(0, far - foe.r); if (foe.gone || foe.hidden || gap > range) continue;
+    foe.hurt(power * (1 - gap / range * 0.55), (foe.x - x) / far * 5, (foe.y - y) / far * 5, { type: "heavy", blast: true });
+  }
+  if (wet) { splash(x, y, 26); for (let n = Math.random() < 0.35 ? 2 : 1; n; n--) flingFish(x, y); }
+  const reach = Math.ceil(range / TILE);
+  for (let j = ty - reach; j <= ty + reach; j++) for (let i = tx - reach; i <= tx + reach; i++) {
+    const nx = Math.max(i * TILE, Math.min(x, (i + 1) * TILE)) - x, ny = Math.max(j * TILE, Math.min(y, (j + 1) * TILE)) - y;
+    if (Math.hypot(nx, ny) < range * 0.72) blastTile(i, j, done, power, x);
+  }
+  for (const bomb of bombs) if (!bomb.gone && Math.hypot(bomb.x - x, bomb.y - y) < range) bomb.fuse = Math.min(bomb.fuse, bomb.t + 6);
+  if (trader.here) { const stall = stallSpot(trader.here); if (Math.hypot(stall.x - x, stall.y - 8 - y) < range + 14) strikeTrader(); }
+  const gap = heroFrom({ x, y }); if (gap < range + 2) hurtHero(sore * (1 - gap / range * 0.5), x, y, { push: 6, cause, pierce: true });
+}
+function flingFish(x, y) { // was im Wasser war, fliegt an Land
+  const zone = zoneHere(), [hx, hy] = feet(), id = HERE.fisch[zone]; dropItem(id, 1, hx, hy); const drop = drops.at(-1), px = hx + (Math.random() - 0.5) * 24, py = hy + 6;
+  Object.assign(drop, { x, y, vx: (px - x) / 28, vy: (py - y) / 28, vz: 2.2, fly: 28 });
+}
+function blastTile(x, y, done, power, from) { // was eine Kachel aushält
+  const tile = tileAt(x, y);
+  if (tile.giant) return;
+  if (tile.thing) { if (THINGS[tile.thing.id].part) hurtPart(x, y, 22); return; }
+  if (tile.part) { const part = RUIN_PARTS[tile.part]; if (part.blast) part.blast(x, y); else if (part.breaks) breakPart(x, y); return; }
+  if (tile.object === "puppe") { hitDummy(x, y, power, x * TILE + 8 - from, {}); return; }
+  if (tile.object?.startsWith("bush")) { cutBush(x, y); return; }
+  const found = harvestAt(x, y); if (!found || done.has(found.key)) return;
+  done.add(found.key); const cx = (found.left + found.wide / 2) * TILE, cy = (found.top + found.high) * TILE - 6;
+  if (tile.crack) { openRock(found, cx, cy); return; }
+  if (found.tool === "pick") { breakRock(found, cx, cy); return; }
+  if (!TREES[found.kind]) { breakLog(found, cx, cy); return; }
+  const hurt = Math.min(found.hits, (damage.get(found.key)?.hurt ?? 0) + 9); damage.set(found.key, { hurt, at: clock });
+  burst(cx, cy, 30, TREES[found.kind].leaves.slice(0, 3).map(key => COLORS[key]), 6, 0.7); if (hurt >= found.hits) fellTree(found, cx, cy);
+}
+
+// RISSE: Manche Felsen und Höhlenwände sind hohl. Da hilft nur ein Knallschädel.
+for (let v = 0; v < ROCK_VARIANTS; v++) PROPS["rock2" + v + "x"] = toImage(crackRock(paintRock(2, v), v));
+function knockRock(x, y) { // von Hand geht da nichts
+  sound("mine", null, 0.7); const [hx, hy] = feet(), [dx, dy] = FACING[hero.dir]; burst(hx + dx * 12, hy + dy * 9, 6, ["#b4b4c6", "#8c8c9c"], 4, 0.6);
+  toast(countItem("knallschaedel") ? "Klingt hohl. Wirf einen Knallschädel davor und renn weg." : "Klingt hohl. Von Hand kommst du da nicht rein, den müsste man sprengen.", 2800);
+}
+function openRock(found, cx, cy) {
+  breakRock(found, cx, cy); const zone = tileAt(found.left, found.top).zone;
+  for (const [id, count] of rollLoot("hort", zone)) dropItem(id, count, cx, cy); sound("chest"); burst(cx, cy, 8, ["#ffd866", "#e89838"], 12, 1);
+  if (Math.random() < 0.28) { spawnFoe(["moosling", "verlorener", "egelbrut", "maskentraeger"][zone], cx, cy, { level: zone, hunt: true }); toast("Da drin hat jemand gewohnt.", 2200); }
+  save();
+}
+RUIN_PARTS.bruch = { art: "bruch", solid: true, variants: 2, blast: openNiche, use: ["Die Wand klingt hohl. Von Hand geht da nichts, das müsste man sprengen."] };
+CAVE_THINGS.X = "bruch";
+function hideNiche(cave, rows) { // eine Schatzkammer hinter einer rissigen Felswand. Sie steht erst im Plan, wenn die Wand weg ist.
+  const { left, top } = cave, at = (x, y) => rows[y]?.[x] ?? "", salt = n => mix(left + n, top, seed + 877); if (salt(0) > 0.5) return;
+  const spots = [];
+  for (let y = 11; y < CAVE_HIGH - 2; y++) for (let x = 5; x < CAVE_WIDE - 5; x++) {
+    if (at(x, y) !== "." || !".mpS".includes(at(x, y + 1))) continue;
+    let solid = true; for (let j = y - 8; j < y && solid; j++) for (let i = x - 3; i <= x + 3 && solid; i++) if (at(i, j) !== "#") solid = false;
+    if (solid) spots.push([mix(x, y, left + 878), x, y]);
+  }
+  if (!spots.length) return;
+  const [, x, y] = spots.sort((a, b) => a[0] - b[0])[0], key = left + x + "," + (top + y - 1), grid = rows.map(row => [...row]);
+  for (const [i, j, letter] of [[0, 1, "."], [0, 2, "."], ...[-1, 0, 1].flatMap(i => [3, 4, 5].map(j => [i, j, "."])), [0, 5, "C"], [-1, 5, salt(1) < 0.5 ? "y" : "S"], [1, 5, salt(2) < 0.5 ? "y" : "u"]]) grid[y - j][x + i] = letter;
+  cave.niche = { x: left + x, y: top + y - 1, rows: grid.map(row => row.join("")), chest: [left + x, top + y - 5] };
+  if (taken.has(key)) { cave.plan.rows = cave.niche.rows; cave.chests.push(cave.niche.chest); return; }
+  const shut = [...rows[y - 1]]; shut[x] = "X"; cave.plan.rows = rows.map((row, j) => j === y - 1 ? shut.join("") : row);
+}
+function openNiche(x, y) {
+  const cave = inside; if (!cave?.niche || cave.niche.x !== x || cave.niche.y !== y) return;
+  taken.add(x + "," + y); cave.plan.rows = cave.niche.rows; cave.chests.push(cave.niche.chest);
+  for (let j = y - 7; j <= y + 1; j++) for (let i = x - 3; i <= x + 3; i++) refreshTile(i, j);
+  for (let j = y - 9; j <= y + 2; j += 1) for (let i = x - 4; i <= x + 4; i += 1) { const chunk = chunks.get(Math.floor(i / CHUNK) + "," + Math.floor(j / CHUNK)); if (chunk?.image) { chunk.image.width = 0; chunk.image = null; } }
+  burst(x * TILE + 8, y * TILE + 8, 10, ["#b4b4c6", "#8c8c9c", "#64647a", "#40404e"], 26, 1.8); sound("break"); shakeScreen(6); flow.ready = false; announce("Dahinter ist ein Raum!", 2600); save();
+}
+
+// TOTENGRIFF
+const holdsHand = (x, y) => { const tile = tileAt(x, y); return isSolid(x, y) && !(tile.ground === "water" && !tile.object); };
+function handWay(angle) { // wo die Hand zupackt und wo du landest
+  const [fx, fy] = feet(), dx = Math.cos(angle), dy = Math.sin(angle), most = inView(angle, HAND_FAR) + 8;
+  for (let n = 8; n <= most; n += 2) {
+    const x = fx + dx * n, y = fy + dy * n; if (!holdsHand(Math.floor(x / TILE), Math.floor(y / TILE))) continue;
+    for (let back = 0; back <= 36 && n - back > 6; back += 2) for (const side of [0, 4, -4, 8, -8]) { const lx = Math.round(x - dx * back - dy * side - 8), ly = Math.round(y - dy * back + dx * side - 11); if (!blocked(lx, ly)) return { x, y, far: n, land: [lx, ly] }; }
+    return { x, y, far: n, land: null };
+  }
+  return { x: fx + dx * most, y: fy + dy * most, far: most, land: null, air: true };
+}
+function bestWay(angle) { let first = null; for (const turn of [0, 0.06, -0.06, 0.12, -0.12]) { const way = handWay(angle + turn); first ??= way; if (way.land) return { ...way, angle: angle + turn }; } return { ...first, angle }; } // hilft ein bisschen beim Zielen
+function sendHand({ angle, foe }) {
+  const way = foe && !foe.straw ? { far: HAND_FAR, land: null, air: true, angle } : bestWay(angle), [fx, fy] = feet();
+  hand = { state: "out", x: fx, y: fy, dx: Math.cos(way.angle), dy: Math.sin(way.angle), far: 8, way, t: 0, load: [], foe: null }; sound("hookout"); lookAt(way.angle);
+}
+function updateHand() {
+  if (!hand) return;
+  const [fx, fy] = feet(), { way } = hand; hand.t++;
+  if (vitals.dead || hand.t > 200) { hand = null; return; }
+  for (const drop of hand.load) { drop.x = hand.x; drop.y = hand.y; drop.t = 0; drop.vx = drop.vy = 0; }
+  if (hand.state === "out") {
+    hand.far += 6.5; hand.x = fx + hand.dx * hand.far; hand.y = fy + hand.dy * hand.far;
+    const foe = foes.find(one => aimable(one) && !one.phantom && Math.hypot(one.x - hand.x, one.y - hand.y) < one.r + 8); if (foe) { grabFoe(foe); return; }
+    for (const drop of drops) if (!hand.load.includes(drop) && Math.hypot(drop.x - hand.x, drop.y - hand.y) < 11) hand.load.push(drop);
+    const tx = Math.floor(hand.x / TILE), ty = Math.floor(hand.y / TILE), item = itemAt(tx, ty); if (item) { taken.add(tx + "," + ty); dropItem(item, 1, fx, fy); const drop = drops.at(-1); drop.x = hand.x; drop.y = hand.y; hand.load.push(drop); save(); }
+    if (hand.far < way.far) return;
+    if (way.air) { hand.state = "back"; return; }
+    hand.x = way.x; hand.y = way.y; sound("hookhit", hand); burst(way.x, way.y, 8, ["#f0ece0", "#b8a888", "#8c7c64"], 5, 0.8);
+    if (way.land && Math.hypot(way.land[0] - hero.x, way.land[1] - hero.y) > 9) { hand.state = "pull"; hand.t = 0; sound("hookpull"); }
+    else { hand.state = "back"; if (!way.land) toast("Da drüben ist kein Platz zum Stehen.", 1600); }
+  } else if (hand.state === "pull") { // du fliegst
+    const dx = way.land[0] - hero.x, dy = way.land[1] - hero.y, far = Math.hypot(dx, dy); vitals.safe = Math.max(vitals.safe, clock + 6); wayRest = true;
+    if (far > 4.4) { hero.x += dx / far * 4.2; hero.y += dy / far * 4.2; if (hand.t % 3 === 0) { const tx = Math.floor((hero.x + 8) / TILE), ty = Math.floor((hero.y + 13) / TILE); if (openWater(tx, ty)) burst(hero.x + 8, hero.y + 14, 0, ["#a8c0e4", "#e4f0ff"], 2, 0.5); } return; }
+    hero.x = way.land[0]; hero.y = way.land[1]; hand = null; sound("thud", null, 0.4); burst(hero.x + 8, hero.y + 14, 0, ["#988068", "#6c584a"], 6, 0.7);
+  } else if (hand.state === "drag") { // ein leichtes Monster kommt mit
+    const { foe } = hand, dx = fx - foe.x, dy = fy - foe.y, far = Math.hypot(dx, dy); if (foe.gone || far < foe.r + 14 || hand.t > 60) { if (!foe.gone) stunFoe(foe, 44); hand = null; return; }
+    foe.x += dx / far * 5; foe.y += dy / far * 5; foe.stun = 60; foe.t = 0; hand.x = foe.x; hand.y = foe.y - 6;
+  } else { // zurück zur Hand
+    const dx = fx - hand.x, dy = fy - hand.y, far = Math.hypot(dx, dy); if (far < 12) { hand = null; return; }
+    hand.x += dx / far * Math.min(far, 8); hand.y += dy / far * Math.min(far, 8);
+  }
+}
+function grabFoe(foe) {
+  sound("hookhit", foe); foe.hurt(TOOLS[weaponFor()].power * 0.4, 0, 0, { type: "hook" }); if (foe.gone) { hand.state = "back"; return; }
+  if (foe.boss || foe.kind.weight >= 2.5) { if (!foe.boss) stunFoe(foe, 34); hand.state = "back"; return; } // zu schwer, der zuckt nur
+  stunFoe(foe, 60); Object.assign(hand, { state: "drag", foe, t: 0 }); sound("hookpull");
+}
+function updateFern() { updateLookOut(); updateBombs(); updateGroundFires(); updateHand(); for (const scorch of scorches) scorch.t++; if (scorches[0]?.t > 60 * 60) scorches.shift(); }
+
+// ZEICHNEN: alles aus denselben Pixeln, für jede Richtung einmal gemalt und dann gemerkt
+const turnImages = new Map(), TURNS = 32;
+function turned(name, angle, paint, size = 26, tones) { // paint(Maler, Mitte, Richtung x, y)
+  const n = loop(Math.round(angle / 6.2832 * TURNS), TURNS), key = name + n; let image = turnImages.get(key);
+  if (!image) { const p = new Painter(size, size), a = n / TURNS * 6.2832; paint(p, size / 2, Math.cos(a), Math.sin(a) * 0.86); turnImages.set(key, image = toImage(p.outline().rows, tones ? withTones(tones) : {})); }
+  return image;
+}
+const arrowTurned = (look, angle) => turned(look, angle, (p, m, dx, dy) => { const { head, wing, shaft } = ARROW_LOOKS[look]; for (let s = -6; s <= 4; s += 0.5) p.put(m + dx * s, m + dy * s, shaft[s > -1 ? 0 : 1]); for (const side of [-1, 1]) for (const s of [-6, -5, -4]) p.put(m + dx * s - dy * side * 1.2, m + dy * s + dx * side * 1.2, wing[s % 2 ? 0 : 1]); for (let s = 4.5; s <= 7; s += 0.5) { p.put(m + dx * s, m + dy * s, head[0]); if (s < 6) p.put(m + dx * s - dy, m + dy * s + dx, head[1]); } }, 22);
+const bowTurned = (id, angle, pull) => turned(id + pull, angle, (p, m, dx, dy) => {
+  const { wrap, string, eye } = BOW_LOOKS[id], spot = (s, more = 0) => { const ahead = 3.4 - s * s * (5 + pull * 0.7) + more, aside = s * (8.4 - pull * 0.45); return [m + dx * ahead - dy * aside, m + dy * ahead + dx * aside]; }, nock = [m - dx * (1.6 + pull * 1.7), m - dy * (1.6 + pull * 1.7)];
+  for (const s of [-1, 1]) p.line(...spot(s), ...nock, string);
+  for (let s = -1; s <= 1; s += 0.03) { const key = Math.abs(s) < 0.16 ? wrap : Math.abs(s) > 0.86 ? ["M", "c"] : ["c", "C"]; p.put(...spot(s, 0.9), key[1]); p.put(...spot(s), key[0]); }
+  if (eye) p.put(...spot(0, 0.5), "8");
+}, 28, BOW_LOOKS[id].tones);
+const handTurned = (angle, open) => turned("hand" + open, angle, (p, m, dx, dy) => {
+  bone(p, m - dx * 5, m - dy * 5, m - dx * 1.5, m - dy * 1.5, 2, 2.4, ["w", "e", "E"]); ball(p, m, m, 2.4, 2.3, ["w", "e", "E"], 0);
+  for (const side of [-1, 0, 1]) { const wide = open ? 2.6 : 1.4, x = m + dx * 3 - dy * side * wide, y = m + dy * 3 + dx * side * wide; p.line(m + dx, m + dy, x, y, "e"); p.line(x, y, x + dx * 2.4 + dy * side * (open ? 0.4 : 1.4), y + dy * 2.4 - dx * side * (open ? 0.4 : 1.4), "w"); }
+}, 20);
+const fistAt = (x, y) => { ctx.fillStyle = COLORS.k; ctx.fillRect(x - 2, y - 1, 4, 3); ctx.fillStyle = heroTone("s"); ctx.fillRect(x - 1, y - 1, 2, 2); };
+function drawGear(x, y) { // was die Figur davon in der Hand hat
+  const gear = gearOf(); if (!gear || vitals.dead || roll || swing) return;
+  const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
+  if (gear === "bow") {
+    const id = slots[selected].id;
+    if (!aim) { const tilt = { right: 0.5, left: 2.64, down: 0.9, up: 2.2 }[hero.dir], image = bowTurned(id, tilt, 0); ctx.drawImage(image, x + hx - 14, y + hy - 13 + bob); fistAt(x + hx, y + hy + bob); return; }
+    const share = Math.max(0, Math.min(1, aim.t / BOW_FULL)), pull = Math.round(share * 3), dx = Math.cos(aim.angle), dy = Math.sin(aim.angle) * 0.86, cx = Math.round(x + 8 + dx * 7), cy = Math.round(y + 9 + dy * 7), shiver = aim.t > BOW_FULL + 50 && (clock >> 1) % 2 ? 1 : 0, look = slots[quiver()]?.id;
+    ctx.drawImage(bowTurned(id, aim.angle, pull), cx - 14 + shiver, cy - 14);
+    if (look) { const image = arrowTurned(look, aim.angle), back = 2 - pull * 1.7; ctx.drawImage(image, Math.round(cx + dx * (back + 3)) - 11 + shiver, Math.round(cy + dy * (back + 3)) - 11); if (ITEMS[look].fire && !inRain()) { ctx.fillStyle = (clock >> 2) % 2 ? "#ffd866" : "#ff9840"; ctx.fillRect(Math.round(cx + dx * (back + 10)) - 1, Math.round(cy + dy * (back + 10)) - 2, 2, 3); addLight("candle", hero.x + 8 + dx * 14, hero.y + 8 + dy * 14); } }
+    fistAt(Math.round(cx + dx * 3), Math.round(cy + dy * 3)); fistAt(Math.round(cx - dx * (1.6 + pull * 1.7)), Math.round(cy - dy * (1.6 + pull * 1.7)));
+    if (aim.t >= BOW_FULL && aim.t <= BOW_FULL + BOW_SNAP) { const px = Math.round(cx + dx * 11), py = Math.round(cy + dy * 11); ctx.fillStyle = "#fffbe8"; ctx.fillRect(px - 2, py, 5, 1); ctx.fillRect(px, py - 2, 1, 5); }
+    return;
+  }
+  if (gear === "bomb") { const up = aim ? 11 : 0, side = aim ? 0 : { right: 2, left: -2, down: 0, up: 0 }[hero.dir]; ctx.drawImage(fernImages[aim ? (clock >> 2) % 2 ? "bombLit" : "bomb" : "small"], x + (aim ? 2 : hx - 5 + side), y + hy - 7 - up - (aim ? 5 : 0) + bob); if (!aim) fistAt(x + hx + side, y + hy + 3 + bob); return; } // beim Zielen hält er ihn über den Kopf
+  if (!hand) { const angle = aim ? aim.angle : { right: 0.3, left: 2.84, down: 1.4, up: -1.4 }[hero.dir]; ctx.drawImage(handTurned(angle, !!aim), x + hx - 10, y + hy - 11 + bob); fistAt(x + hx, y + hy + bob); }
+}
+function drawArrow(shot) {
+  const px = Math.round(shot.x - camera.x), py = Math.round(shot.y - camera.y), wobble = shot.stuck > 12 ? Math.sin(shot.stuck * 1.6) * (shot.stuck - 12) * 0.012 : 0;
+  if (!shot.stuck) { ctx.fillStyle = COLORS._; ctx.fillRect(px - 3, py, 6, 1); }
+  ctx.drawImage(arrowTurned(shot.look, Math.atan2(shot.dy, shot.dx) + wobble), px - 11, py - 11 - Math.round(shot.z)); if (shot.fire) addLight("torch", shot.x, shot.y - shot.z);
+}
+function drawBomb(bomb) {
+  const px = Math.round(bomb.x - camera.x), py = Math.round(bomb.y - camera.y), left = bomb.fuse - bomb.t, lit = left < 34 ? (clock >> 1) % 2 : (clock >> 3) % 2;
+  if (bomb.sunk) { if (bomb.t % 12 === 0) splash(bomb.x, bomb.y, 2); return; }
+  ctx.fillStyle = COLORS._; ctx.fillRect(px - 5, py - 1, 10, 3); const image = lit ? fernImages.bombLit : fernImages.bomb; ctx.drawImage(image, px - 6 + (left < 20 ? (clock % 2 ? 1 : -1) : 0), py - 12 - Math.round(bomb.z)); addLight("candle", bomb.x, bomb.y - bomb.z - 8);
+}
+function drawGroundFire(flame) { const px = Math.round(flame.x - camera.x), py = Math.round(flame.y - camera.y), high = Math.min(1, (flame.life - flame.t) / 60) * (5 + (clock >> 2) % 3); ctx.fillStyle = "#e8541c"; ctx.fillRect(px - 4, py - 2, 8, 3); ctx.fillStyle = "#ff9840"; ctx.fillRect(px - 3, py - 2 - high * 0.6, 6, high * 0.6 + 2); ctx.fillStyle = "#ffd866"; ctx.fillRect(px - 1 + (clock >> 3) % 2, py - 1 - high, 2, high); addLight("torch", flame.x, flame.y - 4); }
+function drawScorches() { for (const { x, y, t, wet } of scorches) { const px = Math.round(x - camera.x), py = Math.round(y - camera.y); if (t < 14) addLight("fire", x, y); if (wet || px < -30 || py < -30 || px > viewW + 30 || py > viewH + 30) continue; ctx.globalAlpha = 0.5 * Math.min(1, (3600 - t) / 600); ctx.fillStyle = "#15121c"; for (let j = -9; j <= 9; j++) { const half = Math.round(Math.sqrt(81 - j * j) * 1.4 + mix(j + 9, Math.round(x), 879) * 5); ctx.fillRect(px - half, py + Math.round(j * 0.75), half * 2, 1); } ctx.globalAlpha = 1; } }
+function drawBlasts() { // Feuerball und Qualm, über der Dunkelheit
+  for (const { x, y, t, wet } of scorches) {
+    if (t > 34) continue;
+    const px = Math.round(x - camera.x), py = Math.round(y - 8 - camera.y), disc = (cx, cy, r, tone, salt) => { ctx.fillStyle = tone; for (let j = -r; j <= r; j += 2) { const half = Math.round(Math.sqrt(Math.max(0, r * r - j * j)) + mix(j + 50, salt, 880) * 4 - 1); if (half > 0) ctx.fillRect(cx - (half >> 1 << 1), cy + Math.round(j * 0.85 / 2) * 2, half >> 1 << 2, 2); } };
+    if (t < 12) { const r = Math.round(8 + 24 * (1 - (1 - t / 12) ** 2)), [out, mid, core] = wet ? ["#5c80a0", "#a8c0e4", "#f4f9ff"] : ["#e8541c", "#ff9840", "#fff4c0"]; ctx.globalAlpha = t < 8 ? 1 : 1 - (t - 8) / 5; disc(px, py, r, out, 1); disc(px, py - 1, Math.round(r * 0.78), mid, 2); if (t < 7) disc(px, py - 2, Math.round(r * (0.62 - t * 0.05)), core, 3); }
+    if (t > 5 && !wet) for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3, far = 10 + t * 0.7, r = Math.round(9 - Math.abs(t - 16) * 0.32 - i % 3); if (r < 2) continue; ctx.globalAlpha = Math.max(0, 0.75 * (1 - t / 34)); disc(Math.round(px + Math.cos(a) * far), Math.round(py + Math.sin(a) * far * 0.7 - t * 0.7), r, i % 2 ? "#332d3c" : "#4a4656", i); }
+    ctx.globalAlpha = 1;
+  }
+}
+function drawFernRows() { for (const bomb of bombs) inRow(bomb.y, () => drawBomb(bomb)); for (const flame of groundFires) inRow(flame.y, () => drawGroundFire(flame)); if (hand) inRow(Math.max(hand.y, hero.y + 12), drawHand); }
+function drawHand() { // Seil und Hand
+  const x0 = Math.round(hero.x + 8 - camera.x), y0 = Math.round(hero.y + 9 - camera.y), x1 = Math.round(hand.x - camera.x), y1 = Math.round(hand.y - 8 - camera.y), n = Math.ceil(Math.hypot(x1 - x0, y1 - y0)), slack = hand.state === "back" ? 5 : 0;
+  for (const [more, tone] of [[1, "#15121c"], [0, null]]) for (let i = 0; i <= n; i++) { const s = i / n, x = Math.round(x0 + (x1 - x0) * s), y = Math.round(y0 + (y1 - y0) * s + Math.sin(s * 9 - clock / 3) * slack * s * (1 - s) * 2); ctx.fillStyle = tone ?? (i % 4 < 2 ? "#d8b868" : "#a88444"); ctx.fillRect(x - more, y - more, 1 + more * 2, 1 + more * 2); }
+  const image = handTurned(Math.atan2(hand.dy, hand.dx), hand.state === "out"); ctx.drawImage(image, x1 - 10, y1 - 10);
+}
+function drawAim() { // Hilfslinie beim Zielen, liegt über der Dunkelheit
+  drawBlasts();
+  if (!aim || aim.t < 1) return;
+  const [fx, fy] = feet(), ox = Math.round(hero.x + 8 - camera.x), oy = Math.round(hero.y + 7 - camera.y), blink = (clock >> 3) % 2;
+  if (aim.foe) { const { x, y, z, r, kind } = aim.foe, cx = Math.round(x - camera.x), cy = Math.round(y - z - camera.y), w = r + 5, h = Math.min(44, kind.tall) + 6; ctx.fillStyle = aim.gear === "bow" && aim.t >= BOW_FULL ? "#ffd866" : "#f0ece0"; for (const [sx, sy] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const px = cx + sx * w, py = cy + 3 - sy * h; ctx.fillRect(sx < 0 ? px : px - 3, py, 4, 1); ctx.fillRect(px, sy ? py : py - 3, 1, 4); } }
+  if (aim.gear === "bomb") { const [x, y] = throwSpot(), px = Math.round(x - camera.x), py = Math.round(y - camera.y); ctx.fillStyle = blink ? "#ff9840" : "#ffd866"; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283 + clock / 60; if (i % 4 < 2) ctx.fillRect(Math.round(px + Math.cos(a) * BLAST), Math.round(py + Math.sin(a) * BLAST * 0.8), 2, 1); } ctx.fillRect(px - 2, py, 5, 1); ctx.fillRect(px, py - 2, 1, 5); return; }
+  if (aim.gear === "hook" && !aim.foe) { const way = bestWay(aim.angle), px = Math.round(way.x - camera.x), py = Math.round(way.y - 6 - camera.y), good = !!way.land; dots(ox, oy, px, py, good ? "#d8b868" : "#8c7c64"); ctx.fillStyle = good ? "#ffd866" : "#c8323f"; if (good) { ctx.fillRect(px - 3, py - 3, 3, 1); ctx.fillRect(px - 3, py - 3, 1, 3); ctx.fillRect(px + 2, py - 3, 3, 1); ctx.fillRect(px + 4, py - 3, 1, 3); ctx.fillRect(px - 3, py + 4, 3, 1); ctx.fillRect(px + 2, py + 4, 3, 1); } else for (let i = -2; i < 3; i++) { ctx.fillRect(px + i, py + i, 1, 1); ctx.fillRect(px + i, py - i, 1, 1); } return; }
+  const far = aim.foe ? Math.hypot(aim.foe.x - fx, aim.foe.y - fy) - aim.foe.r : aim.gear === "bow" ? AIM_RANGE * (0.6 + 0.4 * Math.min(1, aim.t / BOW_FULL)) : HAND_FAR; dots(ox, oy, ox + Math.cos(aim.angle) * far, oy + Math.sin(aim.angle) * far, "#b8a888");
+}
+function dots(x0, y0, x1, y1, tone) { const far = Math.hypot(x1 - x0, y1 - y0), step = 7, from = 16 + clock / 5 % step; ctx.fillStyle = tone; for (let n = from; n < far; n += step) ctx.fillRect(Math.round(x0 + (x1 - x0) * n / far), Math.round(y0 + (y1 - y0) * n / far), 1, 1); }
+
+HELP["Kämpfen"].splice(5, 0,
+  ["Bogen", "Leg ihn in den Gürtel und wähl ihn aus, dann schießt die große Taste. Gedrückt halten spannt, loslassen schießt. Lässt du genau beim Aufblitzen los, sitzt der Schuss besser. Du kannst auch einfach auf ein Monster tippen.", "Es fliegt immer der Pfeil, der im Rucksack am weitesten vorne liegt. Viele kannst du danach wieder aufheben. Wer dich noch nicht bemerkt hat, den trifft es härter."],
+  ["Knallschädel", "Je länger du hältst, desto weiter fliegt er. Danach hast du gut eine Sekunde. Er sprengt Felsen, Erz und Wände, und zwar auch deine eigenen. Hat ein großer Felsen oder eine Höhlenwand Risse, ist dahinter etwas versteckt.", "Im Wasser geht das auch. Dann regnet es Fisch."],
+  ["Totengriff", "Zeig mit dem Steuerkreis in eine Richtung und lass die Taste los. Die Hand packt Bäume, Felsen und Wände und zieht dich hin, auch über Wasser. Leichte Monster und Sachen vom Boden holt sie zu dir. Steht am Ende der Linie ein rotes Kreuz, findet sie keinen Halt."]);
+
+// ===== 11T-WAFFEN =====
+// HAMMER, SENSE UND SPEER: Sie liegen auf derselben Taste wie das Schwert, schlagen aber anders zu und haben eigene Kombos.
+// Genommen wird, was man im Rucksack oder Gürtel zuletzt angetippt hat.
+Object.assign(SWINGS, {
+  // Hammer: langsam, dafür fliegt alles weg oder taumelt. crush = zerschlägt auch Felsen vor dir
+  ram: { time: 21, hit: 8, cancel: 15, flat: true, turn: [[0, 14], [0.3, 0], [1, 0]], reach: [[0, -6], [0.4, 9], [0.65, 8], [1, 0]], line: [28, 11], mult: 1.05, knock: 3.6, push: 4, deep: true },
+  smash: { time: 34, hit: 17, cancel: 27, turn: [[0, 80], [0.36, 168], [0.5, -32], [0.74, -28], [1, 40]], line: [34, 15], mult: 2.3, knock: 3, push: 5, shake: 5, freeze: 4, heavy: true, crush: true, dust: true, deep: true },
+  quake: { time: 42, hit: 22, cancel: 34, turn: [[0, 80], [0.42, 172], [0.54, -38], [0.85, -34], [1, 40]], arc: [48, 181], mult: 1.9, knock: 3.5, shake: 9, freeze: 5, ring: true, heavy: true, crush: true, dust: true, deep: true },
+  nails: { time: 42, hit: [8, 20, 33], cancel: 36, turn: [[0, 60], [0.12, 125], [0.2, -30], [0.32, 110], [0.48, -30], [0.62, 160], [0.79, -36], [1, 20]], line: [32, 14], mult: 1.35, knock: 0.6, push: 2, shake: 3, heavy: true, crush: true, dust: true, deep: true },
+  coffin: { time: 45, hit: 26, cancel: 38, turn: [[0, 80], [0.45, 176], [0.6, -34], [0.85, -30], [1, 40]], line: [40, 19], mult: 3.8, knock: 5, push: 24, hop: 15, shake: 10, freeze: 7, heavy: true, crush: true, dust: true, deep: true },
+  bell: { time: 39, hit: [9, 26], cancel: 33, flat: true, turn: [[0, 100], [0.08, 128], [0.28, -92], [0.42, -112], [0.68, 104], [0.78, 114], [1, 70]], arc: [36, 100], mult: 1.7, knock: 2.6, push: 3, trail: [4, 30], shake: 4, heavy: true, bell: 92, deep: true },
+  slide: { time: 63, hit: [13, 31, 51], cancel: 55, turn: [[0, 80], [0.12, 165], [0.21, -34], [0.3, 60], [0.42, 165], [0.5, -34], [0.6, 60], [0.72, 170], [0.82, -38], [1, 40]], arc: [38, 181], grow: 9, mult: 1.6, knock: 2.5, shake: 7, freeze: 3, ring: true, heavy: true, crush: true, dust: true, push: 5, deep: true },
+  // Sense: weite Bögen, mäht Büsche und reife Felder
+  cut: { time: 17, hit: 6, cancel: 11, flat: true, swap: true, turn: [[0, 78], [0.2, 96], [0.6, -60], [1, -40]], lift: [[0, 0.15], [1, 0.05]], arc: [33, 62], mult: 0.8, knock: 0.7, push: 2, trail: [3, 12], reap: true },
+  mow: { time: 25, hit: 9, cancel: 17, flat: true, swap: true, turn: [[0, 118], [0.18, 140], [0.6, -118], [0.75, -126], [1, -70]], lift: [[0, 0.2], [0.5, 0], [1, 0.1]], arc: [41, 112], mult: 1.2, knock: 1.4, push: 2, trail: [4, 18], reap: true },
+  whirl: { time: 35, hit: [12, 23], cancel: 29, flat: true, spin: true, turn: [[0, 110], [0.1, 130], [0.84, -590], [1, -600]], arc: [44, 181], mult: 1.1, knock: -1.6, trail: [4, 31], shake: 2, reap: true },
+  straw: { time: 42, hit: [5, 15, 25, 35], cancel: 37, flat: true, turn: [[0, 80], [0.12, -70], [0.24, -80], [0.36, 70], [0.48, 80], [0.6, -70], [0.7, -80], [0.86, 100], [1, 70]], arc: [35, 78], mult: 0.9, knock: 0.6, push: 8, trail: [3, 38], reap: true },
+  hang: { time: 38, hit: [9, 25], cancel: 32, flat: true, turn: [[0, 20], [0.14, 30], [0.3, -20], [0.48, 128], [0.72, -110], [1, -70]], reach: [[0, 0], [0.2, 10], [0.36, -4], [1, 0]], arc: [48, 58], mult: 1.9, knock: -2.6, trail: [16, 30], freeze: 4, behead: 0.22, tint: "#f07078", reap: true },
+  waltz: { time: 42, hit: [8, 17, 26, 35], cancel: 37, flat: true, spin: true, turn: [[0, 90], [1, -1350]], arc: [38, 181], mult: 0.85, knock: 0.6, dash: [4, 36, 1.9], trail: [3, 40], reap: true },
+  homing: { time: 30, hit: 10, cancel: 26, flat: true, turn: [[0, 110], [0.2, 140], [0.5, -90], [1, -60]], arc: [22, 60], mult: 1.4, knock: 1, shot: "scythe", reap: true },
+  // Speer: weit weg bleiben. tip = mit der Spitze getroffen zählt mehr
+  poke: { time: 17, hit: 6, cancel: 11, flat: true, turn: [[0, 6], [0.3, 0], [1, 0]], reach: [[0, -8], [0.36, 11], [0.6, 10], [1, 0]], line: [48, 6], mult: 1, knock: 0.9, push: 2, tip: 1.35 },
+  pole: { time: 23, hit: 9, cancel: 16, flat: true, swap: true, turn: [[0, 90], [0.2, 110], [0.6, -70], [1, -50]], arc: [40, 72], mult: 0.9, knock: 4.2, push: 1, trail: [4, 15] },
+  rush: { time: 31, hit: [6, 10, 14, 18], cancel: 25, flat: true, turn: [[0, 6], [1, 0]], reach: [[0, -6], [0.15, 10], [0.75, 10], [1, 0]], line: [40, 11], mult: 1.9, knock: 1.6, dash: [4, 18, 5.2], once: true, shake: 2 },
+  pins: { time: 41, hit: [4, 9, 14, 19, 24, 32], cancel: 36, flat: true, turn: [[0, 0], [0.1, 8], [0.22, -11], [0.34, 9], [0.46, -8], [0.58, 6], [0.78, 0], [1, 0]],
+    reach: [[0, -5], [0.1, 11], [0.16, -4], [0.22, 11], [0.28, -4], [0.34, 11], [0.4, -4], [0.46, 11], [0.52, -4], [0.58, 11], [0.66, -7], [0.78, 14], [1, 0]], line: [50, 10], mult: 0.76, knock: 0.3, push: 2, tip: 1.35 },
+  skewer: { time: 38, hit: 15, cancel: 31, flat: true, turn: [[0, 10], [0.3, 4], [0.42, 0], [1, 0]], reach: [[0, 0], [0.3, -10], [0.42, 15], [0.7, 14], [1, 0]], line: [54, 8], mult: 3, knock: 7, push: 8, shake: 5, freeze: 6, heavy: true, tip: 1.2 },
+  mill: { time: 46, hit: [8, 17, 26, 35], cancel: 40, flat: true, spin: true, turn: [[0, 90], [1, -1350]], arc: [42, 181], mult: 0.8, knock: 2.4, trail: [3, 44], sweep: 50 },
+  dive: { time: 58, hit: 41, cancel: 51, turn: [[0, 40], [0.3, 100], [0.62, 96], [0.72, -84], [0.88, -80], [1, 10]], arc: [36, 181], mult: 3.4, knock: 3.4, hop: 34, fly: [6, 40], shake: 10, freeze: 6, ring: true, heavy: true, dust: true },
+});
+// Jede Waffenart: kurz, lang, halten und vier eigene Kombos. Die geheimen Kombos gehen mit allem.
+const STYLES = {
+  sword: { name: "Schwert", tap: "stab", long: "slash", hold: "spin", combos: Object.fromEntries(Object.entries(COMBOS).filter(([, combo]) => !combo.secret)) },
+  hammer: { name: "Hammer", tap: "ram", long: "smash", hold: "quake", text: "Langsam, dafür taumelt jeder, den er trifft. Felsen haut er gleich mit klein.", moves: [["Rammstoß", "Schubst alles weg, was dir zu nahe kommt."], ["Wuchtschlag", "Von oben drauf. Wer getroffen wird, sieht erst mal Sterne."], ["Erdbeben", "Ein Schlag auf den Boden, und ringsum wackelt es."]], combos: {
+    "···": { name: "Nagelprobe", type: "nails", text: "Drei Schläge auf dieselbe Stelle, wie auf einen Nagel." },
+    "··–": { name: "Sargdeckel", type: "coffin", text: "Ein Satz nach vorne, und der Hammer kommt mit. Der härteste Schlag von allen." },
+    "–·–": { name: "Totenglocke", type: "bell", text: "Hin und her wie eine Glocke. Beim zweiten Mal taumelt alles in Hörweite." },
+    "–––": { name: "Bergrutsch", type: "slide", text: "Dreimal auf den Boden, und jede Welle geht weiter als die davor." },
+  } },
+  sense: { name: "Sense", tap: "cut", long: "mow", hold: "whirl", text: "Weite Bögen, gut gegen viele auf einmal. Büsche und reife Felder mäht sie im Vorbeigehen.", moves: [["Schnitt", "Schnell und breiter als mit dem Schwert."], ["Mahd", "Ein Halbkreis, der alles vor dir erwischt."], ["Erntekreis", "Zweimal rundherum. Zieht sie zu dir heran."]], combos: {
+    "···": { name: "Strohtod", type: "straw", text: "Vier Schnitte im Gehen, links, rechts, links, rechts." },
+    "··–": { name: "Henkersmahl", type: "hang", text: "Heranziehen, ausholen, ab. Wer fast hinüber ist, ist danach ganz hinüber." },
+    "–·–": { name: "Totentanz", type: "waltz", text: "Du drehst dich mitten durch sie durch. Dabei trifft dich keiner." },
+    "–––": { name: "Heimkehrer", type: "homing", text: "Du wirfst die Sense. Keine Sorge, die kommt zurück." },
+  } },
+  speer: { name: "Speer", tap: "poke", long: "pole", hold: "rush", text: "Der längste Arm im Wald. Mit der Spitze trifft er am härtesten, also bleib auf Abstand.", moves: [["Stich", "Kommt doppelt so weit wie ein Schwert."], ["Stangenhieb", "Mit dem Stiel zur Seite. Hält sie dir vom Leib."], ["Sturmlauf", "Augen zu und durch. Spießt auf dem Weg alles auf."]], combos: {
+    "···": { name: "Nadelkissen", type: "pins", text: "Sechs Stiche, der letzte sitzt am tiefsten." },
+    "··–": { name: "Aufgespießt", type: "skewer", text: "Weit ausholen, einmal durch. Danach liegt er ein ganzes Stück weiter hinten." },
+    "–·–": { name: "Windmühle", type: "mill", text: "Der Speer kreist um dich. Was geflogen kommt, prallt ab." },
+    "–––": { name: "Himmelssturz", type: "dive", text: "Hochspringen und mit der Spitze voran auf den Nächsten drauf." },
+  } },
+};
+const styleOf = id => STYLES[TOOLS[id]?.style ?? "sword"];
+const comboFor = rhythm => { const combo = COMBOS[rhythm]; return combo?.secret ? combo : styleOf(swordFor()).combos[rhythm]; };
+
+const WEAPONS = {
+  kieselfaust: ["hammer", "Kieselfaust", "Ein Stein am Stiel. Langsam, aber wen er trifft, der taumelt.", 2, 3.8, ["werkbank"], { pebble: 14, lindrelholz: 3 }],
+  greybrecher: ["hammer", "Greybrecher", "Hammer aus Greyeisen. Haut Monster um und Felsen gleich mit.", 4, 10.5, ["harzofen"], { greyeisenbarren: 5, eldgreyholz: 3 }],
+  blutstampfer: ["hammer", "Blutstampfer", "Hammer aus Blutstein. Treffer geben dir etwas Leben zurück.", 5, 17, ["ritualaltar"], { blutsteinbarren: 6, greyredholz: 3 }],
+  seelenamboss: ["hammer", "Seelenamboss", "Hammer aus Aurit. Der Boden merkt sich jeden Schlag.", 6, 27, ["ritualaltar"], { auritbarren: 7, aurgreyholz: 3 }],
+  moosmaeher: ["sense", "Moosmäher", "Sense aus Mooskupfer. Trifft breit und vergiftet manchmal.", 3, 6, ["werkbank"], { mooskupferbarren: 4, lindrelholz: 5 }],
+  greymahd: ["sense", "Greymahd", "Sense aus Greyeisen. Mit den Zacken bleibt sie überall hängen.", 4, 9.6, ["harzofen"], { greyeisenbarren: 4, eldgreyholz: 5 }],
+  bluternte: ["sense", "Bluternte", "Sense aus Blutstein. Jeder Schnitt gibt dir etwas Leben.", 5, 15.5, ["ritualaltar"], { blutsteinbarren: 5, greyredholz: 5 }],
+  seelenmahd: ["sense", "Seelenmahd", "Sense aus Aurit. Damit mäht man mehr als nur Gras.", 6, 25, ["ritualaltar"], { auritbarren: 6, aurgreyholz: 5 }],
+  dornlanze: ["speer", "Dornlanze", "Langer Ast mit Spitze. Hält dir alles ein Stück vom Leib.", 1, 2.2, [], { stick: 8, pebble: 2 }],
+  greystachel: ["speer", "Greystachel", "Speer aus Greyeisen. Hinter der Spitze sitzt ein Widerhaken.", 4, 9.8, ["harzofen"], { greyeisenbarren: 3, eldgreyholz: 6 }],
+  blutstachel: ["speer", "Blutstachel", "Speer aus Blutstein. Jeder Stich gibt dir etwas Leben.", 5, 15.8, ["ritualaltar"], { blutsteinbarren: 4, greyredholz: 6 }],
+  seelenstachel: ["speer", "Seelenstachel", "Speer aus Aurit mit drei Spitzen. Eine trifft immer.", 6, 25.5, ["ritualaltar"], { auritbarren: 5, aurgreyholz: 6 }],
+};
+for (const [id, [style, name, text, level, power, at, needs]] of Object.entries(WEAPONS)) {
+  TOOLS[id] = { name, text, tool: "sword", style, level, power, tones: WEAPON_LOOKS[id].tones, handle: WEAPON_LOOKS[id].handle };
+  newItem(id, { ...TOOLS[id], stack: 1, art: weaponArt(id, style) }); RECIPES.push({ id, at, needs });
+}
+Object.assign(SOUNDS, {
+  heave: [0.5, 0, rush(240, 900, 0.3, 1, { attack: 0.16, q: 0.8 }), thump(90, 60, 0.12, 0.3, 0.1)],
+  crash: [0.72, 0.25, thump(110, 34, 0.32, 1.3), rush(800, 110, 0.3, 1.2, low), rush(2400, 900, 0.07, 0.8), ...series(3, i => [rush(chance(1300, 2300), 700, 0.04, 0.4, { at: 0.08 + i * 0.06 })])],
+  mow: [0.46, 0, rush(700, 3400, 0.24, 1, { attack: 0.1, q: 1 }), sing("triangle", 2300, 1500, 0.16, 0.08, { at: 0.06 })],
+  toll: [0.6, 0.8, sing("sine", 196, 194, 1.7, 0.9, { attack: 0.004 }), sing("sine", 415, 412, 1.2, 0.5, { attack: 0.004 }), sing("sine", 623, 618, 0.8, 0.3, { attack: 0.004 }), thump(160, 70, 0.07, 0.8)],
+  whirr: [0.3, 0, () => [rush(chance(900, 1300), 2200, 0.09, 0.9, { q: 2, attack: 0.03 })]],
+});
+const swingSound = type => { const { deep, reap } = SWINGS[type]; return deep ? "heave" : reap ? "mow" : ["stab", "flurry", "poke", "pins", "skewer", "rush"].includes(type) ? "stab" : "slash"; };
+
+function hopOf(now) { // wie hoch die Figur beim Sprungangriff ist
+  const { hop, fly, hit } = now ? SWINGS[now.type] : {}; if (!hop) return 0;
+  const from = fly?.[0] ?? 5, to = [].concat(hit)[0] - 1; return now.t <= from || now.t >= to ? 0 : Math.round(Math.sin((now.t - from) / (to - from) * Math.PI) * hop);
+}
+function flyStrike(now) { // Himmelssturz: der Nächste wird das Ziel, sonst geht es ein Stück nach vorne
+  const [from, to] = SWINGS[now.type].fly, [fx, fy] = feet(); if (now.t < from || now.t >= to) return;
+  if (!now.goal) { const foe = aimFoe(96), [dx, dy] = FACING[hero.dir]; now.goal = foe ? [foe.x, foe.y + 3] : [fx + dx * 44, fy + dy * 44]; now.foe = foe && !foe.straw ? foe : null; }
+  if (now.foe && !now.foe.gone && now.t < to - 8) now.goal = [now.foe.x, now.foe.y + 3];
+  const left = to - now.t, dx = (now.goal[0] - fx) / left, dy = (now.goal[1] - fy) / left; vitals.safe = Math.max(vitals.safe, clock + 6);
+  if (dx) moveAxis("x", dx, true); if (dy) moveAxis("y", dy, true); if (Math.abs(dx) + Math.abs(dy) > 0.3) lookAt(Math.atan2(dy, dx));
+}
+function styleStep(now) { // was während des Schlags dauernd passiert
+  const { fly, sweep } = SWINGS[now.type]; if (fly) flyStrike(now);
+  if (sweep) { const [fx, fy] = feet(); bolts = bolts.filter(bolt => { if (Math.hypot(bolt.x - fx, bolt.y - fy) > sweep) return true; for (let i = 0; i < 5; i++) spark(bolt.x, bolt.y); sound("parry", bolt, 0.6); return false; }); }
+}
+function styleStrike(now, hits) { // was beim Treffen noch dazukommt
+  const spec = SWINGS[now.type], [fx, fy] = feet(), [dx, dy] = FACING[hero.dir], n = [].concat(spec.hit).indexOf(now.t);
+  if (spec.dust) { const all = !!spec.arc, x = all ? fx : fx + dx * 24, y = all ? fy : fy + dy * 20; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, s = 0.7 + Math.random(); particles.push({ x: x + Math.cos(a) * 5, y: y + Math.sin(a) * 3, z: 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: 0.4 + Math.random() * 0.8, fall: 0.07, life: 16 + Math.random() * 10, color: ["#b8a888", "#8c7c64", "#64647a"][i % 3], size: 1 + i % 2 }); } sound("crash"); makeNoise(10); if (!all) rings.push({ x, y, t: 0, size: 20, life: 10, tint: "200, 190, 170" }); }
+  if (spec.crush) crushRocks(now, fx, fy);
+  if (spec.bell && n === 1) { sound("toll"); rings.push({ x: fx, y: fy, t: 0, size: spec.bell, life: 30, slow: true, tint: "255, 216, 102" }, { x: fx, y: fy, t: 0, size: spec.bell * 0.6, life: 22, slow: true, tint: "255, 216, 102" }); makeNoise(26); for (const foe of foes) if (touchable(foe) && !foe.boss && !foe.gone && Math.hypot(foe.x - fx, foe.y - fy) < spec.bell) stunFoe(foe, 80); }
+  if (spec.reap) reapField(spec, now);
+}
+function crushRocks(now, fx, fy) { // der Hammer nimmt Felsen mit, wenn sie weich genug sind
+  const spec = SWINGS[now.type], [dx, dy] = FACING[hero.dir], done = new Set(), all = !!spec.arc;
+  for (const [ax, ay] of all ? [[0, -1], [1, 0], [0, 1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[dx, dy]]) {
+    const x = Math.floor((fx + ax * 17) / TILE), y = Math.floor((fy + ay * 15) / TILE), found = harvestAt(x, y); if (!found || found.tool !== "pick" || found.tile.crack || done.has(found.key) || TOOLS[now.id].level < found.level) continue;
+    done.add(found.key); hitTarget({ target: { ...found, x, y }, id: now.id });
+  }
+}
+function reapField(spec, now) { // reife Pflanzen fallen beim Mähen gleich mit
+  const [fx, fy] = feet(), cx = Math.floor(fx / TILE), cy = Math.floor(fy / TILE);
+  for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) { const thing = placed.get(x + "," + y); if (thing?.id === "pflanze" && plantStage(thing) === 4 && inReach(spec, { x: x * TILE + 8, y: y * TILE + 10, r: 5 })) tendPlant(x, y); }
+}
+
+// Heimkehrer: die Sense fliegt weit nach vorne und dann zurück in die Hand
+const scytheOut = () => shots.some(shot => shot.kind === "scythe");
+function throwScythe(now) { const [dx, dy] = FACING[hero.dir], [fx, fy] = feet(); shots.push({ kind: "scythe", x: fx + dx * 12, y: fy + dy * 10, dx, dy, t: 0, life: 200, power: strikePower(now), done: new Set(), info: now, back: false }); }
+function flyScythe(shot) {
+  shot.t++; const [fx, fy] = feet();
+  if (!shot.back) { const speed = Math.max(0.4, 5 - shot.t * 0.16), nx = shot.x + shot.dx * speed, ny = shot.y + shot.dy * speed; if (stopsShot(Math.floor(nx / TILE), Math.floor(ny / TILE)) || shot.t > 28) { shot.back = true; shot.done.clear(); if (shot.t <= 28) sound("arrowhit", shot); } else { shot.x = nx; shot.y = ny; } }
+  else { const dx = fx - shot.x, dy = fy - shot.y, far = Math.hypot(dx, dy); if (far < 12 || shot.t > 120) { shot.life = 0; sound("slot"); return; } const speed = Math.min(far, 5.4); shot.x += dx / far * speed; shot.y += dy / far * speed; }
+  if (shot.t % 7 === 0) sound("whirr", shot);
+  for (const victim of victims(190)) { const id = victim.plant || !foes.includes(victim) ? Math.round(victim.x) + "," + Math.round(victim.y) : victim; if (shot.done.has(id) || Math.hypot(victim.x - shot.x, victim.y - shot.y) > 15 + victim.r) continue; shot.done.add(id); if (hurtVictim(victim, shot.power, shot.x, shot.y, 0.8, shot.info)) { freeze = Math.max(freeze, 1); sound("hit", victim); } }
+}
+function drawScythe({ x, y, t, info }) {
+  const turn = Math.floor(t / 2) % 8, a = turn / 8 * 6.283, key = "fly" + info.id + turn; let image = heldImages.get(key);
+  if (!image) heldImages.set(key, image = toImage(paintHeldWeapon({ look: info.id, style: TOOLS[info.id].style ?? "sense" }, [Math.cos(a), Math.sin(a) * 0.8], [-Math.sin(a), Math.cos(a) * 0.8]), withTones(TOOLS[info.id].tones)));
+  const px = Math.round(x - camera.x), py = Math.round(y - camera.y); ctx.fillStyle = COLORS._; ctx.fillRect(px - 9, py, 18, 3); ctx.drawImage(image, px - HELD_SIZE / 2, py - 10 - HELD_SIZE / 2);
+}
+
+HELP["Kämpfen"].splice(5, 0, ["Hammer, Sense, Speer", "Alle liegen auf der Schwerttaste. Tipp im Gürtel auf die Waffe, die du nehmen willst, oder im Rucksack zweimal. Der Hammer lässt Monster taumeln, die Sense trifft viele auf einmal, der Speer reicht am weitesten.", "Jede hat eigene Schläge und eigene Kombos. Welche das sind, steht im Buch unter Kampf."]);
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -10383,6 +11082,7 @@ function tapWorld(tile) {
   else if (animal) { faceTo(animal.x, animal.y); touchAnimal(animal); }
   else if (near && !(item?.place && near[1] > y && tileAt(...near).thing && canPlace(x, y, item.place))) { pressAction(near); action.held = false; }
   else if (item?.rod) { if (openWater(x, y)) castLine(tile); }
+  else if (item?.gear) tapGear(tile);
   else if (item?.place && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 60) { faceTo(x * TILE + 8, y * TILE + 8); placeSelected(tile); }
 }
 function releaseStick() {
@@ -10432,15 +11132,15 @@ $("build").addEventListener("click", () => { toggleBuildMenu(); $("build").blur(
 let shownAction = ""; // Bild auf der Aktionstaste passt sich dem Ziel an
 function showAction() {
   const held = ITEMS[slots[selected]?.id], inHand = (held?.place || held?.eat) && slots[selected].id;
-  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), icon = placing ? "hammer" : rod ? slots[selected].id : target?.icon ?? (inHand || "hand"), state = icon + !!(target || placing || inHand || rod) + !!target?.weak + !!placing;
+  const rod = held?.rod && (line || ((!target || target.minor) && waterAhead())), ranged = held?.gear && !placing && (aim || gearFirst()), left = !ranged ? 1 : held.gear === "bow" ? arrowCount() : slots[selected].count, icon = placing ? "hammer" : rod || ranged ? slots[selected].id : target?.icon ?? (inHand || "hand"), weak = ranged ? !left : !!target?.weak, state = icon + !!(target || placing || inHand || rod || ranged) + weak + !!placing + left;
   if (state === shownAction) return;
   shownAction = state;
-  fillSlot($("act"), icon);
-  $("act").classList.toggle("idle", !target && !placing && !inHand && !rod); $("act").classList.toggle("weak", !!target?.weak);
+  fillSlot($("act"), icon, left); if (ranged && held.gear === "bow") $("act").querySelector("span").textContent = left; // beim Bogen zählt die Zahl die Pfeile
+  $("act").classList.toggle("idle", !target && !placing && !inHand && !rod && !ranged); $("act").classList.toggle("weak", weak);
   fillSlot($("build"), placing ? "cancel" : "hammer");
 }
 
-function releaseAll() { held.clear(); releaseStick(); releaseAction(); releaseGuard(); sword.since = 0; endDrag(); writeSave(); }
+function releaseAll() { aim = null; held.clear(); releaseStick(); releaseAction(); releaseGuard(); sword.since = 0; endDrag(); writeSave(); }
 addEventListener("blur", releaseAll);
 addEventListener("pagehide", releaseAll);
 document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
@@ -10464,7 +11164,7 @@ const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 
 let clock = 0, freeze = 0;
 function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was sich eine Uhrzeit gemerkt hat, fängt neu an
   clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; nextTune = ticks + 600; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
-  fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
+  fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; nextShot = ticks; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
 }
 
 function blocked(x, y) {
@@ -10514,7 +11214,7 @@ function walk(input) {
   if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
     hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
-  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
+  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
   if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
   if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
   hero.walk++;
@@ -10530,11 +11230,11 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || vitals.dead ? still : input); if (guarding() && nearFoe(90)) hero.dir = dir; } // mit Deckung bleibt der Blick beim Gegner
+    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
 }
 
 // ===== ZEICHNEN =====
@@ -10575,6 +11275,7 @@ const lights = [];
 const addLight = (kind, x, y) => { lights.push([kind, x, y]); };
 
 function drawHero(x, y) {
+  y -= hopOf(swing); // beim Sprungangriff in der Luft
   if (vitals.dead || roll) { // liegt am Boden oder rollt ab
     const image = images[roll ? "sideStand" : "downStand"], turn = vitals.dead ? 1 : Math.floor(roll.t / ROLL_TIME * 4.99) * (roll.x < 0 || (!roll.x && roll.y < 0) ? -1 : 1);
     ctx.save(); ctx.translate(x + 8, y + (vitals.dead ? 11 : 9)); ctx.rotate(turn * Math.PI / 2); ctx.drawImage(image, -8, -8); ctx.restore();
@@ -10586,6 +11287,7 @@ function drawHero(x, y) {
   const pose = now && swingPose(now.type, now.t / SWINGS[now.type].time, hero.dir, now.flip);
   const look = !spin ? hero.dir : Math.abs(pose.along[0]) > Math.abs(pose.along[1]) ? pose.along[0] > 0 ? "right" : "left" : pose.along[1] > 0 ? "down" : "up"; // die Figur dreht sich mit
   const tool = () => {
+    if (now.id !== "faust" && scytheOut()) return; // die Sense ist gerade unterwegs
     if (now.sword) drawTrail(now, x, y);
     const image = now.id === "faust" ? null : heldImage(now.id, now.type, hero.dir, now.t, now.flip), hx = Math.round(x + pose.hand[0]), hy = Math.round(y + pose.hand[1]);
     for (let n = 3; n < Math.hypot(hx - x - 8, hy - y - 11); n++) { // Arm
@@ -10597,9 +11299,9 @@ function drawHero(x, y) {
     ctx.fillStyle = heroTone("s"); ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
-  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); }
+  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); drawGear(x, y); }
   ctx.drawImage(hurt <= 6 ? whiteOf(heroImage(look)) : heroImage(look), x, y);
-  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); }
+  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); drawGear(x, y); }
   if (pose && !pose.behind) tool();
   if (guarding()) { // Bogen der Deckung, hell im perfekten Moment
     const [dx, dy] = FACING[hero.dir], fresh = clock - guard.at <= PARRY_TIME, hit = clock - guard.flash < 8;
@@ -10643,7 +11345,7 @@ function drawBar(x, y, width, share, color) {
 function draw() {
   const shake = screenShake > 0 ? Math.round(Math.sin(clock * 2.1) * Math.min(2, screenShake / 2)) : 0;
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
-  const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1), heroY + 8 - (viewH >> 1)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
+  const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1) + Math.round(lookOut.x), heroY + 8 - (viewH >> 1) + Math.round(lookOut.y)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
@@ -10676,7 +11378,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
-  drawHorrorRows();
+  drawHorrorRows(); drawFernRows();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -10697,7 +11399,7 @@ function draw() {
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
   if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
-  drawMarks();
+  drawScorches(); drawMarks();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -10791,7 +11493,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;

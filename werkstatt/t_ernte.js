@@ -18,7 +18,7 @@ const L = require("./lib");
   await p.waitForTimeout(150);
   await p.mouse.move(box.x + 20, box.y + 20); await p.mouse.down(); await p.waitForTimeout(900);
   const mid = await p.evaluate(s => damage.get(s + "")?.hurt, spot);
-  await p.waitForTimeout(3600); await p.mouse.up(); await p.waitForTimeout(1800);
+  await p.waitForFunction(s => felled.has(s + ""), spot, { timeout: 25000 }).catch(() => {}); await p.mouse.up(); await p.waitForFunction(() => countItem("lindrelholz") + drops.filter(d => d.id === "lindrelholz").length > 0, null, { timeout: 15000 }).catch(() => {}); // wartet auf den Baum statt auf die Uhr
   const r = await p.evaluate(s => ({ felled: felled.has(s + ""), wood: countItem("lindrelholz") + drops.filter(d => d.id === "lindrelholz").length, solid: isSolid(...s) }), spot);
   L.ok("Halten fällt den Baum, Stumpf bleibt", mid > 0 && mid < 8 && r.felled && !r.solid, { mid, r });
   L.ok("Holz liegt da", r.wood >= 3, r);
