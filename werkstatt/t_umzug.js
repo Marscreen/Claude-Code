@@ -7,7 +7,7 @@ const L = require("./lib");
   const press = text => p.locator("#askButtons button", { hasText: text }).tap();
 
   await p.evaluate(() => {
-    startWorld(); closePanel(); bot.peace(); give("lindrelholz", 21); give("zahn", 8); give("bluttrinker", 1); story.step = 4; atlas.set(3, [1, 2]); vitals.worn.head = "helmaurit"; setLook({ hair: 2, hairTone: 1, face: 1, skin: 2, coat: 1, cloth: 3, scarf: 2 }); hero.x += 16; floors.set("4,9", "aurgrey"); setClock(60 * 60 * 75); openBook("optionen");
+    startWorld(); closePanel(); bot.peace(); give("lindrelholz", 21); give("zahn", 8); give("bluttrinker", 1); story.step = 4; atlas.set(3, [1, 2]); vitals.worn.head = "helmaurit"; setLook({ hair: 2, hairTone: 1, face: 1, skin: 2, coat: 1, cloth: 3, scarf: 2 }); hero.x += 16; floors.set("4,9", "aurgrey"); notches.cut = allNotches.map(([id]) => id); setClock(60 * 60 * 75); openBook("optionen"); // Kerben sind alle drin, sonst gäbe es nach dem Neustart Zähne dazu
   });
   const first = await state(); await p.tap("#saveCopy"); await p.waitForTimeout(250);
   const copied = await p.evaluate(async () => ({ same: await navigator.clipboard.readText() === localStorage.getItem(SAVE_KEY), words: bot.words() })); L.ok("Kopieren legt den Spielstand in die Zwischenablage", copied.same && copied.words.includes("Kopiert"), copied);

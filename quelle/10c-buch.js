@@ -1,5 +1,5 @@
 // Buch: Kampflehre, Hilfe und Einstellungen
-const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", kerben: "Kerben", hilfe: "Hilfe", optionen: "Optionen" }, BOOK_ICONS = { tagebuch: "feder", ruinen: "ruine", kampf: "klingen", kerben: "kerben", hilfe: "kerze", optionen: "zahnrad" };
+const BOOK = { tagebuch: "Tagebuch", ruinen: "Ruinen", kampf: "Kampf", hilfe: "Hilfe", optionen: "Optionen" }, BOOK_ICONS = { tagebuch: "feder", ruinen: "ruine", kampf: "klingen", hilfe: "kerze", optionen: "zahnrad" };
 let bookTab = "tagebuch";
 function openBook(tab = story.news ? "tagebuch" : bookTab) { bookTab = tab; if (panel === "book") showBook(); else openPanel("book"); }
 function beats(rhythm) { // Rhythmus als Punkte und Striche
@@ -9,11 +9,11 @@ function beats(rhythm) { // Rhythmus als Punkte und Striche
 }
 function showBook() {
   $("bookTabs").replaceChildren(...Object.entries(BOOK).map(([tab, name]) => {
-    const button = element("button", undefined, tab === bookTab ? "selected" : "");
+    const button = element("button", undefined, tab === (bookTab === "kerben" ? "tagebuch" : bookTab) ? "selected" : "");
     fillSlot(button, BOOK_ICONS[tab]); button.setAttribute("aria-label", name); button.addEventListener("click", () => { bookTab = tab; showBook(); });
     return button;
   }));
-  $("bookText").replaceChildren(element("h2", BOOK[bookTab]), ...BOOK_PAGES[bookTab]().flat());
+  $("bookText").replaceChildren(element("h2", BOOK[bookTab] ?? "Kerben"), ...BOOK_PAGES[bookTab]().flat());
   $("bookText").scrollTop = 0;
 }
 function choice(key, names) { // Reihe von Knöpfen für eine Einstellung

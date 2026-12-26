@@ -101,8 +101,9 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 
 Eigene Ideen obendrauf (vom Nutzer gewünscht, falls noch Volumen da ist):
 
-28. [ ] Kerben im Türrahmen: 33 kleine Auszeichnungen im Buch, jede gibt fünf Zähne
+28. [ ] Kerben im Türrahmen: 34 kleine Auszeichnungen im Tagebuch, jede gibt fünf Zähne
 29. [ ] Schrift: das große U ist nicht mehr mit dem V zu verwechseln
+30. [ ] Flaschenpost: am Ufer treiben zehn Briefe von einem Leuchtturmwärter, dessen Turm mitten im Wald steht
 
 ## Aufbau des Projekts
 - `quelle/` enthält den Code in Einzeldateien. Hier wird gearbeitet, auch an Unfertigem.

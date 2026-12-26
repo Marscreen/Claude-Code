@@ -54,13 +54,15 @@ STEPS.push(() => {
 });
 function cutNotches() {
   const due = allNotches.filter(one => !isCut(one) && notchDone(one)); if (!due.length) return; nextNotch = clock + 60 * 6; const some = due.length > 2 ? due : due.slice(0, 1); notches.cut.push(...some.map(([id]) => id)); sound("chop"); give("zahn", NOTCH_PAY * some.length); save();
-  announce(some.length > 1 ? `Im Türrahmen sind auf einmal ${some.length} neue Kerben.` : `Neue Kerbe im Türrahmen: ${some[0][1]}`, 3600); hint("kerben", `Alle Kerben stehen im Buch. Jede ist ${NOTCH_PAY} Zähne wert.`, 5200);
+  announce(some.length > 1 ? `Im Türrahmen sind auf einmal ${some.length} neue Kerben.` : `Neue Kerbe im Türrahmen: ${some[0][1]}`, 3600); hint("kerben", `Alle Kerben findest du im Buch unter Tagebuch. Jede ist ${NOTCH_PAY} Zähne wert.`, 5200);
 }
 Object.assign(BOOK_PAGES, { kerben: () => [
-  element("p", `${notches.cut.length} von ${allNotches.length} Kerben. Für jede bekommst du ${NOTCH_PAY} Zähne.`, "note"),
+  element("p", `${notches.cut.length} von ${allNotches.length} sind schon eingeritzt. Für jede bekommst du ${NOTCH_PAY} Zähne.`, "note"),
   ...Object.entries(NOTCHES).flatMap(([name, list]) => chapter(name, `${list.filter(isCut).length}/${list.length}`, () => list.map(one => {
     const [, title, text, clue, , need = 1] = one, cut = isCut(one), row = element("div", undefined, "notch" + (cut ? " cut" : "")); row.append(element("b", title), element("p", cut ? text : need > 1 ? `${clue} ${notchAt(one)} von ${need}` : clue)); return row;
   }))),
 ] });
 openChapter.kerben = "Im Wald";
+const leaf = (name, note, tab) => { const button = element("button", undefined, "chapter leaf"); button.type = "button"; button.append(element("span", name), element("small", note)); button.addEventListener("click", () => { sound("page"); openBook(tab); }); return button; }; // Zeile, die eine andere Seite aufschlägt
+const dayPage = BOOK_PAGES.tagebuch; BOOK_PAGES.tagebuch = () => { const out = dayPage(), at = out.findIndex(one => one.tagName === "H3" && /^Tagebuch/.test(one.textContent)); out.splice(at < 0 ? out.length : at, 0, leaf("Kerben im Türrahmen", `${notches.cut.length}/${allNotches.length}`, "kerben")); return out; };
 remember("kerben", () => notches, data => { notches = { ...freshNotches(), ...data }; notchWatch = freshWatch(); nextNotch = 0; });
