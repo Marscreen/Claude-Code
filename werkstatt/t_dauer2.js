@@ -35,7 +35,9 @@ const L = require("./lib");
     }, [seedling, from]);
     if (process.argv[2]) console.log(JSON.stringify({ welt: seedling, wohnen: r.wohnen, ende: r.ende, kaputt: r.kaputt, loads: r.loads, same: r.same, errs: errs.slice(0, 2) }));
     L.ok(`Welt ${seedling}: zehn Schauplätze ohne Absturz`, !errs.length && !r.kaputt && r.loads && Object.keys(r.scenes).length === 10, [errs.slice(0, 3), r]);
-    L.ok(`Welt ${seedling}: nichts läuft über, Mitbewohner bleiben nach dem Laden`, r.foes < 70 && r.particles < 1200 && r.same, r); await b.close();
+    L.ok(`Welt ${seedling}: nichts läuft über, Mitbewohner bleiben nach dem Laden`, r.foes < 70 && r.particles < 1200 && r.same, r);
+    if (!from) { const before = await p.evaluate(() => { closePanel(); globalThis.boom = 3; STEPS.unshift(() => { if (boom-- > 0) throw Error("Absicht"); }); return clock; }); await p.waitForFunction(before => clock > before + 40, before, { timeout: 20000 }).catch(() => {}); const after = await p.evaluate(() => clock); L.ok("Ein Fehler hält das Spiel nicht an", after > before + 40 && errs.length === 3 && errs.every(e => /Absicht/.test(e)), [before, after, errs.slice(0, 4)]); }
+    await b.close();
   }));
   L.end();
 })();

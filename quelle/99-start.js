@@ -26,12 +26,12 @@ try { // Offline-Betrieb, sobald das Spiel über einen Link läuft
 
 const STEP = 1000 / 60;
 let last = performance.now(), pending = 0;
+let faults = 0;
 function frame(now) {
+  requestAnimationFrame(frame); // zuerst: Geht unten etwas schief, läuft das Spiel trotzdem weiter
   pending = Math.min(pending + Math.max(0, now - last), 100);
   last = now;
-  while (pending >= STEP) { update(); pending -= STEP; }
-  draw();
-  prepareAhead();
-  requestAnimationFrame(frame);
+  try { while (pending >= STEP) { pending -= STEP; update(); } draw(); prepareAhead(); }
+  catch (error) { ctx.globalAlpha = 1; if (faults++ < 40) setTimeout(() => { throw error; }); } // nur melden
 }
 requestAnimationFrame(frame);
