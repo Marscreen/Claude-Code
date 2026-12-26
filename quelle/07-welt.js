@@ -86,7 +86,7 @@ function newWorld(newSeed) {
   const corner = { x: home.doorX - east * 7, y: home.doorY + 1 };
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
-  halls = HALLS.map(makeHall); inside = travel = pound = null; leftBehind.clear(); furnish();
+  halls = HALLS.map((def, i) => makeHall(def, i)); inside = travel = pound = null; leftBehind.clear(); furnish();
   placeGuardians(); placeLands(); placeGiants();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun

@@ -157,6 +157,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
       if (part.loot === "chest") { burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8); chestHand(x, y); }
+      for (const run of SEARCHED) run(x, y, tile);
       save(); return;
     }
   }

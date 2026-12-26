@@ -6,7 +6,7 @@ const SKY_PAINTERS = [];   // Wetter: über dem Nebel, aber noch unter der Dunke
 const SPECIALS = [], SHIELDS = [], DEATHS = []; // Eigenheiten einzelner Monster: in jedem Schritt, bei einem Treffer, beim Sterben. true = mehr passiert nicht
 const BOLT_PAINTERS = {};  // eigene Bilder für Geschosse
 const DEEDS = {};          // was man mit Dingen in der Landschaft macht: { act(x, y, tile), icon, minor, gone }
-const PLACE_NAMES = [], WORLD_MARKS = [], WAYS = [], ROOMS_FAR = []; // Name des Orts, Zeichen auf der Karte, Türen und Treppen, ferne Räume
+const WORLD_MARKS = [], WAYS = [], ROOMS_FAR = [], SEARCHED = []; // Zeichen auf der Karte, Türen und Treppen, ferne Räume, etwas wurde durchsucht
 const TALL = new Set();    // hohe Gewächse, die durchsichtig werden, wenn die Figur dahinter steht
 const MEMORY = {};         // was in den Spielstand gehört
 const remember = (id, write, read) => { MEMORY[id] = { write, read }; }; // read(undefined) heißt: neue Welt oder alter Spielstand
