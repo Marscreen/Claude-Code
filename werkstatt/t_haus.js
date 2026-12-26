@@ -53,6 +53,7 @@ const L = require("./lib");
   await row("Im Haus gespeichert: Du stehst danach davor. Neue Welt fängt frisch an", `
     const out = {}; enter(); const at = { ...falseHouse.at }; writeSave(); falseHouse = freshHouse(); load(); out.at = falseHouse.at?.x === at.x && falseHouse.at?.y === at.y; out.hero = !inside && Math.round(hero.x / 16) === at.x && Math.abs(hero.y / 16 - at.y) < 2; out.maze = maze; out.stands = tileAt(at.x, at.y - 1).object; bot.steps(20); draw(); startWorld(); out.fresh = JSON.stringify(falseHouse) === JSON.stringify(freshHouse()); return out;`,
     r => r.at && r.hero && r.maze === null && r.stands === "building" && r.fresh);
+  await row("Mit Monstern im Nacken ins Haus oder in einen Albtraum: nichts stürzt ab", `const chased = () => { for (const i of [-1, 1]) spawnFoe("wurzling", hero.x + i * 30, hero.y + 12, { level: 0, state: "chase" }); }, out = []; clean(); if (maze) closeMaze(); if (!falseHouse.at) raise(); front(); chased(); arrive(...openMaze()); out.push(!pound || Array.isArray(pound.at)); clean(); bot.steps(260); closeMaze(); arrive(start.x, start.y + 2); clean(); bot.steps(5); chased(); startDream("flur"); bot.steps(60, () => dream && inside && !travel); out.push(!pound || Array.isArray(pound.at)); closePanel(); bot.steps(260); const there = !!dream; if (dream) endDream(false); return { out, there };`, r => r.out.length === 2 && r.out.every(Boolean) && r.there);
   L.ok("keine Fehlermeldungen", errs.length === 0, errs.slice(0, 5));
   await b.close(); L.end();
 })();

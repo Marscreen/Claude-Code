@@ -95,7 +95,7 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   leftBehind.delete(regionOf(inside));
   if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Draußen kratzt es noch eine Weile an der Tür.", 3000); } }
   if (visit) { visit = null; if (!inside) announce("Vor der Tür steht keiner mehr.", 2200); }
-  pound = inside && !inside.cave && !inside.crypt && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
+  pound = inside && !inside.cave && !inside.crypt && inside.hall !== 3 && chasing && (from === "hall3" || inside.door) ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along && !kehrHere()) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten ist es stockdunkel. Nimm eine Fackel oder eine Laterne in die Hand.", 4200); else if (inside?.door) hint("raum", "Raus geht es unten durch die Tür. Lauf einfach drauf zu.", 4200);
   save();

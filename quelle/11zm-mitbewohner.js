@@ -75,11 +75,11 @@ function openCage() {
 }
 
 // EINZIEHEN: Wer frei ist, sucht sich ein Bett, in dem noch keiner schläft
-const bedOk = key => { const thing = placed.get(key); if (thing?.id !== "bett") return false; const [x, y] = bedAt(key), room = roomAt(x, y); return !!room && !room.hall && cozyRoom(room).level > 0; };
-function findBeds() {
+const bedRoomOf = key => { const [x, y] = bedAt(key), room = roomAt(x, y); return room && !room.hall ? room : null; }, bedOk = key => { if (placed.get(key)?.id !== "bett") return false; const room = bedRoomOf(key); return !!room && cozyRoom(room).level > 0; };
+function findBeds() { // fehlt nur eine Wand, bleiben sie gut sechs Minuten und meckern. Fehlt das Bett, sind sie nach ein paar Sekunden weg
   const used = new Set(atHome().map(who => oneOf(who).bed)); used.add(bed);
   for (const [who, one] of Object.entries(lodgers.people)) {
-    if (one.bed) { if (bedOk(one.bed)) one.lost = 0; else if ((one.lost = (one.lost ?? 0) + 1) > 3 && !siege) { one.bed = null; toast(`${LODGERS[who].name} hat kein Bett mehr und wohnt erst mal bei Bram.`, 3400); } continue; }
+    if (one.bed) { if (bedOk(one.bed)) one.lost = 0; else if (!siege && (one.lost = (one.lost ?? 0) + (placed.get(one.bed)?.id === "bett" ? 1 : 40)) > 150) { one.bed = null; toast(`${LODGERS[who].name} hat kein Bett mehr und wohnt erst mal bei Bram.`, 3400); } continue; }
     for (const [key, thing] of placed) if (thing.id === "bett" && !used.has(key) && bedOk(key)) {
       const [x, y] = bedAt(key), [px, py] = lodgerFloor(roomAt(x, y), x, y); used.add(key); Object.assign(one, { bed: key, x: px * TILE, y: py * TILE, path: null, due: clock + MINUTE * 3, lost: 0 }); sound("door", { x: px * TILE, y: py * TILE }); announce(`${LODGERS[who].name} ist bei dir eingezogen.`, 4200); hint("mitbewohner", "Schau ab und zu vorbei. Wer etwas für dich hat, zeigt es dir über dem Kopf.", 5200); save(); break;
     }
@@ -91,7 +91,7 @@ function lodgerFloor(room, x, y) { const free = [...room.tiles].map(bedAt).filte
 // ALLTAG
 const WORK_PLACE = { rieke: ["lagerfeuer", "kanonenofen", "tisch"], balduin: ["schmelzofen", "werkbank", "harzofen", "tuer"], jette: ["fenster", "tuer"], ottilie: ["pflanze", "blumentopf"], quast: ["tisch", "regal", "buecher"], pim: ["kiste", "knopf", "fischglas"] };
 function lodgerGoal(who, one) { // wohin als Nächstes
-  const [bx, by] = bedAt(one.bed), room = roomAt(bx, by); if (!room) return null; const [x, y] = [Math.floor((one.x + 8) / TILE), Math.floor((one.y + 11) / TILE)]; let goal = null;
+  const [bx, by] = bedAt(one.bed), room = bedRoomOf(one.bed); if (!room) return null; const [x, y] = [Math.floor((one.x + 8) / TILE), Math.floor((one.y + 11) / TILE)]; let goal = null;
   if (Math.random() < 0.5) { const spots = []; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++) if (WORK_PLACE[who].includes(placed.get((bx + i) + "," + (by + j))?.id)) spots.push([bx + i, by + j]); const at = spots.length && pickOne(spots); if (at) goal = [[0, 1], [1, 0], [-1, 0], [0, -1], [0, 0]].map(([i, j]) => [at[0] + i, at[1] + j]).find(([i, j]) => lodgerWalks(i, j)); }
   goal ??= lodgerFloor(room, bx + Math.floor(Math.random() * 7) - 3, by + Math.floor(Math.random() * 7) - 3); const path = hoofWay(x, y, ...goal, 260, lodgerWalks); return path.length > 1 ? path.slice(1) : null;
 }
@@ -141,13 +141,13 @@ NEARBY.push((x, y) => {
   if (riding || hopping || inside) return null; const [fx, fy] = feet(); for (const who of atHome()) { const one = oneOf(who), i = Math.floor((one.x + 8) / TILE), j = Math.floor((one.y + 11) / TILE), d = Math.hypot(one.x + 8 - fx, one.y + 11 - fy); if (d > (x === undefined ? 23 : 52)) continue; if (x !== undefined ? x !== i || y !== j && y !== j - 1 : !facing({ x: one.x + 8, y: one.y + 11 }, 0.3)) continue; return { x: i, y: j, left: i, top: j, wide: 1, high: 1, icon: "reden", use: () => talkLodger(who) }; } return null;
 });
 function lodgerLine(who) { // was gerade los ist, sonst das Nächste von der eigenen Liste
-  const one = oneOf(who), { words } = LODGERS[who], [bx, by] = bedAt(one.bed), room = roomAt(bx, by), mates = atHome().filter(other => other !== who && room?.tiles.has(oneOf(other).bed)); one.said++; if (one.said % 3 === 0) {
+  const one = oneOf(who), { words } = LODGERS[who], room = bedRoomOf(one.bed), mates = atHome().filter(other => other !== who && room?.tiles.has(oneOf(other).bed)); one.said++; if (!room) return pickOne(["Hier fehlt ein Stück Wand. Schön luftig, aber so bleibe ich nicht lange.", "Eben stand da draußen einer und hat mir beim Schlafen zugeguckt. Mach bitte die Wand wieder zu."]); if (one.said % 3 === 0) {
     const now = [clock < one.limp && "Geht schon. Ich hab ja noch ein zweites Bein.", mates.length && `${LODGERS[mates[0]].name} schnarcht. Ich sage nur, wie es ist.`, rainNow() > 0.4 && "Hör mal, wie das aufs Dach trommelt. Ich zähl immer mit, und es sind immer zu viele.", fogNow() > 0.4 && "Bei dem Nebel mach ich keinem auf. Auch dir nicht, wenn du klopfst. Nimm es nicht persönlich.", nag.tame && one.said % 2 && "Dein Pferd hat heute Nacht durchs Fenster geguckt. Es hat doch gar keine Augen.", cozyRoom(room).wish].filter(Boolean); return pickOne(now);
   } return words[one.said % words.length];
 }
 function talkLodger(who) {
   const one = oneOf(who), kind = LODGERS[who], { name } = kind; if (one.down) { toast(`${name} liegt da und winkt ab. Geht gleich wieder.`, 2200); return; } one.path = null; one.wait = 200;
-  if (clock >= one.due) { const [raw, count] = lodgerPrize(who, one), id = prizeItem(raw, one), [bx, by] = bedAt(one.bed), { level } = cozyRoom(roomAt(bx, by)); one.made++; one.due = clock + MINUTE * WORK_TIME[level]; give(id, count); sound("pick"); save(); dialog(who, name, pickOne(kind.ready), ["Danke"], ["Und sonst?", () => chatLodger(who)]); return; }
+  if (clock >= one.due) { const [raw, count] = lodgerPrize(who, one), id = prizeItem(raw, one), room = bedRoomOf(one.bed), level = room ? cozyRoom(room).level : 0; one.made++; one.due = clock + MINUTE * WORK_TIME[level]; give(id, count); sound("pick"); save(); dialog(who, name, pickOne(kind.ready), ["Danke"], ["Und sonst?", () => chatLodger(who)]); return; }
   chatLodger(who);
 }
 function chatLodger(who) {

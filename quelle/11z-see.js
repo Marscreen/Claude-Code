@@ -138,7 +138,7 @@ function updateDeep() {
   else if (deep.mode === "follow") {
     deep.turn += 0.011; const r = sailing ? 54 + Math.sin(clock / 90) * 16 : 104; steerDeep(hx + Math.cos(deep.turn) * r, hy + Math.sin(deep.turn) * r * 0.8, 1.55); if (clock % 400 === 0) sound("deep", deep, 0.5);
     if (sailing && clock > deep.next && !swing) deepMode("aim");
-  } else if (deep.mode === "aim") { steerDeep(hx + sail?.vx * 14, hy + sail?.vy * 14, 2.3); if (!sailing) deepMode("follow"); else if (Math.hypot(deep.x - hx, deep.y - hy) < 16 || deep.t > 170) { deep.hx = hx + sail.vx * 9; deep.hy = hy + sail.vy * 9; deepMode("strike"); sound("deep", null, 1.2); hint("drunter2", "Das Wasser unter dir wird schwarz. Weg da! Kurz wischen gibt einen kräftigen Ruderschlag.", 4200, { now: true }); } }
+  } else if (deep.mode === "aim") { steerDeep(hx + (sail?.vx ?? 0) * 14, hy + (sail?.vy ?? 0) * 14, 2.3); if (!sailing) deepMode("follow"); else if (Math.hypot(deep.x - hx, deep.y - hy) < 16 || deep.t > 170) { deep.hx = hx + sail.vx * 9; deep.hy = hy + sail.vy * 9; deepMode("strike"); sound("deep", null, 1.2); hint("drunter2", "Das Wasser unter dir wird schwarz. Weg da! Kurz wischen gibt einen kräftigen Ruderschlag.", 4200, { now: true }); } }
   else if (deep.mode === "strike") { // der Schatten wächst, dann kommt der Kopf von unten
     steerDeep(deep.hx, deep.hy, 0.9); const time = deep.seen ? 68 : 132; if (deep.t % 5 === 0) burst(deep.hx + (Math.random() - 0.5) * 30, deep.hy + (Math.random() - 0.5) * 18, 1, WATER_BITS, 1, 0.5); if (deep.t % 22 === 0) { ripple(deep.hx, deep.hy, 18 + deep.t / 5, 30); sound("bubble", null, 0.8); } if (deep.t >= time) { deep.seen++; deepStrike(hx, hy); }
   }
