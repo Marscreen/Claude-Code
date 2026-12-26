@@ -4,8 +4,9 @@ const L = require("./lib");
 (async () => {
   const [, , out, code, cols = "6", scale = "4"] = process.argv;
   const { b, p, errs } = await L.open({ spuk: !!process.env.SPUK, viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  p.on("console", note => note.text().startsWith("> ") && console.log(note.text())); // log("…") im Programm
   const data = await p.evaluate(async ([code, cols, scale]) => {
-    const bogen = [];
+    const bogen = [], log = (...words) => console.log("> " + words.join(" "));
     window.shot = (name = "", hw = 30, hh = 30, dx = 0, dy = 0) => {
       draw(); const c = newCanvas(hw * 2, hh * 2);
       c.getContext("2d").drawImage(canvas, hero.x + 8 - camera.x - hw + dx, hero.y + 8 - camera.y - hh + dy, hw * 2, hh * 2, 0, 0, hw * 2, hh * 2); bogen.push([name, c]);

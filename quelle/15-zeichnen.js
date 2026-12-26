@@ -227,7 +227,7 @@ function draw() {
     if (over) for (const paint of over) paint();
   }
   if ((covered || underCrown()) && !sleeping) { // Figur schimmert durch die Baumkronen
-    ctx.globalAlpha = 0.6; drawHero(heroX - camX, heroY - camY); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.6; (riding ? drawRider : drawHero)(heroX - camX, heroY - camY, true); ctx.globalAlpha = 1;
   }
   drawRings(); drawLine();
   for (const p of particles) if (p.ghost) { ctx.globalAlpha = p.life / 34; ctx.drawImage(p.ghost, Math.round(p.x) - 8 - camX, Math.round(p.y) - 14 - camY); ctx.globalAlpha = 1; } // Nachbild

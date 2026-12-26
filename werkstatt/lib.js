@@ -48,7 +48,7 @@ exports.open = async ({ monsters = false, smooth = false, spuk = false, ...optio
   await p.goto(address, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(() => { if (panel === "figure") closePanel(); }).catch(() => {}); // "Wer bist du?" zu Beginn einer neuen Welt
   if (!monsters) await p.evaluate(() => window.bot?.peace?.()).catch(() => {});
-  if (!spuk) await p.evaluate(() => { updateMoon = () => {}; updateFalseHouse = () => {}; updateSky = () => {}; }).catch(() => {}); // Blutmond, falsches Haus und Wetter kommen von selbst, das stört andere Tests. spuk: true lässt sie an
+  if (!spuk) await p.evaluate(() => { updateMoon = () => {}; updateFalseHouse = () => {}; updateSky = () => {}; trailComes = () => {}; }).catch(() => {}); // Blutmond, falsches Haus, Wetter und Hufspuren kommen von selbst, das stört andere Tests. spuk: true lässt sie an
   return { b, c, p, errs };
 };
 exports.iphone = devices["iPhone 13"];

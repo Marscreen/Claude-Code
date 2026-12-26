@@ -97,7 +97,7 @@ function findTarget() {
     const found = usableAt(x, y), rank = score + (found?.minor ? 9 : 0); // Fackeln sollen beim Fällen nicht im Weg sein
     if (found && rank < bestScore) { best = found; bestScore = rank; }
   }
-  return dollAhead() ?? standAhead() ?? nearbyThing() ?? (!best || best.minor ? animalAhead() ?? best : best);
+  const near = nearbyThing(); return dollAhead() ?? standAhead() ?? (near?.minor && best && !best.minor ? best : near) ?? (!best || best.minor ? animalAhead() ?? best : best);
 }
 function faceTo(x, y) {
   const dx = x - hero.x - 8, dy = y - hero.y - 11;
@@ -150,7 +150,7 @@ function updateAction(input) {
     if (swing.t >= time) swing = null;
   }
   if (!swing) {
-    target = findTarget();
+    target = riding ? null : findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
     if (line) { if (action.pressed) pullLine(); }
     else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff

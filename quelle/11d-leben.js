@@ -36,7 +36,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar",
     vitals.stamina = 0; vitals.stun = 46; guard.held = false; toast("Deckung gebrochen!", 1100); // zu erschöpft: die Deckung bricht
     return "block";
   }
-  vitals.life -= power * (1 - armorShare());
+  vitals.life -= power * (1 - armorShare()) * (riding ? 0.6 : 1); if (riding) nagHit(); // einen Teil fängt Klapper ab
   Object.assign(vitals, { hurtAt: clock, safe: clock + 46, cause, stun: Math.max(vitals.stun, stun), px: vitals.px + dx / distance * push, py: vitals.py + dy / distance * push });
   burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt"); if (aim) aim.t = Math.min(aim.t, 0); // die Sehne rutscht dir aus den Fingern
   $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
@@ -192,7 +192,7 @@ function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zu
     const [x, y] = guideTo(ghost.x, ghost.y);
     const dx = x - hero.x - 8, dy = y - hero.y - 11, far = Math.hypot(dx, dy);
     if (Math.abs(dx) < viewW / 2 && Math.abs(dy) < viewH / 2) continue;
-    const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;
+    const [px, py] = guideSpot(dx, dy);
     for (let i = 0; i < 5; i++) { const lift = (clock / 5 + i * 3) % 14; ctx.fillStyle = i % 2 ? "#a8c0e4" : "#5c80c8"; ctx.globalAlpha = 1 - lift / 16; ctx.fillRect(Math.round(px + Math.sin(clock / 9 + i * 2) * 2), Math.round(py - lift), 2, 2); }
     ctx.globalAlpha = 1; ctx.fillStyle = "#f4f9ff"; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
     writeText(Math.round(far / TILE) + "", px + 1, py + 4, "#a8c0e4");

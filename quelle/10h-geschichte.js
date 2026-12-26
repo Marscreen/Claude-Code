@@ -50,6 +50,12 @@ function trackSpot() { // Ziel des goldenen Lichts
   const job = story.jobs[story.track]; if (!job) { story.track = "story"; return trackSpot(); }
   return jobSpot(job);
 }
+const toolEdge = { at: -99, left: 1e9, bottom: 0 }; // wo die Tasten oben rechts sind. Dahinter würde man die Zahl nicht lesen können
+function guideSpot(dx, dy) { // Stelle am Bildrand in dieser Richtung
+  if (Math.abs(clock - toolEdge.at) > 60) { const box = $("tools").getBoundingClientRect(), one = canvas.getBoundingClientRect().width / viewW || 1; Object.assign(toolEdge, { at: clock, left: box.width ? box.left / one : 1e9, bottom: box.bottom / one }); }
+  const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale; if (px < toolEdge.left - 16 || py > toolEdge.bottom + 12) return [px, py];
+  return viewW > viewH ? [px, toolEdge.bottom + 13] : [toolEdge.left - 16, py];
+}
 function drawQuestGuide() {
   const spot = trackSpot(); if (!spot || vitals.dead || siege) return;
   const [x, y] = guideTo(...spot), dx = x - hero.x - 8, dy = y - hero.y - 11, sx = Math.round(x - camera.x), sy = Math.round(y - camera.y);
@@ -58,7 +64,7 @@ function drawQuestGuide() {
     const lift = Math.round(Math.sin(clock / 14) * 2), top = sy - 30 + lift; ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, top - 1, 5, 6); ctx.fillRect(sx - 1, top - 2, 3, 9); ctx.fillStyle = "#ffd866"; ctx.fillRect(sx - 1, top, 3, 3); ctx.fillRect(sx, top - 1, 1, 6); ctx.fillStyle = "#fff4c8"; ctx.fillRect(sx, top, 1, 2);
     return;
   }
-  const scale = Math.min((viewW / 2 - 9) / Math.abs(dx || 1), (viewH / 2 - 44) / Math.abs(dy || 1)), px = viewW / 2 + dx * scale, py = viewH / 2 + dy * scale;
+  const [px, py] = guideSpot(dx, dy);
   for (let i = 0; i < 5; i++) { const lift = (clock / 5 + i * 3) % 14; ctx.fillStyle = i % 2 ? "#ffd866" : "#c88a34"; ctx.globalAlpha = 1 - lift / 16; ctx.fillRect(Math.round(px + Math.sin(clock / 9 + i * 2) * 2), Math.round(py - lift), 2, 2); }
   ctx.globalAlpha = 1; ctx.fillStyle = "#fff4c8"; ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
   writeText(Math.round(Math.hypot(dx, dy) / TILE) + "", px + 1, py + 4, "#ffd866");
