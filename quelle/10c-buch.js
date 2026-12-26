@@ -107,6 +107,7 @@ const BOOK_PAGES = {
       Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit deiner Waffe aus.")]),
       page("Andere Waffen", "Sie liegen auf derselben Taste. Der Takt bleibt gleich, nur kommt etwas anderes dabei heraus. Geheime Kombos gehen mit jeder Waffe."),
       Object.values(STYLES).slice(1).map(({ name, text, moves, combos }) => chapter(name, "", () => [element("p", text), ...moves.flatMap(([title, words], i) => [head(title, ["·", "–", null][i]), element("p", i === 2 ? "Halten und loslassen. " + words : words)]), ...Object.entries(combos).flatMap(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)])])),
+      foePages(),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },

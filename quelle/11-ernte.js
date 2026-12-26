@@ -64,6 +64,7 @@ function pickBerries(x, y) {
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
   if (home) return home;
+  const fake = fakeChest(x, y); if (fake) return { ...here, use: () => wakeBox(fake), icon: "hand" };
   const way = usableWay(x, y, here); if (way) return way;
   if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
   if (tile.part && RUIN_PARTS[tile.part].inner) return usableInner(x, y, here, tile);

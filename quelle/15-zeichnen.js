@@ -127,7 +127,7 @@ function draw() {
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
-    drawHero(heroX - camX, heroY - camY);
+    drawHero(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
     const x = Math.round(drop.x) - camX, y = Math.round(drop.y) - camY, bob = drop.z ? 0 : Math.floor((clock + drop.t) / 24) % 2;
@@ -138,7 +138,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
-  drawHorrorRows(); drawFernRows();
+  drawHorrorRows(); drawFernRows(); for (const paint of ROW_PAINTERS) paint();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -159,7 +159,7 @@ function draw() {
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
   if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
-  drawScorches(); drawMarks();
+  drawScorches(); drawMarks(); for (const paint of GROUND_PAINTERS) paint();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -253,7 +253,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim(); for (const paint of OVER_PAINTERS) paint();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;

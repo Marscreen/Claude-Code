@@ -10,7 +10,7 @@ exports.open = async ({ monsters = false, smooth = false, ...options } = {}, add
   if (!smooth) await c.addInitScript(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = run => setTimeout(() => real(run), 34); }); // rund 20 statt 60 Bilder pro Sekunde, das schont den Rechner. Das Spiel selbst läuft gleich schnell
   await c.addInitScript(() => { // kleine Helfer im Spiel
     window.bot = {
-      peace() { updateNests = updateWild = updateSiege = updateGrusel = makeNoise = angerForest = () => {}; clearFoes(); calmHorror(); }, // niemand taucht auf, nichts spukt
+      peace() { updateNests = updateWild = updatePacks = updateBoxes = updateSiege = updateGrusel = makeNoise = angerForest = () => {}; clearFoes(); calmHorror(); }, // niemand taucht auf, nichts spukt
       face(foe) { faceTo(foe.x, foe.y); },
       words: () => [...Object.values(shown).filter(Boolean), ...unread].map(one => one.text).join(" | "), // alle Meldungen, auch die noch warten
       hush() { hushMessages(); },

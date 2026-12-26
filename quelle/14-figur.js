@@ -55,7 +55,7 @@ function walk(input) {
   if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
     hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
-  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
+  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1) * PACES.reduce((all, one) => all * one(), 1);
   if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
   if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
   hero.walk++;
@@ -67,7 +67,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   if (telling) { updateKlang(); return; } // ein Bild erzählt
   if (travel) { updateTravel(); updateKlang(); return; } // zwischen zwei Orten
-  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
+  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || heldFast() ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
@@ -75,5 +75,5 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); for (const step of STEPS) step(input); updateKlang();
 }

@@ -57,10 +57,10 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
-  if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y)) return false;
+  if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
   if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
-  roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
+  shakeOffWeb(); roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
   vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");

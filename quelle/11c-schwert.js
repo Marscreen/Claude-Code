@@ -44,7 +44,7 @@ const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_
 
 const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
 function pressSword(e) {
-  if (vitals.dead || vitals.stun || roll) return;
+  if (vitals.dead || vitals.stun || roll || wriggle()) return;
   aim = null; // Schwert geht vor
   if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }

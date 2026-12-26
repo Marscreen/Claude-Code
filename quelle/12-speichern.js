@@ -7,7 +7,7 @@ function writeSave() {
   const round = n => Math.round(n * 100) / 100;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
+      version: 2, more: Object.fromEntries(Object.entries(MEMORY).map(([id, { write }]) => [id, write()])), seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
       placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], giantFree: [...giantFree], felledGiants: [...felledGiants], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), atlas: [...atlas], pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
@@ -41,6 +41,7 @@ function load() {
     ruinFields.clear(); caves.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
     if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
     if (!data.atlas) fillAtlas();
+    for (const [id, { read }] of Object.entries(MEMORY)) read(data.more?.[id]); // was spätere Teile sich merken
     settle(); freeHero(); if (vitals.dead) vitals.once ? showDeath() : respawn();
     return true;
   } catch (error) {

@@ -7,6 +7,7 @@ function startWorld(once = false) { // once = nur ein Leben
   vitals = { ...freshVitals(), once, best }; ghosts = []; atlas = new Map(); planPicked = null; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
   horror = freshHorror(); calmHorror(); trader = freshTrader(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
+  for (const { read } of Object.values(MEMORY)) read();
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }

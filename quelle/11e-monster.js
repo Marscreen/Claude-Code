@@ -120,6 +120,7 @@ function approach(foe, speed, away = false) { // auf den Helden zu, notfalls au�
   walkFoe(foe, vx, vy);
 }
 function walkFoe(foe, vx, vy) {
+  if (foe.hurry > clock) { vx *= 1.3; vy *= 1.3; } // im Takt der Trommel
   const { x, y } = foe;
   pushFoe(foe, vx, vy);
   foe.walk += Math.min(2, Math.hypot(vx, vy) * 1.7);
@@ -159,7 +160,7 @@ const MOVES = {
     move.after?.(foe, x, y);
   },
   shriek(foe, move, t) { // Schrei als wachsender Ring
-    if (t === 1) sound("scream", foe, 1.2);
+    if (t === 1) sound(move.cry ?? "scream", foe, 1.2);
     if (t % 5 === 1) rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: move.radius, life: move.time, slow: true, tint: "200, 220, 240" });
     if (foe.done || Math.abs(heroFrom(foe) - move.radius * t / move.time) > 9) return;
     foe.done = struck(hitHero(foe, foe.power * 0.6, { push: 1.4, stun: move.stun }));
@@ -211,13 +212,14 @@ function thinkFoe(foe) {
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
   if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
+  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe)) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
       if (foe.t >= 44) foe.boss ? wakeBoss(foe) : setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { if (kind.mimic) { wakeBox(foe); return; } setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -261,7 +263,8 @@ function thinkFoe(foe) {
   if (foe.hidden && clock % 5 === 0) burst(foe.x, foe.y, 0, ["#6c584a", "#45384a", "#8c1f34"], 2, 0.6);
   if (kind.ghostly) foe.alpha += ((far > 70 ? 0.32 : 0.95) - foe.alpha) * 0.05;
   const busy = foes.filter(other => !other.gone && !other.boss && (other.state === "wind" || other.state === "hit")).length, open = kind.flies || kind.ghostly || clearLine(foe);
-  if (foe.cool <= 0 && !foe.hidden && open && busy < 2) {
+  if (packMove(foe, far, busy)) return;
+  if (foe.cool <= 0 && !foe.hidden && open && busy < (foe.pack?.order === "strike" ? 3 : 2)) {
     const fits = kind.moves.filter(move => far >= move.from && far <= move.to);
     if (fits.length) { beginMove(foe, fits[Math.floor(Math.random() * fits.length)]); return; }
   }
@@ -279,7 +282,8 @@ function circle(foe, speed) {
 }
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
-  if (foe.gone || foe.hidden) return;
+  if (foe.gone || foe.hidden || foe.popped) return;
+  if (shielded(foe, damage, dx, dy, info)) return;
   if (foe.phantom) { dissolve(foe); return; }
   if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
@@ -303,14 +307,15 @@ function rollFoeLoot(foe) {
   if (vitals.life < maxLife() && Math.random() < 0.3) dropItem("funke", 1, foe.x, foe.y);
 }
 function killFoe(foe, info) {
-  foe.gone = true; foe.hp = 0; vitals.tally.foes++;
+  if (swellUp(foe, info)) return;
+  foe.gone = true; foe.hp = 0; vitals.tally.foes++; foeGone(foe);
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
-  rollFoeLoot(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
+  rollFoeLoot(foe); if (foe.chief) chiefFalls(foe); if (foe.kind.mimic) boxFalls(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
     nestLeft.set(foe.nest, left);
@@ -405,7 +410,7 @@ function updateBolts() {
     bolt.t++;
     if (bolt.curve) { const a = Math.atan2(bolt.vy, bolt.vx) + bolt.curve, s = Math.hypot(bolt.vx, bolt.vy); bolt.vx = Math.cos(a) * s; bolt.vy = Math.sin(a) * s; }
     bolt.x += bolt.vx; bolt.y += bolt.vy;
-    if (bolt.t % 3 === 0) particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
+    if (bolt.t % 3 === 0 && bolt.kind !== "arrow" && bolt.kind !== "web") particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
     const tx = Math.floor(bolt.x / TILE), ty = Math.floor((bolt.y + 7) / TILE), tile = tileAt(tx, ty);
     if (isSolid(tx, ty) && tile.ground !== "water" && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
     if (bolt.back) {
@@ -414,7 +419,7 @@ function updateBolts() {
     } else if (Math.hypot(hero.x + 8 - bolt.x, hero.y + 8 - bolt.y) < 8 + bolt.size) {
       const result = hurtHero(bolt.power, hero.x + 8 - bolt.vx * 5, hero.y + 11 - bolt.vy * 5, { cause: bolt.foe.kind.name, push: 1.6 });
       if (result === "parry") { const { x, y, kind } = bolt.foe, dx = x - bolt.x, dy = y - kind.tall / 3 - bolt.y, n = Math.hypot(dx, dy) || 1; Object.assign(bolt, { back: true, vx: dx / n * 3.4, vy: dy / n * 3.4, curve: 0, t: 0 }); }
-      else if (result !== "safe") popBolt(bolt);
+      else if (result !== "safe") { if (result === "hit") boltHits(bolt); popBolt(bolt); }
     }
   }
   bolts = bolts.filter(bolt => bolt.t < bolt.life);

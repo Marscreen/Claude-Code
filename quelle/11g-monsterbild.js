@@ -30,18 +30,21 @@ function ownPose(foe) { // das alte Ich sieht aus wie du
 }
 function foePose(foe) {
   if (foe.own) return ownPose(foe);
+  if (foe.kind.mimic && foe.state === "still") return { image: ruinImage("chest", foe.skin ?? 0), eyes: [] };
   const { state, move, t, kind } = foe, special = move && ["blink"].includes(move.type);
   let pose = "walk", frame = kind.flies ? Math.floor((clock + foe.walk) / 7) % 4 : kind.ghostly || foe.boss?.id === "blutaebtissin" ? Math.floor(clock / 13) % 4 : Math.floor(foe.walk / 9) % 4;
   if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
   else if (state === "still" || (state === "wake" && t < 8)) pose = "still"; else if (state === "roar") pose = t < 24 ? "walk" : "wind";
   if (pose !== "walk") frame = 0;
   if (state === "sleep") frame = 0;
-  return foeImage(foe.type, pose, frame, !foe.boss && foe.back && pose === "walk", foe.dir < 0 && state !== "sleep");
+  if (state === "hold") { pose = "hit"; frame = 0; }
+  return foeImage(foe.look ?? foe.type, pose, frame, !foe.boss && (foe.kind.shield && foe.face !== undefined && !foe.bare ? Math.sin(foe.face) < -0.55 : foe.back) && pose === "walk", foe.dir < 0 && state !== "sleep");
 }
 function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es beim Auftauchen nicht ruckelt
   const wanted = new Set();
   for (const ruin of visibleRuins(170)) { if (ruin.guard && !slain.has(ruin.id)) wanted.add(BOSSES[ruin.kind].id); for (const [type] of RUIN_FOES[ruin.kind] ?? []) wanted.add(type); }
   if (!wanted.size || siege) for (const [type] of WILD_FOES[zoneAt(depth(hero.x / TILE, hero.y / TILE))]) wanted.add(type);
+  for (const foe of foes) wanted.add(foe.look ?? foe.type);
   for (const giant of giantsAround(hero.x, hero.y, 300)) if (giantState(giant) !== 2) wanted.add(GROWN[giant.kind]);
   for (const type of wanted) for (const [pose, frame] of [["walk", 0], ["walk", 1], ["walk", 2], ["walk", 3], ["wind", 0], ["hit", 0], ["stun", 0], ...(FOES[type]?.still ? [["still", 0]] : [])]) for (const back of FOE_ART[type] && pose === "walk" ? [false, true] : [false]) for (const mirror of [false, true])
     if (!foeImages.has(type + pose + frame + back + mirror)) { foeImage(type, pose, frame, back, mirror); return true; }
@@ -54,12 +57,12 @@ function drawFoe(foe) {
   const { image } = foePose(foe), wide = image.width, high = image.height, { state, t, kind } = foe;
   const shiver = state === "wind" && t > foe.move.wind - 16 ? (clock >> 1) % 2 : 0, left = cx - (wide >> 1) + shiver;
   const top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = shownPart(foe);
-  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom) { // Trugbilder werfen keinen Schatten
+  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom && !(kind.mimic && state === "still")) { // Trugbilder werfen keinen Schatten
     ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
   const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.phantom ? 0.8 - mix(clock >> 3, foe.x | 0, 3) * 0.3 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
-  if (foe.own) drawOwnBlade(foe, left, top, true);
-  ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
+  if (foe.own) drawOwnBlade(foe, left, top, true); if (foe.chief && state !== "rise") drawBanner(foe, cx, bottom, top);
+  ctx.drawImage(state === "sleep" ? darkOf(image) : foe.chief ? chiefOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
   ctx.globalAlpha = 1; if (foe.burn > 0 || foe.chill > 0 || foe.frozen > clock) drawRuneMarks(foe, image, left, top, show);
   if (foe.own) drawOwnBlade(foe, left, top, false);
@@ -81,7 +84,7 @@ function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schl
     if (foe.gone || foe.hidden || ["sleep", "still", "rise"].includes(foe.state)) continue;
     const { image, eyes } = foePose(foe), left = Math.round(foe.x) - camera.x - (image.width >> 1), show = Math.round(image.height * shownPart(foe)), top = Math.round(foe.y) - camera.y + 3 - show - Math.round(foe.z + (foe.kind.ghostly || foe.kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0));
     if (left > viewW || top > viewH || left < -110 || top < -110) continue;
-    ctx.globalAlpha = Math.min(1, foe.alpha * 1.2); ctx.fillStyle = (FOE_TONES[foe.type] ?? BOSS_TONES[foe.type])?.["*"] ?? "#fffbe8";
+    ctx.globalAlpha = Math.min(1, foe.alpha * 1.2); ctx.fillStyle = foe.chief ? "#ff5050" : (FOE_TONES[foe.type] ?? BOSS_TONES[foe.type])?.["*"] ?? "#fffbe8";
     for (const [x, y] of eyes) if (y < show) ctx.fillRect(left + x, top + y, 1, 1);
     ctx.globalAlpha = 1;
     if (foe.state === "wind" && foe.move.type !== "blink") { const n = foe.t - foe.move.wind + 15; if (n >= 0 && n < 9) { const r = n < 3 ? 2 : n < 6 ? 5 : 3, x = left + (image.width >> 1) + foe.dir * Math.min(12, foe.r), y = top + 5; ctx.fillStyle = "#fffbe8"; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); ctx.fillStyle = "#ffd866"; ctx.fillRect(x - 1, y - 1, 3, 3); } }
@@ -110,12 +113,13 @@ function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdor
   const [dark, mid, light] = kind === "blood" || kind === "ally" ? ["#581426", "#c8323f", "#f07078"] : ["#452a20", "#8a5c38", "#b88858"];
   for (let i = 0; i < 5; i++) { const sx = px + [-8, 7, 0, -4, 4][i], sy = py + [-1, 0, 4, 3, -4][i], h = Math.round(high * [15, 13, 20, 11, 16][i]); ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, sy - h - 1, 5, h + 2); ctx.fillStyle = dark; ctx.fillRect(sx - 1, sy - h, 3, h); ctx.fillStyle = mid; ctx.fillRect(sx - 1, sy - h, 2, h); ctx.fillStyle = light; ctx.fillRect(sx, sy - h - 3, 1, 4); }
 }
-function drawBolt({ kind, x, y, t, size }) {
+function drawBolt(bolt) {
+  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt;
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), [light, mid, dark] = BOLT_COLORS[kind], r = size + (t >> 2) % 2;
   ctx.fillStyle = dark; ctx.fillRect(px - r, py - r + 1, r * 2, r * 2 - 2); ctx.fillRect(px - r + 1, py - r, r * 2 - 2, r * 2); ctx.fillStyle = mid; ctx.fillRect(px - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2); ctx.fillStyle = light; ctx.fillRect(px - 1, py - 1, 2, 2);
   addLight(kind === "sun" ? "candle" : "mushroom", x, y);
 }
-function drawBolts() { for (const bolt of bolts) { const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
+function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web") continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
 function drawFade({ image, x, y, t }) {
   const left = Math.round(x - camera.x) - (image.width >> 1), top = Math.round(y - camera.y) + 3 - image.height;
   ctx.globalAlpha = 1 - t / 26;
