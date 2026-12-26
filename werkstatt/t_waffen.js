@@ -41,6 +41,6 @@ const L = require("./lib");
     const out = { bad: [] }; for (const id of Object.keys(WEAPONS)) { const recipe = RECIPES.find(r => r.id === id); if (!recipe || !ITEMS[id].icon || ITEMS[id].art.length !== 16 || ITEMS[id].art.some(row => row.length !== 16) || Object.keys(recipe.needs).some(need => !ITEMS[need])) out.bad.push(id); fresh(id); for (const type of [...Object.values(styleOf(id).combos).map(c => c.type), styleOf(id).tap, styleOf(id).long, styleOf(id).hold]) for (const dir of ["up", "down", "left", "right"]) { hero.dir = dir; swing = null; sword.queue = []; queueStrike(type); for (let i = 0; i < 24; i++) { bot.steps(3); if (i % 3 === 0) draw(); } } }
     openBook("kampf"); out.chapters = [...$("bookText").querySelectorAll(".chapter")].map(c => c.textContent); [...$("bookText").querySelectorAll(".chapter")][1].click(); out.text = $("bookText").textContent.includes("Heimkehrer"); closePanel(); return out;
   });
-  L.ok("Alle zwölf Waffen lassen sich bauen und in jede Richtung schwingen", !all.bad.length, all); L.ok("Im Buch steht jede Waffenart mit ihren Kombos", all.chapters.join() === "Hammer,Sense,Speer" && all.text, all);
+  L.ok("Alle zwölf Waffen lassen sich bauen und in jede Richtung schwingen", !all.bad.length, all); L.ok("Im Buch steht jede Waffenart mit ihren Kombos", all.chapters.slice(0, 3).join() === "Hammer,Sense,Speer" && all.text, all);
   L.ok("Keine Fehler", !errs.length, errs.slice(0, 5)); L.end(); await b.close();
 })();

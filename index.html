@@ -144,6 +144,7 @@
   #bookText { grid-column: 1 / 3; padding: calc(var(--u) * 1) calc(var(--u) * 3); line-height: calc(var(--u) * 12); } #bookText h2 { display: block; margin: calc(var(--u) * 1) 0 calc(var(--u) * 5); text-align: center; } #bookText h3 { margin: calc(var(--u) * 8) 0 calc(var(--u) * 1); color: #ffd890; } #bookText h3:first-child { margin-top: 0; } #bookText p { margin: 0 0 calc(var(--u) * 3); } #bookText .paper p { margin: 0 0 calc(var(--u) * 4); }
   .chapter { display: flex; align-items: center; gap: calc(var(--u) * 5); width: 100%; min-height: calc(var(--u) * 22); padding: calc(var(--u) * 3) calc(var(--u) * 8); margin: 0 0 calc(var(--u) * 3); text-align: left; border-image: var(--patch); touch-action: pan-y; } .chapter span { flex: 1; } .chapter small { color: #b09468; } .chapter::after { content: "+"; width: calc(var(--u) * 7); text-align: center; color: #b09468; } .chapter.open { position: sticky; top: calc(var(--u) * -1); z-index: 1; color: #fff0c4; border-image: var(--patchon); } .chapter.open::after { content: "–"; } #bookText .chapter + h3 { margin-top: calc(var(--u) * 3); } #bookText p + .chapter { margin-top: calc(var(--u) * 6); }
   .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 40), 1fr)); grid-auto-flow: dense; gap: calc(var(--u) * 2); margin: 0 0 calc(var(--u) * 6); } .plans .plan { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * 3); min-height: calc(var(--u) * 52); padding: calc(var(--u) * 4) calc(var(--u) * 2); border-image: var(--patch); line-height: calc(var(--u) * 11); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; touch-action: pan-y; } .plan canvas { position: static; display: block; } .plan.unknown { color: #7c6448; } .plan.selected { border-image: var(--patchon); } .plans .about { grid-column: 1 / -1; margin: 0; }
+  .beast { display: grid; grid-template-columns: calc(var(--u) * 30) 1fr; gap: calc(var(--u) * 4); align-items: center; margin: calc(var(--u) * 4) 0; } .beast img { image-rendering: pixelated; justify-self: center; max-width: none; } .beast h3 { margin-top: 0; } .beast small { opacity: 0.7; }
   .choice { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); margin: calc(var(--u) * 3) 0 calc(var(--u) * 2); } .choice button { flex: 1 0 auto; padding: calc(var(--u) * 3) calc(var(--u) * 2); } .choice.four { display: grid; grid-template-columns: 1fr 1fr; } .options { display: grid; gap: calc(var(--u) * 8); } .options p { color: #b8a080; } #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 5); }
   /* Karte */
   #map { bottom: var(--bottom); height: calc(100% - var(--top) - var(--bottom)); max-width: calc(var(--u) * 320); padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 7); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: calc(var(--u) * 9); } #mapView { position: static; width: 100%; height: 100%; min-width: 0; min-height: 0; } #map header { margin: 0 calc(var(--u) * -7); } #map header span { display: flex; gap: calc(var(--u) * 2); }
@@ -439,6 +440,14 @@ function drawFloaters() {
   }
   ctx.globalAlpha = 1;
 }
+
+// ===== 02C-ANSCHLUSS =====
+// ANSCHLÜSSE: Spätere Teile des Spiels hängen sich hier ein, ohne dass die älteren Dateien sie kennen müssen.
+const STEPS = [];          // läuft in jedem Spielschritt, bekommt die Eingabe
+const PACES = [];          // Faktoren für das Tempo der Figur
+const GROUND_PAINTERS = [], ROW_PAINTERS = [], OVER_PAINTERS = []; // malen flach am Boden, zwischen den stehenden Dingen (inRow) und über der Dunkelheit
+const MEMORY = {};         // was in den Spielstand gehört
+const remember = (id, write, read) => { MEMORY[id] = { write, read }; }; // read(undefined) heißt: neue Welt oder alter Spielstand
 
 // ===== GEGENSTAENDE =====
 // FIGUR UND GEGENSTÄNDE
@@ -2981,6 +2990,122 @@ function paintHeldWeapon({ look, style }, along, side) { // in der Hand, in jede
   return p.rows;
 }
 
+// ===== 05P-MEUTENBILDER =====
+// BILDER DER MEUTE: Kahlwolf, Knochenschütze, Sargträger, Trommler, Nadelbein, Halber, Blähling und Kistenmaul.
+// Gleiche Haltungen wie in 05d: walk (frame 0 bis 3), wind, hit, stun, dazu still beim Kistenmaul.
+function wider(width, height, salt, more) { const p = new Painter(width + more * 2, height, salt), put = p.put.bind(p); p.put = (x, y, key) => put(x + more, y, key); return p; } // Rand links und rechts für weite Schläge
+Object.assign(FOE_ART, {
+  kahlwolf(pose, frame, back) { // Wolf ohne Fell, man sieht jede Rippe. Schaut nach rechts
+    const p = wider(48, 32, 21, 4), skin = ["M", "c", "C"], low = pose === "wind" ? 4 : pose === "stun" ? 3 : 0, far = pose === "hit" ? 4 : pose === "wind" ? -3 : 0, y = low + (pose === "walk" ? [0, -1, 0, -1][frame] : 0);
+    const swing = pose === "walk" ? [[-3, 3, 2, -2], [0, 1, -1, 1], [3, -2, -3, 3], [1, 0, 1, -1]][frame] : pose === "hit" ? [-8, -6, 8, 6] : pose === "wind" ? [-3, -1, 2, 4] : [-2, 2, -1, 3], lift = pose === "walk" ? [[0, 2, 0, 1], [2, 0, 1, 0], [0, 1, 0, 2], [1, 0, 2, 0]][frame] : pose === "hit" ? [3, 5, 6, 8] : [0, 0, 0, 0];
+    const leg = (x, j, n, thigh, tones) => { const fx = x + swing[n], fy = 29 - lift[n], kx = x + swing[n] * 0.35 + (n < 2 ? -2 : 1.5), ky = (j + fy) / 2 + 1; bone(p, x, j, kx, ky, thigh, 2.6, tones); bone(p, kx, ky, fx, fy, 2.2, 1.7, tones); p.rect(fx - 1, fy, 4, 1, "p"); };
+    leg(13, 16 + y, 1, 5, ["C", "p", "p"]); leg(29, 16 + y, 3, 3.6, ["C", "p", "p"]); // die hinteren Beine liegen im Schatten
+    p.line(9, 14 + y, 4, 17 + y + (frame % 2), "C"); p.line(4, 17 + y + (frame % 2), 1, 23 + y, "C"); p.line(9, 15 + y, 5, 18 + y, "p"); // Schwanz wie bei einer Ratte
+    ball(p, 13, 14 + y, 5.4, 5, skin, 0.3); bone(p, 13, 13 + y, 28 + far * 0.4, 12 + y, 7.6, 8.6, skin); ball(p, 28 + far * 0.4, 13.5 + y, 5.4, 6.2, skin, 0.3);
+    for (let i = 0; i < 5; i++) { const x = 18 + i * 2.6 + far * 0.3; p.line(x, 11 + y, x - 1, 16 + y + (i > 2 ? 1 : 0), "p"); p.put(x + 1, 11 + y, "M"); } p.rect(16, 16 + y, 6, 2, (x, j) => j ? "." : "p"); // eingefallener Bauch
+    for (let i = 0; i < 9; i++) { const x = 11 + i * 2.2 + far * 0.3, h = 1 + Math.floor(mix(i, 5, 21) * 3); p.line(x, 9 + y - (i > 5 ? 1 : 0), x - 1, 9 + y - h - (i > 5 ? 1 : 0), i % 3 ? "6" : "5"); } // ein paar letzte Borsten
+    leg(12, 16 + y, 0, 5.4, skin); leg(30, 16 + y, 2, 4, skin);
+    const hx = 37 + far + (pose === "wind" ? -1 : 0), hy = (pose === "stun" ? 17 : pose === "wind" ? 12 : 7) + (pose === "stun" ? 0 : y); bone(p, 29 + far * 0.4, 11 + y, hx - 1, hy + 1, 7, 5, skin);
+    ball(p, hx, hy, 4.2, 3.7, skin, 0.2); const open = pose === "hit" ? 4 : pose === "wind" ? 2 : 0; bone(p, hx + 2, hy + 0.6, hx + 8.4, hy + 1.2 - open * 0.3, 3.4, 2, skin); p.rect(hx + 8, hy - (open ? 1 : 0), 2, 2, "k"); // Schnauze
+    if (open) { p.poly([[hx + 1, hy + 2], [hx + 8, hy + 2], [hx + 7, hy + 3 + open], [hx + 1, hy + 4]], "9"); bone(p, hx + 1, hy + 3 + open * 0.5, hx + 7, hy + 3 + open, 1.8, 1.4, ["c", "C", "p"]); for (const x of [3, 5, 7]) { p.put(hx + x, hy + 2, "w"); p.put(hx + x, hy + 3, x === 7 ? "w" : "."); } } else { p.line(hx + 2, hy + 2, hx + 8, hy + 2, "p"); p.put(hx + 6, hy + 3, "w"); p.put(hx + 3, hy + 3, "w"); }
+    p.poly([[hx - 4, hy - 2], [hx - 5, hy - 8], [hx - 1, hy - 3]], (x, j) => x ? "C" : "p"); p.poly([[hx - 1, hy - 3], [hx, hy - 8], [hx + 2, hy - 3]], (x) => x > hx ? "9" : "c"); // zerfetzte Ohren
+    if (!back) { p.rect(hx, hy - 1, 3, 2, "k"); p.put(hx + 1, hy - (pose === "stun" ? 0 : 1), "*"); p.put(hx + 2, hy - (pose === "stun" ? 0 : 1), "*"); }
+    return p.outline().rows;
+  },
+  knochenschuetze(pose, frame, back) { // Gerippe mit Bogen. Schaut nach rechts
+    const p = new Painter(38, 40, 23), step = gait(frame), y = (frame % 2) + (pose === "stun" ? 2 : 0), rib = ["w", "e", "E"], lean = pose === "wind" ? -1 : pose === "hit" ? 1 : 0;
+    for (const [x, s, tones] of [[14, -1, ["e", "E", "T"]], [18, 1, rib]]) { const lift = s * step > 0 ? 2 : 0, fx = x + s * step * 2; bone(p, x, 25, (x + fx) / 2 + 1, 30 - lift, 2.4, 2, tones); bone(p, (x + fx) / 2 + 1, 30 - lift, fx, 36 - lift, 2, 1.8, tones); p.rect(fx - 1, 36 - lift, 4, 1, "E"); p.put((x + fx) / 2 + 1, 30 - lift, "w"); }
+    p.poly([[11, 23], [21, 23], [22 + step, 30], [19, 28], [17, 31], [14, 28], [11 + step, 30]], (x, j) => mix(x, j >> 1, 5) < 0.25 ? "p" : x < 15 ? "c" : "C"); // Lumpen um die Hüfte
+    p.line(16 + lean * 0.5, 13 + y, 16, 25, "E"); p.line(15 + lean * 0.5, 13 + y, 15, 25, "e"); ball(p, 16, 24, 4.2, 1.9, rib, 0.1);
+    for (let i = 0; i < 4; i++) { const j = 14 + i * 2.2 + y, w = [5, 5.4, 4.8, 3.6][i]; for (let x = -w; x <= w; x++) if (!back || Math.abs(x) > 1) p.put(16 + x + lean * 0.4, j + (Math.abs(x) > w - 1.4 ? 1 : 0), x < -1 ? "w" : x > 3 ? "E" : "e"); for (let x = -w + 2; x < w - 1; x++) p.put(16 + x + lean * 0.4, j + 1, x === 0 || x === -1 ? "E" : "k"); }
+    const hold = pose === "stun" ? [25, 27] : pose === "walk" ? [26, 21 + y] : [29, 15 + y], pull = pose === "wind" ? [13, 14 + y] : pose === "hit" ? [10, 15 + y] : [8 - step, 24 + y];
+    const bowAt = (bx, by, half, bend) => { for (let j = -half; j <= half; j++) { const x = bx + Math.round((1 - (j / half) ** 2) * bend); p.put(x, by + j, Math.abs(j) < 2 ? "V" : j < 0 ? "M" : "c"); p.put(x + 1, by + j, "p"); } p.put(bx, by - half, "w"); p.put(bx, by + half, "w"); };
+    bone(p, 20 + lean, 15 + y, (20 + hold[0]) / 2, (15 + hold[1]) / 2 + y + (pose === "walk" ? 2 : 0), 2.4, 2, rib); bone(p, (20 + hold[0]) / 2, (15 + hold[1]) / 2 + y + (pose === "walk" ? 2 : 0), ...hold, 2, 1.8, rib);
+    bowAt(hold[0] - (pose === "wind" ? 2 : 1), hold[1], 10, pose === "wind" ? 5 : 3); const bx = hold[0] - (pose === "wind" ? 2 : 1); // Bogen, gespannt oder nicht
+    if (pose === "wind") { p.line(bx, hold[1] - 10, pull[0] + 1, hold[1], "J"); p.line(bx, hold[1] + 10, pull[0] + 1, hold[1], "J"); p.line(pull[0], hold[1], hold[0] + 5, hold[1], "Y"); p.rect(hold[0] + 5, hold[1] - 1, 2, 3, "J"); p.put(hold[0] + 7, hold[1], "w"); p.put(pull[0], hold[1] - 1, "8"); p.put(pull[0], hold[1] + 1, "8"); } else p.line(bx, hold[1] - 10, bx, hold[1] + 10, "J");
+    bone(p, 12 + lean, 15 + y, (12 + pull[0]) / 2 - 2, (15 + pull[1]) / 2 + 2, 2.4, 2, ["e", "E", "T"]); bone(p, (12 + pull[0]) / 2 - 2, (15 + pull[1]) / 2 + 2, ...pull, 2, 1.8, rib);
+    if (pose !== "wind") { for (const [x, l] of [[9, 0], [11, 1], [7, 1]]) { p.line(x, 14 + y - l, x - 2, 8 + y - l, "Y"); p.rect(x - 3, 6 + y - l, 2, 3, "8"); } } // Pfeile im Rücken
+    const hx = 16 + lean, hy = 7 + y + (pose === "stun" ? 2 : 0); ball(p, hx, hy, 5, 4.6, rib, 0.1); p.rect(hx - 2, hy + 4, 5, 3, (x, j) => j === 1 ? (x % 2 ? "k" : "w") : "e");
+    p.poly([[hx - 6, hy], [hx - 5, hy - 5], [hx, hy - 7], [hx + 5, hy - 4], [hx + 5, hy - 2], [hx - 2, hy - 2], [hx - 3, hy + 4], [hx - 6, hy + 6]], (x, j) => mix(x, j, 3) < 0.2 ? "p" : x < hx - 2 ? "c" : "C"); // zerrissene Kapuze
+    if (back) p.rect(hx - 4, hy - 3, 8, 7, (x, j) => mix(x, j, 3) < 0.2 ? "p" : "C"); else { p.rect(hx - 2, hy - 1, 3, 3, "k"); p.rect(hx + 2, hy - 1, 3, 3, "k"); p.put(hx + 3, hy, "*"); if (pose !== "stun") p.put(hx - 1, hy, "*"); p.put(hx + 1, hy + 2, "k"); }
+    return p.outline().rows;
+  },
+  sargtraeger(pose, frame, back, bare) { // Kerl mit Sargdeckel als Schild. bare = der Deckel ist hin
+    const p = new Painter(42, 46, 25), step = gait(frame), y = frame % 2, skin = ["J", "q", "Q"], lean = pose === "hit" ? 2 : pose === "wind" ? -1 : 0;
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 2 : 0; bone(p, 21 + s * 5, 31, 21 + s * 5 + step * s, 42 - lift, 6, 5, ["Q", "W", "k"]); p.rect(18 + s * 5 + step * s, 42 - lift, 7, 2, "U"); }
+    ball(p, 21 + lean, 22 + y, 11, 10.5, ["c", "C", "p"], 0.5); p.rect(12 + lean, 28 + y, 19, 3, (x) => x > 7 && x < 11 ? "Y" : "U"); // speckiger Mantel mit Gürtel
+    p.line(21 + lean, 14 + y, 21 + lean, 27 + y, "p"); for (const j of [17, 21, 25]) p.put(22 + lean, j + y, "Y");
+    const up = pose === "wind", arm = up ? [[8, 14], [10, 5]] : pose === "hit" ? [[7, 24], [11, 32]] : [[7, 23], [10, 27]];
+    for (const s of [-1, 1]) { const flip = x => 21 + s * (21 - x); bone(p, flip(12) + lean, 17 + y, flip(arm[0][0]), arm[0][1] + y, 6, 5, ["c", "C", "p"]); bone(p, flip(arm[0][0]), arm[0][1] + y, flip(arm[1][0]), arm[1][1] + y, 5, 4, ["c", "C", "p"]); }
+    const hx = 21 + lean, hy = 9 + y; ball(p, hx, hy, 5.6, 6, back ? ["q", "Q", "W"] : skin, 0.25); p.line(hx - 3, hy - 6, hx - 5, hy - 3, "W"); p.line(hx + 1, hy - 6, hx + 2, hy - 2, "W"); p.put(hx - 6, hy + 1, "Q"); p.put(hx + 6, hy + 1, "W"); // kahler, rissiger Kopf
+    if (!back) { p.rect(hx - 4, hy - 1, 3, 3, "k"); p.rect(hx + 1, hy - 1, 3, 3, "k"); p.put(hx - 3, hy + (pose === "stun" ? 1 : 0), "*"); p.put(hx + 2, hy + (pose === "stun" ? 1 : 0), "*"); p.rect(hx - 3, hy + 4, 6, pose === "walk" ? 1 : 2, "k"); for (const x of [-3, -1, 1]) p.put(hx + x, hy + 4, "e"); }
+    if (!bare) {
+      const top = up ? -1 : pose === "hit" ? 22 : pose === "stun" ? 24 : 15, high = pose === "hit" ? 20 : 25, left = pose === "stun" ? 28 : 11 + lean, w = pose === "stun" ? 7 : 20; // Sargdeckel mit Kreuz
+      const shape = back && pose !== "wind" ? [] : [[left + w * 0.25, top], [left + w * 0.75, top], [left + w, top + high * 0.28], [left + w * 0.8, top + high], [left + w * 0.2, top + high], [left, top + high * 0.28]];
+      if (shape.length) { p.poly(shape, "p"); p.poly(shape.map(([x, j]) => [left + w / 2 + (x - left - w / 2) * 0.86, top + high / 2 + (j - top - high / 2) * 0.9]), (x, j) => (x - left) % 5 === 0 ? "U" : mix(x, j >> 2, 7) < 0.22 ? "T" : x < left + w * 0.45 ? "t" : mix(x, j >> 1, 9) < 0.3 ? "U" : "T");
+        if (w > 10) { p.rect(left + w / 2 - 1, top + 4, 3, high - 9, (x) => x ? x > 1 ? "f" : "G" : "g"); p.rect(left + w / 2 - 5, top + 8, 11, 3, (x, j) => j ? j > 1 ? "f" : "G" : "g"); for (const [x, j] of [[0.3, 0.06], [0.7, 0.06], [0.1, 0.3], [0.88, 0.3], [0.28, 0.9], [0.7, 0.9]]) p.rect(left + w * x, top + high * j, 2, 2, (i, n) => i || n ? "Q" : "J"); p.line(left + 3, top + high * 0.6, left + 7, top + high * 0.72, "U"); } }
+      for (const s of [-1, 1]) if (pose !== "stun" && !back) { const x = left + w / 2 + s * w * 0.46, j = top + high * (up ? 0.55 : 0.42); ball(p, x, j, 2.4, 2.4, skin, 0); p.line(x - s, j - 1, x - s * 2, j - 1, "W"); p.line(x - s, j + 1, x - s * 2, j + 1, "W"); } // Finger am Rand
+    } else for (const s of [-1, 1]) ball(p, 21 + s * (21 - arm[1][0]), arm[1][1] + y, 2.8, 2.8, skin, 0);
+    return p.outline().rows;
+  },
+  trommler(pose, frame, back) { // Kind in alter Uniform mit viel zu großer Trommel
+    const p = new Painter(32, 40, 27), step = gait(frame), y = frame % 2, coat = ["b", "B", "X"], beat = pose === "wind" ? 2 : pose === "hit" ? 0 : pose === "stun" ? -1 : frame % 2;
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 2 : 0; bone(p, 16 + s * 3, 30, 16 + s * 3 + step * s, 36 - lift, 3.4, 3, ["e", "E", "T"]); p.rect(14 + s * 3 + step * s, 36 - lift, 5, 2, "k"); }
+    p.poly([[10, 18 + y], [22, 18 + y], [24, 31], [8, 31]], (x) => x < 13 ? "b" : x > 20 ? "X" : "B"); if (back) { p.line(11, 19 + y, 21, 29, "e"); p.line(21, 19 + y, 11, 29, "e"); }
+    for (const [s, high] of [[-1, beat === 2 || (beat === 0 && pose === "walk")], [1, beat >= 1]]) { const hx = 16 + s * (high ? 11 : 8), hy = (pose === "stun" ? 29 : high ? pose === "wind" ? 10 : 17 : 23) + y; bone(p, 16 + s * 5, 19 + y, 16 + s * 9, 22 + y - (pose === "wind" ? 4 : 0), 3.6, 3, coat); bone(p, 16 + s * 9, 22 + y - (pose === "wind" ? 4 : 0), hx, hy, 3, 2.6, coat); p.rect(hx - 1, hy - 1, 2, 2, "S");
+      if (!back) { const tx = 16 + s * (high ? 6 : 3), ty = high ? hy - 7 : 23 + y; p.line(hx, hy, tx, ty, "w"); p.line(hx, hy + 1, tx, ty + 1, "E"); p.rect(tx - 1, ty - 1, 3, 3, (i, j) => i + j < 2 ? "w" : "e"); } } // Schlägel aus Knochen
+    if (!back) { ball(p, 16, 30, 9, 6.6, ["9", "x", "V"], 0.1); p.rect(7, 27, 19, 7, (x, j) => j === 0 || j === 6 ? "G" : (x + j) % 6 === 0 ? "e" : (x * 3 + j) % 7 === 0 ? "9" : "R"); ball(p, 16, 26, 9.4, 3.4, ["w", "e", "E"], 0.2); p.line(13, 25, 14, 28, "S"); p.line(18, 24, 20, 26, "S"); } // das Fell ist mal wer gewesen
+    const hy = 14 + y + (pose === "stun" ? 2 : 0); ball(p, 16, hy, 5, 4.8, back ? ["h", "i", "i"] : ["w", "e", "E"], 0.1);
+    if (!back) { p.rect(12, hy - 2, 4, 3, "k"); p.rect(17, hy - 2, 4, 3, "k"); p.put(14, hy - 1, "*"); p.put(18, hy - 1, "*"); p.line(13, hy + 3, 19, hy + 3, "k"); for (const x of [13, 15, 17, 19]) p.put(x, hy + 2, "k"); }
+    p.rect(11, hy - 12, 11, 9, (x, j) => j === 7 ? "G" : j > 7 ? "k" : x < 3 ? "b" : x > 8 ? "X" : "B"); p.rect(10, hy - 4, 13, 1, "k"); p.rect(11, hy - 13, 11, 1, "n"); p.rect(15, hy - 9, 3, 3, (x, j) => x === 1 || j === 1 ? "g" : "f"); p.poly([[16, hy - 13], [14, hy - 17], [18, hy - 18], [18, hy - 13]], (x, j) => (x + j) % 3 ? "8" : "9"); // Helm mit Federbusch
+    return p.outline().rows;
+  },
+  nadelbein(pose, frame, back) { // Nadelkissen auf acht Nadeln mit Puppengesicht
+    const p = new Painter(46, 32, 29), rear = pose === "wind" ? 4 : pose === "hit" ? -2 : pose === "stun" ? -4 : 0, cy = 17 - rear + (pose === "walk" ? frame % 2 : 0);
+    const legs = [[-1, 0], [-1, 1], [-1, 2], [-1, 3], [1, 0], [1, 1], [1, 2], [1, 3]];
+    legs.forEach(([s, i]) => { const go = pose === "walk" ? ((frame + i + (s > 0 ? 2 : 0)) % 4 === 0 ? 3 : 0) : 0, front = i === 3 && pose !== "walk" && pose !== "stun", kx = 23 + s * [15, 17, 14, 10][i], ky = cy - [5, 9, 10, 8][i] - (front && pose === "wind" ? 5 : 0), fx = front ? 23 + s * (pose === "wind" ? 13 : 5) : 23 + s * ([21, 19, 15, 10][i] + (pose === "stun" ? 2 : 0)), fy = front ? pose === "wind" ? cy - 14 : 31 : [27, 29, 30, 31][i] - go;
+      bone(p, 23 + s * 5, cy - 1, kx, ky, 1.7, 1.5, ["w", "J", "q"]); bone(p, kx, ky, fx, fy, 1.6, 1, ["w", "J", "Q"]); p.rect(kx - 1, ky - 1, 2, 2, "w"); });
+    ball(p, 23, cy, 9, 7, ["7", "8", "9"], 0.4); for (let i = 0; i < 7; i++) { const a = -2.9 + i * 0.45, x = 23 + Math.cos(a) * 7, y = cy + Math.sin(a) * 5.4; p.line(x, y, x + Math.cos(a) * 4, y + Math.sin(a) * 4, "J"); p.put(x + Math.cos(a) * 4.6, y + Math.sin(a) * 4.6, ["g", "w", "7", "b"][i % 4]); } // Stecknadeln mit bunten Köpfen
+    for (let i = 0; i < 5; i++) p.line(15 + i * 4, cy - 4 + (i % 2), 16 + i * 4, cy + 5, "9");
+    if (!back) { ball(p, 23, cy + 1.4, 5.2, 5, ["w", "e", "E"], 0); p.rect(18, cy - 4, 11, 2, (x, j) => (x + j) % 3 ? "Y" : "y"); p.rect(17, cy - 3, 2, 6, "Y"); p.rect(28, cy - 3, 2, 6, "Y"); // Puppengesicht mit Knopfauge
+      p.rect(20, cy, 2, 2, "k"); p.put(20, cy + (pose === "stun" ? 1 : 0), "*"); p.rect(24, cy - 1, 3, 3, (x, j) => x === 1 && j === 1 ? "*" : "k"); p.put(18, cy + 3, "7"); p.put(27, cy + 3, "7"); p.line(24, cy - 3, 26, cy + 5, "S"); if (pose === "walk") p.rect(22, cy + 4, 2, 1, "9"); else { p.rect(21, cy + 3, 4, 3, "k"); p.put(21, cy + 3, "w"); p.put(24, cy + 3, "w"); } }
+    return p.outline().rows;
+  },
+  halber(pose, frame, back) { // Oberkörper, der sich auf den Händen vorwärts zieht. Schaut nach rechts
+    const p = wider(48, 24, 31, 5), step = gait(frame), up = pose === "wind" ? 5 : pose === "hit" ? 2 : 0, far = pose === "hit" ? 5 : pose === "wind" ? -2 : 0, skin = ["s", "S", "o"], y = (pose === "stun" ? 2 : 0) + (frame % 2);
+    for (let i = 0; i < 5; i++) { const x = 13 - i * 2.6, j = 18 + Math.sin(i * 1.3 + frame * 1.5) * 1.6; ball(p, x, j, 2.2 - i * 0.2, 1.8, ["7", "8", "9"], 0.2); } p.line(1, 20, 8, 21, "9"); p.line(3, 22, 9, 21, "x"); // was er hinter sich herzieht
+    bone(p, 13, 17, 26 + far, 13 + y - up, 9, 10, ["f", "F", "F"]); p.poly([[8, 14], [14, 12 + y], [14, 22], [10, 21], [8, 23], [6, 20]], (x, j) => mix(x, j, 5) < 0.3 ? "9" : "F"); for (const i of [0, 1, 2]) p.line(17 + i * 4 + far * 0.4, 10 + y - up * 0.6, 16 + i * 4 + far * 0.4, 18 + y - up * 0.5, "p"); // zerrissenes Hemd
+    const reach = pose === "walk" ? [step * 4, -step * 4] : pose === "hit" ? [9, 7] : pose === "wind" ? [-2, -4] : [2, 5], arm = (n, tones) => { const sx = 27 + far + n * 2, sy = 14 + y - up, hx = 34 + reach[n] + (n ? 2 : 0), hy = pose === "hit" ? 11 + n * 4 : 21, ex = (sx + hx) / 2 - 1, ey = Math.min(sy, hy) - (pose === "hit" ? -1 : 4); bone(p, sx, sy, ex, ey, 4, 3, tones); bone(p, ex, ey, hx, hy, 3, 2.4, tones); for (const a of [-1, 0, 1]) p.line(hx, hy, hx + 4, hy + a * 1.6, tones[0]); p.put(hx + 5, hy + 1, "k"); };
+    arm(0, ["S", "o", "O"]); const hx = 32 + far, hy = (pose === "stun" ? 16 : 10) + y - up * 0.9; bone(p, 27 + far, 13 + y - up, hx, hy, 5, 4, skin); ball(p, hx, hy, 4.7, 4.6, back ? ["h", "i", "i"] : skin, 0.2);
+    p.poly([[hx - 5, hy - 4], [hx, hy - 6], [hx + 4, hy - 4], [hx + 2, hy - 2], [hx - 1, hy - 2], [hx - 2, hy + 7], [hx - 5, hy + 9], [hx - 7, hy + 5]], (x, j) => (x + (j >> 1)) % 4 ? "i" : "h"); // Haare hängen in Strähnen
+    if (!back) { p.rect(hx, hy - 1, 2, 2, "k"); p.rect(hx + 3, hy - 1, 2, 2, "k"); p.put(hx + 1, hy - 1, "*"); p.put(hx + 4, hy - 1, "*"); const open = pose === "walk" ? 1 : pose === "stun" ? 1 : 4; p.rect(hx, hy + 2, 4, open, "k"); p.put(hx, hy + 2, "e"); p.put(hx + 2, hy + 2, "e"); if (open > 2) p.put(hx + 1, hy + 5, "e"); }
+    arm(1, skin); return p.outline().rows;
+  },
+  blaehling(pose, frame, back) { // Haut zum Platzen voll, innen glimmt etwas
+    const p = new Painter(38, 38, 33), swell = pose === "wind" ? 3 : pose === "hit" ? 5 : 0, r = 11.4 + swell, y = (frame % 2) - swell * 0.4, cy = 21 + y, step = gait(frame);
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 2 : 0; bone(p, 19 + s * 5, cy + r - 5, 19 + s * 6 + step * s, 35 - lift, 4, 3.4, ["c", "C", "p"]); p.rect(17 + s * 6 + step * s, 35 - lift, 5, 1, "p"); bone(p, 19 + s * (r - 2), cy - 3, 19 + s * (r + 2.4), cy + (swell ? -8 : 4) + step * s, 3, 2.4, ["c", "C", "p"]); }
+    ball(p, 19, cy, r, r * 0.95, ["M", "c", "C"], 0.35); const glow = swell ? ["w", "g", "z"] : ["g", "z", "Z"]; ball(p, 20, cy + 3, 5 + swell, 4.4 + swell, glow, 0.5); // Glimmen im Bauch
+    for (const [x, j] of [[-7, -5], [6, -6], [-8, 4], [8, 3], [-2, 9], [1, -9]]) { ball(p, 19 + x * r / 12, cy + j * r / 12, 1.7, 1.5, ["7", "8", "9"], 0); p.put(19 + x * r / 12, cy + j * r / 12, "g"); } // Beulen
+    for (const [a, l] of [[2.6, 7], [0.5, 6], [1.9, 6], [-2.7, 5]]) { const x = 20 + Math.cos(a) * (5 + swell), j = cy + 3 + Math.sin(a) * (4.4 + swell); p.line(x, j, x + Math.cos(a + 0.4) * l * 0.6, j + Math.sin(a + 0.4) * l * 0.6, "9"); }
+    const hy = cy - r + 2; ball(p, 19, hy, 4.4, 3.6, ["M", "c", "C"], 0.2); p.line(15, hy + 3, 23, hy + 3, "p"); p.line(19, hy - 4, 21, hy - 7, "C"); p.put(22, hy - 8, "g"); // Köpfchen ohne Hals
+    if (!back) { p.rect(16, hy - 1, 2, 2, "k"); p.rect(21, hy - 1, 2, 2, "k"); p.put(16, hy - 1, "*"); p.put(21, hy - 1, "*"); p.rect(18, hy + 1, 3, swell ? 3 : 1, "k"); }
+    return p.outline().rows;
+  },
+  kistenmaul(pose, frame, back) { // sieht aus wie eine Truhe, bis es den Deckel aufmacht. Gleiche Farben wie die echten Truhen
+    if (pose === "still") return RUIN_ART.chest();
+    const p = new Painter(30, 38, 35), hop = pose === "stun" ? 0 : pose === "hit" ? 5 : [0, 2, 0, 1][frame], open = pose === "wind" ? 12 : pose === "hit" ? 3 : pose === "stun" ? 9 : [4, 6, 4, 5][frame], base = 34 - hop, left = 5, top = base - 9 - open;
+    for (let i = 0; i < 6; i++) { const x = left + 2 + i * 3.4, d = ((i + frame) % 2 ? 1.5 : -1) * (pose === "stun" ? 0.3 : 1); bone(p, x, base - 1, x + d, 36, 2, 1.5, ["s", "S", "o"]); p.put(x + d + 1, 36, "o"); } // läuft auf Fingern
+    p.rect(left + 1, top, 18, open + 3, (x, y) => mix(x, y, 9) < 0.2 ? "x" : "k");
+    p.rect(left, base - 9, 20, 9, (x, y) => x === 3 || x === 16 ? "Y" : y === 8 ? "p" : (x + y * 2) % 7 === 0 ? "p" : "C");
+    for (let i = 0; i < 5; i++) { p.poly([[left + 1 + i * 3.8, base - 9], [left + 4.4 + i * 3.8, base - 9], [left + 2.7 + i * 3.8, base - 13]], "w"); p.poly([[left + 1 + i * 3.8, top], [left + 4.4 + i * 3.8, top], [left + 2.7 + i * 3.8, top + 4]], "e"); }
+    if (!back) for (const x of [4, 12]) { const e = top + (open > 7 ? 5 : 1); p.rect(left + x, e, open > 7 ? 3 : 1, 2, "*"); if (open > 7) p.put(left + x + 1, e + 1, "k"); } // zwei Augen im Dunkeln
+    if (pose !== "walk" || frame === 1) { p.line(left + 9, base - 9, left + 12, base - 4, "7"); p.line(left + 10, base - 9, left + 13, base - 4, "8"); p.line(left + 11, base - 9, left + 14, base - 3, "9"); } // Zunge hängt raus
+    p.rect(left, top - 7, 20, 7, (x, y) => y === 0 ? x === 0 || x === 19 ? "." : "M" : x === 3 || x === 16 ? "Z" : y === 6 ? "p" : "c"); p.rect(left + 8, top - 2, 4, 4, (x, y) => y === 0 || x === 0 ? "z" : "Z"); p.rect(left + 9, top, 2, 1, "k");
+    return p.outline().rows;
+  },
+});
+FOE_ART.sarglos = (pose, frame, back) => FOE_ART.sargtraeger(pose, frame, back, true);
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -5021,6 +5146,7 @@ const BOOK_PAGES = {
       Object.entries(COMBOS).filter(([rhythm, combo]) => combo.secret && clues.has(rhythm) && !found.has(rhythm)).map(([rhythm]) => [head("Ein fremder Takt", rhythm), element("p", "Den hast du irgendwo gesehen oder gehört. Probier ihn mal mit deiner Waffe aus.")]),
       page("Andere Waffen", "Sie liegen auf derselben Taste. Der Takt bleibt gleich, nur kommt etwas anderes dabei heraus. Geheime Kombos gehen mit jeder Waffe."),
       Object.values(STYLES).slice(1).map(({ name, text, moves, combos }) => chapter(name, "", () => [element("p", text), ...moves.flatMap(([title, words], i) => [head(title, ["·", "–", null][i]), element("p", i === 2 ? "Halten und loslassen. " + words : words)]), ...Object.entries(combos).flatMap(([rhythm, combo]) => [head(combo.name, rhythm), element("p", combo.text)])])),
+      foePages(),
       hidden ? page("???", hidden === 1 ? "Eine geheime Kombo fehlt dir noch. Achte auf alles, was flackert oder klopft." : `${hidden} geheime Kombos fehlen dir noch. Achte auf alles, was flackert oder klopft.`) : [],
     ].flat();
   },
@@ -6879,6 +7005,7 @@ function pickBerries(x, y) {
 function usableAt(x, y) {
   const tile = tileAt(x, y), here = { x, y, left: x, top: y, wide: 1, high: 1 }, home = tile.thing && usableHome(x, y, here, tile.thing);
   if (home) return home;
+  const fake = fakeChest(x, y); if (fake) return { ...here, use: () => wakeBox(fake), icon: "hand" };
   const way = usableWay(x, y, here); if (way) return way;
   if (tile.half && placed.get(x - 1 + "," + y)) return usableAt(x - 1, y);
   if (tile.part && RUIN_PARTS[tile.part].inner) return usableInner(x, y, here, tile);
@@ -7214,7 +7341,7 @@ const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_
 
 const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
 function pressSword(e) {
-  if (vitals.dead || vitals.stun || roll) return;
+  if (vitals.dead || vitals.stun || roll || wriggle()) return;
   aim = null; // Schwert geht vor
   if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
@@ -7494,10 +7621,10 @@ const nearFoe = range => { const [x, y] = feet(); return foes.filter(foe => !foe
 
 // Ausweichen: schnell über den Bildschirm wischen. Während der Rolle trifft nichts.
 function startRoll(x, y) {
-  if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y)) return false;
+  if (roll || vitals.dead || vitals.stun || panel || building || (!x && !y) || wriggle()) return false;
   if (vitals.stamina < ROLL_COST) { vitals.tired = clock; toast("Erst mal Luft holen.", 700); return false; }
   const n = Math.hypot(x, y);
-  roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
+  shakeOffWeb(); roll = { t: 0, x: x / n, y: y / n }; swing = null; sword.queue = []; sword.since = 0; action.held = false;
   hero.dir = Math.abs(x) >= Math.abs(y) ? x > 0 ? "right" : "left" : y > 0 ? "down" : "up";
   vitals.stamina -= ROLL_COST * (buffed("breath") ? 0.5 : 1); vitals.tired = clock; vitals.safe = Math.max(vitals.safe, clock + 15);
   burst(hero.x + 8, hero.y + 14, 1, ["#988068", "#6c584a"], 6, 0.7); sound("roll");
@@ -7755,6 +7882,7 @@ function approach(foe, speed, away = false) { // auf den Helden zu, notfalls au�
   walkFoe(foe, vx, vy);
 }
 function walkFoe(foe, vx, vy) {
+  if (foe.hurry > clock) { vx *= 1.3; vy *= 1.3; } // im Takt der Trommel
   const { x, y } = foe;
   pushFoe(foe, vx, vy);
   foe.walk += Math.min(2, Math.hypot(vx, vy) * 1.7);
@@ -7794,7 +7922,7 @@ const MOVES = {
     move.after?.(foe, x, y);
   },
   shriek(foe, move, t) { // Schrei als wachsender Ring
-    if (t === 1) sound("scream", foe, 1.2);
+    if (t === 1) sound(move.cry ?? "scream", foe, 1.2);
     if (t % 5 === 1) rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: move.radius, life: move.time, slow: true, tint: "200, 220, 240" });
     if (foe.done || Math.abs(heroFrom(foe) - move.radius * t / move.time) > 9) return;
     foe.done = struck(hitHero(foe, foe.power * 0.6, { push: 1.4, stun: move.stun }));
@@ -7846,13 +7974,14 @@ function thinkFoe(foe) {
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
   if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
+  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe)) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
       if (foe.t >= 44) foe.boss ? wakeBoss(foe) : setFoe(foe, "chase");
       return;
     case "still": // steht da wie ein Baum
-      if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
+      if (far < kind.sight * unseen() && !vitals.dead && !woodKin(foe)) { if (kind.mimic) { wakeBox(foe); return; } setFoe(foe, "wake"); sound("creak", foe, 1.5); shakeScreen(3); burst(foe.x, foe.y, 40, foe.kind.colors, 12); }
       return;
     case "wake": if (foe.t > 26) setFoe(foe, "chase"); return;
     case "trapped": // in der Fallgrube
@@ -7896,7 +8025,8 @@ function thinkFoe(foe) {
   if (foe.hidden && clock % 5 === 0) burst(foe.x, foe.y, 0, ["#6c584a", "#45384a", "#8c1f34"], 2, 0.6);
   if (kind.ghostly) foe.alpha += ((far > 70 ? 0.32 : 0.95) - foe.alpha) * 0.05;
   const busy = foes.filter(other => !other.gone && !other.boss && (other.state === "wind" || other.state === "hit")).length, open = kind.flies || kind.ghostly || clearLine(foe);
-  if (foe.cool <= 0 && !foe.hidden && open && busy < 2) {
+  if (packMove(foe, far, busy)) return;
+  if (foe.cool <= 0 && !foe.hidden && open && busy < (foe.pack?.order === "strike" ? 3 : 2)) {
     const fits = kind.moves.filter(move => far >= move.from && far <= move.to);
     if (fits.length) { beginMove(foe, fits[Math.floor(Math.random() * fits.length)]); return; }
   }
@@ -7914,7 +8044,8 @@ function circle(foe, speed) {
 }
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
-  if (foe.gone || foe.hidden) return;
+  if (foe.gone || foe.hidden || foe.popped) return;
+  if (shielded(foe, damage, dx, dy, info)) return;
   if (foe.phantom) { dissolve(foe); return; }
   if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
@@ -7938,14 +8069,15 @@ function rollFoeLoot(foe) {
   if (vitals.life < maxLife() && Math.random() < 0.3) dropItem("funke", 1, foe.x, foe.y);
 }
 function killFoe(foe, info) {
-  foe.gone = true; foe.hp = 0; vitals.tally.foes++;
+  if (swellUp(foe, info)) return;
+  foe.gone = true; foe.hp = 0; vitals.tally.foes++; foeGone(foe);
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
   if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
-  rollFoeLoot(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
+  rollFoeLoot(foe); if (foe.chief) chiefFalls(foe); if (foe.kind.mimic) boxFalls(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
     nestLeft.set(foe.nest, left);
@@ -8040,7 +8172,7 @@ function updateBolts() {
     bolt.t++;
     if (bolt.curve) { const a = Math.atan2(bolt.vy, bolt.vx) + bolt.curve, s = Math.hypot(bolt.vx, bolt.vy); bolt.vx = Math.cos(a) * s; bolt.vy = Math.sin(a) * s; }
     bolt.x += bolt.vx; bolt.y += bolt.vy;
-    if (bolt.t % 3 === 0) particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
+    if (bolt.t % 3 === 0 && bolt.kind !== "arrow" && bolt.kind !== "web") particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
     const tx = Math.floor(bolt.x / TILE), ty = Math.floor((bolt.y + 7) / TILE), tile = tileAt(tx, ty);
     if (isSolid(tx, ty) && tile.ground !== "water" && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
     if (bolt.back) {
@@ -8049,7 +8181,7 @@ function updateBolts() {
     } else if (Math.hypot(hero.x + 8 - bolt.x, hero.y + 8 - bolt.y) < 8 + bolt.size) {
       const result = hurtHero(bolt.power, hero.x + 8 - bolt.vx * 5, hero.y + 11 - bolt.vy * 5, { cause: bolt.foe.kind.name, push: 1.6 });
       if (result === "parry") { const { x, y, kind } = bolt.foe, dx = x - bolt.x, dy = y - kind.tall / 3 - bolt.y, n = Math.hypot(dx, dy) || 1; Object.assign(bolt, { back: true, vx: dx / n * 3.4, vy: dy / n * 3.4, curve: 0, t: 0 }); }
-      else if (result !== "safe") popBolt(bolt);
+      else if (result !== "safe") { if (result === "hit") boltHits(bolt); popBolt(bolt); }
     }
   }
   bolts = bolts.filter(bolt => bolt.t < bolt.life);
@@ -8306,18 +8438,21 @@ function ownPose(foe) { // das alte Ich sieht aus wie du
 }
 function foePose(foe) {
   if (foe.own) return ownPose(foe);
+  if (foe.kind.mimic && foe.state === "still") return { image: ruinImage("chest", foe.skin ?? 0), eyes: [] };
   const { state, move, t, kind } = foe, special = move && ["blink"].includes(move.type);
   let pose = "walk", frame = kind.flies ? Math.floor((clock + foe.walk) / 7) % 4 : kind.ghostly || foe.boss?.id === "blutaebtissin" ? Math.floor(clock / 13) % 4 : Math.floor(foe.walk / 9) % 4;
   if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
   else if (state === "still" || (state === "wake" && t < 8)) pose = "still"; else if (state === "roar") pose = t < 24 ? "walk" : "wind";
   if (pose !== "walk") frame = 0;
   if (state === "sleep") frame = 0;
-  return foeImage(foe.type, pose, frame, !foe.boss && foe.back && pose === "walk", foe.dir < 0 && state !== "sleep");
+  if (state === "hold") { pose = "hit"; frame = 0; }
+  return foeImage(foe.look ?? foe.type, pose, frame, !foe.boss && (foe.kind.shield && foe.face !== undefined && !foe.bare ? Math.sin(foe.face) < -0.55 : foe.back) && pose === "walk", foe.dir < 0 && state !== "sleep");
 }
 function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es beim Auftauchen nicht ruckelt
   const wanted = new Set();
   for (const ruin of visibleRuins(170)) { if (ruin.guard && !slain.has(ruin.id)) wanted.add(BOSSES[ruin.kind].id); for (const [type] of RUIN_FOES[ruin.kind] ?? []) wanted.add(type); }
   if (!wanted.size || siege) for (const [type] of WILD_FOES[zoneAt(depth(hero.x / TILE, hero.y / TILE))]) wanted.add(type);
+  for (const foe of foes) wanted.add(foe.look ?? foe.type);
   for (const giant of giantsAround(hero.x, hero.y, 300)) if (giantState(giant) !== 2) wanted.add(GROWN[giant.kind]);
   for (const type of wanted) for (const [pose, frame] of [["walk", 0], ["walk", 1], ["walk", 2], ["walk", 3], ["wind", 0], ["hit", 0], ["stun", 0], ...(FOES[type]?.still ? [["still", 0]] : [])]) for (const back of FOE_ART[type] && pose === "walk" ? [false, true] : [false]) for (const mirror of [false, true])
     if (!foeImages.has(type + pose + frame + back + mirror)) { foeImage(type, pose, frame, back, mirror); return true; }
@@ -8330,12 +8465,12 @@ function drawFoe(foe) {
   const { image } = foePose(foe), wide = image.width, high = image.height, { state, t, kind } = foe;
   const shiver = state === "wind" && t > foe.move.wind - 16 ? (clock >> 1) % 2 : 0, left = cx - (wide >> 1) + shiver;
   const top = bottom - high - Math.round(foe.z + (kind.ghostly || kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0)), part = shownPart(foe);
-  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom) { // Trugbilder werfen keinen Schatten
+  const w = Math.min(wide * 0.6, foe.r * 2.4); ctx.fillStyle = "rgba(8, 6, 16, 0.4)"; if (state !== "trapped" && !foe.phantom && !(kind.mimic && state === "still")) { // Trugbilder werfen keinen Schatten
     ctx.fillRect(cx - (w >> 1), bottom - 4, w, 4); ctx.fillRect(cx - (w >> 1) + 2, bottom - 5, w - 4, 6); }
   const alpha = foe.own ? 0.72 + Math.sin(clock / 11) * 0.1 : foe.phantom ? 0.8 - mix(clock >> 3, foe.x | 0, 3) * 0.3 : foe.alpha, show = Math.max(1, Math.round(high * part));
   ctx.globalAlpha = alpha;
-  if (foe.own) drawOwnBlade(foe, left, top, true);
-  ctx.drawImage(state === "sleep" ? darkOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
+  if (foe.own) drawOwnBlade(foe, left, top, true); if (foe.chief && state !== "rise") drawBanner(foe, cx, bottom, top);
+  ctx.drawImage(state === "sleep" ? darkOf(image) : foe.chief ? chiefOf(image) : image, 0, 0, wide, show, left, top + high - show, wide, show);
   if (foe.flash > 3) { ctx.globalAlpha = 0.8; ctx.drawImage(whiteOf(image), 0, 0, wide, show, left, top + high - show, wide, show); }
   ctx.globalAlpha = 1; if (foe.burn > 0 || foe.chill > 0 || foe.frozen > clock) drawRuneMarks(foe, image, left, top, show);
   if (foe.own) drawOwnBlade(foe, left, top, false);
@@ -8357,7 +8492,7 @@ function drawFoeLights() { // leuchtende Augen und das Blitzen kurz vor dem Schl
     if (foe.gone || foe.hidden || ["sleep", "still", "rise"].includes(foe.state)) continue;
     const { image, eyes } = foePose(foe), left = Math.round(foe.x) - camera.x - (image.width >> 1), show = Math.round(image.height * shownPart(foe)), top = Math.round(foe.y) - camera.y + 3 - show - Math.round(foe.z + (foe.kind.ghostly || foe.kind.flies && foe.boss ? Math.sin(clock / 17) * 1.5 + 2 : 0));
     if (left > viewW || top > viewH || left < -110 || top < -110) continue;
-    ctx.globalAlpha = Math.min(1, foe.alpha * 1.2); ctx.fillStyle = (FOE_TONES[foe.type] ?? BOSS_TONES[foe.type])?.["*"] ?? "#fffbe8";
+    ctx.globalAlpha = Math.min(1, foe.alpha * 1.2); ctx.fillStyle = foe.chief ? "#ff5050" : (FOE_TONES[foe.type] ?? BOSS_TONES[foe.type])?.["*"] ?? "#fffbe8";
     for (const [x, y] of eyes) if (y < show) ctx.fillRect(left + x, top + y, 1, 1);
     ctx.globalAlpha = 1;
     if (foe.state === "wind" && foe.move.type !== "blink") { const n = foe.t - foe.move.wind + 15; if (n >= 0 && n < 9) { const r = n < 3 ? 2 : n < 6 ? 5 : 3, x = left + (image.width >> 1) + foe.dir * Math.min(12, foe.r), y = top + 5; ctx.fillStyle = "#fffbe8"; ctx.fillRect(x - r, y, r * 2 + 1, 1); ctx.fillRect(x, y - r, 1, r * 2 + 1); ctx.fillStyle = "#ffd866"; ctx.fillRect(x - 1, y - 1, 3, 3); } }
@@ -8386,12 +8521,13 @@ function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdor
   const [dark, mid, light] = kind === "blood" || kind === "ally" ? ["#581426", "#c8323f", "#f07078"] : ["#452a20", "#8a5c38", "#b88858"];
   for (let i = 0; i < 5; i++) { const sx = px + [-8, 7, 0, -4, 4][i], sy = py + [-1, 0, 4, 3, -4][i], h = Math.round(high * [15, 13, 20, 11, 16][i]); ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, sy - h - 1, 5, h + 2); ctx.fillStyle = dark; ctx.fillRect(sx - 1, sy - h, 3, h); ctx.fillStyle = mid; ctx.fillRect(sx - 1, sy - h, 2, h); ctx.fillStyle = light; ctx.fillRect(sx, sy - h - 3, 1, 4); }
 }
-function drawBolt({ kind, x, y, t, size }) {
+function drawBolt(bolt) {
+  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt;
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), [light, mid, dark] = BOLT_COLORS[kind], r = size + (t >> 2) % 2;
   ctx.fillStyle = dark; ctx.fillRect(px - r, py - r + 1, r * 2, r * 2 - 2); ctx.fillRect(px - r + 1, py - r, r * 2 - 2, r * 2); ctx.fillStyle = mid; ctx.fillRect(px - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2); ctx.fillStyle = light; ctx.fillRect(px - 1, py - 1, 2, 2);
   addLight(kind === "sun" ? "candle" : "mushroom", x, y);
 }
-function drawBolts() { for (const bolt of bolts) { const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
+function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web") continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
 function drawFade({ image, x, y, t }) {
   const left = Math.round(x - camera.x) - (image.width >> 1), top = Math.round(y - camera.y) + 3 - image.height;
   ctx.globalAlpha = 1 - t / 26;
@@ -10908,6 +11044,270 @@ function drawScythe({ x, y, t, info }) {
 
 HELP["Kämpfen"].splice(5, 0, ["Hammer, Sense, Speer", "Alle liegen auf der Schwerttaste. Tipp im Gürtel auf die Waffe, die du nehmen willst, oder im Rucksack zweimal. Der Hammer lässt Monster taumeln, die Sense trifft viele auf einmal, der Speer reicht am weitesten.", "Jede hat eigene Schläge und eigene Kombos. Welche das sind, steht im Buch unter Kampf."]);
 
+// ===== 11U-MEUTE =====
+// DIE MEUTE: acht neue Monster. Manche ziehen in Gruppen herum, vorneweg ein Anführer mit Standarte. Er ruft Befehle, und die anderen hören drauf.
+Object.assign(FOE_TONES, {
+  kahlwolf: { M: "#c4aca8", c: "#97807f", C: "#6a5860", p: "#40333f", "*": "#ffe070" }, knochenschuetze: { M: "#a87448", c: "#5a4a50", C: "#40343e", p: "#2a2230", "*": "#8ce0ff" }, trommler: { "*": "#ff6a50" }, nadelbein: { "*": "#ffffff" }, halber: { "*": "#ffffff" },
+  sargtraeger: { c: "#4c4450", C: "#38323e", p: "#26212c", "*": "#c8ffb0" }, sarglos: { c: "#4c4450", C: "#38323e", p: "#26212c", "*": "#c8ffb0" }, blaehling: { M: "#d4d49a", c: "#a4a468", C: "#707448", p: "#3e4430", "*": "#fffbe8" },
+});
+FOE_TONES.kistenmaul = { ...RUIN_KINDS[0].colors, "*": "#ff5050" };
+RUIN_KINDS.forEach(({ colors }, kind) => { FOE_ART["kistenmaul" + kind] = (...pose) => FOE_ART.kistenmaul(...pose); FOE_TONES["kistenmaul" + kind] = { ...colors, "*": "#ff5050" }; }); // sieht aus wie die Truhen der Ruine, in der es sitzt
+Object.assign(FOES, {
+  kahlwolf: { name: "Kahlwolf", hp: 9, power: 1.5, speed: 1.02, r: 8, tall: 24, weight: 1.2, sight: 150, colors: ["#97807f", "#6a5860", "#8c1f34"],
+    moves: [{ type: "leap", from: 20, to: 68, wind: 25, time: 16, speed: 3.6, rest: 46, reach: 13 }, { type: "swipe", from: 0, to: 24, wind: 21, time: 14, rest: 36, range: 26, angle: 70 }], loot: [["fleisch", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["zahn", 1, 2, 0.4]] },
+  knochenschuetze: { name: "Knochenschütze", hp: 9, power: 1.7, speed: 0.56, r: 7, tall: 34, weight: 1.2, sight: 165, keep: 92, colors: ["#f0ece0", "#b8a888", "#8c7c64"],
+    moves: [{ type: "shot", from: 36, to: 172, wind: 60, time: 10, rest: 62, speed: 4.4 }, { type: "swipe", from: 0, to: 26, wind: 27, time: 14, rest: 40, range: 28, angle: 70, mult: 0.8 }], loot: [["knochenpfeil", 2, 4, 0.6], ["knochen", 1, 2, 0.6], ["zahn", 1, 2, 0.4]] },
+  sargtraeger: { name: "Sargträger", hp: 19, power: 2.6, speed: 0.42, r: 11, tall: 42, weight: 4, sight: 120, shield: true, colors: ["#66412a", "#8a5c38", "#8c8c9c"],
+    moves: [{ type: "slam", from: 0, to: 38, wind: 45, time: 18, rest: 72, radius: 25, ahead: 15 }, { type: "charge", from: 58, to: 125, wind: 38, time: 38, speed: 2.3, rest: 70, reach: 17 }], loot: [["lindrelholz", 2, 4, 0.8], ["zahn", 2, 5, 0.6], ["fetzen", 1, 2, 0.5], ["erz", 1, 2, 0.3]] },
+  trommler: { name: "Trommler", hp: 10, power: 1.2, speed: 0.78, r: 7, tall: 34, weight: 1, sight: 140, keep: 104, drums: true, colors: ["#40589c", "#c8323f", "#f0ece0"],
+    moves: [{ type: "shriek", from: 0, to: 52, wind: 40, time: 24, rest: 90, radius: 58, stun: 16, cry: "drumroll" }], loot: [["knochen", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["zahn", 1, 3, 0.5]] },
+  nadelbein: { name: "Nadelbein", hp: 10, power: 1.9, speed: 0.92, r: 9, tall: 22, weight: 1.2, sight: 130, colors: ["#c8323f", "#f07078", "#b4b4c6"],
+    moves: [{ type: "web", from: 52, to: 140, wind: 34, time: 12, rest: 62, speed: 2.5 }, { type: "leap", from: 0, to: 58, wind: 27, time: 15, speed: 3.6, rest: 46, reach: 13 }], loot: [["fetzen", 1, 3, 0.8], ["zahn", 1, 2, 0.4], ["erz", 1, 1, 0.25]] },
+  halber: { name: "Halber", hp: 11, power: 1.3, speed: 0.62, r: 8, tall: 15, weight: 1.5, sight: 112, colors: ["#c48c68", "#8c1f34", "#684218"],
+    moves: [{ type: "grab", from: 0, to: 48, wind: 30, time: 16, speed: 3, rest: 54, reach: 10 }], loot: [["fleisch", 1, 1, 0.5], ["fetzen", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["zahn", 1, 3, 0.4]] },
+  blaehling: { name: "Blähling", cause: "Ein Blähling", hp: 8, power: 2.6, speed: 0.5, r: 11, tall: 31, weight: 2, sight: 130, bursts: true, colors: ["#a4a468", "#ffd866", "#c8323f"],
+    moves: [{ type: "burst", from: 0, to: 32, wind: 66, time: 2, rest: 1 }], loot: [["mushroom", 1, 2, 0.6], ["kohle", 1, 2, 0.5], ["fleisch", 1, 1, 0.4], ["glutkristall", 1, 1, 0.06]] },
+  kistenmaul: { name: "Kistenmaul", hp: 17, power: 2.7, speed: 0.74, r: 10, tall: 27, weight: 2.6, sight: 15, still: true, mimic: true, colors: ["#8a5c38", "#66412a", "#f07078"],
+    moves: [{ type: "leap", from: 0, to: 62, wind: 28, time: 16, speed: 3.3, rest: 52, reach: 14 }], loot: [["zahn", 3, 6, 1]] },
+});
+[[["kahlwolf", 0.2]], [["blaehling", 0.15]], [["knochenschuetze", 0.3]], [["sargtraeger", 0.25], ["knochenschuetze", 0.15]], [["halber", 0.35], ["blaehling", 0.15]], [["nadelbein", 0.35], ["halber", 0.15]], [["nadelbein", 0.25], ["trommler", 0.12]], [["knochenschuetze", 0.25], ["sargtraeger", 0.2]]].forEach((more, kind) => RUIN_FOES[kind].push(...more));
+[[["blaehling", 0.1]], [["knochenschuetze", 0.2], ["sargtraeger", 0.15]], [["halber", 0.25], ["nadelbein", 0.25]], [["sargtraeger", 0.15], ["nadelbein", 0.15]]].forEach((more, zone) => RUIN_FOES[CAVE_KIND + zone].push(...more));
+[[["kahlwolf", 0.12]], [["kahlwolf", 0.15], ["knochenschuetze", 0.15]], [["halber", 0.15], ["blaehling", 0.12], ["nadelbein", 0.15]], [["nadelbein", 0.12], ["knochenschuetze", 0.12]]].forEach((more, zone) => WILD_FOES[zone].push(...more));
+Object.assign(JOB_KILL, {
+  kahlwolf: ["Die haben kein Fell und frieren bestimmt. Trotzdem sollen sie meine Hühner in Ruhe lassen. Ilse", "Drei Stück letzte Nacht. Mit dem Hund haben sie sich gut verstanden, das ist ja das Schlimme."],
+  knochenschuetze: ["In meinem Hut steckt ein Pfeil. Der Hut war noch neu! Jupp", "Unser Schützenverein hat sich aufgelöst. Leider nur auf dem Papier. Hermann"],
+  sargtraeger: ["Der Deckel gehört zu Opas Sarg. Den Rest hat er dagelassen. Bitte zurückholen, es regnet rein.", "Läuft vor dem Friedhof auf und ab und lässt keinen durch. Ich wollte doch bloß gießen. Berta"],
+  trommler: ["Seit Tagen dieses Getrommel. Ich habe einen Laden und Kopfschmerzen.", "Falls es Musik sein soll: Es ist keine. ~Mit freundlichem Gruß~ Thiel"],
+  nadelbein: ["Mein Nähkasten ist weg. Die Schere hat er dagelassen. Trude", "Es hat ein Gesicht wie Omas Puppe. Oma sagt, das IST ihre Puppe."],
+  halber: ["Er hat mich am Knöchel gehabt. Der Stiefel ist noch da draußen, Größe 43.", "Wo die andere Hälfte ist, will ich lieber nicht wissen. Mutter Harms"],
+  blaehling: ["Nicht anstechen!!! Wir streichen jetzt schon zum zweiten Mal. Fam. Kröger", "Ging hoch, als ich Guten Tag gesagt habe. Meine Augenbrauen kommen langsam wieder. Hannes"],
+});
+
+// HALTEN UND KLEBEN: Der Halbe hält dich fest, Nadelbeins Fäden machen dich langsam
+let grabbed = null, webbed = 0; // wer dich hält / bis wann die Fäden kleben
+PACES.push(() => webbed > clock ? 0.42 : 1);
+const GRAB_NEED = 5;
+function wriggle() { // jeder Druck auf eine Kampftaste reißt ein bisschen
+  if (!grabbed) return false;
+  if (clock - grabbed.last < 5) return true;
+  grabbed.last = clock; grabbed.left--; shakeScreen(3); sound("tug"); burst(hero.x + 8, hero.y + 14, 2, ["#c48c68", "#6c584a"], 3, 0.7);
+  if (grabbed.left <= 0) { const { foe } = grabbed; grabbed = null; stunFoe(foe, 90); const [hx, hy] = feet(), n = heroFrom(foe) || 1; foe.vx = (foe.x - hx) / n * 3; foe.vy = (foe.y - hy) / n * 3; vitals.safe = Math.max(vitals.safe, clock + 24); sound("release", null, 0.6); }
+  return true;
+}
+function updateHold() {
+  if (!grabbed) return;
+  const { foe } = grabbed, [hx, hy] = feet(); grabbed.t++;
+  if (foe.gone || vitals.dead || foe.state !== "hold" || heroFrom(foe) > 40 || grabbed.t > 260) { if (!foe.gone && foe.state === "hold") { foe.move = foe.kind.moves[0]; setFoe(foe, "rest"); } grabbed = null; return; }
+  hero.moving = false; foe.x += (hx - foe.dir * 13 - foe.x) * 0.3; foe.y += (hy + 1 - foe.y) * 0.3;
+  if (grabbed.t % 56 === 40 && clock >= vitals.safe) { vitals.life -= foe.power * 0.5 * (1 - armorShare()); vitals.hurtAt = clock; vitals.cause = foe.kind.name; sound("gulp"); shakeScreen(2); burst(hx, hy, 4, ["#c8323f", "#8c1f34"], 5, 0.7); if (vitals.life <= 0.01) die(); }
+}
+const heldFast = () => !!grabbed;
+
+Object.assign(MOVES, {
+  shot(foe, move, t) { // ein Pfeil, genau dahin, wo die rote Linie war
+    if (t !== 1) return; castBolt(foe, foe.x + foe.ax * 12, foe.y - 7 + foe.ay * 12, Math.atan2(foe.ay, foe.ax), { kind: foe.chief ? "firearrow" : "arrow", speed: move.speed, life: 62, power: foe.power, size: 2 }); sound("bowshot", foe);
+  },
+  web(foe, move, t) { if (t === 1) castBolt(foe, foe.x, foe.y - 10, Math.atan2(foe.ay, foe.ax), { kind: "web", speed: move.speed, life: 80, power: foe.power * 0.3, size: 4 }); },
+  grab(foe, move, t) { // wirft sich nach vorne und hält fest
+    pushFoe(foe, foe.ax * move.speed, foe.ay * move.speed); foe.z = Math.sin(t / move.time * Math.PI) * 5;
+    if (foe.done || grabbed || heroFrom(foe) > move.reach + 6) return;
+    const result = hitHero(foe, foe.power * 0.6, { push: 0.6 }); if (!struck(result)) return; foe.done = true;
+    if (result === "hit") { grabbed = { foe, left: GRAB_NEED, last: clock, t: 0 }; vitals.px = vitals.py = 0; foe.z = 0; setFoe(foe, "hold"); swing = null; sword.queue = []; sword.since = 0; hint("grab", "Er hat dich am Bein! Hämmer auf die Schwerttaste, dann lässt er los.", 5200, { now: true }); }
+  },
+  burst(foe, move, t) { if (t !== 1) return; foe.popped = true; explode(foe.x, foe.y - 6, { power: foe.power * 5, range: 40, sore: foe.power, cause: "Ein Blähling", quiet: true }); killFoe(foe, foe.last ?? {}); },
+});
+function foeSpecial(foe) { // Dinge, die nur die Neuen haben. true = mehr passiert in diesem Schritt nicht
+  if (foe.state === "hold") { foe.dir = heroFrom(foe) && feet()[0] > foe.x ? 1 : -1; if (!grabbed || grabbed.foe !== foe) setFoe(foe, "chase"); return true; }
+  if (foe.kind.bursts && foe.state === "wind" && foe.t % 13 === 1) sound("fizz", foe, 0.7 + foe.t / 60);
+  if (foe.kind.shield && !foe.bare) { // der Deckel dreht sich nur langsam mit
+    const [hx, hy] = feet(), want = Math.atan2(hy - foe.y, hx - foe.x); foe.face ??= want;
+    if (foe.state === "chase" || foe.state === "rest") { const off = roundTurn(want - foe.face); foe.face += Math.sign(off) * Math.min(Math.abs(off), 0.032); } else if (foe.state === "wind") foe.face = Math.atan2(foe.ay, foe.ax);
+  }
+  return false;
+}
+const roundTurn = a => Math.atan2(Math.sin(a), Math.cos(a)); // Winkel zwischen -180 und 180 Grad
+function shielded(foe, damage, dx, dy, info) { // steckt der Deckel den Treffer weg?
+  if (!foe.kind.shield || foe.bare || !["chase", "idle", "rest"].includes(foe.state) || (foe.state === "rest" && foe.t < 34) || (!dx && !dy)) return false;
+  const n = Math.hypot(dx, dy), front = -(dx * Math.cos(foe.face ?? 0) + dy * Math.sin(foe.face ?? 0)) / n; if (front < 0.2) return false;
+  const heavy = !!SWINGS[info.type]?.heavy || info.blast || info.type === "heavy"; foe.lid = (foe.lid ?? foe.max * 0.9) - damage * (heavy ? 2.6 : 0.5); foe.hurtAt = clock;
+  if (foe.state === "idle") { setFoe(foe, "chase"); foe.hunt = true; }
+  const x = foe.x + Math.cos(foe.face ?? 0) * 10, y = foe.y + Math.sin(foe.face ?? 0) * 6; burst(x, y, 16, ["#8a5c38", "#66412a", "#e0bc84"], heavy ? 9 : 4, 1); sound("wallhit", foe, 1.2); foe.vx += dx / 9; foe.vy += dy / 9;
+  if (foe.lid <= 0) { foe.bare = true; foe.look = "sarglos"; burst(x, y, 14, ["#8a5c38", "#66412a", "#ffd866", "#452a20"], 26, 1.7); sound("break", foe, 1.4); shakeScreen(5); stunFoe(foe, 80); announce("Der Sargdeckel ist hin!", 1500); }
+  else hint("lid", "Der Deckel hält alles ab. Lauf um ihn herum, warte, bis er ausholt, oder nimm einen Hammer.", 5200, { now: true });
+  return true;
+}
+function swellUp(foe, info) { // ein Blähling stirbt nicht, er platzt
+  if (!foe.kind.bursts || foe.popped) return false;
+  Object.assign(foe, { popped: true, hp: 0.1, last: info, move: { type: "burst", wind: 30, time: 2, rest: 1 } }); setFoe(foe, "wind"); foe.t = 0; sound("fizz", foe, 1.6); return true;
+}
+function boltHits(bolt) { // was ein Geschoss außer Schaden anrichtet
+  if (bolt.kind === "web") { webbed = clock + 170; sound("cut"); hint("web", "Fäden an den Beinen! Roll dich weg, dann reißen sie.", 3800, { now: true }); }
+}
+function shakeOffWeb() { if (webbed <= clock) return; webbed = 0; burst(hero.x + 8, hero.y + 13, 3, ["#f0ece0", "#c8d0d8"], 8, 0.9); sound("cut"); }
+
+// KISTENMAUL: steht in manchen Ruinen herum und wartet, dass jemand den Deckel anfasst
+function boxSpot(ruin) { // freier Platz in der Ruine, für dieselbe Ruine immer derselbe
+  if (ruin.box !== undefined) return ruin.box; ruin.box = null;
+  if (ruin.cave || random(ruin.left, ruin.top, 861) > 0.26) return null;
+  const list = []; for (let y = ruin.top + 1; y < ruin.bottom; y++) for (let x = ruin.left + 1; x < ruin.right; x++) { const tile = tileAt(x, y); if (tile.ruin === ruin && !tile.part && !tile.object && !tile.thing && !tile.item && !isSolid(x, y) && isSolid(x, y - 1) && !isSolid(x, y + 1)) list.push([x, y]); }
+  return ruin.box = list[Math.floor(random(ruin.left, ruin.top, 862) * list.length)] ?? null;
+}
+function updateBoxes() {
+  if (clock % 36 || clock < MINUTE * 6 || vitals.dead || heroRoom) return;
+  for (const ruin of ruinsNear()) {
+    if (ruin.guard && !slain.has(ruin.id)) continue;
+    const spot = boxSpot(ruin); if (!spot) continue; const key = spot + "", x = spot[0] * TILE + 8, y = spot[1] * TILE + 15;
+    if (nestRest.get(key) > clock || foes.some(foe => foe.box === key) || !offScreen(x, y, 8) || heroFrom({ x, y }) > 260 || placed.has(key)) continue;
+    const foe = spawnFoe("kistenmaul", x, y, { level: RUIN_KINDS[ruin.kind].zone, state: "still" }); foe.box = key; foe.look = "kistenmaul" + ruin.kind; foe.skin = ruin.kind;
+  }
+}
+const fakeChest = (x, y) => foes.length ? foes.find(foe => foe.kind.mimic && foe.state === "still" && !foe.gone && Math.floor(foe.x / TILE) === x && Math.floor((foe.y - 4) / TILE) === y) : null;
+function wakeBox(foe) { setFoe(foe, "wake"); foe.dir = feet()[0] > foe.x ? 1 : -1; sound("scream", foe, 0.8); sound("chest", foe); shakeScreen(6); shockMind(6); burst(foe.x, foe.y, 10, ["#8a5c38", "#ffd866", "#8c1f34"], 14, 1.2); hint("box", "Die Truhe hat Zähne! Hau vorher mal drauf, dann weißt du Bescheid.", 4200); }
+function boxFalls(foe) { nestRest.set(foe.box ?? "", clock + NEST_REST * 8); for (const [id, count] of rollLoot("chest", foe.level)) dropItem(id, count, foe.x + (Math.random() - 0.5) * 10, foe.y); }
+
+// ANFÜHRER UND BEFEHLE
+const PACKS = [ // je Gegend: Anführer und wer mitläuft [Sorte, mindestens, höchstens], w = Gewicht
+  [{ w: 3, chief: "kahlwolf", rest: [["kahlwolf", 2, 3]] }, { w: 2, chief: "moosling", rest: [["wurzling", 2, 3], ["trommler", 1, 1]] }],
+  [{ w: 2, chief: "kahlwolf", rest: [["kahlwolf", 3, 3]] }, { w: 3, chief: "verlorener", rest: [["sargtraeger", 1, 1], ["knochenschuetze", 1, 2], ["verlorener", 0, 1]] }, { w: 1, chief: "knochenschuetze", rest: [["knochenschuetze", 1, 2], ["trommler", 1, 1]] }],
+  [{ w: 3, chief: "genaehter", rest: [["halber", 2, 3], ["blaehling", 1, 1]] }, { w: 3, chief: "nadelbein", rest: [["nadelbein", 2, 3]] }, { w: 1, chief: "kahlwolf", rest: [["kahlwolf", 3, 4]] }],
+  [{ w: 3, chief: "maskentraeger", rest: [["sargtraeger", 1, 1], ["knochenschuetze", 1, 2], ["trommler", 1, 1]] }, { w: 2, chief: "sargtraeger", rest: [["halber", 1, 2], ["blaehling", 1, 2], ["trommler", 1, 1]] }, { w: 2, chief: "kahlwolf", rest: [["kahlwolf", 4, 4]] }],
+];
+const CHIEF_NAMES = { kahlwolf: ["Grindmaul", "Einohr", "Schorf", "Kaltnase", "Der alte Rüde"], moosling: ["Klumpfuß", "Der dicke Enno", "Bollo"], verlorener: ["Alter Wilm", "Stiller Arne", "Schiefzahn"], knochenschuetze: ["Knochen-Hinnerk", "Der lange Veit", "Klapperjost"], genaehter: ["Würger Thies", "Fleischhauer Kurt", "Naht-Otto"], nadelbein: ["Tante Elend", "Die feine Hedwig", "Stichlinde"], maskentraeger: ["Gevatter Lump", "Der Vorleser", "Herr von Und"], sargtraeger: ["Der Bestatter", "Gruben-Gerd", "Deckel-Hans"] };
+const HERS = new Set(["Tante Elend", "Die feine Hedwig", "Stichlinde"]);
+let packs = [], nextPack = 0, chiefs = 0; // chiefs = wie viele Anführer schon gefallen sind
+const packRole = ({ kind }) => kind.drums ? "drum" : kind.shield ? "shield" : kind.keep && !kind.flies ? "shoot" : "melee";
+function makeChief(foe, name) { Object.assign(foe, { chief: name ?? CHIEF_NAMES[foe.type]?.[Math.floor(Math.random() * CHIEF_NAMES[foe.type].length)] ?? "Der Größte", hp: foe.hp * 2.4, max: foe.max * 2.4, power: foe.power * 1.2 }); foe.kind = { ...foe.kind, weight: foe.kind.weight + 1.4 }; return foe; }
+function startPack(level, spot, { list = PACKS[level], hunt = true } = {}) {
+  const plan = pickWeighted(list.map(one => [one, one.w])), members = [], add = type => { for (let n = 0; n < 12; n++) { const x = spot[0] + (Math.random() - 0.5) * 70, y = spot[1] + (Math.random() - 0.5) * 60; if (n < 11 && foeSolid(Math.floor(x / TILE), Math.floor(y / TILE))) continue; members.push(spawnFoe(type, x, y, { level, state: "idle", hunt })); return members.at(-1); } };
+  const chief = makeChief(add(plan.chief)); for (const [type, min, max] of plan.rest) for (let n = min + Math.floor(Math.random() * (max - min + 1)); n > 0; n--) add(type);
+  const pack = { chief, name: chief.chief, members, size: members.length, order: "ring", t: 0, until: 120, turn: Math.random() * 6.28, way: Math.random() < 0.5 ? 1 : -1, sign: -99, seen: false, over: false };
+  for (const foe of members) foe.pack = pack; packs.push(pack); return pack;
+}
+function giveOrder(pack, order) {
+  Object.assign(pack, { order, t: 0, until: { ring: 150, strike: 125, back: 130 }[order] + Math.random() * 50, sign: clock });
+  const { chief } = pack; sound(chief.type === "kahlwolf" ? order === "strike" ? "snarl" : "howl" : order === "strike" ? "warcry" : "signal", chief, order === "strike" ? 1.5 : 1.2);
+  if (order === "strike") { rings.push({ x: chief.x, y: chief.y - 10, t: 0, size: 60, life: 20, slow: true, tint: "200, 50, 63" }); pack.members.forEach((foe, i) => { foe.cool = 12 + i * 13; }); hint("chief", "Der mit der Standarte gibt die Befehle. Ruft er, greifen alle zugleich an. Hol ihn dir zuerst!", 5600); }
+  if (order === "back") chief.hp = Math.min(chief.max, chief.hp + chief.max * 0.08);
+}
+function scatter(pack) { // ohne Anführer laufen sie auseinander
+  pack.over = true; for (const foe of pack.members) { foe.pack = null; if (["still", "rise", "trapped"].includes(foe.state)) continue; foe.panic = clock + 190 + Math.random() * 130; if (["wind", "hit", "rest"].includes(foe.state) && !foe.popped) { foe.move = null; setFoe(foe, "chase"); } }
+  if (pack.members.length) announce(`Ohne ${pack.name} laufen sie auseinander.`, 2800);
+}
+function chiefFalls(foe) {
+  chiefs++; const { x, y, level } = foe; for (const [id, count] of rollLoot("chest", level)) dropItem(id, count, x + (Math.random() - 0.5) * 16, y); dropItem("zahn", 4 + Math.floor(Math.random() * 5), x, y); dropItem("funke", 2, x, y);
+  if (Math.random() < 0.4) dropItem(...(level > 1 && Math.random() < 0.5 ? ["brandpfeil", 6] : ["knallschaedel", 2]), x, y); sound("release", foe);
+}
+function updatePacks() {
+  for (const pack of packs) {
+    pack.members = pack.members.filter(foe => !foe.gone); const { chief, members } = pack; if (!members.length) { pack.over = true; continue; }
+    if (chief.gone) { chief.hp > 0 ? pack.over = true : scatter(pack); continue; }
+    if (!pack.seen) { if (members.some(foe => foe.state === "chase" && heroFrom(foe) < 200)) { pack.seen = true; for (const foe of members) if (foe.state === "idle") { foe.hunt = true; setFoe(foe, "chase"); } announce(`${pack.name} und ${HERS.has(pack.name) ? "ihre" : "seine"} Meute haben dich gewittert.`, 3600); sound(chief.type === "kahlwolf" ? "howl" : "signal", chief, 1.4); } continue; }
+    pack.turn += 0.006 * pack.way; if (++pack.t < pack.until || ["stun", "trapped"].includes(chief.state)) continue;
+    const weak = chief.hp < chief.max * 0.45 || members.length <= pack.size / 2; giveOrder(pack, pack.order !== "strike" ? "strike" : weak && Math.random() < 0.6 ? "back" : "ring");
+  }
+  if (packs.some(pack => pack.over)) packs = packs.filter(pack => !pack.over);
+  if (clock % 46 === 0) for (const foe of foes) if (foe.kind.drums && !foe.gone && foe.state === "chase" && heroFrom(foe) < 230) { // Trommelschlag: die anderen werden schneller
+    const near = foes.filter(one => one !== foe && !one.gone && !one.boss && Math.hypot(one.x - foe.x, one.y - foe.y) < 140); if (!near.length) continue;
+    for (const one of near) one.hurry = clock + 60; foe.beat = clock; sound("drum", foe, 1.4); rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: 44, life: 16, slow: true, tint: "224, 168, 52" });
+  }
+  if (clock % 60 || clock < nextPack || vitals.dead) return; // Zeit für eine neue Meute?
+  if (!nextPack) { nextPack = clock + MINUTE * 12; return; }
+  const [hx, hy] = feet(), level = zoneAt(depth(hx / TILE, hy / TILE)), blade = TOOLS[swordFor()]?.level ?? 0; nextPack = clock + 60 * 25;
+  if (blade < Math.min(4, level + 2) || siege || heroRoom || packs.length || foes.filter(foe => !foe.gone).length > 2 || wakeful() || Math.hypot(hx / TILE - places[0].doorX, hy / TILE - places[0].doorY) < 16) return;
+  const spot = freeSpot(hx, hy, 210, 290); if (spot) { startPack(level, spot); nextPack = clock + MINUTE * (8 + Math.random() * 7); nextWild = Math.max(nextWild, clock + 60 * 90); }
+}
+function packPlace(foe, pack) { // wo er stehen soll: [Winkel um den Helden, Abstand]
+  const [hx, hy] = feet(), now = Math.atan2(foe.y - hy, foe.x - hx), role = packRole(foe), same = pack.members.filter(one => packRole(one) === role), i = same.indexOf(foe);
+  if (pack.order === "back") return [now, role === "melee" ? 98 : 112];
+  if (role === "shield") { const cover = pack.members.find(one => ["shoot", "drum"].includes(packRole(one))) ?? pack.chief; return [cover === foe ? now : Math.atan2(cover.y - hy, cover.x - hx) + i * 0.6, 48]; }
+  if (role !== "melee") return [pack.turn + 3.14 + (i - (same.length - 1) / 2) * 0.55, role === "drum" ? 112 : 96];
+  return [pack.turn + i / Math.max(2, same.length) * 6.283, foe === pack.chief ? 76 : 60];
+}
+function packMove(foe, far, busy) { // true = er hört auf den Befehl und hat sich schon bewegt
+  const speed = foe.kind.speed * 1.12;
+  if (foe.panic > clock) { approach(foe, foe.kind.speed * 1.3, true); if (foe.stuck > 24) foe.panic = 0; return true; }
+  const { pack } = foe; if (!pack || pack.over || !pack.seen || foe.siege) return false;
+  if (far > 150) { approach(foe, speed * 1.1); return !foe.tear; }
+  const role = packRole(foe); if (pack.order === "strike" && role !== "drum") return false;
+  if (foe.cool <= 0 && busy < 1 && (role === "shoot" ? far > 60 : pack.order === "ring" && far < 27)) return false; // zu nahe dran gibt es trotzdem eins drauf, und Schützen schießen weiter
+  const [angle, reach] = packPlace(foe, pack), [hx, hy] = feet(), now = Math.atan2(foe.y - hy, foe.x - hx), off = roundTurn(angle - now), step = now + Math.sign(off) * Math.min(Math.abs(off), 16 / Math.max(26, far));
+  const dx = hx + Math.cos(step) * reach - foe.x, dy = hy + Math.sin(step) * reach - foe.y, left = Math.hypot(dx, dy); if (left > 4) walkFoe(foe, dx / left * Math.min(speed, left), dy / left * Math.min(speed, left)); turnTo(foe, hx);
+  if (foe.stuck > 34) { pack.way *= -1; foe.stuck = 0; }
+  return true;
+}
+
+// ZEICHNEN: Standarte, Befehle, Ziellinie, Fäden
+const bannerImages = [0, 1, 2].map(frame => { const p = new Painter(20, 52, 41); p.rect(4, 9, 2, 42, x => x ? "U" : "t"); p.rect(1, 12, 9, 2, (x, y) => y ? "U" : "t"); ball(p, 5, 5, 3.6, 3.4, ["w", "e", "E"], 0.1); p.rect(3, 5, 2, 2, "k"); p.rect(6, 5, 2, 2, "k"); p.rect(4, 8, 3, 1, (x) => x % 2 ? "k" : "e");
+  for (let x = 0; x < 13; x++) { const sway = Math.round(Math.sin(x * 0.7 + frame * 2.1) * x * 0.13), end = 15 + (mix(x, 3, 41) * 7 | 0) - (x > 9 ? 3 : 0); for (let y = 0; y < end; y++) p.put(6 + x, 14 + y + sway, y === 0 || x === 12 ? "x" : (x * 3 + y) % 11 === 0 ? "7" : x % 5 === 4 ? "9" : "r"); } p.line(10, 18, 14, 24, "w"); p.line(14, 18, 10, 24, "w"); return toImage(p.outline().rows); });
+const ORDER_SIGNS = Object.fromEntries(Object.entries({
+  ring: ["..www..", ".w...w.", "w.....w", "w..r..w", "w.....w", ".w...w.", "..www.."], strike: ["r.....r", ".r...r.", "..r.r..", "...r...", "..r.r..", ".r...r.", "r.....r"], back: ["...g...", "..ggg..", ".g.g.g.", "g..g..g", "...g...", "...g...", "...g..."],
+}).map(([id, rows]) => { const p = new Painter(11, 11); p.rect(0, 0, 11, 11, "k"); p.rect(1, 1, 9, 9, "n"); p.stamp({ rows: rows.map(row => [...row]) }, 2, 2); return [id, toImage(p.rows)]; }));
+const chiefTints = new WeakMap(), chiefOf = image => tinted(chiefTints, image, "rgba(120, 12, 34, 0.26)", "source-atop");
+function drawBanner(foe, cx, bottom, top) { ctx.drawImage(bannerImages[Math.floor((clock + foe.homeX) / 11) % 3], cx - 5 - foe.dir * 5, Math.min(top - 14, bottom - 52)); }
+const bowHigh = far => 13 * Math.max(0, 1 - far / 60); // der Pfeil startet oben am Bogen und sinkt bis auf Brusthöhe
+GROUND_PAINTERS.push(() => { // Ziellinie der Schützen: weiß, solange er dir folgt, dann rot und fest
+  for (const foe of foes) if (!foe.gone && foe.state === "wind" && foe.move.type === "shot") {
+    const fixed = foe.t >= foe.move.wind * 0.6, x = foe.x + foe.ax * 12 - camera.x, y = foe.y - 7 + foe.ay * 12 - camera.y; ctx.fillStyle = fixed ? "rgba(240, 64, 88, 0.85)" : "rgba(240, 236, 224, 0.35)";
+    for (let s = 0; s < 176; s += fixed ? 4 : 7) ctx.fillRect(Math.round(x + foe.ax * s), Math.round(y + foe.ay * s - bowHigh(s)), 2, fixed ? 2 : 1);
+  }
+});
+OVER_PAINTERS.push(() => {
+  for (const foe of foes) {
+    if (foe.gone || foe.hidden || !foe.chief || ["still", "rise"].includes(foe.state)) continue; const { image } = foePose(foe), x = Math.round(foe.x) - camera.x, top = Math.round(foe.y) - camera.y - Math.max(image.height, 52);
+    if (foe.pack?.seen) { const y = Math.max(34, top - 6), age = clock - foe.pack.sign; writeText(foe.chief, x, y, "#ffd866"); if (age < 62) ctx.drawImage(ORDER_SIGNS[foe.pack.order], x - 5, y - 14 - Math.round(Math.max(0, 8 - age) ** 2 / 8)); }
+  }
+  if (!grabbed) return; const x = Math.round(hero.x) + 8 - camera.x, y = Math.round(hero.y) - camera.y; drawBar(x - 10, y - 12, 20, 1 - grabbed.left / GRAB_NEED, "#ffd866"); if ((clock >> 3) % 2) writeText("!", x, y - 24, "#ffd866");
+});
+function drawWeb(x, y) { // weiße Fäden um die Beine der Figur
+  if (webbed <= clock) return; const thin = webbed - clock < 40; ctx.fillStyle = "#f0ece0"; for (let i = 0; i < (thin ? 3 : 6); i++) { ctx.fillRect(x + 3 + (i * 5) % 7, y + 10 + (i * 3) % 5, 4, 1); } ctx.fillStyle = "#97a2b0"; for (let i = 0; i < 4; i++) ctx.fillRect(x + 1 + i * 4, y + 15, 3, 1);
+}
+Object.assign(BOLT_COLORS, { arrow: ["#f0ece0", "#b8a888", "#8c7c64"], firearrow: ["#fffbe8", "#ffb040", "#e8541c"], web: ["#f0ece0", "#c8d0d8", "#97a2b0"] });
+function drawFlying(bolt) { // Pfeile und Fadenknäuel. true = schon gemalt
+  const { kind, x, y, vx, vy, t } = bolt, px = Math.round(x - camera.x), py = Math.round(y - camera.y - (kind.endsWith("arrow") && !bolt.back ? bowHigh(t * 4.4) : 0));
+  if (kind === "arrow" || kind === "firearrow") { ctx.fillStyle = COLORS._; ctx.fillRect(px - 4, Math.round(y - camera.y) + 8, 8, 1); ctx.drawImage(arrowTurned(kind === "arrow" ? "knochenpfeil" : "brandpfeil", Math.atan2(vy, vx)), px - 11, py - 11); if (kind === "firearrow") addLight("torch", x, y); return true; }
+  if (kind !== "web") return false;
+  ctx.fillStyle = "#97a2b0"; ctx.fillRect(px - 4, py - 3, 8, 6); ctx.fillStyle = "#c8d0d8"; ctx.fillRect(px - 3, py - 4, 6, 8); ctx.fillStyle = "#f0ece0"; for (let i = 0; i < 4; i++) { const a = t * 0.3 + i * 1.57; ctx.fillRect(Math.round(px + Math.cos(a) * 5), Math.round(py + Math.sin(a) * 4), 2, 1); } ctx.fillRect(px - 2, py - 2, 3, 2); return true;
+}
+
+// WER HIER RUMLÄUFT: Das Buch merkt sich, wen du schon getroffen hast
+let met = {}; // Sorte → wie oft erschlagen
+const FOE_NOTES = {
+  wurzling: "Springt einen an, sobald man nah genug ist. Ein Schritt zur Seite reicht, danach hängt er kurz in der Luft.", moosling: "Langsam, haut aber kräftig auf den Boden. Raus aus dem roten Kreis, dann von der Seite drauf.", verlorener: "War mal ein Mensch. Holt weit aus, das kann man gut abwehren.",
+  aaskraehe: "Kreist erst und stürzt sich dann runter. Schild hoch oder im Sturzflug erwischen.", nebelfrau: "Geht durch Wände. Ihr Schrei macht steif: Wenn der Ring kommt, abrollen.", genaehter: "Rennt los wie ein Stier. Vor eine Wand stellen und im letzten Moment weggehen.",
+  egelbrut: "Wühlt sich unter der Erde ran. Wo der Hügel aufhört, kommt sie raus. Saugt sich am Biss gesund.", maskentraeger: "Schießt drei Lichter hintereinander. Gut abgewehrt fliegen sie zurück zu ihm.", astlaeufer: "Steht da wie ein Baum, bis man vorbeiläuft. Hat ein Gesicht, wenn man genau hinguckt.",
+  horcher: "Blind, hört aber alles. Schild gedrückt halten, dann schleicht man an ihm vorbei.", ertrunkener: "Hängt manchmal an der Angel. Wird im Trockenen nicht freundlicher.",
+  kahlwolf: "Kommt selten allein. Einer lenkt ab, der andere beißt von hinten. Hilft: Rücken an einen Felsen und warten.", knochenschuetze: "Zielt lange, trifft dafür genau. Wird die Linie rot, geh zur Seite. Pfeile kann man auch zurückschicken.",
+  sargtraeger: "Durch den Deckel kommt von vorne nichts durch. Warten, bis er ausholt, oder um ihn herum. Ein Hammer macht Kleinholz draus.", trommler: "Tut selber kaum was. Solange er trommelt, sind aber alle anderen schneller. Den zuerst.",
+  nadelbein: "Wirft Fäden, dann kommt man kaum vom Fleck. Abrollen zerreißt sie.", halber: "Packt einen am Bein und lässt nicht los. Auf die Schwerttaste hämmern, bis er aufgibt.", blaehling: "Platzt. Am besten aus der Ferne abschießen, wenn er gerade bei den anderen steht.", kistenmaul: "Sieht aus wie eine Truhe. Einmal draufhauen, bevor man reinfasst.",
+};
+function foeGone({ type, own, phantom, boss }) { if (!own && !phantom && !boss && type in FOE_NOTES) met[type] = (met[type] ?? 0) + 1; }
+STEPS.push(() => { if (clock % 40) return; for (const foe of foes) if (!foe.gone && !foe.phantom && foe.type in FOE_NOTES && !(foe.type in met) && !["still", "rise", "idle"].includes(foe.state) && heroFrom(foe) < 130) met[foe.type] = 0; });
+function foePages() { // Kapitel im Buch unter Kampf
+  const list = Object.keys(FOE_NOTES).filter(type => type in met); if (!list.length) return [];
+  return [element("h3", "Wer hier rumläuft"), chapter("Monster", `${list.length} von ${Object.keys(FOE_NOTES).length}`, () => list.map(type => {
+    const row = element("div", undefined, "beast"), shot = new Image(), { image } = foeImage(type, FOES[type].mimic ? "wind" : "walk", 0), text = element("div"); shot.src = image.toDataURL(); shot.alt = ""; shot.style.width = `calc(var(--u) * ${image.width})`;
+    text.append(element("h3", FOES[type].name), element("p", FOE_NOTES[type]), element("small", met[type] ? `${met[type]} erschlagen` : "Noch keinen erwischt")); row.append(shot, text); return row;
+  }))].flat();
+}
+remember("meute", () => ({ met, nextPack, chiefs }), data => { met = { ...data?.met }; nextPack = data?.nextPack ?? 0; chiefs = data?.chiefs ?? 0; packs = []; grabbed = null; webbed = 0; });
+
+Object.assign(SOUNDS, {
+  snarl: [0.55, 0.15, sing("sawtooth", 96, 70, 0.55, 0.5, { cut: 900, trem: [27, 0.8], attack: 0.05 }), rush(900, 500, 0.5, 0.5, { q: 1.4, attack: 0.06 })],
+  clack: [0.4, 0.15, () => series(3, i => [rush(chance(2300, 3200), 1500, 0.025, 0.9, { q: 3, at: i * chance(0.07, 0.12) }), sing("triangle", chance(900, 1200), 800, 0.04, 0.3, { at: i * 0.09 })])],
+  drum: [0.62, 0.3, thump(128, 62, 0.2, 1.1), rush(420, 180, 0.09, 0.8, low), rush(1900, 1200, 0.03, 0.35)],
+  drumroll: [0.5, 0.25, ...series(9, i => [thump(150 - i * 3, 74, 0.09, 0.4 + i * 0.06, i * 0.045), rush(1700, 1100, 0.02, 0.3, { at: i * 0.045 })])],
+  needles: [0.32, 0.1, () => series(6, i => [sing("triangle", chance(3000, 4200), 2600, 0.03, 0.3, { at: i * chance(0.05, 0.08) })])],
+  drag: [0.42, 0.1, rush(420, 260, 0.5, 1, { attack: 0.18, q: 0.8 }), sing("sawtooth", 112, 92, 0.5, 0.16, { cut: 520, attack: 0.2, trem: [9, 0.7] })],
+  bubble: [0.42, 0.1, () => series(4, i => [sing("sine", chance(160, 240), chance(300, 460), 0.09, 0.6, { at: i * 0.11 })])],
+  fizz: [0.4, 0, rush(3800, 6200, 0.26, 0.8, { attack: 0.03, ...high }), sing("sawtooth", 180, 320, 0.24, 0.12, { cut: 900 })],
+  tug: [0.5, 0, rush(700, 1400, 0.09, 1, { q: 1.2 }), thump(150, 90, 0.07, 0.6)],
+  signal: [0.55, 0.6, sing("sawtooth", 147, 147, 0.34, 0.4, { cut: 760, attack: 0.05 }), sing("sawtooth", 196, 194, 0.62, 0.42, { cut: 820, at: 0.32, attack: 0.05 }), sing("sawtooth", 98, 97, 0.9, 0.2, { cut: 500, attack: 0.08 })],
+  warcry: [0.6, 0.45, sing("sawtooth", 190, 250, 0.42, 0.4, { cut: 1100, attack: 0.04, trem: [19, 0.5] }), sing("sawtooth", 143, 188, 0.42, 0.34, { cut: 900, attack: 0.04, trem: [23, 0.5] }), rush(900, 1500, 0.4, 0.5, { q: 1.2, attack: 0.05 }), thump(110, 50, 0.2, 0.6, 0.02)],
+});
+Object.assign(VOICES, { kahlwolf: ["snarl", 1.2], knochenschuetze: ["clack", 1.4], sargtraeger: ["groan", 0.5], trommler: ["giggle", 0.9], nadelbein: ["needles", 1.4], halber: ["drag", 1.4], blaehling: ["bubble", 1.4], kistenmaul: ["creak", 1.1] });
+STEPS.push(() => { updateHold(); updateBoxes(); updatePacks(); });
+HELP["Kämpfen"].splice(9, 0, ["Meuten", "Manche Monster ziehen zusammen los. Der mit der Standarte ist der Anführer. Über ihm siehst du, was er ruft: Beim Kreis umzingeln sie dich, beim roten Kreuz greifen alle zugleich an, beim Pfeil ziehen sie sich zurück.", "Fällt der Anführer, laufen die anderen erst mal weg. Wen du schon getroffen hast, steht im Buch unter Kampf."]);
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -10918,7 +11318,7 @@ function writeSave() {
   const round = n => Math.round(n * 100) / 100;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      version: 2, seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
+      version: 2, more: Object.fromEntries(Object.entries(MEMORY).map(([id, { write }]) => [id, write()])), seed, x: hero.x, y: hero.y, dir: hero.dir, clock, slots, selected, taken: [...taken], felled: [...felled], damage: [...damage],
       placed: [...placed], floors: [...floors], woodPick, ruinFree: [...ruinFree], giantFree: [...giantFree], felledGiants: [...felledGiants], known: [...known], hinted: [...hinted], found: [...found], solved: [...solved], pulled: [...pulled], clues: [...clues], trader, wielded, torchLeft, vitals, ghosts, nestRest: [...nestRest], nestLeft: [...nestLeft], slain: [...slain], defeated: [...defeated], gathered: [...gathered], bed, animals: animals.map(packAnimal), story, explored: packMap(), atlas: [...atlas], pin, look, casts, nextSiege, sieges, nextWild, horror: { ...horror, hand: undefined, behind: undefined }, walkers: packForest(), drops: drops.map(({ id, count, x, y, away, extra }) => ({ id, count, x: round(x), y: round(y), away: away || undefined, extra })),
     }));
   } catch { /* Speicher gesperrt, z. B. in einer Dateivorschau: Spiel läuft trotzdem */ }
@@ -10952,6 +11352,7 @@ function load() {
     ruinFields.clear(); caves.clear(); bigRocks.clear(); chunks.clear(); findAllRooms();
     if (Array.isArray(data.animals)) animals = data.animals.filter(({ type }) => type in BEASTS).map(wakeAnimal); else seedAnimals();
     if (!data.atlas) fillAtlas();
+    for (const [id, { read }] of Object.entries(MEMORY)) read(data.more?.[id]); // was spätere Teile sich merken
     settle(); freeHero(); if (vitals.dead) vitals.once ? showDeath() : respawn();
     return true;
   } catch (error) {
@@ -11214,7 +11615,7 @@ function walk(input) {
   if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
     hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
-  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
+  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1) * PACES.reduce((all, one) => all * one(), 1);
   if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
   if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
   hero.walk++;
@@ -11226,7 +11627,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (sleeping) { updateSleep(); updateParticles(); updateKlang(); return; }
   if (telling) { updateKlang(); return; } // ein Bild erzählt
   if (travel) { updateTravel(); updateKlang(); return; } // zwischen zwei Orten
-  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun ? still : readInput();
+  const still = { x: 0, y: 0 }, input = vitals.dead || vitals.stun || heldFast() ? still : readInput();
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
@@ -11234,7 +11635,7 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); for (const step of STEPS) step(input); updateKlang();
 }
 
 // ===== ZEICHNEN =====
@@ -11367,7 +11768,7 @@ function draw() {
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
-    drawHero(heroX - camX, heroY - camY);
+    drawHero(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
     const x = Math.round(drop.x) - camX, y = Math.round(drop.y) - camY, bob = drop.z ? 0 : Math.floor((clock + drop.t) / 24) % 2;
@@ -11378,7 +11779,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
-  drawHorrorRows(); drawFernRows();
+  drawHorrorRows(); drawFernRows(); for (const paint of ROW_PAINTERS) paint();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -11399,7 +11800,7 @@ function draw() {
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
   if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
-  drawScorches(); drawMarks();
+  drawScorches(); drawMarks(); for (const paint of GROUND_PAINTERS) paint();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -11493,7 +11894,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim(); for (const paint of OVER_PAINTERS) paint();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;
@@ -11562,6 +11963,7 @@ function startWorld(once = false) { // once = nur ein Leben
   vitals = { ...freshVitals(), once, best }; ghosts = []; atlas = new Map(); planPicked = null; nestRest = new Map(); nestLeft = new Map(); slain = new Map(); defeated = new Set(); gathered = new Map(); nextSiege = 60 * 60 * 12; sieges = 0; nextWild = 0; roll = null;
   horror = freshHorror(); calmHorror(); trader = freshTrader(); showDread(); story = freshStory(); cues = []; visionAt = 0; bookNews(); unpackMap({}); pin = null;
   clearFoes(); sleeping = line = null; bed = null; casts = 0; setLook(); seedAnimals(); $("death").hidden = true;
+  for (const { read } of Object.values(MEMORY)) read();
   stopPlacing(); stopBuilding(); $("build").classList.remove("news");
   writeSave();
 }

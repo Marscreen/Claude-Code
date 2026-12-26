@@ -11,7 +11,7 @@ Object.assign(FOES, {
   knochenschuetze: { name: "Knochenschütze", hp: 9, power: 1.7, speed: 0.56, r: 7, tall: 34, weight: 1.2, sight: 165, keep: 92, colors: ["#f0ece0", "#b8a888", "#8c7c64"],
     moves: [{ type: "shot", from: 36, to: 172, wind: 60, time: 10, rest: 62, speed: 4.4 }, { type: "swipe", from: 0, to: 26, wind: 27, time: 14, rest: 40, range: 28, angle: 70, mult: 0.8 }], loot: [["knochenpfeil", 2, 4, 0.6], ["knochen", 1, 2, 0.6], ["zahn", 1, 2, 0.4]] },
   sargtraeger: { name: "Sargträger", hp: 19, power: 2.6, speed: 0.42, r: 11, tall: 42, weight: 4, sight: 120, shield: true, colors: ["#66412a", "#8a5c38", "#8c8c9c"],
-    moves: [{ type: "slam", from: 0, to: 38, wind: 45, time: 18, rest: 72, radius: 25, ahead: 15 }, { type: "charge", from: 58, to: 125, wind: 38, time: 38, speed: 2.3, rest: 70, reach: 17 }], loot: [["holz", 2, 4, 0.8], ["zahn", 2, 5, 0.6], ["fetzen", 1, 2, 0.5], ["barren", 1, 1, 0.12]] },
+    moves: [{ type: "slam", from: 0, to: 38, wind: 45, time: 18, rest: 72, radius: 25, ahead: 15 }, { type: "charge", from: 58, to: 125, wind: 38, time: 38, speed: 2.3, rest: 70, reach: 17 }], loot: [["lindrelholz", 2, 4, 0.8], ["zahn", 2, 5, 0.6], ["fetzen", 1, 2, 0.5], ["erz", 1, 2, 0.3]] },
   trommler: { name: "Trommler", hp: 10, power: 1.2, speed: 0.78, r: 7, tall: 34, weight: 1, sight: 140, keep: 104, drums: true, colors: ["#40589c", "#c8323f", "#f0ece0"],
     moves: [{ type: "shriek", from: 0, to: 52, wind: 40, time: 24, rest: 90, radius: 58, stun: 16, cry: "drumroll" }], loot: [["knochen", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["zahn", 1, 3, 0.5]] },
   nadelbein: { name: "Nadelbein", hp: 10, power: 1.9, speed: 0.92, r: 9, tall: 22, weight: 1.2, sight: 130, colors: ["#c8323f", "#f07078", "#b4b4c6"],
@@ -207,7 +207,7 @@ GROUND_PAINTERS.push(() => { // Ziellinie der Schützen: weiß, solange er dir f
 OVER_PAINTERS.push(() => {
   for (const foe of foes) {
     if (foe.gone || foe.hidden || !foe.chief || ["still", "rise"].includes(foe.state)) continue; const { image } = foePose(foe), x = Math.round(foe.x) - camera.x, top = Math.round(foe.y) - camera.y - Math.max(image.height, 52);
-    if (foe.pack?.seen) { writeText(foe.chief, x, top - 6, "#ffd866"); const age = clock - foe.pack.sign; if (age < 62) ctx.drawImage(ORDER_SIGNS[foe.pack.order], x - 5, top - 24 - Math.round(Math.max(0, 8 - age) ** 2 / 8)); }
+    if (foe.pack?.seen) { const y = Math.max(34, top - 6), age = clock - foe.pack.sign; writeText(foe.chief, x, y, "#ffd866"); if (age < 62) ctx.drawImage(ORDER_SIGNS[foe.pack.order], x - 5, y - 14 - Math.round(Math.max(0, 8 - age) ** 2 / 8)); }
   }
   if (!grabbed) return; const x = Math.round(hero.x) + 8 - camera.x, y = Math.round(hero.y) - camera.y; drawBar(x - 10, y - 12, 20, 1 - grabbed.left / GRAB_NEED, "#ffd866"); if ((clock >> 3) % 2) writeText("!", x, y - 24, "#ffd866");
 });
@@ -238,7 +238,7 @@ STEPS.push(() => { if (clock % 40) return; for (const foe of foes) if (!foe.gone
 function foePages() { // Kapitel im Buch unter Kampf
   const list = Object.keys(FOE_NOTES).filter(type => type in met); if (!list.length) return [];
   return [element("h3", "Wer hier rumläuft"), chapter("Monster", `${list.length} von ${Object.keys(FOE_NOTES).length}`, () => list.map(type => {
-    const row = element("div", undefined, "beast"), shot = new Image(), { image } = foeImage(type, "walk", 0), text = element("div"); shot.src = image.toDataURL(); shot.alt = ""; shot.style.width = `calc(var(--u) * ${image.width})`;
+    const row = element("div", undefined, "beast"), shot = new Image(), { image } = foeImage(type, FOES[type].mimic ? "wind" : "walk", 0), text = element("div"); shot.src = image.toDataURL(); shot.alt = ""; shot.style.width = `calc(var(--u) * ${image.width})`;
     text.append(element("h3", FOES[type].name), element("p", FOE_NOTES[type]), element("small", met[type] ? `${met[type]} erschlagen` : "Noch keinen erwischt")); row.append(shot, text); return row;
   }))].flat();
 }

@@ -16,7 +16,8 @@ const L = require("./lib");
     }
     return out;
   });
-  L.ok("Alle elf greifen mit Ankündigung an", Object.keys(each).length === 11 && Object.values(each).every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", Object.values(each).every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
+  const usual = Object.entries(each).filter(([type]) => !["trommler", "blaehling"].includes(type)).map(([, r]) => r); // die beiden prüft t_meute
+  L.ok("Alle greifen mit Ankündigung an", usual.length === 17 && usual.every(r => r.hits > 3 && r.hits < 26 && r.warned), each); L.ok("Alle hinterlassen Beute", usual.every(r => r.loot.length > 1 && !r.loot.includes("erz") && !r.loot.includes("holz")), each);
   const fight = await p.evaluate(() => { // jedes Schwert gegen das Monster seiner Gegend
     const out = {}; for (const [sword, type, level] of [["dornstecher", "wurzling", 0], ["splitterzunge", "moosling", 0], ["moosklaue", "verlorener", 1], ["greybiss", "nebelfrau", 1], ["bluttrinker", "genaehter", 2], ["seelenschnitter", "maskentraeger", 3]]) { slots.fill(null); addItem(sword); wielded = {}; const foe = arena(type, 26, { level }); let n = 0; vitals.safe = 1e9; for (; n < 60 && !foe.gone; n++) { hero.x = foe.x - 26; hero.y = foe.y - 11; faceTo(foe.x, foe.y); queueStrike("slash"); bot.steps(20); } out[sword] = n; } return out;
   });
@@ -30,7 +31,7 @@ const L = require("./lib");
   const nest = await p.evaluate(() => {
     calm(); let ruin = null; for (let r = 1; r < 8 && !ruin; r++) for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) { const one = ruinField(x, y); if (one && !one.guard && one.nests.length === 1) ruin ??= one; }
     const [x, y] = ruin.nests[0]; hero.x = (x + 3) * 16; hero.y = y * 16; freeHero(); const heroAt = [hero.x, hero.y], hold = () => { hero.x = heroAt[0]; hero.y = heroAt[1]; vitals.life = 12; vitals.dead = 0; };
-    const first = bot.steps(900, () => (hold(), foes.length)), riser = foes[0]?.state; let killed = 0; for (let i = 0; i < 4000 && !(nestRest.get(x + "," + y) > clock); i++) { update(); hold(); for (const foe of foes) if (!foe.gone && foe.state !== "rise") { foe.hurt(999, 0, 0, {}); killed++; } }
+    const first = bot.steps(900, () => (hold(), foes.length)), riser = foes[0]?.state; let killed = 0; for (let i = 0; i < 4000 && !(nestRest.get(x + "," + y) > clock); i++) { update(); hold(); for (const foe of foes) if (!foe.gone && !foe.popped && foe.state !== "rise") { foe.hurt(999, 0, 0, {}); killed++; } }
     const quiet = bot.words(); bot.steps(1200, () => (hold(), false)); const none = foes.length; clock = nestRest.get(x + "," + y) + 1; const again = bot.steps(1500, () => (hold(), foes.length)); return { first, riser, killed, none, again, quiet, name: ruin.plan.name };
   });
   L.ok("Nest: kommt heraus, wird leer, erholt sich", nest.first > 0 && ["rise", "still"].includes(nest.riser) && nest.killed >= 1 && nest.killed <= 3 && !nest.none && nest.again > 0, nest);

@@ -75,7 +75,7 @@ später auf und humpeln eine Weile). Das Pferd heißt Klapper. Jede Etappe geht 
 **Kampf**
 12. [x] Bogen, Bomben und Haken: aus der Ferne schießen, Wände und Felsen sprengen, sich über Wasser und Gruben ziehen
 13. [x] Hammer, Sense und Speer: drei neue Waffenarten mit eigenen Schlägen und eigenen Morse-Kombos
-14. [ ] Mehr Monster: acht neue Monster und kleine Anführer, die in Gruppen angreifen und sich absprechen
+14. [x] Mehr Monster: acht neue Monster und kleine Anführer, die in Gruppen angreifen und sich absprechen
 15. [ ] Talente: fürs Überleben gibt es Punkte, damit sucht man sich Fähigkeiten aus
 
 **Orte**
