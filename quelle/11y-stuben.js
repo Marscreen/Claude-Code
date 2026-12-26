@@ -28,6 +28,7 @@ const STUBEN = [ // n = wer drin steht: [Spalte, Zeile]
 for (const def of STUBEN) for (const row of def.rows) if (row.length !== def.rows[0].length) throw new Error("Schiefes Zimmer: " + def.id);
 const stubes = new Map(), stubeSpot = (land, home) => [(land.fx + 900) * 8 + home, land.fy + 5001];
 function stubeAt(cx, cy) { // Haus Nummer home im Dorf auf dem Feld (fx, fy)
+  if (cy > 15000) return null;
   if (cx < 0 || cx >= 14400) return null; const key = cx + "," + cy; if (stubes.has(key)) return stubes.get(key);
   const home = cx % 8, land = landField((cx - home) / 8 - 900, cy - 5001), block = land?.kind === "dorf" ? land.blocks.find(one => one.home === home) : null; let hall = null;
   if (block) { const def = STUBEN[(home + Math.floor(random(land.fx, land.fy, 953) * STUBEN.length)) % STUBEN.length]; hall = Object.assign(makeHall({ ...def, lit: true }, cx, cy), { id: "stube" + key, hall: 100 + home, level: land.level, out: [block.door[0], block.door[1] + 1], stube: { land, home, name: def.name + " in " + land.name } }); }

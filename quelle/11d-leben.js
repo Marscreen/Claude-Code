@@ -165,11 +165,11 @@ function statusIcon(id) { if (!statusIcons.has(id)) statusIcons.set(id, (statusA
 let statusShown = "";
 function showStatus() {
   const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const key = [vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
-  sheet.width = 43; sheet.height = rows * 8 + 32; sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
+  sheet.width = 43; sheet.height = rows * 8 + 32 + (found ? 14 : 0); sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
     c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
@@ -182,6 +182,7 @@ function showStatus() {
     const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
     c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 25, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 26, 1 + share, 3);
   });
+  if (found) { let x = 0; if (found.big) { c.drawImage(cryptIcon("kopf"), 0, rows * 8 + 30); x = 17; } if (found.keys) { c.drawImage(cryptIcon("klein"), x, rows * 8 + 30); for (let i = 1; i < found.keys; i++) c.drawImage(cryptIcon("klein"), x + i * 9, rows * 8 + 30); } } // Schlüssel gelten nur im Verlies
   $("pain").classList.toggle("low", life > 0 && life <= 3);
 }
 function drawGuides() { // blaues Licht am Rand zeigt zum alten Ich, goldenes zum Ziel

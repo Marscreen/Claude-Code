@@ -130,7 +130,7 @@ function updateStorm() {
   if (clock >= storm.next) strikeSky();
 }
 function strikeSky() {
-  if (inside) { storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.watchers = []; storm.thunder = [{ at: clock + 20 + Math.round(Math.random() * 90), loud: inside.cave ? 0.3 : 0.7 }]; storm.count++; return; }
+  if (inside) { storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.watchers = []; storm.thunder = [{ at: clock + 20 + Math.round(Math.random() * 90), loud: ownMap(inside) ? 0.3 : 0.7 }]; storm.count++; return; }
   const far = Math.random(), n = ++storm.count, [x, y] = feet(), closer = Math.max(44, 138 - n * 11), center = heroRoom ? [(heroRoom.left + heroRoom.right + 1) * 8, (heroRoom.top + heroRoom.bottom + 1) * 8] : [x, y], keep = heroRoom ? Math.max(heroRoom.right - heroRoom.left, heroRoom.bottom - heroRoom.top) * 8 + 30 : 0;
   storm.flash = clock; storm.next = clock + 60 * (5 + Math.random() * 11); storm.thunder = [{ at: clock + 14 + Math.round(far * 110), loud: 1.1 - far * 0.6 }];
   storm.watchers = [];

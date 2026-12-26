@@ -39,7 +39,7 @@ function insideTile(x, y) { // Inhalt einer fernen Kachel
   const cell = cellAt(x, y), tile = { zone: zoneAt(depth(x, y)), ground: "boards", object: "wall", item: null, decor: [] };
   if (!within(cell, x, y)) return tile;
   tile.ruin = cell;
-  if (cell.cave) return caveTile(tile, cell, x, y);
+  if (cell.cave) return caveTile(tile, cell, x, y); if (cell.crypt) return cryptTile(tile, cell, x, y);
   const row = cell.plan.rows[y - cell.top], i = x - cell.left, letter = row[i], { parts = {}, ground } = cell.def, half = letter === "<", key = half ? row[i - 1] : letter, id = parts[key] ?? key, part = RUIN_PARTS[id];
   Object.assign(tile, { ground, kindOf: cell.kind });
   if ("#^".includes(letter)) return tile;
@@ -69,7 +69,7 @@ function wayAt(x, y) {
   return null;
 }
 function takeWay(way) {
-  if (travel || vitals.dead) return;
+  if (travel || vitals.dead || way.before?.(way)) return;
   if (siege || wakeful()) { if (!wayRest) toast("Die geht nicht auf. Da hält jemand von der anderen Seite dagegen.", 2200); wayRest = true; return; }
   if (building) stopBuilding();
   if (placing) stopPlacing();
@@ -94,7 +94,7 @@ function arrive(x, y, dir = "down") { // die Figur steht jetzt woanders
   leftBehind.delete(regionOf(inside));
   if (stalker) { stalkerLeaves(1.5); stalker = null; if (heroRoom) { sound("scratch", null, 1.2); announce("Draußen kratzt es noch eine Weile an der Tür.", 3000); } }
   if (visit) { visit = null; if (!inside) announce("Vor der Tür steht keiner mehr.", 2200); }
-  pound = inside && !inside.cave && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
+  pound = inside && !inside.cave && !inside.crypt && inside.hall !== 3 && chasing ? { until: clock + 60 * 20, next: clock + 80, told: false, at: from === "hall3" ? [x, y - 1] : inside.door } : null;
   if (along) { const [dx, dy] = openTile(x + (random(x, y, 9) < 0.5 ? 1 : -1), y + (dir === "up" ? 0 : 1)); Object.assign(dog, { x: dx, y: dy, stuck: 0, idle: 0 }); }
   if (inside?.cave) hint("hoehle", "Hier unten ist es stockdunkel. Nimm eine Fackel oder eine Laterne in die Hand.", 4200); else if (inside?.door) hint("raum", "Raus geht es unten durch die Tür. Lauf einfach drauf zu.", 4200);
   save();
@@ -178,7 +178,7 @@ function drawInner(tile, x, y) {
   if (covers) ctx.globalAlpha = 0.45;
   ctx.drawImage(image, left - camera.x, top - camera.y); ctx.globalAlpha = 1;
   for (const [fx, fy] of part.flames ?? []) { drawCandle(left + fx - camera.x, top + fy - camera.y, x + fx, y); addLight("gleam", left + fx, top + fy + 4); }
-  if (part.light) addLight(part.light, cx, (y + 1) * TILE - 10);
+  const light = typeof part.light === "function" ? part.light(x, y) : part.light; if (light) addLight(light, cx, (y + 1) * TILE - 10 - (part.lift ?? 0));
 }
 
 // Wände und Böden der Zimmer: x, y = Bildpunkt in der Rückwand (32 hoch), Ergebnis = Farbbuchstabe
@@ -240,11 +240,11 @@ function hallImage(hall) { // Boden und Wände eines Zimmers als ein Bild
 function paintInside(chunk) { // Boden eines fernen Weltstücks
   const size = CHUNK * TILE, image = newCanvas(size, size), c = image.getContext("2d"), cell = cellAt(chunk.cx * CHUNK, chunk.cy * CHUNK);
   c.fillStyle = NOTHING; c.fillRect(0, 0, size, size);
-  if (cell?.cave) paintCave(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
+  if (cell?.cave) paintCave(cell, chunk, c); else if (cell?.crypt) paintCrypt(cell, chunk, c); else if (cell) c.drawImage(hallImage(cell), cell.left * TILE - chunk.cx * size, cell.top * TILE - chunk.cy * size);
   chunk.image = image;
 }
 function roomView(camX, camY) { // kleine Zimmer stehen ruhig in der Mitte des Bildes, in großen läuft es mit
-  if (!inside || inside.cave) return [camX, camY];
+  if (!inside || inside.cave || inside.crypt) return [camX, camY];
   const { left, top, right, bottom } = inside, wide = (right - left + 1) * TILE, high = (bottom - top + 1) * TILE, fit = (at, from, size, view, share) => size <= view * share ? from + (size - view) / 2 : Math.max(from - view * 0.12, Math.min(from + size - view * 0.7, at));
   return [Math.round(wide <= viewW ? left * TILE + (wide - viewW) / 2 : Math.max(left * TILE - 8, Math.min((right + 1) * TILE + 8 - viewW, camX))), Math.round(fit(camY, top * TILE, high, viewH, 0.72) + (high <= viewH * 0.72 ? viewH * 0.05 : 0))];
 }
@@ -261,7 +261,7 @@ function windowView(x) { // 0 = Nacht, 1 = Blitz, 2 = jemand sieht herein
 function mirrorView() { return vitals.mind < 45 && mix(clock >> 7, 3, 19) < 0.5 ? 1 : 0; }
 function updateInside() {
   if (inside?.cave) updateCave();
-  if (!inside || inside.cave) return;
+  if (!inside || inside.cave || inside.crypt) return;
   if (inside.hall === 1) { // Bram kommt zu dir, sonst poliert er am einen oder anderen Ende
     const home = (inside.left + 3) * TILE + 8, near = hero.y < (inside.top + 6) * TILE && hero.x < (inside.left + 7) * TILE, goal = near ? Math.max(-24, Math.min(8, hero.x + 8 - home)) : clock % 1100 < 560 ? -20 : 6;
     if (Math.abs(goal - bram.x) > 0.6) bram.x += Math.sign(goal - bram.x) * 0.45;

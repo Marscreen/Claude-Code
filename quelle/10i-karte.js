@@ -2,6 +2,7 @@
 let explored = new Map(), mapPaint = new Map(); // Block "bx,by" aus 8 x 8 Weltstücken → acht Bytes, gemalte Blöcke → { image, done }
 let pin = null, marked = null, mapView = { x: 0, y: 0, zoom: 1 }, mapZooms = { world: 1, cave: 3 }, mapCount = 0; // eigenes Zeichen, angetippter Punkt, Ausschnitt in Kacheln
 const MAP_ZOOM = [0.5, 1, 2, 3], BLOCK = CHUNK * 8; // Fensterpixel je Kachel
+const ownMap = cell => !!(cell?.cave || cell?.crypt); // Höhlen und Verliese haben eine eigene Karte
 const seenAt = (cx, cy) => ((explored.get((cx >> 3) + "," + (cy >> 3))?.[cy & 7] ?? 0) >> (cx & 7) & 1) === 1;
 const seenTile = (x, y) => seenAt(Math.floor(x / CHUNK), Math.floor(y / CHUNK));
 function uncover(cx, cy) {
@@ -9,7 +10,7 @@ function uncover(cx, cy) {
   if (!(rows[cy & 7] >> (cx & 7) & 1)) { rows[cy & 7] |= 1 << (cx & 7); mapCount++; }
 }
 function explore() { // alles rund um die Figur wird sichtbar
-  if (inside && !inside.cave) return;
+  if (inside && !ownMap(inside)) return;
   const x = (hero.x + 8) / TILE / CHUNK, y = (hero.y + 11) / TILE / CHUNK, far = inside ? 1.1 : 1.75;
   for (let cy = Math.floor(y - far); cy <= y + far; cy++) for (let cx = Math.floor(x - far); cx <= x + far; cx++) if (Math.hypot(cx + 0.5 - x, cy + 0.5 - y) < far + 0.35) uncover(cx, cy);
 }
@@ -30,6 +31,7 @@ function mapColor(tile, x, y) {
   if (tile.giant) return giantDown(tile.giant) ? "#6c4a30" : GIANT_NAP[tile.giant.kind];
   if (thing) return KEEPERS[thing.id] ? "#a8e070" : THINGS[thing.id].part ? "#c8925c" : THINGS[thing.id].light ? "#ffe08c" : thing.id === "pflanze" ? "#78a850" : "#e4c898";
   if (tile.wall === "%" || (tile.wall && object === "wall")) return RUIN_KINDS[tile.ruin.kind].colors[RUIN_KINDS[tile.ruin.kind].wooden ? "c" : "q"];
+  if (tile.ruin?.crypt) return cryptMapColor(tile, tile.ruin, x, y);
   if (tile.ruin?.cave) { if (object === "wall") return "#17141e"; if (!kind && ground !== "water") return tile.part && RUIN_PARTS[tile.part].solid ? "#6c6470" : RUIN_KINDS[tile.kindOf].floor[mix(x, y, 32) < 0.3 ? 3 : 4]; }
   if (inside && object === "wall") return "#2c2430";
   if (tile.floor) return "#8a6442";
@@ -66,12 +68,13 @@ const MAP_ICONS = {
   altar: mapIcon(p => { p.rect(2, 7, 9, 4, "W"); p.rect(1, 6, 11, 2, "Q"); p.rect(5, 2, 3, 4, "8"); p.put(6, 1, "Z"); }), mask: mapIcon(p => { p.poly([[2, 2], [11, 2], [10, 9], [6.5, 12], [3, 9]], "w"); p.rect(3, 5, 3, 1, "k"); p.rect(8, 5, 3, 1, "k"); p.rect(5, 9, 4, 1, "8"); }),
   cross: mapIcon(p => { for (const d of [0, 1]) { p.line(2 + d, 3, 9 + d, 10, "8"); p.line(9 + d, 3, 2 + d, 10, d ? "9" : "8"); } }), chest: mapIcon(p => { p.rect(2, 4, 9, 7, "T"); p.rect(2, 3, 9, 3, "t"); p.rect(2, 6, 9, 1, "U"); p.rect(5, 5, 3, 3, "g"); p.put(6, 7, "k"); }),
   stump: mapIcon(p => { p.rect(3, 5, 7, 6, "T"); p.rect(3, 4, 7, 2, "y"); p.rect(5, 4, 3, 2, "Y"); p.put(2, 11, "T"); p.put(10, 11, "T"); }), heart: mapIcon(p => paintHeart(p, 6.5, 6, 4.4, "greyred")),
+  lock: mapIcon(p => { p.frame(4, 1, 5, 6, "q"); p.rect(2, 5, 9, 7, (x, y) => y === 0 || x === 0 ? "z" : "Z"); p.rect(6, 7, 2, 3, "k"); }),
   giant: mapIcon(p => { p.rect(5, 6, 3, 6, "T"); ball(p, 6.5, 4.5, 5.5, 4, ["g", "l", "d"], 0.3); p.put(5, 8, "8"); p.put(7, 8, "8"); }),
 };
 let ruinMarks = { count: -1, list: [] };
 function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kacheln, Bild, Name
   const list = [], add = (icon, x, y, name, more) => list.push({ icon, x, y, name, ...more }), key = mapCount + ":" + explored.size + ":" + defeated.size;
-  if (inside?.cave) { for (const mark of caveMarks(inside)) list.push(mark); }
+  if (ownMap(inside)) { for (const mark of (inside.crypt ? cryptMarks : caveMarks)(inside)) list.push(mark); }
   else {
     if (ruinMarks.count !== key) { // entdeckte Ruinen und Hallen
       const found = new Set(), marks = [];
@@ -88,12 +91,12 @@ function mapMarks() { // alles, was auf der Karte ein Zeichen hat: Ort in Kachel
     for (const ghost of ghosts) { const [x, y] = ghost.x / TILE < FAR ? [ghost.x / TILE, ghost.y / TILE] : outsideOf(Math.floor(ghost.x / TILE), Math.floor(ghost.y / TILE)); add("ghost", x, y, "Dein altes Ich"); }
     for (const job of story.jobs) if (job.kind === "search" && !job.have) add("goal", job.ruin.x + 0.5, job.ruin.y + 0.5, jobTitle(job));
   }
-  if (pin && (pin.x > FAR) === !!inside?.cave) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
+  if (pin && (pin.x > FAR) === ownMap(inside)) add("pin", pin.x, pin.y, "Dein Zeichen", { pin: true });
   const goal = QUESTS[story.step].spot(); if (goal) { const [x, y] = guideTo(...goal); add("goal", x / TILE, y / TILE, QUESTS[story.step].title, { quest: true }); }
   return list;
 }
-const mapHero = () => inside && !inside.cave ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
-function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"]; zoomMap(0); sound("page"); }
+const mapHero = () => inside && !ownMap(inside) ? outsideOf(inside.left, inside.top).map((n, i) => n + (i ? 0.2 : 0.5)) : [(hero.x + 8) / TILE, (hero.y + 11) / TILE];
+function openMap() { closePanel(); [mapView.x, mapView.y] = mapHero(); marked = null; openPanel("map"); mapView.zoom = mapZooms[ownMap(inside) ? "cave" : "world"]; zoomMap(0); sound("page"); }
 function showMap() { // Zeile unter der Karte
   const [hx, hy] = mapHero(), text = $("mapText"), button = $("mapGo"), drop = $("mapDrop");
   if (!marked) { text.textContent = "Zieh die Karte umher oder tipp auf eine Stelle."; button.hidden = drop.hidden = true; return; }
@@ -104,7 +107,7 @@ function showMap() { // Zeile unter der Karte
 const tracked = mark => mark.quest ? story.track === "story" : story.track?.x === mark.x && story.track?.y === mark.y;
 $("mapGo").addEventListener("click", () => { if (!marked) return; story.track = tracked(marked) || marked.quest ? "story" : { x: marked.x, y: marked.y, name: marked.name }; save(); showMap(); sound("slot"); });
 $("mapDrop").addEventListener("click", () => { if (story.track?.name === marked?.name) story.track = "story"; pin = marked = null; save(); showMap(); });
-function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[inside?.cave ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
+function zoomMap(way) { const i = MAP_ZOOM.indexOf(mapView.zoom) + way; if (way && MAP_ZOOM[i]) { mapView.zoom = mapZooms[ownMap(inside) ? "cave" : "world"] = MAP_ZOOM[i]; sound("slot"); } $("mapOut").disabled = i <= 0; $("mapIn").disabled = i >= MAP_ZOOM.length - 1; }
 $("mapIn").addEventListener("click", () => zoomMap(1)); $("mapOut").addEventListener("click", () => zoomMap(-1));
 
 // Ziehen, Tippen und mit zwei Fingern vergrößern
@@ -134,7 +137,7 @@ function drawMap() {
   paintMap(5); c.imageSmoothingEnabled = false;
   if (!mapPaper) { const p = new Sheet(64, 64), bump = (i, j) => { const a = i / 64 * 6.283, b = j / 64 * 6.283; return Math.sin(a) * Math.cos(b * 2) + Math.sin(a * 3 + b) * 0.5 + Math.cos(b * 4 - a * 2) * 0.4; }; p.fill(0, 0, 64, 64, null, ["#48321e", "#543c26", "#60462e", "#6c5036"], (i, j) => 0.48 + bump(i, j) * 0.13 + (mix(i, j, 41) - 0.5) * 0.22); mapPaper = p.image(); } // blanke Haut, hier warst du noch nicht
   c.fillStyle = c.createPattern(mapPaper, "repeat"); c.save(); c.translate(ox & 63, oy & 63); c.fillRect(-64, -64, wide + 128, high + 128); c.restore();
-  const cave = inside?.cave ? inside : null;
+  const cave = ownMap(inside) ? inside : null;
   for (const [key, { image }] of mapPaint) { const [bx, by] = key.split(",").map(Number); if ((bx * BLOCK > FAR) !== !!cave) continue; const px = ox + bx * BLOCK * zoom, py = oy + by * BLOCK * zoom; if (px < wide && py < high && px + BLOCK * zoom > 0 && py + BLOCK * zoom > 0) c.drawImage(image, px, py, BLOCK * zoom, BLOCK * zoom); }
   for (const mark of mapMarks()) {
     const px = ox + mark.x * zoom, py = oy + mark.y * zoom, out = px < 7 || py < 7 || px > wide - 7 || py > high - 7; if (out && !mark.quest) continue;

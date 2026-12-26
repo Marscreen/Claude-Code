@@ -289,7 +289,7 @@ function refreshTile(x, y) { // nach einer Änderung neu berechnen
 }
 function isSolid(x, y) {
   const tile = tileAt(x, y);
-  return (tile.ground === "water" && !tile.floor) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2) || stallCovers(x, y);
+  return (tile.ground === "water" && !tile.floor && !frozenAt(x, y)) || (tile.pit && !(tile.pit === 2 && ghostLight())) || (tile.object !== null && !tile.walk) || (!!tile.growing && growthOf(x, y) > 2) || stallCovers(x, y);
 }
 const itemAt = (x, y) => { const { item } = tileAt(x, y); return item && !taken.has(x + "," + y) ? item : null; };
 
