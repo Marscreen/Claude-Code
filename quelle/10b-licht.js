@@ -4,7 +4,7 @@ let torchLeft = BURN_TIME.fackel; // Rest der Fackel, die gerade in der Hand bre
 const fuelShare = (slot, i) => slot.id === "laterne" ? (slot.fuel ?? 0) / BURN_TIME.laterne : slot.id === "fackel" && (i === selected || torchLeft < BURN_TIME.fackel) && i === slots.findIndex(s => s?.id === "fackel") ? torchLeft / BURN_TIME.fackel : undefined;
 function heldLight() { // "torch", "lamp" oder null
   const slot = slots[selected];
-  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : null;
+  return slot?.id === "fackel" ? wet ? null : "torch" : slot?.id === "laterne" && slot.fuel > 0 ? "lamp" : slot?.id === "totenlicht" ? "ghost" : null;
 }
 function updateLight() {
   const slot = slots[selected], soaked = slot?.id === "fackel" && inRain();

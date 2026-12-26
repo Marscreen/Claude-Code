@@ -108,7 +108,7 @@ function draw() {
   const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1) + Math.round(lookOut.x), heroY + 8 - (viewH >> 1) + Math.round(lookOut.y)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
-  if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
+  if (torch) addLight(torch === "lamp" ? "heldLamp" : torch === "ghost" ? "heldGhost" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
   if (!torch || scarred("katze")) addLight(scarred("katze") ? "heroWide" : "hero", heroX + 8, heroY + 8);
   if (buffed("glow")) addLight("torch", heroX + 8, heroY + 8);
   runeLights();
@@ -199,6 +199,7 @@ function draw() {
       }
       if (tile.object === "gitter") { ctx.drawImage(gitterImage(tile, x, y), left, bottom - 26); continue; }
       if (tile.glow) addLight(tile.glow, x * TILE + 8, y * TILE + 8);
+      if (tile.blaze) { const flame = PROPS["ewigfeuer" + loop((clock >> 3) + x * 2 + y, 3)]; ctx.drawImage(flame, left - 2, bottom - 29); continue; }
       if (tile.lamp || tile.object === "lantern") addLight("lantern", x * TILE + 8, y * TILE - 6);
       if (tile.root) { // großer Fels: hängt an der Kachel unten links
         if (tile.root[0] !== x || tile.root[1] !== y) continue;

@@ -1,14 +1,14 @@
 // VERLIESE, BILDER: Tore, Truhen, Fallen, Rätsel, die vier Hausherren und ihre Werkzeuge. < > ^ = Flamme hell, mittel, dunkel (in jedem Verlies eine andere Farbe)
 const blaze = (p, cx, y, wide, high, sway) => { for (const [key, share] of [["^", 1], [">", 0.7], ["<", 0.4]]) for (let j = 0; j < high * share; j++) { const t = j / (high * share), half = wide / 2 * share * (1 - t) ** 0.7 * (t < 0.2 ? 0.7 + t * 1.5 : 1), x = cx + Math.sin(t * 2.6 + sway * 1.9) * t * 2.2; for (let i = -half; i <= half; i++) p.put(x + i, y - j, key); } };
 const block = (p, x, y, w, h, salt = 0) => p.rect(x, y, w, h, (i, j) => j === 0 || i === 0 && j < h - 1 ? "J" : j === h - 1 || i === w - 1 ? "W" : mix(x + i >> 1, y + j >> 1, 3 + salt) < 0.26 ? "Q" : "q");
-const cracks = (p, list) => { for (const [a, b, c, d] of list) { p.line(a, b, c, d, "k"); p.line(a + 1, b, c + 1, d, "k"); } };
+const splits = (p, list) => { for (const [a, b, c, d] of list) { p.line(a, b, c, d, "k"); p.line(a + 1, b, c + 1, d, "k"); } };
 const skullOn = (p, x, y, s = 1) => { // Schädel, 13 breit bei s = 1
   ball(p, x, y, 6.4 * s, 5.8 * s, ["w", "e", "E"], 0.1); p.rect(x - 3.4 * s, y + 4 * s, 7 * s, 4 * s, (i, j) => i % 2 ? "E" : j < 1 ? "e" : "w"); for (const d of [-1, 1]) ball(p, x + d * 2.8 * s, y + 0.6 * s, 1.9 * s, 2 * s, ["k", "k", "k"], 0); p.rect(x - 0.4, y + 2.6 * s, 1.4, 1.6, "k");
 };
 Object.assign(RUIN_ART, {
   grufttor(look) { // zwei Kacheln breit: 0 Schloss, 1 Gitter, 2 Totenkopf, 3 lose Steine
     const p = new Painter(38, 38, 51);
-    if (look === 3) { p.rect(3, 6, 32, 29, "k"); for (const [x, y, w, h] of [[3, 6, 11, 8], [15, 5, 9, 8], [25, 6, 10, 9], [3, 15, 8, 9], [12, 14, 13, 9], [26, 16, 9, 8], [3, 25, 12, 10], [16, 24, 8, 11], [25, 25, 10, 10]]) block(p, x, y, w, h); cracks(p, [[18, 4, 15, 12], [15, 12, 20, 18], [20, 18, 17, 26], [17, 26, 21, 34], [15, 12, 8, 16], [20, 18, 29, 21], [17, 26, 10, 29]]); return p.outline().rows; }
+    if (look === 3) { p.rect(3, 6, 32, 29, "k"); for (const [x, y, w, h] of [[3, 6, 11, 8], [15, 5, 9, 8], [25, 6, 10, 9], [3, 15, 8, 9], [12, 14, 13, 9], [26, 16, 9, 8], [3, 25, 12, 10], [16, 24, 8, 11], [25, 25, 10, 10]]) block(p, x, y, w, h); splits(p, [[18, 4, 15, 12], [15, 12, 20, 18], [20, 18, 17, 26], [17, 26, 21, 34], [15, 12, 8, 16], [20, 18, 29, 21], [17, 26, 10, 29]]); return p.outline().rows; }
     for (const x of [1, 32]) { p.rect(x, 4, 5, 31, (i, j) => (j + (x & 1)) % 9 === 8 ? "W" : i === 0 ? "J" : i === 4 ? "W" : "q"); } p.rect(0, 1, 38, 5, (x, y) => y === 0 ? "J" : y === 4 ? "W" : x % 10 === 9 ? "W" : "q"); ball(p, 19, 3, 4, 3, ["m", "m", "d"], 0);
     if (look === 1) { p.rect(6, 6, 26, 29, "k"); for (let x = 8; x < 32; x += 5) { p.rect(x, 6, 3, 27, i => ["J", "q", "W"][i]); p.poly([[x, 32], [x + 3, 32], [x + 1.5, 36]], "Q"); } for (const y of [12, 23]) p.rect(6, y, 26, 2, (x, j) => j ? "W" : "J"); return p.outline().rows; }
     if (look === 0) {
@@ -20,7 +20,7 @@ Object.assign(RUIN_ART, {
   },
   seitentor(look) { // dasselbe von der Seite, steht zwischen zwei Zimmern
     const p = new Painter(18, 52, 52);
-    if (look === 3) { p.rect(1, 6, 16, 44, "k"); for (const [x, y, w, h] of [[1, 5, 9, 8], [11, 6, 6, 9], [1, 14, 7, 9], [9, 16, 8, 8], [1, 24, 10, 8], [12, 25, 5, 9], [1, 33, 7, 8], [9, 35, 8, 7], [1, 42, 9, 8], [11, 43, 6, 7]]) block(p, x, y, w, h); cracks(p, [[9, 5, 6, 14], [6, 14, 11, 21], [11, 21, 7, 30], [7, 30, 12, 38], [12, 38, 9, 49]]); return p.outline().rows; }
+    if (look === 3) { p.rect(1, 6, 16, 44, "k"); for (const [x, y, w, h] of [[1, 5, 9, 8], [11, 6, 6, 9], [1, 14, 7, 9], [9, 16, 8, 8], [1, 24, 10, 8], [12, 25, 5, 9], [1, 33, 7, 8], [9, 35, 8, 7], [1, 42, 9, 8], [11, 43, 6, 7]]) block(p, x, y, w, h); splits(p, [[9, 5, 6, 14], [6, 14, 11, 21], [11, 21, 7, 30], [7, 30, 12, 38], [12, 38, 9, 49]]); return p.outline().rows; }
     for (const y of [2, 41]) { block(p, 2, y, 14, 9); p.rect(2, y, 14, 3, (x, j) => j === 2 ? "Q" : "J"); }
     if (look === 1) { p.rect(6, 11, 6, 30, "k"); for (let y = 12; y < 41; y += 5) p.rect(5, y, 8, 3, (x, j) => ["J", "q", "W"][j]); p.rect(8, 9, 2, 33, i => i ? "W" : "J"); return p.outline().rows; }
     p.rect(5, 9, 8, 33, look ? (x, y) => x === 0 ? "J" : x > 5 ? "W" : y % 10 === 9 ? "k" : "Q" : (x, y) => x === 0 ? "M" : x > 5 ? "p" : y % 5 === 4 ? "p" : "c"); for (const y of [14, 34]) p.rect(4, y, 10, 3, (x, j) => j === 0 ? "J" : j === 2 ? "W" : "Q");
@@ -42,7 +42,7 @@ Object.assign(RUIN_ART, {
     p.rect(9, 9, 3, 4, (x, y) => x ? "Q" : "J"); ball(p, 10, 16, 4.6, 3.6, ["k", "k", "k"], 0); if (v) ball(p, 10, 16, 3, 2.4, ["<", ">", "^"], 0); for (const x of [6, 8, 11, 13]) p.rect(x, 13, 1, 2, "J"); return p.outline().rows;
   },
   schlacke(v) { // Schlackebrocken, innen noch heiß. v & 1 = kippt gleich
-    const p = new Painter(22, 26, 56 + v); ball(p, 11, 14, 9.6, 9.8, ["q", "Q", "W"], 0.7); ball(p, 8, 9, 5, 4, ["J", "q", "Q"], 0.5); cracks(p, []); for (const [a, b, c, d] of [[4, 13, 9, 16], [9, 16, 13, 13], [13, 13, 18, 17], [9, 16, 10, 22], [13, 13, 14, 7]]) { p.line(a, b, c, d, "^"); p.line(a, b - 1, c, d - 1, v % 3 ? "k" : ">"); } return p.outline().shadow(11, 23, 9, 1).rows;
+    const p = new Painter(22, 26, 56 + v); ball(p, 11, 14, 9.6, 9.8, ["q", "Q", "W"], 0.7); ball(p, 8, 9, 5, 4, ["J", "q", "Q"], 0.5); splits(p, []); for (const [a, b, c, d] of [[4, 13, 9, 16], [9, 16, 13, 13], [13, 13, 18, 17], [9, 16, 10, 22], [13, 13, 14, 7]]) { p.line(a, b, c, d, "^"); p.line(a, b - 1, c, d - 1, v % 3 ? "k" : ">"); } return p.outline().shadow(11, 23, 9, 1).rows;
   },
   erdwall(v) { // festgetretene Erde, aus der etwas herausguckt
     const p = new Painter(22, 26, 60 + v), EARTH = ["f", "n", "i"]; ball(p, 11, 15, 10, 9, EARTH, 0.9); ball(p, 7, 10, 6, 5, ["Y", "f", "n"], 0.9); ball(p, 15, 11, 6, 5, EARTH, 0.8); for (let i = 0; i < 7; i++) p.put(3 + mix(i, v, 1) * 16, 8 + mix(i, v, 2) * 14, i % 2 ? "E" : "X");

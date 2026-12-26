@@ -314,7 +314,7 @@ function killFoe(foe, info) {
   burst(foe.x, foe.y, foe.kind.tall / 2, foe.kind.colors, 18, 1.3); sound("kill"); runeDeath(foe, info);
   if (TOOLS[info.id]?.id === "seelenschnitter" || info.id === "seelenschnitter") healHero(1); // Seelenschnitter zehrt von jedem, der fällt
   if (foe.own) { loseGhost(foe); return; }
-  if (foe.boss) { foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
+  if (foe.boss) { foe.kind.falls ? foe.kind.falls(foe) : foe.ruin.kind in GROWN ? grownFalls(foe) : bossFalls(foe); return; }
   rollFoeLoot(foe); if (foe.chief) chiefFalls(foe); if (foe.kind.mimic) boxFalls(foe); jobKill(foe.type); if (foe.lair) lairFalls(foe);
   if (foe.nest) {
     const left = (nestLeft.get(foe.nest) ?? 1) - 1;
@@ -412,7 +412,7 @@ function updateBolts() {
     bolt.x += bolt.vx; bolt.y += bolt.vy;
     if (bolt.t % 3 === 0 && bolt.kind !== "arrow" && bolt.kind !== "web") particles.push({ x: bolt.x, y: bolt.y, z: 0, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0, fall: 0, life: 14, color: BOLT_COLORS[bolt.kind][1 + bolt.t % 2], size: 1, glow: true });
     const tx = Math.floor(bolt.x / TILE), ty = Math.floor((bolt.y + 7) / TILE), tile = tileAt(tx, ty);
-    if (isSolid(tx, ty) && tile.ground !== "water" && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
+    if (isSolid(tx, ty) && tile.ground !== "water" && !tile.pit && !tile.kind?.startsWith("rock0")) { if (breakable(tile)) hurtPart(tx, ty, LEVEL_TEAR[bolt.foe.level] * 0.6, null); popBolt(bolt); continue; }
     if (bolt.back) {
       const foe = foes.find(one => !one.gone && !one.hidden && Math.hypot(one.x - bolt.x, one.y - one.kind.tall / 3 - bolt.y) < one.r + 9);
       if (foe) { hurtFoe(foe, bolt.power * 5, bolt.vx, bolt.vy, { type: "heavy" }); popBolt(bolt); }

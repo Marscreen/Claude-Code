@@ -45,7 +45,7 @@ const oreAt = (kind, stage, x, y) => ({ kind, stage, variant: Math.floor(random(
 function newWorld(newSeed) {
   seed = newSeed;
   chunks = new Map(); bigRocks = new Map(); fixed = new Map(); ruinFields = new Map(); ruinFree = new Set(); caves = new Map(); giantFree = new Set(); felledGiants = new Map();
-  taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
+  hideFields.clear(); crypts.clear(); taken = new Set(); felled = new Map(); damage = new Map(); placed = new Map(); floors = new Map(); rooms = []; wakeForest();
   const east = random(1, 1, 90) < 0.5 ? 1 : -1; // Taverne und Scheune liegen links oder rechts der Hütte
   places = PLACES.map((place, i) => {
     const angle = (random(i, 2, 90) - 0.5) * 1.1, row = place.plan.findIndex(line => line.includes("@"));
@@ -199,6 +199,7 @@ function generateTile(x, y) {
   if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
   const giant = giantAt(x, y);
   if (giant) { giantTile(tile, x, y, giant); return tile; }
+  const hide = hideAt(x, y); if (hide) { hideTile(tile, x, y, hide); return tile; }
   const height = groundHeight(x, y);
   if (height < 0.29 && distance > 5) {
     tile.ground = "water";

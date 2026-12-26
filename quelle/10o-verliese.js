@@ -105,14 +105,14 @@ function makeCrypt(land) {
     for (let i = 2; i < room.entries.length; i += 2) { let [x, y] = first; const [gx, gy] = room.entries[i]; const via = [room.x0 + 2 + roll(6), room.y0 + 2 + roll(6)]; for (const [tx, ty] of [via, [gx, gy]]) while (x !== tx || y !== ty) { if (x !== tx && (y === ty || next() < 0.5)) x += Math.sign(tx - x); else y += Math.sign(ty - y); if (grid[y][x] === "=") grid[y][x] = "~"; } }
   };
   const moat = room => { // die Truhe steht hinter einem Graben oder ist eingemauert
-    const [mx, my] = middleOf(room), wide = theme.deep ? 2 : 1; let bridge = null;
+    const [mx, my] = middleOf(room), wide = theme.deep ? 2 : 1;
     for (let y = my - wide; y <= my + 1 + wide; y++) for (let x = mx - wide; x <= mx + 1 + wide; x++) { if (x >= mx && x <= mx + 1 && y >= my && y <= my + 1) continue; if (theme.deep) grid[y][x] = "="; else put(x, y, theme.plug, { room: room.n }); }
     if (theme.deep === "pit") { const down = next() < 0.5, u = mx + roll(2); for (const j of [2, 3]) grid[down ? my + j : my - j + 1][u] = "~"; }
   };
   for (const room of rooms) {
     const [mx, my] = middleOf(room); room.mid = [left + mx, top + my]; room.phase = roll(200);
     for (const u of room.wide > 1 ? [2, 8, 13, 19] : [1, 8]) wall(room, u, "wandlicht", { room: room.n });
-    if (room.type === "eingang") { wall(room, 2, "aufgang"); room.exit = [left + room.x0 + 2, top + room.y0 - 1]; put(room.x0 + 7, room.y0, "inschrift"); put(room.x0 + 9, room.y0 + 8, "S"); strew(room, 3); }
+    if (room.type === "eingang") { wall(room, 2, "aufgang"); room.exit = [left + room.x0 + 2, top + room.y0 - 1]; room.entries.push([room.x0 + 2, room.y0]); put(room.x0 + 7, room.y0, "inschrift"); put(room.x0 + 9, room.y0 + 8, "S"); strew(room, 3); }
     else if (room.type === "kampf") { pattern(room); guards(room, room.tier + 2); strew(room, 2); }
     else if (room.type === "mitte") { lay(room, pick([PATTERNS[0], PATTERNS[1], PATTERNS[4]])); strew(room, 2); }
     else if (room.type === "sperre") fill(room);
@@ -127,7 +127,7 @@ function makeCrypt(land) {
     else if (room.type === "raetsel") room.riddle = pick(["schalen", "glocken", "kacheln", "steine"]);
     else if (room.type === "schatz") { for (const u of [2, 7]) put(room.x0 + u, room.y0, "gruftkiste", { room: room.n }); put(room.x0 + 5, room.y0 + 7, "planleiche"); guards(room, 2); strew(room, 4); }
     else if (room.type === "geheim") { for (const u of [1, 4, 8]) if (near(room, room.x0 + u, room.y0 + 3) > 1) put(room.x0 + u, room.y0 + 3, "gruftkiste", { room: room.n }); strew(room, 3); }
-    else if (room.type === "herz") { wall(room, 3, "aufgang"); if (things.get(key(room.x0 + 3, room.y0 - 1))?.part === "aufgang") room.exit = [left + room.x0 + 3, top + room.y0 - 1]; strew(room, 2); }
+    else if (room.type === "herz") { wall(room, 3, "aufgang"); if (things.get(key(room.x0 + 3, room.y0 - 1))?.part === "aufgang") { room.exit = [left + room.x0 + 3, top + room.y0 - 1]; room.entries.push([room.x0 + 3, room.y0]); } strew(room, 2); }
     else if (room.type === "boss" && land.kind === "moor") for (const u of [3, 16]) for (let j = 0; j < 9; j++) { const x = room.x0 + u + j % 3, y = room.y0 + 4 + Math.floor(j / 3); if (near(room, x, y) > 1) grid[y][x] = "="; }
     if (room.riddle) furnishRiddle(room, { left, top, put, near, next, roll, mixed, free });
     if (room.prize) put(mx, my, "gruftkiste", { room: room.n, prize: room.prize });

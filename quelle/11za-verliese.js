@@ -65,6 +65,7 @@ function updateFight() {
 const LOCKED = ["Abgeschlossen. Der Schlüssel liegt irgendwo hier unten.", "Das Gitter geht erst wieder hoch, wenn hier Ruhe ist.", "Im Maul vom Schädel ist ein Schlüsselloch. Dein kleiner Schlüssel wackelt nur darin.", "Die Steine sitzen locker, und dahinter zieht es. Mit einem Knallschädel geht das bestimmt auf."];
 function openDoor(x, y) {
   const crypt = inside, door = crypt.doorAt.get(x + "," + y), look = doorLook(crypt, door), log = logOf(crypt); if (look < 0) return;
+  if (look === 3 && gearOf() === "faust") { blastDoor(x, y); return; }
   if (look === 0 && log.keys > 0) log.keys--; else if (!(look === 2 && log.big)) { sound(look === 1 ? "chain" : "wallhit", null, 0.6); toast(LOCKED[look] + (look === 1 && door.kind === "zu" && !log.boss ? " Dahinter klopft etwas, ganz ruhig." : ""), 2600); return; }
   freeDoor(crypt, door); sound("chain"); sound("door"); shakeScreen(3); save();
 }
@@ -79,6 +80,14 @@ STEPS.push(input => { // gegen eine Tür laufen reicht, wenn der Schlüssel da i
 });
 
 // TRUHEN
+HELP["Unter der Erde"] = [
+  ["Verliese", "Unter dem Turm im Moor, dem Mausoleum auf dem Friedhof, dem Meiler im Aschewald und der Kirche im Dorf geht es tief runter. Jedes Verlies hat ein Dutzend Zimmer, und jedes sieht anders aus.", "Kleine Schlüssel öffnen Türen mit goldenem Schloss, aber nur unten im selben Verlies. Für die Tür mit dem Schädel brauchst du den Schädelschlüssel. Fällt hinter dir ein Gitter runter, musst du erst aufräumen."],
+  ["Fallen", "Stacheln klicken, bevor sie kommen. Sägeblätter fahren immer dieselbe Schiene. Steinerne Gesichter machen kurz die Augen auf, bevor sie spucken. Mit einer Rolle kommst du überall durch, wenn du den Moment erwischst."],
+  ["Rätselzimmer", "Schalen: Jede steckt ihre Nachbarn an, oder löscht sie. Glocken: erst zuhören, dann nachläuten. Dunkle Platten: über alle laufen, über jede nur einmal. Steine mit Gesicht: dagegenlaufen, bis jeder auf einer Platte steht. Hast du dich verrannt, geh raus und wieder rein."],
+  ["Werkzeuge", "In jedem Verlies liegt eins, und du brauchst es, um dort weiterzukommen. Die Frosthand macht Eis, das Totenlicht zeigt Unsichtbares, die Eisenfaust räumt Schlacke und Felsen weg, und die Grabschaufel gräbt.", "Leg sie in den Gürtel und wähl sie aus, dann gehört ihnen die große Taste."],
+  ["Die vier Hausherren", "Ganz unten wohnt einer, dem normale Schläge fast nichts ausmachen. Benutz das Werkzeug, das du in seinem Verlies gefunden hast, und pass den richtigen Moment ab. Danach hast du ein paar Sekunden, in denen alles wehtut."],
+  ["Verstecke", "Mit den Werkzeugen kommst du auch oben im Wald an neue Sachen: Truhen in einem Ring aus Feuer, Felsen mit einem Handabdruck, frische Grabhügel und Stellen, an denen es ohne Grund glitzert.", "Manchmal liegt ein Herzsplitter dabei. Vier davon sind ein ganzes Herz."],
+];
 LOOT.gruft = { rolls: 6, items: [["barren", 2, 4, 5], ["kristall", 1, 3, 4], ["zahn", 5, 11, 4], ["verband", 1, 3, 4], ["erz", 4, 8, 2], ["knallschaedel", 1, 2, 3], ["knochenpfeil", 6, 12, 2]] };
 LOOT.herzkammer = { rolls: 9, items: [["barren", 4, 7, 5], ["kristall", 3, 5, 4], ["zahn", 12, 25, 4], ["funke", 5, 9, 3], ["eibenpfeil", 8, 14, 2]] };
 function holdUp(image, text, time = 3200) { prize = { image, t: 0 }; sound("solve"); announce(text, time); }
@@ -89,7 +98,7 @@ function openCryptChest(x, y) {
   if (thing.prize === "schluessel") { log.keys++; holdUp(cryptIcon("klein"), "Ein kleiner Schlüssel. Er passt zu einer der Türen hier unten."); }
   else if (thing.prize === "kopf") { log.big = true; holdUp(cryptIcon("kopf"), "Der Schädelschlüssel! Damit geht die Tür mit dem Schädel auf.", 4000); }
   else if (thing.prize === "werkzeug") { log.tool = true; give(tool, 1); holdUp(images[tool], `${ITEMS[tool].name}! ${GEARS[ITEMS[tool].gear].news}`, 6500); hint("gear" + ITEMS[tool].gear, GEARS[ITEMS[tool].gear].hint, 7000); }
-  else { const rich = thing.prize === "herz"; if (rich) { give("hueterherz", 1); holdUp(images.hueterherz, "Ein Hüterherz, und es schlägt noch.", 3600); } for (const [id, count] of rollLoot(rich ? "herzkammer" : "gruft", crypt.level)) dropItem(id, count, x * TILE + 8, y * TILE + 18, { vx: (Math.random() - 0.5) * 1.4, vy: 0.6 }); if (thing.prize === "beute" || inside.rooms[thing.room].type === "geheim") dropItem("herzsplitter", 1, x * TILE + 8, y * TILE + 18, { vy: 0.8 }); }
+  else { const rich = thing.prize === "herz"; if (rich) { newHeart(); holdUp(images.hueterherz, "Ein Hüterherz, und es schlägt noch.", 3600); } for (const [id, count] of rollLoot(rich ? "herzkammer" : "gruft", crypt.level)) dropItem(id, count, x * TILE + 8, y * TILE + 18, { vx: (Math.random() - 0.5) * 1.4, vy: 0.6 }); if (thing.prize === "beute" || inside.rooms[thing.room].type === "geheim") dropItem("herzsplitter", 1, x * TILE + 8, y * TILE + 18, { vy: 0.8 }); }
   save();
 }
 const cryptIcons = {}; // Schlüssel sind keine Sachen für den Rucksack, sie bleiben im Verlies
@@ -110,7 +119,7 @@ function updateCryptTraps(crypt, room) {
   if (!vitals.dead && !roll && tileAt(x, y).part === "stachel" && spikesUp(x, y) === 2) hurtHero(1.3 * LEVEL_POWER[level], x * TILE + 8, y * TILE + 8, { pierce: true, push: 3, cause: "Stacheln im Boden" });
   if (clock % 160 === 0 || clock % 4 === 0) for (const group of crypt.spikes) if (Math.abs(group.x - fx) < 200 && Math.abs(group.y - fy) < 200) { const t = loop(clock + group.phase, SPIKE_TIME); if (t >= SPIKE_WARN && t < SPIKE_WARN + 4) sound("klick", group, 0.5); else if (t >= SPIKE_UP && t < SPIKE_UP + 4) sound("trap", group, 0.6); }
   for (const blade of room.blades) {
-    const [bx, by] = bladeSpot(room, crypt, blade), n = loop(clock + blade.phase, blade.time); if (n === 0 || n === blade.time >> 1) sound("metal" in SOUNDS ? "metal" : "scratch", { x: bx, y: by }, 0.4);
+    const [bx, by] = bladeSpot(room, crypt, blade), n = loop(clock + blade.phase, blade.time); if (n === 0 || n === blade.time >> 1) sound("scratch", { x: bx, y: by }, 0.4);
     if (!vitals.dead && !roll && Math.hypot(bx - fx, (by - fy) * 1.1) < 12) hurtHero(1.7 * LEVEL_POWER[level], bx, by, { pierce: true, push: 4.5, cause: "Ein Sägeblatt" });
     for (const foe of foes) if (!foe.gone && !foe.boss && !foe.kind.flies && !foe.kind.ghostly && clock > (foe.pricked ?? 0) && Math.hypot(bx - foe.x, by - foe.y) < foe.r + 7) { foe.pricked = clock + 60; foe.hurt(5 * LEVEL_HP[level], (foe.x - bx) / 5, (foe.y - by) / 5, {}); }
   }
@@ -154,19 +163,20 @@ function updateRiddle(crypt, room) {
 }
 
 // DINGE, die unten herumstehen
-const lampOn = (x, y) => logOf(inside).seen.includes(thingOf(x, y)?.room), wandLight = (x, y) => inside?.crypt && lampOn(x, y) ? "wand" + inside.land.kind : null, riddleLook = (x, y, run) => { const thing = thingOf(x, y), room = thing && inside.rooms[thing.room]; return !room ? 0 : run(thing.i, room, cryptClear(inside, room), den?.room === room); };
+const doorPick = (x, y) => { const door = inside?.crypt && inside.doorAt.get(x + "," + y); return door ? Math.max(0, doorLook(inside, door)) : 0; };
+const lampOn = (x, y) => inside?.crypt && logOf(inside).seen.includes(thingOf(x, y)?.room), wandLight = (x, y) => inside?.crypt && lampOn(x, y) ? "wand" + inside.land.kind : null, riddleLook = (x, y, run) => { const thing = thingOf(x, y), room = thing && inside.rooms[thing.room]; return !room ? 0 : run(thing.i, room, cryptClear(inside, room), den?.room === room); };
 const bowlLit = (i, room, clear, here) => clear || (here && den.lit ? den.lit[i] : room.start[i]);
 RUIN_ART.nichts = () => [["."]];
 Object.assign(RUIN_PARTS, {
-  grufttor: piece("grufttor", { wide: 2, pick: (x, y) => doorLook(inside, inside.doorAt.get(x + "," + y)), act: openDoor, icon: "tuer", blast: blastDoor }), seitentorOben: piece("nichts", { act: openDoor, icon: "tuer", blast: blastDoor }),
-  seitentor: piece("seitentor", { pick: (x, y) => doorLook(inside, inside.doorAt.get(x + "," + y)), act: openDoor, icon: "tuer", blast: blastDoor }), aufgang: piece("aufgang", { light: "gleam" }),
+  grufttor: piece("grufttor", { wide: 2, pick: doorPick, act: openDoor, icon: "tuer", blast: blastDoor }), seitentorOben: piece("nichts", { act: openDoor, icon: "tuer", blast: blastDoor }),
+  seitentor: piece("seitentor", { pick: doorPick, act: openDoor, icon: "tuer", blast: blastDoor }), aufgang: piece("aufgang", { light: "gleam" }),
   gruftkiste: piece("gruftkiste", { pick: (x, y) => (thingOf(x, y)?.prize ? 2 : 0) + (taken.has(x + "," + y) ? 1 : 0), act: openCryptChest, light: (x, y) => taken.has(x + "," + y) ? null : "gleam" }),
   wandlicht: piece("wandlicht", { lift: 5, pick: (x, y) => lampOn(x, y) ? 1 + loop((clock >> 3) + x, 3) : 0, light: wandLight }), speier: piece("speier", { lift: 4, pick: (x, y) => { const spout = den?.room.spouts.find(one => one.x === x && one.y === y); return spout && spitBeat(spout.phase) > SPIT_TIME - SPIT_WARN ? 1 : 0; } }),
   schlacke: piece("schlacke", { variants: 6, use: ["Noch warm, und schwer wie ein Amboss. Mit bloßen Händen geht da nichts.", "Der Brocken lacht dich aus. Vielleicht war es auch nur der Ofen."] }), erdwall: piece("erdwall", { variants: 8, use: ["Festgetretene Erde. Dafür bräuchte man eine richtige Schaufel.", "Aus der Erde guckt ein kleiner Finger. Er zeigt nach oben."] }),
   schale: piece("schale", { act: touchBowl, icon: "fackel", pick: (x, y) => riddleLook(x, y, (...all) => bowlLit(...all) ? 1 + loop((clock >> 3) + x, 3) : 0), light: (x, y) => riddleLook(x, y, bowlLit) ? "wand" + inside.land.kind : null }),
   gruftglocke: piece("gruftglocke", { act: ringBell, pick: (x, y) => riddleLook(x, y, (i, room, clear, here) => i * 3 + (here ? bellSwing(i) : 0)) }),
-  trittplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => riddleLook(x, y, (i, room, clear, here) => clear || (here && den.done?.includes(i)) ? 3 : 2) }, druckplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => stonesOf(inside, inside.rooms[thingOf(x, y).room]).some(([i, j]) => i === x && j === y) ? 1 : 0 },
-  schiebestein: piece("schiebestein", { pick: (x, y) => { const room = cryptRoom(inside, x, y); return room?.goals?.some(([i, j]) => i === x && j === y) ? 1 : 0; }, use: ["Der Stein hat ein Gesicht und guckt gelangweilt. Lauf dagegen, dann rutscht er."] }), steinweg: piece("nichts", {}),
+  trittplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => riddleLook(x, y, (i, room, clear, here) => clear || (here && den.done?.includes(i)) ? 3 : 2) }, druckplatte: { inner: true, flat: true, art: "gruftplatte", pick: (x, y) => riddleLook(x, y, (i, room) => stonesOf(inside, room).some(([a, b]) => a === x && b === y) ? 1 : 0) },
+  schiebestein: piece("schiebestein", { pick: (x, y) => { const room = inside?.crypt && cryptRoom(inside, x, y); return room?.goals?.some(([i, j]) => i === x && j === y) ? 1 : 0; }, use: ["Der Stein hat ein Gesicht und guckt gelangweilt. Lauf dagegen, dann rutscht er."] }), steinweg: piece("nichts", {}),
   inschrift: piece("tablet", { act: (x, y) => { sound("page"); toast(pickOne(inside.theme.motto), 4200); }, icon: "book" }),
   planleiche: piece("skeleton", { act: () => { const log = logOf(inside), crypt = inside; if (log.plan) { toast("Mehr hat er nicht in den Taschen. Nur ein Butterbrot, versteinert.", 2400); return; } log.plan = true; for (const room of crypt.rooms) { repaintRoom(crypt, room); for (let y = room.y0 - 2; y <= room.y1 + 1; y += 4) for (let x = room.x0 - 1; x <= room.x1 + 1; x += 4) uncover(Math.floor((crypt.left + x) / CHUNK), Math.floor((crypt.top + y) / CHUNK)); } sound("page"); announce("Er hält einen Plan von hier unten in der Hand. Auf der Karte siehst du jetzt alle Zimmer.", 4600); save(); }, icon: "hand" }),
 });

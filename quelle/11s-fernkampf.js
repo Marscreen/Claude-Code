@@ -98,7 +98,7 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
   if (hand) { if (action.pressed) action.held = false; return true; }
   if (aim && (panel || roll || vitals.stun || guarding() || aim.id !== slots[selected]?.id)) { aim = null; action.held = false; return true; }
   if (!aim) { if (!gear || !action.pressed || action.tile || !gearFirst()) return false; if (!startAim()) return true; }
-  const [fx, fy] = feet(), stick = input.x || input.y, range = gear === "hook" ? HAND_FAR : gear === "bomb" ? THROW_FAR + 8 : AIM_RANGE;
+  const [fx, fy] = feet(), stick = input.x || input.y, range = GEARS[gear]?.range ?? (gear === "hook" ? HAND_FAR : gear === "bomb" ? THROW_FAR + 8 : AIM_RANGE);
   aim.t++;
   if (aim.foe && !aim.foe.straw && (!aimable(aim.foe) || Math.hypot(aim.foe.x - fx, aim.foe.y - fy) > range + 24)) aim.foe = null;
   if (!aim.point) {
@@ -111,7 +111,7 @@ function aimGear(input) { // true = die große Taste gehört gerade Bogen, Schä
   else if (stick) aim.angle = Math.atan2(input.y, input.x);
   lookAt(aim.angle);
   if (gear === "bow" && aim.t === BOW_FULL) { sound("slot", null, 1.6); for (let i = 0; i < 4; i++) spark(fx + Math.cos(aim.angle) * 12, fy - 3 + Math.sin(aim.angle) * 10); }
-  if (aim.auto ? aim.t >= aim.auto : !action.held && aim.t >= LEAST_DRAW[gear]) letGo();
+  if (aim.auto ? aim.t >= aim.auto : !action.held && aim.t >= (LEAST_DRAW[gear] ?? 2)) letGo();
   return true;
 }
 const lookOut = { x: 0, y: 0 }; // beim Zielen wandert der Blick ein Stück in die Richtung mit
@@ -130,6 +130,7 @@ function throwSpot() { // wo der Schädel landet: je länger du hältst, desto w
 }
 function letGo() {
   const now = aim, spot = now.gear === "bomb" ? throwSpot() : null; aim = null; action.held = false;
+  if (GEARS[now.gear]) { GEARS[now.gear].fire(now); return; }
   if (now.gear === "bow") looseArrow(now); else if (now.gear === "bomb") throwBomb(...spot); else sendHand(now);
 }
 
@@ -358,6 +359,7 @@ const fistAt = (x, y) => { ctx.fillStyle = COLORS.k; ctx.fillRect(x - 2, y - 1, 
 function drawGear(x, y) { // was die Figur davon in der Hand hat
   const gear = gearOf(); if (!gear || vitals.dead || roll || swing) return;
   const [hx, hy] = LIGHT_HAND[hero.dir], bob = hero.moving && Math.floor(hero.walk / 8) % 2 ? 1 : 0;
+  if (GEARS[gear]) { drawToolInHand(gear, x, y, hx, hy, bob); return; }
   if (gear === "bow") {
     const id = slots[selected].id;
     if (!aim) { const tilt = { right: 0.5, left: 2.64, down: 0.9, up: 2.2 }[hero.dir], image = bowTurned(id, tilt, 0); ctx.drawImage(image, x + hx - 14, y + hy - 13 + bob); fistAt(x + hx, y + hy + bob); return; }
@@ -405,7 +407,7 @@ function drawAim() { // Hilfslinie beim Zielen, liegt über der Dunkelheit
   if (aim.foe) { const { x, y, z, r, kind } = aim.foe, cx = Math.round(x - camera.x), cy = Math.round(y - z - camera.y), w = r + 5, h = Math.min(44, kind.tall) + 6; ctx.fillStyle = aim.gear === "bow" && aim.t >= BOW_FULL ? "#ffd866" : "#f0ece0"; for (const [sx, sy] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const px = cx + sx * w, py = cy + 3 - sy * h; ctx.fillRect(sx < 0 ? px : px - 3, py, 4, 1); ctx.fillRect(px, sy ? py : py - 3, 1, 4); } }
   if (aim.gear === "bomb") { const [x, y] = throwSpot(), px = Math.round(x - camera.x), py = Math.round(y - camera.y); ctx.fillStyle = blink ? "#ff9840" : "#ffd866"; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283 + clock / 60; if (i % 4 < 2) ctx.fillRect(Math.round(px + Math.cos(a) * BLAST), Math.round(py + Math.sin(a) * BLAST * 0.8), 2, 1); } ctx.fillRect(px - 2, py, 5, 1); ctx.fillRect(px, py - 2, 1, 5); return; }
   if (aim.gear === "hook" && !aim.foe) { const way = bestWay(aim.angle), px = Math.round(way.x - camera.x), py = Math.round(way.y - 6 - camera.y), good = !!way.land; dots(ox, oy, px, py, good ? "#d8b868" : "#8c7c64"); ctx.fillStyle = good ? "#ffd866" : "#c8323f"; if (good) { ctx.fillRect(px - 3, py - 3, 3, 1); ctx.fillRect(px - 3, py - 3, 1, 3); ctx.fillRect(px + 2, py - 3, 3, 1); ctx.fillRect(px + 4, py - 3, 1, 3); ctx.fillRect(px - 3, py + 4, 3, 1); ctx.fillRect(px + 2, py + 4, 3, 1); } else for (let i = -2; i < 3; i++) { ctx.fillRect(px + i, py + i, 1, 1); ctx.fillRect(px + i, py - i, 1, 1); } return; }
-  const far = aim.foe ? Math.hypot(aim.foe.x - fx, aim.foe.y - fy) - aim.foe.r : aim.gear === "bow" ? AIM_RANGE * (0.6 + 0.4 * Math.min(1, aim.t / BOW_FULL)) : HAND_FAR; dots(ox, oy, ox + Math.cos(aim.angle) * far, oy + Math.sin(aim.angle) * far, "#b8a888");
+  const far = GEARS[aim.gear] ? GEARS[aim.gear].range : aim.foe ? Math.hypot(aim.foe.x - fx, aim.foe.y - fy) - aim.foe.r : aim.gear === "bow" ? AIM_RANGE * (0.6 + 0.4 * Math.min(1, aim.t / BOW_FULL)) : HAND_FAR; dots(ox, oy, ox + Math.cos(aim.angle) * far, oy + Math.sin(aim.angle) * far, "#b8a888");
 }
 function dots(x0, y0, x1, y1, tone) { const far = Math.hypot(x1 - x0, y1 - y0), step = 7, from = 16 + clock / 5 % step; ctx.fillStyle = tone; for (let n = from; n < far; n += step) ctx.fillRect(Math.round(x0 + (x1 - x0) * n / far), Math.round(y0 + (y1 - y0) * n / far), 1, 1); }
 

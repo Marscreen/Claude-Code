@@ -160,7 +160,7 @@ function wakeBoss(foe) { setFoe(foe, "roar"); foe.phase = 1; sound("roar"); shak
 const wakeful = () => foes.find(foe => foe.boss && !foe.gone && foe.state !== "sleep") ?? null; // der Hüter, gegen den man gerade kämpft
 function thinkBoss(foe, far) {
   const { kind } = foe, second = foe.hp < foe.max * 0.5;
-  if (far > 17 * TILE) { // der Held ist geflohen: zurück aufs Zeichen
+  if (far > 17 * TILE && !foe.ruin.crypt) { // der Held ist geflohen: zurück aufs Zeichen
     const x = foe.ruin.guard[0] * TILE + 8, y = foe.ruin.guard[1] * TILE + 12;
     Object.assign(foe, { x, y, hp: foe.max, phase: 1, z: 0, hook: null }); setFoe(foe, "sleep"); return;
   }
