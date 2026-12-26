@@ -90,7 +90,7 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 **Grusel**
 20. [x] Blutmond: ab und zu wird alles rot, die Bäume bluten, Monster sind stärker, dafür gibt es seltene Beute
 21. [x] Funkgerät: Morsezeichen kommen herein, mit dem Schwertknopf zurückmorsen und geheime Orte finden
-22. [ ] Albträume zum Spielen: im Schlaf landet man manchmal in einem Traum, wer ihn schafft, bekommt eine Belohnung
+22. [x] Albträume zum Spielen: im Schlaf landet man manchmal in einem Traum, wer ihn schafft, bekommt eine Belohnung
 23. [ ] Das falsche Haus: steht manchmal im Wald, drinnen sind die Zimmer nach jeder Tür anders
 
 **Zuhause**

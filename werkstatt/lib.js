@@ -1,7 +1,7 @@
 // Hilfen für die Tests. SPIEL=Pfad wählt eine andere Datei als index.html.
 const { chromium, devices } = require("playwright"), path = require("path");
 const url = process.env.SPIEL || path.join(__dirname, "..", "index.html");
-exports.open = async ({ monsters = false, smooth = false, ...options } = {}, address = "file://" + url, before) => { // ohne monsters: true bleibt es im Test friedlich
+exports.open = async ({ monsters = false, smooth = false, spuk = false, ...options } = {}, address = "file://" + url, before) => { // ohne monsters: true bleibt es im Test friedlich
   const b = await chromium.launch(), c = await b.newContext(options), p = await c.newPage(), errs = [];
   p.on("pageerror", e => errs.push(e.message + " " + (e.stack || "").split("\n").slice(1, 3).join(" ")));
   p.on("console", m => m.type() === "error" && !/manifest|ERR_INTERNET|Failed to load/.test(m.text()) && errs.push(m.text()));
@@ -48,6 +48,7 @@ exports.open = async ({ monsters = false, smooth = false, ...options } = {}, add
   await p.goto(address, { timeout: 30000 }); await p.waitForTimeout(300);
   await p.evaluate(() => { if (panel === "figure") closePanel(); }).catch(() => {}); // "Wer bist du?" zu Beginn einer neuen Welt
   if (!monsters) await p.evaluate(() => window.bot?.peace?.()).catch(() => {});
+  if (!spuk) await p.evaluate(() => { updateMoon = () => {}; updateFalseHouse = () => {}; }).catch(() => {}); // Blutmond und falsches Haus kommen von selbst, das stört andere Tests. spuk: true lässt sie an
   return { b, c, p, errs };
 };
 exports.iphone = devices["iPhone 13"];

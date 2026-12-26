@@ -1,7 +1,7 @@
 // Blutmond: Vorwarnung, roter Himmel, stärkere Monster mit Beute, der Blick, das Mondkalb, die Mondrune, Speichern
 const L = require("./lib");
 (async () => {
-  const { b, p, errs } = await L.open({ ...L.iphone, monsters: true });
+  const { b, p, errs } = await L.open({ ...L.iphone, monsters: true, spuk: true });
   const row = async (name, code, check) => { let r; try { r = await p.evaluate(code => (0, eval)("(async () => {" + code + "})()"), code); } catch (e) { r = String(e).slice(0, 400); } L.ok(name, check(r), JSON.stringify(r)); };
   await p.evaluate(() => {
     newWorld(4711); furnish(); closePanel(); bot.steps(60); bot.hush(); updateNests = updateSiege = updatePacks = updateWild = () => {}; nextPack = 1e9; clock = MINUTE * 30; story.step = 3; storm = null; trader.next = 1e9; horror.nextStorm = horror.nextStalk = horror.nextScare = horror.nextVisitor = horror.nextDoll = 1e9; updateVisit = () => {};
