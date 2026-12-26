@@ -155,6 +155,8 @@ function select(i) { // Platz in der Schnellleiste wählen
   if (ITEMS[id]?.place && id !== "samen") hint("place" + id, "Zum Aufstellen tippst du auf den Boden.");
   if (ITEMS[id]?.eat) hint("eat", "Tipp noch mal drauf, um es zu benutzen.");
   if (ITEMS[id]?.rod) hint("rod", "Stell dich ans Wasser und tipp drauf.");
+  if (ITEMS[id]?.gear) hint("gear" + ITEMS[id].gear, { bow: "Die große Taste gedrückt halten spannt den Bogen, loslassen schießt. Oder tipp einfach auf dein Ziel.", bomb: "Je länger du die große Taste hältst, desto weiter fliegt er. Und dann renn!", hook: "Zeig mit dem Steuerkreis auf einen Baum oder Felsen und drück die große Taste. Die Hand zieht dich hin." }[ITEMS[id].gear], 5200);
+  if (ITEMS[id]?.arrow) hint("arrow", "Pfeile bleiben im Rucksack. In den Gürtel gehört der Bogen.", 3600);
   if (id === "samen") hint("plant", "Tipp auf Gras oder Erde, dann pflanzt du ihn ein.");
   if (ITEMS[id]?.wear) hint("wear", "Tipp noch mal drauf, dann ziehst du es an.");
 }

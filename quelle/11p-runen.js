@@ -78,7 +78,7 @@ const natureOf = foe => foe.boss?.id ?? foe.type;
 const runeMight = () => (buffed("rage") ? 1.3 : 1) * (activeRune() === "blut" && vitals.life <= 4 ? 1.1 + runeLevel("blut") * 0.1 : 1); // so viel härter triffst du gerade
 const touchable = foe => !foe.gone && !foe.hidden && !foe.phantom && !["sleep", "rise"].includes(foe.state);
 function runeHit(foe, info) { // jeder Treffer aus deiner Hand
-  const kind = activeRune(); if (!kind || !info.sword || !touchable(foe)) return;
+  const kind = activeRune(); if (!kind || !(info.sword || info.shot) || !touchable(foe)) return;
   const level = runeLevel(kind); if (kind === "glut") ignite(foe, level, TOOLS[info.id].power); else if (kind === "frost") chill(foe, level); else drink(foe, level);
 }
 function ignite(foe, level, power) {

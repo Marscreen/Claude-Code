@@ -146,7 +146,8 @@ function bigRock(x, y) {
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
       fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
-    bigRocks.set(id, fits ? { left, top, wide, high, content: rockAt(size, left, top + high - 1) } : null);
+    const content = fits && rockAt(size, left, top + high - 1); if (fits && size === 2 && random(cx, cy, 883) < 0.16) Object.assign(content, { object: content.object + "x", crack: true }); // hohl und voller Risse
+    bigRocks.set(id, fits ? { left, top, wide, high, content } : null);
   }
   const rock = bigRocks.get(id);
   return rock && x >= rock.left && x < rock.left + rock.wide && y >= rock.top && y < rock.top + rock.high ? rock.content : null;

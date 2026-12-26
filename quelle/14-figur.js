@@ -5,7 +5,7 @@ const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 
 let clock = 0, freeze = 0;
 function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was sich eine Uhrzeit gemerkt hat, fängt neu an
   clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; nextTune = ticks + 600; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
-  fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
+  fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; nextShot = ticks; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
 }
 
 function blocked(x, y) {
@@ -55,7 +55,7 @@ function walk(input) {
   if (hero.diagonal && !wasDiagonal && !blocked(Math.round(hero.x), Math.round(hero.y))) {
     hero.x = Math.round(hero.x); hero.y = Math.round(hero.y);
   }
-  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
+  const speed = (hero.diagonal ? SPEED * Math.SQRT1_2 : SPEED) * (charging() ? 0.55 : aim ? 0.5 : guarding() ? 0.45 : 1) * (tileAt(Math.floor((hero.x + 8) / TILE), Math.floor((hero.y + 11) / TILE)).thing?.id === "barrikade" ? 0.4 : 1);
   if (input.x) moveAxis("x", input.x * speed, !hero.diagonal);
   if (input.y) moveAxis("y", input.y * speed, !hero.diagonal);
   hero.walk++;
@@ -71,9 +71,9 @@ function update() { // ein Spielschritt, 60 Mal pro Sekunde
   if (!vitals.dead) {
     if (!vitals.stun) holdWorld();
     updateAction(input); updateLife();
-    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || vitals.dead ? still : input); if (guarding() && nearFoe(90)) hero.dir = dir; } // mit Deckung bleibt der Blick beim Gegner
+    if (roll) updateRoll(); else { const { dir } = hero; walk(swing || hand || aim?.gear === "hook" || vitals.dead ? still : input); if (aim || (guarding() && nearFoe(90))) hero.dir = dir; } // mit Deckung und beim Zielen bleibt der Blick beim Gegner
     updateWays(input);
   } else hero.moving = false;
   updateFoes(); updateAnimals(); updateFishing(input);
-  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
+  updateDrops(); updateParticles(); updateFloaters(); updateShots(); updateFern(); updateOvens(); updateGrowth(); updateWind(); updateLight(); updateHouse(); updateInside(); updatePuzzles(); updateTrader(); updateGiants(); updateStory(); updateHome(); updateKeepers(); updateGrusel(); updateKlang();
 }

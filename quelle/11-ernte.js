@@ -76,6 +76,7 @@ function usableAt(x, y) {
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
+  if (tile.crack) return { ...here, left: tile.root[0], top: tile.root[1] - 1, wide: 3, high: 2, use: () => knockRock(x, y), icon: "hand", crack: true };
   const harvest = harvestAt(x, y);
   return harvest && { x, y, ...harvest, harvest: true, icon: toolFor(harvest) ?? (harvest.tool === "axe" ? "zweigbeisser" : "kieselpicke"), weak: !toolFor(harvest) };
 }
@@ -136,6 +137,7 @@ function heldImage(id, type, dir, t, flip = false) {
 function updateAction(input) {
   updateSword(input);
   if (swing) {
+    aim = null;
     const { hit, time } = SWINGS[swing.type];
     swing.t++;
     if (swing.sword) { strikeStep(swing); runeSwing(); if ([].concat(hit).includes(swing.t)) strike(swing); }
@@ -146,6 +148,7 @@ function updateAction(input) {
     target = findTarget();
     const walkingAway = (input.x || input.y) && !(target && input.x === FACING[hero.dir][0] && input.y === FACING[hero.dir][1]);
     if (line) { if (action.pressed) pullLine(); }
+    else if (!placing && aimGear(input)) action.pressed = false; // Bogen, Knallschädel oder Totengriff
     else if (placing && action.pressed) placeThing();
     else if (action.pressed && !action.tile && ITEMS[slots[selected]?.id]?.rod && (!target || target.minor) && castLine()) action.held = false;
     else if (target?.use && action.pressed) { target.use(); action.held = false; }

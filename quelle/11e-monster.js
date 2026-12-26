@@ -37,7 +37,7 @@ let nestRest = new Map(); // Nest "x,y" → ab wann es wieder jemanden ausspuckt
 let nestLeft = new Map(); // wie viele noch in einem Nest stecken, bevor es Ruhe gibt
 let bolts = [], marks = [], fades = [], nextWild = 0;
 const NEST_REST = 60 * 60 * 9;
-function clearFoes() { foes = []; bolts = []; marks = []; fades = []; siege = null; }
+function clearFoes() { foes = []; bolts = []; marks = []; fades = []; siege = null; clearGear(); }
 
 function spawnFoe(type, x, y, { level = 0, state = "rise", ruin = null, nest = null, hunt = false, siege = false, boss = null } = {}) {
   const kind = boss ?? FOES[type], hp = boss ? boss.hp : kind.hp * LEVEL_HP[level];

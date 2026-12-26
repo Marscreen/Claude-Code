@@ -38,7 +38,7 @@ function hurtHero(power, fx, fy, { push = 2.6, pierce = false, cause = "Unklar",
   }
   vitals.life -= power * (1 - armorShare());
   Object.assign(vitals, { hurtAt: clock, safe: clock + 46, cause, stun: Math.max(vitals.stun, stun), px: vitals.px + dx / distance * push, py: vitals.py + dy / distance * push });
-  burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt");
+  burst(x, y, 9, ["#c8323f", "#8c1f34", "#f07078"], 8, 1); shakeScreen(4); freeze = Math.max(freeze, 4); sound("hurt"); if (aim) aim.t = Math.min(aim.t, 0); // die Sehne rutscht dir aus den Fingern
   $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show");
   if (panel) closePanel();
   if (vitals.life <= 0.01) die();
@@ -130,7 +130,7 @@ function die() {
   if (items.length) ghosts.push({ x, y, items, worn: { ...vitals.worn }, sword: blade, level: TOOLS[blade]?.level ?? 0 });
   if (ghosts.length > 3) ghosts.shift(); // das älteste verblasst
   slots = Array(SLOTS).fill(null); vitals.worn = { head: null, chest: null, feet: null }; wielded = {}; torchLeft = BURN_TIME.fackel;
-  releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = null; guard.held = false;
+  releaseStick(); releaseAction(); sword.since = 0; sword.queue = []; swing = roll = aim = hand = null; guard.held = false;
   stopPlacing(); stopBuilding(); closePanel(); dressHero(); inventoryChanged(); unread = unread.filter(one => one.keep); shakeScreen(9); sound("death");
   showDeath(items.length > 0); writeSave();
 }

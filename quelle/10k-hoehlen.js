@@ -142,6 +142,7 @@ function makeCave(ruin, above) {
   if (inner.length && random(fx, fy, 876) < [0.35, 0.6, 0.6, 0.75][zone]) { const at = middle(inner[roll(inner.length)]); if (at) lairs.push({ key: id + ":horcher", type: "horcher", at }); }
   const cave = { id, cave: true, zone, above, end, kind: CAVE_KIND + zone, index: 0, flip: false, guard: null, left, top, right, bottom, exit: [left + foot[0], top + foot[1] - 1], back: heel && [left + heel[0], top + heel[1] - 1], beats, spikes, lairs,
     nests: spot([], "n"), chests: spot([], "C"), plan: { name: names[Math.floor(random(fx, fy, 875) * names.length)], rows, width: W, height: H } };
+  hideNiche(cave, rows);
   cave.room = { cave, tiles: new Set(), walls: new Set(), left, top, right, bottom, alpha: 0, lit: false };
   return cave;
 }
@@ -165,7 +166,7 @@ function paintCave(cave, chunk, c) {
   const size = CHUNK * TILE, pad = 4, wide = size + pad * 2, high = size + pad + CLIFF + 12, x0 = chunk.cx * size - pad, y0 = chunk.cy * size - pad, { rows } = cave.plan, { colors, pixels } = RUIN_KINDS[cave.kind], water = CAVE_WATER[cave.zone], map = new Uint8Array(wide * high);
   for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { // 0 = Fels, 1 = Boden, 2 = Wasser
     const px = x0 + i, py = y0 + j, e = (py & 63) * TEX + (px & 63), letter = rows[(py + EDGE_Y[e] >> 4) - cave.top]?.[(px + EDGE_X[e] >> 4) - cave.left] ?? "#";
-    map[j * wide + i] = letter === "=" ? 2 : "#Hh".includes(letter) ? 0 : 1;
+    map[j * wide + i] = letter === "=" ? 2 : "#HhX".includes(letter) ? 0 : 1; // H, h und X stehen vor der Wand
   }
   const data = c.createImageData(size, size), out = new Uint32Array(data.data.buffer), tones = Object.fromEntries(["J", "q", "Q", "W", "m", "d", "k"].map(key => [key, ink(colors[key])])), dark = ink(NOTHING), dust = ink("#0d0c15"), salt = cave.kind * 7;
   for (let i = 0; i < size; i++) {

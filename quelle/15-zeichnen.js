@@ -57,9 +57,9 @@ function drawHero(x, y) {
     ctx.fillStyle = heroTone("s"); ctx.fillRect(hx - 1, hy - 1, 2, 2);
   };
   if (pose?.behind) tool();
-  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); }
+  if (hero.dir === "up") { drawHeldLight(x, y); drawRod(x, y); drawGear(x, y); }
   ctx.drawImage(hurt <= 6 ? whiteOf(heroImage(look)) : heroImage(look), x, y);
-  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); }
+  if (hero.dir !== "up") { drawHeldLight(x, y); drawRod(x, y); drawGear(x, y); }
   if (pose && !pose.behind) tool();
   if (guarding()) { // Bogen der Deckung, hell im perfekten Moment
     const [dx, dy] = FACING[hero.dir], fresh = clock - guard.at <= PARRY_TIME, hit = clock - guard.flash < 8;
@@ -103,7 +103,7 @@ function drawBar(x, y, width, share, color) {
 function draw() {
   const shake = screenShake > 0 ? Math.round(Math.sin(clock * 2.1) * Math.min(2, screenShake / 2)) : 0;
   const heroX = Math.round(hero.x), heroY = Math.round(hero.y);
-  const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1), heroY + 8 - (viewH >> 1)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
+  const [roomX, roomY] = roomView(heroX + 8 - (viewW >> 1) + Math.round(lookOut.x), heroY + 8 - (viewH >> 1) + Math.round(lookOut.y)), camX = camera.x = roomX + shake, camY = camera.y = roomY;
   lights.length = 0; rows.clear(); overRows.clear();
   const torch = heldLight(), [tipX, tipY] = torchTip();
   if (torch) addLight(torch === "lamp" ? "heldLamp" : flares("heldTorch", 0, 0), Math.round(tipX + heroX + 8) >> 1, Math.round(tipY + heroY + 8) >> 1);
@@ -136,7 +136,7 @@ function draw() {
   for (const animal of animals) inRow(animal.y, () => drawAnimal(animal));
   for (const shot of shots) inRow(shot.y, () => drawShot(shot));
   for (const foe of foes) if (!foe.gone && Math.abs(foe.x - heroX) < viewW / 2 + 60 && foe.y > camY - 10 && foe.y < camY + viewH + 100) inRow(foe.y + 2, () => drawFoe(foe));
-  drawHorrorRows();
+  drawHorrorRows(); drawFernRows();
   for (const bolt of bolts) inRow(bolt.y + 12, () => drawBolt(bolt));
   for (const mark of marks) inRow(mark.y + 4, () => drawEruption(mark));
   for (const fade of fades) inRow(fade.y, () => drawFade(fade));
@@ -157,7 +157,7 @@ function draw() {
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
   if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
-  drawMarks();
+  drawScorches(); drawMarks();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
     if (row) { if (row.length > 1) row.sort((a, b) => a[0] - b[0]); for (const [, paint] of row) paint(); }
@@ -251,7 +251,7 @@ function draw() {
 
   for (const p of particles) if (p.glow) { ctx.fillStyle = p.color; ctx.fillRect(Math.round(p.x) - camX, Math.round(p.y - p.z) - camY, p.size, p.size); }
 
-  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights();
+  drawFoeLights(); drawBolts(); drawAnimalLights(); drawBite(); drawGiantEyes(); drawHorrorLights(); drawAim();
 
   // Augen der Aurgrey-Bäume leuchten durch die Dunkelheit und blinzeln
   ctx.fillStyle = COLORS.g;

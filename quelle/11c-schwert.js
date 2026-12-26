@@ -45,6 +45,7 @@ const charging = () => sword.since > 0 && performance.now() - sword.since > TAP_
 const timeOf = e => e?.timeStamp || performance.now(); // Zeit des Fingers, nicht die der Rechnung: ruckelt das Bild, stimmt der Rhythmus trotzdem
 function pressSword(e) {
   if (vitals.dead || vitals.stun || roll) return;
+  aim = null; // Schwert geht vor
   if (swordFor()) sword.since = timeOf(e); else if (armed()) queueStrike(weaponFor() === "faust" ? "punch" : "hack");
 }
 function releaseSword(e) {
@@ -162,7 +163,7 @@ function hurtVictim(victim, power, fx, fy, knock, info) {
   const lucky = Math.random() < 0.08, damage = power * (0.9 + Math.random() * 0.2) * (lucky ? 1.6 : 1), distance = Math.hypot(victim.x - fx, victim.y - fy) || 1;
   victim.hurt(damage, (victim.x - fx) / distance * knock, (victim.y - fy) / distance * knock, { ...info, lucky });
   if (victim.plant) return false;
-  const colors = info.sword && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
+  const colors = (info.sword || info.shot) && activeRune() ? runeColors(activeRune()) : ["#fffbe8", "#ffd866", "#f0ece0"];
   for (let i = 0; i < 7; i++) { const a = Math.random() * 6.3, s = 0.8 + Math.random() * 1.6; particles.push({ x: victim.x, y: victim.y, z: 8, vx: Math.cos(a) * s, vy: Math.sin(a) * s * 0.7, vz: Math.random(), fall: 0.08, life: 7 + Math.random() * 7, color: colors[i % 3], size: 1, glow: true }); }
   return true;
 }
@@ -185,6 +186,7 @@ function shoot(kind, now) {
 }
 function updateShots() {
   for (const shot of shots) {
+    if (shot.kind === "arrow") { flyArrow(shot); continue; }
     shot.t++; shot.x += shot.dx * shot.speed; shot.y += shot.dy * shot.speed;
     if (shot.kind === "bones" && shot.t % 4 === 0) { burst(shot.x, shot.y, 1, ["#b8a888", "#8c7c64", "#5a4840"], 5, 0.9); shakeScreen(2); }
     const tile = tileAt(Math.floor(shot.x / TILE), Math.floor(shot.y / TILE));
@@ -200,7 +202,8 @@ function updateShots() {
   rings = rings.filter(ring => ring.t < ring.life);
 }
 const victimsAt = (x, y, r) => victims(180).filter(v => Math.hypot(v.x - x, v.y - y) < r + v.r);
-function drawShot({ kind, x, y, dx, dy, t }) {
+function drawShot(shot) {
+  const { kind, x, y, dx, dy, t } = shot; if (kind === "arrow") { drawArrow(shot); return; }
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y);
   if (kind === "bones") { // Knochenspitzen brechen aus dem Boden
     for (let i = 0; i < 5; i++) {

@@ -50,7 +50,7 @@ function traderLeaves(text) {
 function freshStock() { // was heute auf dem Brett liegt: { id, count, price, left }
   const zone = zoneHere(), dear = trader.grudge ? 1.5 : 1, list = [], add = (id, count, price, left) => list.push({ id, count, price: Math.ceil(price * dear), left });
   add("fackel", 5, 1, 4); add("verband", 2, 2, 3); add("samen", 2, 1, 4); add("kartenstueck", 1, 3, 1 + trader.visits % 2);
-  const more = [["tee", 1, 2, 3], ["kohle", 6, 1, 4], ["kuchen", 1, 3, 2], ["stillkerze", 1, 4, 2], [HERE.kristall[zone % 3], 1, 4, 3], [HERE.barren[zone], 2, 3 + zone, 3]].sort(() => Math.random() - 0.5);
+  const more = [["tee", 1, 2, 3], ["kohle", 6, 1, 4], ["kuchen", 1, 3, 2], ["stillkerze", 1, 4, 2], [HERE.kristall[zone % 3], 1, 4, 3], [HERE.barren[zone], 2, 3 + zone, 3], ["kieselpfeil", 10, 1, 4], ["knallschaedel", 2, 3, 2]].sort(() => Math.random() - 0.5);
   if (trader.visits === 1) more.unshift(["stillkerze", 1, 4, 2]);
   for (const [i, ware] of more.entries()) if (list.length < 7 && !list.some(({ id }) => id === ware[0])) add(...more[i]);
   if (trader.visits > 1 && !countItem("maske") && vitals.worn.head !== "maske") add("maske", 1, 14, 1);
