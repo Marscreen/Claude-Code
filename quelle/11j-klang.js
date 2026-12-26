@@ -229,8 +229,8 @@ const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] 
 const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
 let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
 function stepSound(x, y) {
-  const { floor, ground, ruin } = tileAt(x, y);
-  return floor || ground === "boards" ? "stepWood" : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
+  const { floor, ground, land } = tileAt(x, y);
+  return floor || ground === "boards" || ground === "logs" || ground === "logs2" ? "stepWood" : land?.look.step && !["path", "gravel", "ice"].includes(ground) && !(land.kind === "moor" && ground !== "mire") ? land.look.step : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
 }
 function updateKlang() {
   if (!mixer || audio.state !== "running") return;

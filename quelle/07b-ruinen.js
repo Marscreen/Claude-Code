@@ -148,7 +148,7 @@ function rollLoot(table, zone) { // gibt [[Gegenstand, Menge], …] zurück
   return out;
 }
 function searchPart(x, y) { // durchsuchen oder ansehen
-  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone, lock = part.loot === "chest" && sealedAt(x, y), freed = !lock && !tile.ruin.cave && puzzleOf(tile.ruin)?.chest.join() === key;
+  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = tile.ruin.level ?? RUIN_KINDS[tile.ruin.kind].zone, lock = part.loot === "chest" && sealedAt(x, y), freed = !lock && !tile.ruin.cave && puzzleOf(tile.ruin)?.chest.join() === key;
   if (lock) { sound("chain"); toast(SEAL_TEXT[lock.type], 3400); return; }
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y); findPage(tile.ruin, part.loot); jobSearch(tile.ruin);
@@ -164,7 +164,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (lines) toast(lines[Math.floor(random(x, y, 843) * lines.length)], 2600);
 }
 function breakPart(x, y) { // Kiste, Urne, Stuhl zerschlagen
-  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
+  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = tile.ruin.level ?? RUIN_KINDS[tile.ruin.kind].zone;
   taken.add(x + "," + y); refreshTile(x, y);
   burst(x * TILE + 8, y * TILE + 10, 6, crumbs ?? (breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p]), 12, 1.1);
   for (const [id, count] of rollLoot(breaks, zone)) dropItem(id, count, x * TILE + 8, y * TILE + 10);

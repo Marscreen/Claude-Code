@@ -7,8 +7,8 @@ let travel = null;   // Wechsel: { t, way }
 let leftBehind = new Map(), pound = null; // Monster, die anderswo warten. pound = jemand schlägt von außen gegen die Tür
 let wayPress = 0, wayRest = false;
 
-function makeHall(def, i) {
-  const { rows } = def, left = INSIDE + i * CELL + 16, top = 16, width = rows[0].length, height = rows.length, right = left + width - 1, bottom = top + height - 1, door = rows[height - 1].indexOf("@");
+function makeHall(def, i, cy = 0) {
+  const { rows } = def, left = INSIDE + i * CELL + 16, top = cy * CELL + 16, width = rows[0].length, height = rows.length, right = left + width - 1, bottom = top + height - 1, door = rows[height - 1].indexOf("@");
   const hall = { id: "hall" + i, hall: i, def, kind: def.kind, index: 0, flip: false, plan: { name: def.name, rows, width, height }, left, top, right, bottom, nests: [], guard: null, door: door < 0 ? null : [left + door, bottom] };
   hall.room = { hall, tiles: new Set(), walls: new Set(), left, top, right, bottom, alpha: 0, lit: !!def.lit };
   rows.forEach((row, y) => [...row].forEach((letter, x) => (y < 2 || "#^".includes(letter) ? hall.room.walls : hall.room.tiles).add(`${left + x},${top + y}`)));
@@ -25,12 +25,13 @@ function furnish() { // feste Möbel, die man benutzen, aber nicht mitnehmen kan
 function cellAt(x, y) { // Zimmer oder Höhle, zu der diese ferne Kachel gehört
   if (x < FAR) return null;
   const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-  return cx >= 35000 ? caveAt(cx - 40000, cy) : cy === 0 ? halls[cx - 20000] ?? null : null;
+  if (cx >= 35000) return caveAt(cx - 40000, cy); if (cy === 0) return halls[cx - 20000] ?? null;
+  for (const find of ROOMS_FAR) { const cell = find(cx - 20000, cy); if (cell) return cell; } return null;
 }
 function outsideOf(x, y) { // an welcher Stelle der Welt liegt das?
   const cell = cellAt(x, y);
   if (!cell) return [0, 0];
-  if (cell.cave) return cell.above;
+  if (cell.cave) return cell.above; if (cell.out) return cell.out;
   const { doorX, doorY } = places[cell.def.place]; return [doorX, doorY];
 }
 const within = (cell, x, y) => !!cell && x >= cell.left && x <= cell.right && y >= cell.top && y <= cell.bottom;
@@ -54,12 +55,14 @@ function insideTile(x, y) { // Inhalt einer fernen Kachel
 function wayAt(x, y) {
   if (x < FAR) {
     for (const p of places) if (x === p.doorX && y === p.doorY - 1) { const hall = halls.find(({ def }) => def.place === p.id); return hall ? { solid: true, dir: "up", sound: "door", to: () => [hall.door[0], hall.door[1] - 1, "up"], hall } : null; }
+    for (const find of WAYS) { const way = find(x, y); if (way) return way; }
     return caveMouth(x, y);
   }
   const cell = cellAt(x, y);
   if (!within(cell, x, y)) return null;
   if (cell.cave) return caveExit(cell, x, y);
-  if (cell.door && x === cell.door[0] && y === cell.door[1]) { const p = places[cell.def.place]; return { solid: false, sound: "door", to: () => [p.doorX, p.doorY, "down"] }; }
+  if (cell.door && x === cell.door[0] && y === cell.door[1]) { const out = outsideOf(x, y); return { solid: false, sound: "door", to: () => [...out, "down"] }; }
+  if (cell.wayAt) { const way = cell.wayAt(x, y); if (way) return way; }
   const { part } = tileAt(x, y);
   if (part === "falltuer" && trapdoorOpen()) { const cellar = halls[3]; return { solid: false, sound: "creak", to: () => [cellar.left + 1, cellar.top + 3, "down"] }; }
   if (part === "leiter") { const barn = halls[2]; return { solid: true, dir: "up", sound: "creak", to: () => [barn.left + 6, barn.top + 10, "down"] }; }

@@ -212,7 +212,7 @@ function thinkFoe(foe) {
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
   if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
-  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe)) return;
+  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe) || SPECIALS.some(run => run(foe, far))) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
@@ -283,7 +283,7 @@ function circle(foe, speed) {
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden || foe.popped) return;
-  if (shielded(foe, damage, dx, dy, info)) return;
+  if (shielded(foe, damage, dx, dy, info) || SHIELDS.some(run => run(foe, damage, dx, dy, info))) return;
   if (foe.phantom) { dissolve(foe); return; }
   if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
@@ -307,7 +307,7 @@ function rollFoeLoot(foe) {
   if (vitals.life < maxLife() && Math.random() < 0.3) dropItem("funke", 1, foe.x, foe.y);
 }
 function killFoe(foe, info) {
-  if (swellUp(foe, info)) return;
+  if (swellUp(foe, info) || DEATHS.some(run => run(foe, info))) return;
   foe.gone = true; foe.hp = 0; vitals.tally.foes++; foeGone(foe);
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
@@ -371,7 +371,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   if (!nextWild) { nextWild = clock + 60 * 200; return; } // am Anfang ist Ruhe
   nextWild = clock + 60 * (55 + Math.random() * 90);
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
-  if (siege || heroRoom || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
+  if (siege || heroRoom || landHere || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
   if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }

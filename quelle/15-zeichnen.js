@@ -127,7 +127,7 @@ function draw() {
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
-    drawHero(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
+    drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
     const x = Math.round(drop.x) - camX, y = Math.round(drop.y) - camY, bob = drop.z ? 0 : Math.floor((clock + drop.t) / 24) % 2;
@@ -197,6 +197,8 @@ function draw() {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
         if (!tile.lamp) continue;
       }
+      if (tile.object === "gitter") { ctx.drawImage(gitterImage(tile, x, y), left, bottom - 26); continue; }
+      if (tile.glow) addLight(tile.glow, x * TILE + 8, y * TILE + 8);
       if (tile.lamp || tile.object === "lantern") addLight("lantern", x * TILE + 8, y * TILE - 6);
       if (tile.root) { // großer Fels: hängt an der Kachel unten links
         if (tile.root[0] !== x || tile.root[1] !== y) continue;
@@ -204,7 +206,7 @@ function draw() {
         ctx.drawImage(image, left + wide * 8 - (image.width >> 1) + jolt, bottom - image.height + 2);
         continue;
       }
-      const isTree = tile.kind in TREES, isOre = tile.stage !== undefined;
+      const isTree = tile.kind in TREES || TALL.has(tile.kind), isOre = tile.stage !== undefined;
       const stage = isOre ? Math.max(tile.stage, Math.floor((hurt?.hurt ?? 0) / HARVEST[tile.kind].hits * 4)) : 0; // Schlag für Schlag fällt der Stein ab
       const bare = gathered.size && gathered.get(x + "," + y) > clock ? PROPS[tile.object + "x"] : null; // abgepflückte Beeren
       const image = bare ?? PROPS[tile.lamp ? "lantern" : isOre ? tile.kind + Math.min(3, stage) + tile.variant : tile.object];
@@ -235,7 +237,7 @@ function draw() {
   const wrap = v => ((v % FOG) + FOG) % FOG;
   if (heroRoom) ctx.globalAlpha = 0.25 + heroRoom.alpha * 0.75; // drinnen kaum Nebel
   if (!inside || inside.cave) for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; for (const paint of SKY_PAINTERS) paint();
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
@@ -288,7 +290,7 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? nameHere(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();

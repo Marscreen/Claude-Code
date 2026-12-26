@@ -161,6 +161,7 @@ function landTile(tile, x, y, land) {
   if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; return; }
   if (land.blocks.some(({ door }) => door && x === door[0] && y > door[1] && y < door[1] + 2)) { tile.ground = land.kind === "moor" ? "logs2" : "path"; return; } // vor Türen bleibt frei
   LAND_TILES[land.kind](tile, x, y, land);
+  if ((tile.kind || DEEDS[tile.deed]?.gone) && taken.has("" + (tile.root ?? [x, y]))) tile.object = tile.kind = tile.deed = null;
 }
 // Der Spielstand merkt sich, wo die Gegenden liegen. Bei alten Spielständen kommen sie nur dorthin, wo noch nie jemand war.
 function setLands(data) {

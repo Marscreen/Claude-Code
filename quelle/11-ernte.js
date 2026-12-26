@@ -30,6 +30,7 @@ function harvestAt(x, y) {
   if (tile.giant) return giantHarvest(tile.giant);
   if (tile.thing) return null;
   if (tile.kind) {
+    if (!HARVEST[tile.kind]) return null;
     const [left, bottom] = tile.root ?? [x, y], [wide, high] = tile.root ? ROCK_SIZE[+tile.kind[4]] : [1, 1];
     return { ...HARVEST[tile.kind], kind: tile.kind, tile, left, top: bottom - high + 1, wide, high, key: left + "," + bottom };
   }
@@ -74,6 +75,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
+  if (tile.deed && DEEDS[tile.deed]) { const { act, icon = "hand", minor, gone, once } = DEEDS[tile.deed], used = (once || gone) && taken.has(x + "," + y); return { ...here, use: () => act(x, y, tile, used), icon, minor: !!minor || used }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
@@ -176,7 +178,7 @@ function hitTarget({ target: aim, id }) {
   const cx = (now.left + now.wide / 2) * TILE, cy = (now.top + now.high) * TILE - 6, isTree = now.tool === "axe";
   const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power * (scarred("ruhig") ? 1.35 : 1));
   damage.set(now.key, { hurt, at: clock });
-  const tree = TREES[now.kind], colors = isTree ? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
+  const tree = TREES[now.kind], colors = isTree ? HARVEST[now.kind]?.crumbs ?? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
   const [fx, fy] = FACING[hero.dir], edgeX = hero.x + 8 + fx * 13, edgeY = hero.y + 12 + fy * 9;
   burst(edgeX, edgeY, 7, colors, 6);
   if (tree) burst(cx, cy, 30, TREES[now.kind].leaves.slice(0, 3).map(key => COLORS[key]), 3, 0.5);
@@ -206,7 +208,8 @@ function treeLands({ x, y, away, kind, young, image }) {
 }
 function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Stamm oder toter Baum
   taken.add(key); damage.delete(key); refreshTile(left, top);
-  burst(cx, cy, 6, ["#8a5c38", "#66412a", "#5c7c44"], 14, 1.2);
+  const { loot, crumbs = ["#8a5c38", "#66412a", "#5c7c44"] } = HARVEST[kind]; burst(cx, cy, 6, crumbs, 14, 1.2);
+  if (loot) { for (const [id, min, max, odds] of loot) if (Math.random() < odds) dropItem(id, min + Math.floor(Math.random() * (max - min + 1)), cx, cy); shakeScreen(2); sound("break"); makeNoise(12); return; }
   dropItem("stick", kind === "log" ? 1 : 2 + Math.round(Math.random()), cx, cy);
   if (kind === "log" && tile.zone === 0) dropItem("lindrelholz", 1, cx, cy);
   if (Math.random() < 0.3) dropItem("kohle", 1, cx, cy);

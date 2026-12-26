@@ -33,7 +33,7 @@ function foePose(foe) {
   if (foe.kind.mimic && foe.state === "still") return { image: ruinImage("chest", foe.skin ?? 0), eyes: [] };
   const { state, move, t, kind } = foe, special = move && ["blink"].includes(move.type);
   let pose = "walk", frame = kind.flies ? Math.floor((clock + foe.walk) / 7) % 4 : kind.ghostly || foe.boss?.id === "blutaebtissin" ? Math.floor(clock / 13) % 4 : Math.floor(foe.walk / 9) % 4;
-  if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
+  if (foe.stone) pose = "still"; else if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
   else if (state === "still" || (state === "wake" && t < 8)) pose = "still"; else if (state === "roar") pose = t < 24 ? "walk" : "wind";
   if (pose !== "walk") frame = 0;
   if (state === "sleep") frame = 0;
@@ -43,6 +43,7 @@ function foePose(foe) {
 function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es beim Auftauchen nicht ruckelt
   const wanted = new Set();
   for (const ruin of visibleRuins(170)) { if (ruin.guard && !slain.has(ruin.id)) wanted.add(BOSSES[ruin.kind].id); for (const [type] of RUIN_FOES[ruin.kind] ?? []) wanted.add(type); }
+  if (landHere) for (const type of LAND_FOES[landHere.kind].looks) wanted.add(type);
   if (!wanted.size || siege) for (const [type] of WILD_FOES[zoneAt(depth(hero.x / TILE, hero.y / TILE))]) wanted.add(type);
   for (const foe of foes) wanted.add(foe.look ?? foe.type);
   for (const giant of giantsAround(hero.x, hero.y, 300)) if (giantState(giant) !== 2) wanted.add(GROWN[giant.kind]);
@@ -114,12 +115,12 @@ function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdor
   for (let i = 0; i < 5; i++) { const sx = px + [-8, 7, 0, -4, 4][i], sy = py + [-1, 0, 4, 3, -4][i], h = Math.round(high * [15, 13, 20, 11, 16][i]); ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, sy - h - 1, 5, h + 2); ctx.fillStyle = dark; ctx.fillRect(sx - 1, sy - h, 3, h); ctx.fillStyle = mid; ctx.fillRect(sx - 1, sy - h, 2, h); ctx.fillStyle = light; ctx.fillRect(sx, sy - h - 3, 1, 4); }
 }
 function drawBolt(bolt) {
-  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt;
+  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt; if (BOLT_PAINTERS[kind]) { BOLT_PAINTERS[kind](bolt, Math.round(x - camera.x), Math.round(y - camera.y)); return; }
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), [light, mid, dark] = BOLT_COLORS[kind], r = size + (t >> 2) % 2;
   ctx.fillStyle = dark; ctx.fillRect(px - r, py - r + 1, r * 2, r * 2 - 2); ctx.fillRect(px - r + 1, py - r, r * 2 - 2, r * 2); ctx.fillStyle = mid; ctx.fillRect(px - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2); ctx.fillStyle = light; ctx.fillRect(px - 1, py - 1, 2, 2);
   addLight(kind === "sun" ? "candle" : "mushroom", x, y);
 }
-function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web") continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
+function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web" || BOLT_PAINTERS[bolt.kind]) continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
 function drawFade({ image, x, y, t }) {
   const left = Math.round(x - camera.x) - (image.width >> 1), top = Math.round(y - camera.y) + 3 - image.height;
   ctx.globalAlpha = 1 - t / 26;

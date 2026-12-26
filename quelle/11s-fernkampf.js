@@ -168,7 +168,7 @@ function arrowHits(foe, shot) {
   hurtVictim(foe, shot.power * (unaware ? 1.5 : 1), shot.x - shot.dx * 9, shot.y - shot.dy * 9, 1.1, shot.info); sound("arrowhit", foe);
   if (shot.info.id === "blutpfeifer") healHero(0.3);
   if (foe.gone) return;
-  if (shot.fire) ignite(foe, 1, TOOLS[shot.info.id].power);
+  if (shot.fire) ignite(foe, 1, TOOLS[shot.info.id].power); if (ARROWS[shot.look]?.poison) { foe.poison = 361; foe.poisonPower = TOOLS[shot.info.id].power * 0.17; }
   if (shot.info.id === "greyheuler" && !foe.boss && !["hit", "trapped", "rise"].includes(foe.state)) stunFoe(foe, 24);
 }
 function stickArrow(shot) { shot.stuck = 26; shot.life = shot.t + 60; sound("arrowhit", shot, 0.7); burst(shot.x, shot.y, shot.z, ["#8a5c38", "#66412a", "#b8a888"], 3, 0.5); if (shot.fire) { lightGround(shot.x, shot.y, TOOLS[shot.info.id].power); shot.stuck = 8; } }
