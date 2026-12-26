@@ -71,12 +71,13 @@ und Stardew Valley (Ansicht, Welt). Läuft als Web-App, später Verpackung als i
 ### Zweiter Bauplan (vom Nutzer ausgesucht am 26.12.2026, Reihenfolge: Kampf zuerst)
 Vorgaben des Nutzers: Verliese hart, die Kehrseite sehr hart. Bewohner sterben nicht für immer (gehen zu Boden, stehen
 später auf und humpeln eine Weile). Das Pferd heißt Klapper. Jede Etappe geht online, sobald sie fertig und geprüft ist.
+Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenken und einbauen (Wunsch vom 26.12.2026, nachts).
 
 **Kampf**
 12. [x] Bogen, Bomben und Haken: aus der Ferne schießen, Wände und Felsen sprengen, sich über Wasser und Gruben ziehen
 13. [x] Hammer, Sense und Speer: drei neue Waffenarten mit eigenen Schlägen und eigenen Morse-Kombos
 14. [x] Mehr Monster: acht neue Monster und kleine Anführer, die in Gruppen angreifen und sich absprechen
-15. [ ] Talente: fürs Überleben gibt es Punkte, damit sucht man sich Fähigkeiten aus
+15. [x] Talente: fürs Überleben gibt es Punkte, damit sucht man sich Fähigkeiten aus
 
 **Orte**
 16. [ ] Neue Gegenden: Moor, Aschewald, Friedhof, verlassenes Dorf, jeweils mit eigenen Pflanzen, Monstern und Wetter

@@ -7,7 +7,7 @@ let felledGiants = new Map(); // Feld → 1 = gefällt und jemand ist herausgekl
 function giantFits(x, y) { // x, y = linke untere Kachel des Stamms (3 breit, 2 tief). Ringsum Platz für Lichtung und Krone
   const cx = x + 1;
   if (groundHeight(cx, y) < 0.36 || Math.hypot(cx, y) < 30 || laneDistance(cx, y) < 11) return false;
-  for (let j = -12; j <= 6; j += 3) for (let i = -6; i <= 6; i += 3) if (ruinAt(cx + i, y + j) || nearPlace(cx + i, y + j)) return false; // die Krone darf nichts verdecken
+  for (let j = -12; j <= 6; j += 3) for (let i = -6; i <= 6; i += 3) if (ruinAt(cx + i, y + j) || nearPlace(cx + i, y + j) || landAt(cx + i, y + j, 2)) return false; // die Krone darf nichts verdecken
   if (roadDistance(cx, y) < 7.5) return false;
   for (let j = -4; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i / 6.6, (j + 0.5) / (j < 0 ? 4.4 : 6.4)) < 1.05 && (groundHeight(cx + i, y + j) < 0.335 || ruinAt(cx + i, y + j, 1) || laneDistance(cx + i, y + j) < 8)) return false;
   return true;

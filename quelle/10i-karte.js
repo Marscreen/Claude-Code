@@ -23,7 +23,7 @@ function forgetMap(x, y) { // hier hat sich etwas geändert, beim nächsten Blic
 }
 
 // Farben auf der Karte
-const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"] };
+const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], kohlbaum: ["#1c191e", "#2c282c"] };
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
@@ -36,10 +36,10 @@ function mapColor(tile, x, y) {
   if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
   if (kind in MAP_TREES) return MAP_TREES[kind][mix(x, y, 31) < 0.3 ? 1 : 0];
   if (kind in MAP_ORE) return MAP_ORE[kind]; if (kind?.startsWith("rock")) return "#8c8e9a";
-  if (object === "fence") return "#8a6440"; if (object?.startsWith("bush")) return ZONES[zone].ground.grass[1];
+  if (object === "fence") return "#8a6440"; if (object?.startsWith("bush")) return (tile.land?.look ?? ZONES[zone]).ground.grass[1];
   if (tile.part && RUIN_PARTS[tile.part].solid) return "#5c4c44";
   if (tile.ruin && (ground === "boards" || ground === "flags")) return RUIN_KINDS[tile.kindOf ?? tile.ruin.kind].floor[2];
-  return (ZONES[zone].ground[ground] ?? ZONES[zone].ground.soil)[mix(x, y, 32) < 0.25 ? 2 : 3];
+  if (tile.deed) return "#8c8e9a"; const { ground: tones } = tile.land?.look ?? ZONES[zone]; return (tones[ground] ?? tones.soil)[mix(x, y, 32) < 0.25 ? 2 : 3];
 }
 function paintMap(budget) { // malt fehlende Stücke, die nächsten zuerst, ohne das Spiel aufzuhalten
   const until = performance.now() + budget, bx = mapView.x / BLOCK, by = mapView.y / BLOCK, list = [...explored].map(([key, rows]) => { const [x, y] = key.split(",").map(Number); return { key, rows, x, y, far: Math.hypot(x + 0.5 - bx, y + 0.5 - by) }; }).filter(({ far }) => far < 9).sort((a, b) => a.far - b.far);

@@ -51,7 +51,7 @@ function ruinField(fx, fy) {
     const pick = ruinOrder[loop(fx + fy * 6, GUARDIAN * 2)], again = zone === 3 && random(fx, fy, 804) < 0.06; // tief im Kern stehen weitere Hallen von Hütern
     ruin = again ? placeRuin(fx, fy, Math.floor(random(fx, fy, 805) * 8), GUARDIAN) : placeRuin(fx, fy, wild * 2 + pick % 2, pick >> 1);
   }
-  if (ruinFree.has(id)) ruin = null;
+  if (ruinFree.has(id) || (ruin && !guardians.has(id) && [[ruin.left, ruin.top], [ruin.right, ruin.top], [ruin.left, ruin.bottom], [ruin.right, ruin.bottom], [ruin.left + ruin.right >> 1, ruin.top + ruin.bottom >> 1]].some(([x, y]) => landAt(x, y, 3)))) ruin = null;
   if (ruinFields.size > 3000) ruinFields.clear();
   ruinFields.set(id, ruin);
   return ruin;
