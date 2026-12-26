@@ -61,6 +61,7 @@ function wayAt(x, y) {
   const cell = cellAt(x, y);
   if (!within(cell, x, y)) return null;
   if (cell.cave) return caveExit(cell, x, y);
+  if (cell.falsch) return cell.wayAt(x, y); // siehe 11zh
   if (cell.door && x === cell.door[0] && y === cell.door[1]) { const out = outsideOf(x, y); return { solid: false, sound: "door", to: () => [...out, "down"] }; }
   if (cell.wayAt) { const way = cell.wayAt(x, y); if (way) return way; }
   const { part } = tileAt(x, y);

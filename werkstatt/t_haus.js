@@ -1,58 +1,58 @@
-// Hausbau mit echten Berührungen: ziehen, abreißen, Wandtaste, Räume mit Dach, Tür, Fenster, Steg, Speichern
+// Das falsche Haus: wann es steht, Zimmer, Hinweise, Hausmeister, Ausgang, Klinke, Speichern
 const L = require("./lib");
 (async () => {
-  const { b, c, p, errs } = await L.open(L.iphone), cdp = await c.newCDPSession(p), wait = ms => p.waitForTimeout(ms);
-  const T = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id: id ?? 0 })) });
-  await p.evaluate(() => { newWorld(4711); slots.fill(null); drops = []; foes = []; placed.clear(); known = new Set([...buildables, ...RECIPES].map(recipeKey)); window.plaza = bot.plaza(6); hero.y += 32; });
-  await wait(60);
-  L.ok("ohne Holz keine Wandtaste", !await p.isVisible("#wall"));
-  await p.tap("#house"); await wait(40);
-  L.ok("Baumodus zeigt neun Teile", await p.locator("#parts .slot").count() === 9 && await p.isHidden("#hotbar"));
-  // Punkt auf dem Bildschirm für eine Kachel relativ zum Platz
-  const at = (dx, dy) => p.evaluate(([dx, dy]) => [((plaza[0] + dx) * 16 + 8 - camera.x) * camera.zoom, ((plaza[1] + dy) * 16 + 8 - camera.y) * camera.zoom], [dx, dy]);
-  const drag = async (...tiles) => { const pts = []; for (const [x, y] of tiles) pts.push(await at(x, y)); await T("touchStart", pts[0]); for (const q of pts.slice(1)) await T("touchMove", q); await T("touchEnd"); await wait(40); };
-  const thing = (dx, dy) => p.evaluate(([dx, dy]) => placed.get(`${plaza[0] + dx},${plaza[1] + dy}`)?.id ?? null, [dx, dy]);
-  const wood = () => p.evaluate(() => countItem("holz"));
-  await drag([-2, -3]); L.ok("ohne Holz entsteht nichts", await thing(-2, -3) === null && /Holz/.test(await p.textContent("#toast")));
-  await p.evaluate(() => bot.give({ lindrelholz: 60 })); await wait(30);
-  L.ok("mit Holz erscheint die Wandtaste", await p.isVisible("#wall"));
-  await drag([-3, -4], [2, -4]); // ein einziger schneller Wisch
-  L.ok("ein schneller Strich baut sechs Wände", await wood() === 54 && await thing(-3, -4) === "wand" && await thing(2, -4) === "wand", await wood());
-  await drag([-3, -3], [-3, 0]); await drag([2, -3], [2, 0], [-2, 0]);
-  L.ok("geschlossener Raum bekommt ein Dach", await p.evaluate(() => rooms.length === 1 && rooms[0].tiles.size === 12 && rooms[0].walls.size === 18), await p.evaluate(() => rooms.map(r => [r.tiles.size, r.walls.size])));
-  L.ok("jedes Teil kostet 1 Holz", await wood() === 60 - 18, await wood());
-  await drag([0, 0]); L.ok("Strich auf einer Wand reißt sie ab, Holz zurück, Dach weg", await thing(0, 0) === null && await wood() === 43 && await p.evaluate(() => rooms.length === 0));
-  await p.tap('#parts [aria-label="Tür"]'); await drag([0, 0]);
-  L.ok("Tür schließt den Raum", await thing(0, 0) === "tuer" && await p.evaluate(() => rooms.length === 1));
-  await p.tap('#parts [aria-label="Fenster"]'); await drag([-1, -4]); L.ok("Fenster geht nicht in eine Wand hinein", await thing(-1, -4) === "wand");
-  await p.tap('#parts [aria-label="Abriss"]'); await drag([-1, -4]); await p.tap('#parts [aria-label="Fenster"]'); await drag([-1, -4]); L.ok("nach dem Abriss passt das Fenster", await thing(-1, -4) === "fenster" && await p.evaluate(() => rooms.length === 1));
-  await p.tap('#parts [aria-label="Boden"]'); await drag([-2, -3], [1, -3], [1, -2], [-2, -2], [-2, -1], [1, -1]);
-  L.ok("Boden im ganzen Raum", await p.evaluate(() => floors.size) === 12, await p.evaluate(() => floors.size));
-  await drag([0, -6]); L.ok("zu weit weg geht nicht", /weit/.test(await p.textContent("#toast")));
-  // Laufen mit dem Kreis links, während ein zweiter Finger baut
-  const s = await p.locator("#stick").boundingBox(), sx = s.x + s.width / 2, sy = s.y + s.height / 2, x0 = await p.evaluate(() => hero.x);
-  await p.tap('#parts [aria-label="Zaun"]');
-  await T("touchStart", [sx, sy, 0]); await T("touchMove", [sx + 40, sy, 0]); await wait(120); const q = await at(3, -3); await T("touchStart", [sx + 40, sy, 0], [...q, 1]); await wait(200); await T("touchEnd");
-  L.ok("laufen und bauen gleichzeitig", await p.evaluate(x0 => hero.x > x0 + 10, x0) && await p.evaluate(() => [...placed.values()].some(t => t.id === "zaun")), await p.evaluate(x0 => [hero.x - x0, [...placed.values()].length], x0));
-  await p.tap("#house"); L.ok("Baumodus lässt sich schließen", await p.isVisible("#hotbar"));
-  // Tür: hinein, das Dach verschwindet
-  const door = await p.evaluate(() => { hero.x = plaza[0] * 16; hero.y = (plaza[1] + 2) * 16; hero.dir = "up"; bot.steps(60); const outside = [heroRoom, rooms[0].alpha]; held.add("ArrowUp"); bot.steps(48); held.clear(); bot.steps(60); return { outside: outside[0] === null && outside[1] > 0.9, inside: heroRoom === rooms[0], alpha: rooms[0].alpha, y: hero.y / 16 - plaza[1] }; });
-  L.ok("durch die Tür ins Haus, Dach wird durchsichtig", door.outside && door.inside && door.alpha < 0.05, door);
-  const wall = await p.evaluate(() => { held.add("ArrowLeft"); bot.steps(200); held.clear(); return hero.x / 16 - plaza[0]; }); L.ok("Wände halten auf", wall > -2.5 && wall < -1.5, wall);
-  // Wandtaste
-  await p.evaluate(() => { hero.x = plaza[0] * 16; hero.y = (plaza[1] + 4) * 16; hero.dir = "down"; bot.steps(2); });
-  const box = await p.locator("#wall").boundingBox(), W = [box.x + box.width / 2, box.y + box.height / 2], count = () => p.evaluate(() => [...placed.values()].filter(t => t.id === "wand").length), n = await count();
-  await T("touchStart", W); await wait(50); await T("touchEnd"); await wait(30); L.ok("Wandtaste stellt eine Wand vor die Figur", await count() === n + 1 && await thing(0, 5) === "wand", await count() - n);
-  await T("touchStart", W); await wait(50); await T("touchEnd"); await wait(30); L.ok("noch einmal drücken nimmt sie weg", await count() === n);
-  await T("touchStart", W); await wait(420); await T("touchEnd"); await wait(30); L.ok("halten baut drei Wände", await count() === n + 3, await count() - n);
-  // Speichern, anderes Holz, Steg
-  const x = await p.evaluate(() => {
-    const out = {}, pack = () => JSON.stringify([[...placed].filter(([, t]) => !t.fixed).map(([k, t]) => [k, t.id, t.wood]), [...floors], rooms.map(r => [r.tiles.size, r.walls.size, r.left, r.top])]), a = pack(); writeSave(); load(); out.same = a === pack();
-    out.queue = rooms.length; slots.fill(null); bot.give({ eldgreyholz: 5 }); const s = bot.find((t, x, y) => t.ground === "water" && tileAt(x + 1, y).ground === "water" && !isSolid(x - 1, y), 160);
-    hero.x = (s[0] - 1) * 16; hero.y = s[1] * 16; const before = isSolid(...s); out.steg = buildPart("boden", ...s) && before && !isSolid(...s); out.holz = floors.get(s + ""); hero.x = s[0] * 16; out.trocken = !removePart(...s); return out;
+  const { b, p, errs } = await L.open({ ...L.iphone, monsters: true, smooth: true, spuk: true });
+  const row = async (name, code, check) => { let r; try { r = await p.evaluate(code => (0, eval)("(async () => {" + code + "})()"), code); } catch (e) { r = String(e).slice(0, 400); } let good = false; try { good = check(r); } catch (e) { } L.ok(name, good, JSON.stringify(r)); };
+  await p.evaluate(() => {
+    newWorld(4711); furnish(); closePanel(); bot.steps(60); bot.hush(); updateNests = updateSiege = updatePacks = updateWild = updateMoon = () => {}; nextPack = 1e9; clock = MINUTE * 30; story.step = 9; storm = null; trader.next = 1e9; moon.next = 1e12; horror.nextStorm = horror.nextStalk = horror.nextScare = horror.nextVisitor = horror.nextDoll = 1e9; updateVisit = () => {};
+    window.clean = () => { closePanel(); travel = null; swing = roll = null; for (const foe of foes) foe.gone = true; Object.assign(vitals, { life: maxLife(), dead: 0, stun: 0, safe: 0, hunger: 90, mind: 100 }); stick.x = stick.y = 0; };
+    window.raise = () => { clean(); vanishHouse(); for (let i = 0; i < 600; i++) { hero.x = (40 + (i * 7) % 90) * 16; hero.y = ((i * 13) % 80 - 40) * 16; settle(); if (inside || heroRoom) continue; freeHero(); if (buildHouse()) return falseHouse.at; } return null; };
+    window.front = () => { const { at } = falseHouse; hero.x = at.x * 16; hero.y = at.y * 16; hero.dir = "up"; settle(); bot.steps(1); };
+    window.enter = wish => { clean(); if (maze) closeMaze(); if (!falseHouse.at) raise(); front(); arrive(...openMaze()); if (wish) { maze.count = 1; arrive(...newRoom("down", wish)); } clean(); bot.steps(1); return maze.hall; };
+    window.walkTo = (i, j, stop) => { for (let n = 0; n < 260; n++) { const [fx, fy] = feet(), dx = (maze.hall.left + i) * 16 + 8 - fx, dy = (maze.hall.top + j) * 16 + 8 - fy; if (Math.abs(dx) < 2 && Math.abs(dy) < 2) break; stick.x = Math.abs(dx) >= 2 ? Math.sign(dx) : 0; stick.y = stick.x ? 0 : Math.sign(dy); update(); if (stop?.()) break; } stick.x = stick.y = 0; };
+    window.through = dir => { const { hall } = maze; walkTo(4, 5); walkTo(...STEP_IN[dir].slice(0, 2)); stick.x = dir === "left" ? -1 : dir === "right" ? 1 : 0; stick.y = dir === "up" ? -1 : dir === "down" ? 1 : 0; const n = bot.steps(90, () => maze?.hall !== hall || !maze); stick.x = stick.y = 0; bot.steps(30, () => !travel); return n; };
   });
-  L.ok("Speichern und Laden behält Haus und Dach", x.same && x.queue === 1, x); L.ok("Steg auf dem Wasser mit Eldgrey-Holz, unter den Füßen bleibt er", x.steg && x.holz === "eldgrey" && x.trocken, x);
-  const speed = await p.evaluate(() => { newWorld(4711); plaza = bot.plaza(6); bot.give({ lindrelholz: 99 }); const t = performance.now(); hero.x = plaza[0] * 16; hero.y = plaza[1] * 16; for (let i = 0; i < 20; i++) { buildPart("wand", plaza[0] + 4, plaza[1] - 3 + i % 6); removePart(plaza[0] + 4, plaza[1] - 3 + i % 6); } return (performance.now() - t) / 40; });
-  L.ok("ein Teil braucht weniger als 3 ms", speed < 3, speed);
-  L.ok("keine Fehlermeldungen", !errs.length, errs.slice(0, 3)); L.end(); await b.close();
+  await row("Steht im Wald, nicht im Bild, macht Platz und verschwindet wieder spurlos", `
+    const out = {}; const before = new Map(), at = raise(); out.at = !!at; const [hx, hy] = heroTile(); out.far = Math.round(Math.hypot(at.x - hx, at.y - hy)); out.solid = isSolid(at.x, at.y - 1) && isSolid(at.x - 2, at.y - 4) && !isSolid(at.x, at.y) && !isSolid(at.x - 3, at.y - 2); out.way = !!wayAt(at.x, at.y - 1); out.mark = WORLD_MARKS.flatMap(run => run()).some(one => one.name === "Licht im Wald" && MAP_ICONS[one.icon]);
+    front(); bot.steps(40); draw(); out.seen = falseHouse.at.seen && WORLD_MARKS.flatMap(run => run()).some(one => one.name === "Deine Hütte?"); clock = falseHouse.at.until + 1; bot.steps(40); out.stays = !!falseHouse.at; hero.x += 16 * 40; settle(); freeHero(); bot.steps(40); out.gone = falseHouse.at === null; let trees = 0; for (let j = -5; j <= 3; j++) for (let i = -3; i <= 3; i++) { const now = tileAt(at.x + i, at.y + j), real = generateTile(at.x + i, at.y + j); if (now.object === "building") out.left = true; if ((now.object ?? null) !== (real.object ?? null)) trees++; } out.trees = trees; out.next = Math.round((falseHouse.next - clock) / MINUTE); return out;`,
+    r => r.at && r.far >= 20 && r.far <= 36 && r.solid && r.way && r.mark && r.seen && r.stays && r.gone && !r.left && r.trees === 0 && r.next >= 25 && r.next <= 45);
+  await row("Kommt von selbst, aber nicht zu früh in der Geschichte und nicht bei einem Angriff", `
+    const out = {}; clean(); falseHouse = freshHouse(); hero.x = 60 * 16; hero.y = 30 * 16; settle(); freeHero(); clock = Math.ceil(clock / 30) * 30; bot.steps(31); out.wait = Math.round((falseHouse.next - clock) / MINUTE); falseHouse.next = 1; story.step = 2; bot.steps(200); out.early = falseHouse.at; story.step = 9; const real = siege; siege = { foes: [], until: 1e12 }; try { for (let i = 0; i < 4; i++) { clock = Math.ceil((clock + 1) / 30) * 30; updateFalseHouse(); } } catch (e) {} out.siege = falseHouse.at; siege = real; for (let i = 0; i < 60 && !falseHouse.at; i++) { hero.x += 32; settle(); freeHero(); bot.steps(31); } out.now = !!falseHouse.at; return out;`,
+    r => r.wait >= 4 && r.wait <= 24 && r.early === null && r.siege === null && r.now);
+  await row("Durch die Haustür geht es in die Diele, dort liegt der Zettel", `
+    const out = {}; if (!falseHouse.at) raise(); clean(); front(); stick.y = -1; out.n = bot.steps(80, () => inside?.falsch); stick.y = 0; bot.steps(40); out.name = inside?.plan.name; out.clue = inside?.clue; const { left, top } = inside; let desk = null; for (let j = 0; j < 10; j++) for (let i = 0; i < 9; i++) if (tileAt(left + i, top + j).part === "zettelpult") desk = [left + i, top + j]; RUIN_PARTS.zettelpult.act(...desk); out.note = $("askText").textContent.includes("Das Haus lügt nicht"); const t = maze.t; bot.steps(50); out.paused = maze.t === t; closePanel(); return out;`,
+    r => r.n > 5 && r.name === "Diele" && r.clue === "spuren" && r.note && r.paused);
+  await row("Alle Zimmer mit allen Hinweisen: jede Tür ist zu erreichen, der Hinweis ist da und zeigt richtig", `
+    const out = { rooms: 0, bad: [], ways: new Set() }; enter(); for (const plan of HOUSE_ROOMS) for (const clue of HOUSE_CLUES) { maze.count = 1; const entry = WAY_NAMES[out.rooms % 4], pos = newRoom(entry, { plan, clue }), { hall } = maze, { rows } = hall.def; arrive(...pos); for (const foe of foes) foe.gone = true; const seen = new Set([STEP_IN[entry].slice(0, 2).join()]), list = [STEP_IN[entry].slice(0, 2)]; while (list.length) { const [x, y] = list.pop(); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = (x + i) + "," + (y + j); if (!seen.has(key) && x + i > 0 && x + i < 8 && y + j > 1 && y + j < 9 && !isSolid(hall.left + x + i, hall.top + y + j)) { seen.add(key); list.push([x + i, y + j]); } } }
+      for (const way of WAY_NAMES) { const [i, j] = STEP_IN[way], [a, d] = DOOR_AT[way], found = hall.wayAt(hall.left + a, hall.top + d); if (!seen.has(i + "," + j) || found?.dir !== way) out.bad.push(plan.name + " " + way); } if (hall.way === entry || rows.some(line => line.length !== 9)) out.bad.push(plan.name + " Weg"); out.ways.add(hall.way);
+      const index = WAY_NAMES.indexOf(hall.way); if (clue === "bild" && (!rows[1].includes("A<") || RUIN_PARTS.augenbild.pick() !== index)) out.bad.push(plan.name + " Bild"); if (clue === "uhr" && (!rows[1].includes("V") || RUIN_PARTS.zeigeruhr.pick() !== index)) out.bad.push(plan.name + " Uhr"); if (clue !== "bild" && RUIN_PARTS.augenbild.pick() !== 4) out.bad.push("Bild lügt"); if (clue !== "uhr" && RUIN_PARTS.zeigeruhr.pick() < 4) out.bad.push("Uhr lügt"); for (let i = 1; i < 8; i++) if ("AV".includes(rows[1][i]) && rows[2][i] !== "." && i !== 4) out.bad.push(plan.name + " verdeckt"); bot.steps(2); draw(); out.rooms++; } out.ways = out.ways.size; out.bad = [...new Set(out.bad)].slice(0, 6); return out;`,
+    r => r.rooms === 98 && r.bad.length === 0 && r.ways === 4);
+  await row("Fünf richtige Türen führen zum Ausgang, und hinter dir ist nur noch Wald", `
+    const out = { steps: [], names: [] }; enter(); const { at } = falseHouse; for (let n = 0; n < 5; n++) { out.names.push(maze.hall.plan.name); through(maze.hall.way); for (const foe of foes) foe.gone = true; out.steps.push(maze.step); } out.last = maze.hall.last && inside.plan.name; draw(); out.room = !blocked(hero.x, hero.y); walkTo(4, 8); stick.y = 1; bot.steps(90, () => !inside); stick.y = 0; bot.steps(40); out.out = !inside && maze === null && falseHouse.at === null; out.near = Math.round(Math.hypot(hero.x / 16 - at.x, hero.y / 16 - at.y)); out.free = !blocked(hero.x, hero.y); out.visits = falseHouse.visits; out.keys = [...taken].filter(key => parseInt(key) >= INSIDE + HOUSE_FROM * CELL && parseInt(key) < INSIDE + (HOUSE_FROM + 400) * CELL).length; return out;`,
+    r => r.steps.join() === "1,2,3,4,5" && new Set(r.names).size === 5 && r.last === "Deine Hütte?" && r.room && r.out && r.near < 5 && r.free && r.visits === 1 && r.keys === 0);
+  await row("Eine falsche Tür wirft dich ein Zimmer zurück, die Tür hinter dir ist nie die richtige", `
+    const out = {}; enter(); through(maze.hall.way); through(maze.hall.way); out.two = maze.step; const wrong = WAY_NAMES.find(way => way !== maze.hall.way && way !== maze.hall.entry), late = maze.late; for (const foe of foes) foe.gone = true; through(wrong); out.one = maze.step; out.tip = bot.words().length > 0; for (const foe of foes) foe.gone = true; through(maze.hall.entry); out.zero = maze.step; out.sooner = maze.late < 60 * 18; out.back = 0; for (let n = 0; n < 60; n++) { const entry = WAY_NAMES[n % 4]; newRoom(entry); if (maze.hall.way === entry) out.back++; } closeMaze(); return out;`,
+    r => r.two === 2 && r.one === 1 && r.zero === 0 && r.back === 0 && r.sooner);
+  await row("Trödelst du, kommt der Hausmeister durch deine Tür. Erwischt er dich, fängst du von vorne an", `
+    const out = {}; enter({ plan: HOUSE_ROOMS[8], clue: "licht", way: "left" }); maze.step = 3; maze.t = 0; out.late = Math.round(maze.late / 60); const [hx, hy] = [hero.x, hero.y]; walkTo(4, 3); maze.t = maze.late - 5; bot.steps(8); const foe = maze.keeper; out.comes = foe?.type; out.door = Math.abs(foe.x - hx - 8) < 12 && Math.abs(foe.y - hy - 11) < 14; const life = vitals.life, { hall } = maze; let wound = 0; out.hit = bot.steps(1500, () => { if (foe.state === "wind") wound++; return maze.hall !== hall; }); bot.steps(30); out.warned = wound > 20; out.lost = vitals.life < life; out.name = inside.plan.name; out.step = maze.step;
+    enter({ plan: HOUSE_ROOMS[8], clue: "licht", way: "left" }); maze.t = maze.late - 5; bot.steps(8); const two = maze.keeper; two.hurt(1e4, 1, 0, { id: "dornstecher", type: "slash" }); bot.steps(200); out.dead = two.gone; for (const one of foes) one.gone = true; vitals.safe = clock + 1e6; through("left"); maze.t = maze.late - 5; bot.steps(8); out.again = maze.keeper?.type; return out;`,
+    r => r.late >= 8 && r.late <= 19 && r.comes === "hausmeister" && r.door && r.hit > 20 && r.warned && r.lost && r.name === "Diele" && r.step === 0 && r.dead && r.again === "hausmeister");
+  await row("Beim ersten Mal liegt die Klinke auf dem Tisch, danach andere Beute, und nur einmal", `
+    const out = {}; const table = () => { maze.step = 5; arrive(...newRoom("down")); clean(); const x = maze.hall.left + 4, y = maze.hall.top + 5; out.part = tileAt(x, y).part; RUIN_PARTS.klinkentisch.act(x, y); const n = drops.length; RUIN_PARTS.klinkentisch.act(x, y); return [countItem("klinke"), n, drops.length === n]; }; for (let i = 0; i < slots.length; i++) if (slots[i]?.id === "klinke") slots[i] = null; falseHouse.knob = false; enter(); drops = []; out.one = table(); enter(); drops = []; out.two = table(); drops = []; closeMaze(); return out;`,
+    r => r.part === "klinkentisch" && r.one[0] === 1 && r.one[1] === 0 && r.one[2] && r.two[0] === 1 && r.two[1] >= 4 && r.two[2]);
+  await row("Wer im Kreis läuft, findet nach zehn Zimmern nichts mehr", `
+    const out = {}; enter(); maze.count = 3; arrive(...newRoom("down", { plan: HOUSE_ROOMS[12], clue: "uhr" })); const full = () => { let n = 0, all = 0; for (let j = 2; j < 9; j++) for (let i = 1; i < 8; i++) { const x = maze.hall.left + i, y = maze.hall.top + j, { part } = tileAt(x, y); if (RUIN_PARTS[part]?.loot) { all++; if (!taken.has(x + "," + y)) n++; } } return [n, all]; }; out.early = full(); maze.count = 12; arrive(...newRoom("down", { plan: HOUSE_ROOMS[12], clue: "uhr" })); out.late = full(); closeMaze(); return out;`,
+    r => r.early[0] > 2 && r.early[0] === r.early[1] && r.late[0] === 0 && r.late[1] > 2);
+  await row("Stirbst du drinnen, wartet dein altes Ich vor dem Haus", `
+    const out = {}; enter(); const { at } = falseHouse; bot.give({ beere: 5 }); ghosts = []; vitals.life = 0.1; die(); out.ghost = ghosts.length && Math.round(Math.hypot(ghosts[0].x / 16 - at.x, ghosts[0].y / 16 - at.y)); bot.steps(400); respawn?.(); bot.steps(60); out.maze = maze; ghosts = []; return out;`,
+    r => r.ghost < 3 && r.maze === null);
+  await row("Die Klinke führt durch Baum, Fels und Wand auf die andere Seite", `
+    const out = {}; clean(); vanishHouse(); if (inside) { const [x, y] = [60, 30]; arrive(x, y); } const area = bot.plaza(6); const put = () => { clean(); hero.x = area[0] * 16; hero.y = area[1] * 16; hero.dir = "right"; settle(); nextGear = 0; bot.steps(1); }; put(); bot.give({ lindrelholz: 20 }); for (const [i, j] of [[1, 0], [2, 0]]) buildPart("wand", area[0] + i, area[1] + j); bot.steps(2); out.wall = isSolid(area[0] + 1, area[1]) && isSolid(area[0] + 2, area[1]); GEARS.klinke.fire(); bot.steps(45); draw(); out.over = [Math.round(hero.x / 16) - area[0], Math.round(hero.y / 16) - area[1]]; out.free = !blocked(hero.x, hero.y); hero.dir = "right"; nextGear = 0; GEARS.klinke.fire(); bot.steps(45); out.nothing = Math.round(hero.x / 16) - area[0];
+    for (const [i, j] of [[1, 0], [2, 0]]) removePart?.(area[0] + i, area[1] + j); enter(); const n = hero.x; nextGear = 0; hero.dir = "down"; GEARS.klinke.fire(); bot.steps(45); out.inside = !!inside?.falsch; closeMaze(); return out;`,
+    r => r.wall && r.over.join() === "3,0" && r.free && r.nothing === 3 && r.inside);
+  await row("Im Haus gespeichert: Du stehst danach davor. Neue Welt fängt frisch an", `
+    const out = {}; enter(); const at = { ...falseHouse.at }; writeSave(); falseHouse = freshHouse(); load(); out.at = falseHouse.at?.x === at.x && falseHouse.at?.y === at.y; out.hero = !inside && Math.round(hero.x / 16) === at.x && Math.abs(hero.y / 16 - at.y) < 2; out.maze = maze; out.stands = tileAt(at.x, at.y - 1).object; bot.steps(20); draw(); startWorld(); out.fresh = JSON.stringify(falseHouse) === JSON.stringify(freshHouse()); return out;`,
+    r => r.at && r.hero && r.maze === null && r.stands === "building" && r.fresh);
+  L.ok("keine Fehlermeldungen", errs.length === 0, errs.slice(0, 5));
+  await b.close(); L.end();
 })();

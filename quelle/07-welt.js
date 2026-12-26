@@ -253,6 +253,7 @@ function generateTile(x, y) {
 function makeTile(x, y) {
   const tile = generateTile(x, y), key = x + "," + y, thing = placed.get(key);
   if (tile.giant) { tile.floor = null; return tile; }
+  if (falseHouse.at && x < FAR) { const yard = houseYard(x, y); if (yard === 2 || (yard && !thing)) return Object.assign(tile, { object: yard === 2 ? "building" : null, kind: null, item: null, root: undefined, floor: null }); } // hier steht gerade das falsche Haus
   tile.floor = floors.get(key) ?? null;
   if (thing) return Object.assign(tile, { object: thing.id, thing, kind: null, item: null, root: undefined, part: undefined, wall: undefined, walk: !!THINGS[thing.id].walk });
   if (gonePart(tile, x, y)) { tile.object = null; tile.part = undefined; }
