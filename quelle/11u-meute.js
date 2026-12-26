@@ -163,7 +163,7 @@ function updatePacks() {
     const near = foes.filter(one => one !== foe && !one.gone && !one.boss && Math.hypot(one.x - foe.x, one.y - foe.y) < 140); if (!near.length) continue;
     for (const one of near) one.hurry = clock + 60; foe.beat = clock; sound("drum", foe, 1.4); rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: 44, life: 16, slow: true, tint: "224, 168, 52" });
   }
-  if (clock % 60 || clock < nextPack || vitals.dead) return; // Zeit für eine neue Meute?
+  if (clock % 60 || clock < nextPack || vitals.dead || landHere) return; // Zeit für eine neue Meute?
   if (!nextPack) { nextPack = clock + MINUTE * 12; return; }
   const [hx, hy] = feet(), level = zoneAt(depth(hx / TILE, hy / TILE)), blade = TOOLS[swordFor()]?.level ?? 0; nextPack = clock + 60 * 25;
   if (blade < Math.min(4, level + 2) || siege || heroRoom || packs.length || foes.filter(foe => !foe.gone).length > 2 || wakeful() || Math.hypot(hx / TILE - places[0].doorX, hy / TILE - places[0].doorY) < 16) return;

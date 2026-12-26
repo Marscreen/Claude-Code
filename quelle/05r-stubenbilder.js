@@ -9,7 +9,7 @@ Object.assign(RUIN_ART, {
   einmachregal(variant) { // Gläser: 0 voll, 1 nur noch ein paar, 2 leer
     const p = new Painter(20, 34, 62); p.rect(1, 0, 18, 33, (x, y) => x === 0 || y === 0 ? "M" : x === 17 ? "p" : x < 2 || x > 15 ? "C" : "k");
     for (const [n, y] of [[0, 10], [1, 20], [2, 30]]) { p.rect(1, y, 18, 2, (x, j) => j ? "p" : "c");
-      for (let i = 0; i < 4; i++) { const x = 3 + i * 4, r = mix(i, n, 63); if (variant === 2 || variant === 1 && r < 0.6) continue; const [a, b] = [["8", "9"], ["Z", "f"], ["l", "d"], ["7", "8"], ["S", "K"]][Math.floor(r * 37) % 5]; p.rect(x, y - 6, 3, 6, (i, j) => j === 0 ? "J" : i === 0 && j < 3 ? "w" : (i + j * 2) % 3 ? b : a); p.rect(x, y - 7, 3, 1, "q"); if (n === 1 && i === 2) { p.rect(x, y - 4, 3, 2, "w"); p.put(x + 1, y - 4, "k"); } } }
+      for (let i = 0; i < 4; i++) { const x = 3 + i * 4, r = mix(i, n, 63); if (variant === 2 || variant === 1 && r < 0.6) continue; const [a, b] = [["8", "9"], ["Z", "f"], ["l", "d"], ["7", "8"], ["s", "S"]][Math.floor(r * 37) % 5]; p.rect(x, y - 6, 3, 6, (i, j) => j === 0 ? "J" : i === 0 && j < 3 ? "w" : (i + j * 2) % 3 ? b : a); p.rect(x, y - 7, 3, 1, "q"); if (n === 1 && i === 2) { p.rect(x, y - 4, 3, 2, "w"); p.put(x + 1, y - 4, "k"); } } }
     return p.outline().rows;
   },
   wiege(frame) { // schaukelt von allein, drin liegt ein Kürbis mit Häubchen
@@ -20,7 +20,7 @@ Object.assign(RUIN_ART, {
   schrank(variant) { // 1 = offen, da hängen Mäntel. Einer hat Füße
     const p = new Painter(26, 40, 65); p.rect(1, 3, 24, 34, (x, y) => x === 0 ? "M" : x === 23 ? "p" : "c"); p.rect(0, 1, 26, 3, (x, y) => y === 0 ? "M" : y === 2 ? "p" : "c"); p.rect(2, 36, 3, 3, "p"); p.rect(21, 36, 3, 3, "p");
     if (!variant) { for (const x of [3, 14]) { p.frame(x, 6, 9, 28, "C"); p.rect(x + 1, 7, 7, 26, (i, j) => (i * 3 + j) % 13 === 0 ? "p" : "c"); p.frame(x + 2, 9, 5, 9, "p"); p.frame(x + 2, 21, 5, 9, "p"); } p.put(11, 20, "g"); p.put(14, 20, "g"); p.rect(12, 6, 2, 28, "k"); return p.outline().rows; }
-    p.rect(3, 6, 20, 29, "k"); p.rect(3, 8, 20, 1, "q"); for (const [x, key, dark, long] of [[4, "3", "2", 19], [9, "x", "9", 22], [14, "X", "D", 20], [18, "2", "3", 18]]) p.rect(x, 9, 4, long, (i, j) => j === 0 ? "q" : i === 0 ? key : (i + j) % 5 === 0 ? dark : key); p.rect(10, 31, 2, 4, "S"); p.rect(13, 31, 2, 4, "S"); p.rect(9, 34, 3, 1, "K"); p.rect(13, 34, 3, 1, "K");
+    p.rect(3, 6, 20, 29, "k"); p.rect(3, 8, 20, 1, "q"); for (const [x, key, dark, long] of [[4, "3", "2", 19], [9, "x", "9", 22], [14, "X", "D", 20], [18, "2", "3", 18]]) p.rect(x, 9, 4, long, (i, j) => j === 0 ? "q" : i === 0 ? key : (i + j) % 5 === 0 ? dark : key); p.rect(10, 31, 2, 4, "S"); p.rect(13, 31, 2, 4, "S"); p.rect(9, 34, 3, 1, "s"); p.rect(13, 34, 3, 1, "s");
     return p.outline().rows;
   },
   hobelbank() { // hier wird ein kleiner Sarg gebaut

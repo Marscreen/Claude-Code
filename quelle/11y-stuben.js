@@ -53,3 +53,9 @@ function stubeTheft() { // Klauen, während jemand im Zimmer steht: Beim zweiten
 SEARCHED.push((x, y) => stubeTheft(x, y));
 STEPS.push(updateStube);
 remember("stuben", () => null, () => { stubes.clear(); stubeNow = null; stubeWarned = 0; });
+
+HELP["Unterwegs"].splice(6, 0,
+  ["Moor", "Auf den Baumstämmen und im Gras stehst du fest, im Schlamm sinkst du ein. Weiterlaufen hilft. Wer Sonnentau isst, bleibt drei Minuten lang oben.", "Die Lichter überm Moor warten auf dich. Einem blauen kannst du trauen."],
+  ["Aschewald", "Fängt ein Loch im Boden an zu glühen, hast du eine Sekunde, um wegzugehen. Monster vertragen das Feuer übrigens auch nicht. Wer eine Feuerlilie gegessen hat, merkt nichts davon."],
+  ["Friedhof", "Alle paar Minuten läutet die Glocke, dann gehen in deiner Nähe Gräber auf. Such dir vorher einen freien Platz. Und wenn eine Marmorfrau herumsteht, lass sie nicht aus den Augen."],
+  ["Das Dorf", "Hier wohnen Leute, die dich nicht beachten. Klau nichts vor ihren Augen, mach keinen Krach und bleib aus dem Licht vom Nachtwächter. Läutet er Alarm, sind alle hinter dir her. Nach einer knappen Minute ist es vergessen.", "In die Häuser kannst du rein, außer sie sind zugenagelt."]);

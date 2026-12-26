@@ -14,7 +14,7 @@ const stallSpot = ({ x, y }) => ({ x: x * TILE + 32, y: (y + 1) * TILE }); // Mi
 function stallFits(x, y, road) { // vier Kacheln breit, zwei tief, davor ist Platz zum Stehen
   for (let j = -2; j < 4; j++) for (let i = -1; i < 5; i++) {
     const tx = x + i, ty = y + j, tile = tileAt(tx, ty), across = i >= 0 && i < 4, body = across && (j === 0 || j === -1);
-    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
+    if (tile.part || tile.ruin || tile.land || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
     if (body && (isSolid(tx, ty) || tile.item || tile.lamp || (road && roadDistance(tx, ty) < PATH_WIDTH + 0.2) || laneDistance(tx, ty) < 5)) return false;
     if (across && j > 0 && (j < 3 && isSolid(tx, ty) || tile.kind in TREES)) return false; // kein Baum verdeckt ihn
   }

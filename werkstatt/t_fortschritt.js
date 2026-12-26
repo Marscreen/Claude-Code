@@ -8,7 +8,7 @@ const L = require("./lib");
     const have = new Map(), built = new Set(), order = [], add = (id, why) => { if (!have.has(id)) { have.set(id, why); order.push(id); return true; } return false; };
     const got = id => (GROUPS[id] ?? [id]).some(one => have.has(one)), level = tool => Math.max(0, ...[...have.keys()].filter(id => TOOLS[id]?.tool === tool).map(id => TOOLS[id].level));
     for (const id of ["stick", "pebble", "mushroom"]) add(id, "liegt herum");
-    add("beere", "Busch"); add("samen", "Busch");
+    add("beere", "Busch"); add("samen", "Busch"); for (const id of ["sonnentau", "feuerlilie", "eibenbeere", "eingemachtes"]) add(id, "Gegend, prüft t_gegenden");
     for (let more = true; more;) {
       more = false; const step = (id, why) => { if (add(id, why)) more = true; };
       for (const [kind, { tool, level: need, gives }] of Object.entries(HARVEST)) if (level(tool) >= need) {

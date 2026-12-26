@@ -112,9 +112,10 @@ function chore(foe, far) { // ein ganz normaler Tag
   const land = foe.village, [hx, hy] = feet(), watch = foe.type === "nachtwaechter"; foe.alpha = 1;
   if (far < 27 && !vitals.dead && !watch && !foe.stand) { turnTo(foe, hx); foe.back = false; if (!(foe.greeted > clock)) { foe.greeted = clock + 60 * 45; sound("mumble", foe, 0.9); toast(pickOne(GREETS), 3000); } return; }
   if (foe.look2 > clock) { turnTo(foe, hx); foe.back = false; return; } if (foe.stand) { foe.back = true; return; } // steht mit dem Gesicht zur Wand
-  if (foe.wait > 0) { foe.wait--; if (foe.turnedAway) foe.back = true; return; }
+  if (foe.wait > 0) { foe.wait--; if (foe.turnedAway) foe.back = true; if (!watch) return; }
   if (watch) {
-    const [u, v] = ROUND[foe.step % ROUND.length]; if (goThere(foe, (land.x + u) * TILE + 8, (land.y + v) * TILE + 12, foe.kind.speed)) { foe.step++; foe.jam = 0; foe.wait = u === 0 ? 4 : 70; }
+    if (foe.wait > 4) { const base = foe.base ??= Math.atan2(foe.ay, foe.ax), a = base + Math.sin(foe.wait / 22) * 1.2; foe.ax = Math.cos(a); foe.ay = Math.sin(a); if (Math.abs(foe.ax) > 0.3) foe.dir = Math.sign(foe.ax); foe.back = foe.ay < -0.6; } // sieht sich um
+    else { foe.base = undefined; const [u, v] = ROUND[foe.step % ROUND.length]; if (goThere(foe, (land.x + u) * TILE + 8, (land.y + v) * TILE + 12, foe.kind.speed)) { foe.step++; foe.jam = 0; foe.wait = u === 0 ? 4 : 90; } }
     const dx = hx - foe.x, dy = hy - foe.y, ahead = (dx * foe.ax + dy * foe.ay) / (far || 1), sees = !vitals.dead && !inside && far < WATCH_FAR * unseen() && (ahead > 0.78 || far < 20) && clearLine(foe);
     const before = foe.notice; foe.notice = Math.max(0, Math.min(1, foe.notice + (sees ? 1 / 46 : -1 / 100))); if (before <= 0.12 && foe.notice > 0.12) { sound("tock", foe, 1); hint("watch", "Der Nachtwächter! Bleib aus seinem Licht, sonst schlägt er Alarm.", 4200, { now: true }); } if (foe.notice >= 1) { foe.alert = clock; sound("signal", foe, 1.3); raiseAlarm(land, foe); } return;
   }

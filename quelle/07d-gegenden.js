@@ -93,6 +93,7 @@ const LAND_PLANS = { // was fest an seinem Platz steht
     way(-24, 0, 24, 0); way(-20, 10, 18, 10); way(-1, -2, -1, 12, 2); way(-7, 1, 7, 1, 3);
     const flip = pick(920) < 0.5 ? 1 : 0, looks = flip ? [1, 0, 2, 3, 4, 5, 1, 0] : [3, 4, 1, 0, 5, 1, 2, 4]; let n = 0, home = 0;
     for (const [u, v] of [[-19, -2], [-12, -2], [6, -2], [13, -2], [-18, 8], [-10, 8], [4, 8], [12, 8]]) { const look = looks[n++], { wide, high, door, shut, light } = HOUSES[look], one = block("haus" + look, u, v, wide, high, { door: [land.x + u + door, land.y + v], shut, light, windows: HOUSES[look].windows }); if (!shut) one.home = home++; }
+    for (const one of land.blocks) one.garden = !one.gate && !land.blocks.some(other => other.left > one.right && other.left < one.right + 6 && other.top <= one.bottom && other.bottom >= one.top - 1);
   },
 };
 const landWay = ({ ways }, x, y) => { for (const [x0, y0, x1, y1, way] of ways) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return way; return 0; };
@@ -142,8 +143,8 @@ const LAND_TILES = {
     if (way) { if (r < 0.07) landDecor(tile, x, y, "schneehauf1", "twig", "pebbles"); else if (r > 0.992 && v > 2) stands(tile, "schneemann", x, y); return; }
     const front = blockAt(land, x, y - 1) || blockAt(land, x, y - 2), near = blockAt(land, x, y, 1);
     if (near) { if (!front && r < 0.16) stands(tile, r < 0.09 ? "holzstapel" : "karren", x, y); else if (r < 0.4) landDecor(tile, x, y, "schneehauf0", "schneehauf2", "halme0"); return; }
-    const bed = land.blocks.find(one => one.home !== undefined && one.home % 2 === 0 && x > one.right + 1 && x < one.right + 5 && y > one.bottom - 4 && y <= one.bottom); // Gärtchen neben dem Haus
-    if (bed) { tile.ground = "soil"; if (r < 0.16) tile.item = "samen"; else if (r < 0.8) landDecor(tile, x, y, "halme0", "halme1", "halme2"); else if (r > 0.94) tile.object = "vogelscheuche0", tile.deed = "scheuche"; return; }
+    const bed = land.blocks.find(one => one.garden && x > one.right + 1 && x < one.right + 5 && y > one.bottom - 4 && y <= one.bottom); // Gärtchen neben dem Haus
+    if (bed) { tile.ground = "soil"; if (x === bed.right + 3 && y === bed.bottom - 1) { tile.object = "vogelscheuche0"; tile.deed = "scheuche"; } else if (r < 0.16) tile.item = "samen"; else if (r < 0.8) landDecor(tile, x, y, "halme0", "halme1", "halme2"); return; }
     const free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2) && !blockAt(land, x, y + 1, 1) && !blockAt(land, x, y + 3);
     if (r < 0.02 + (d > 16 ? 0.15 : 0.02) && free) grows(tile, "tanne", x, y); else if (r > 0.99) stands(tile, "schneemann", x, y); else if (r > 0.984 && free) stands(tile, "waesche", x, y); else if (r > 0.976) stands(tile, "holzstapel", x, y); else if (r > 0.965) tile.item = "stick"; else if (r > 0.72) landDecor(tile, x, y, "schneehauf0", "schneehauf1", "schneehauf2", "halme1");
   },
@@ -160,7 +161,7 @@ function landTile(tile, x, y, land) {
   tile.land = land; tile.zone = Math.max(tile.zone, land.level); const one = blockAt(land, x, y);
   if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; return; }
   if (land.blocks.some(({ door }) => door && x === door[0] && y > door[1] && y < door[1] + 2)) { tile.ground = land.kind === "moor" ? "logs2" : "path"; return; } // vor Türen bleibt frei
-  LAND_TILES[land.kind](tile, x, y, land);
+  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe";
   if ((tile.kind || DEEDS[tile.deed]?.gone) && taken.has("" + (tile.root ?? [x, y]))) tile.object = tile.kind = tile.deed = null;
 }
 // Der Spielstand merkt sich, wo die Gegenden liegen. Bei alten Spielständen kommen sie nur dorthin, wo noch nie jemand war.

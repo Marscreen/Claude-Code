@@ -95,7 +95,5 @@ function drawBite() { // Schwimmer und "!" leuchten auch im Dunkeln
   else { ctx.fillStyle = "#e0505c"; ctx.fillRect(x - 1, y - 3, 3, 1); ctx.fillStyle = "#f0ece0"; ctx.fillRect(x - 1, y - 1, 1, 1); }
 }
 // Wer im dunklen Wasser gewartet hat
-Object.assign(FOE_TONES, { ertrunkener: { M: "#a8c8c0", c: "#7ca49c", C: "#527c78", p: "#2c4c50", e: "#c8dcd4", E: "#90b0a8", f: "#3c6470", F: "#244450", "*": "#a8ffe8" } });
-FOE_ART.ertrunkener = (...pose) => FOE_ART.verlorener(...pose);
 FOES.ertrunkener = { name: "Ertrunkener", hp: 13, power: 2.1, speed: 0.55, r: 7, tall: 34, weight: 1.8, sight: 160, colors: ["#7ca49c", "#527c78", "#5c80a0"],
   moves: [{ type: "swipe", from: 0, to: 28, wind: 28, time: 16, rest: 44, range: 32, angle: 78 }, { type: "leap", from: 34, to: 74, wind: 32, time: 17, speed: 3, rest: 54, reach: 12 }], loot: [["fisch", 1, 2, 0.7], ["fetzen", 1, 2, 0.6], ["knochen", 1, 1, 0.4], ["erz", 1, 1, 0.3]] };

@@ -458,6 +458,12 @@ function drawFloaters() {
 const STEPS = [];          // läuft in jedem Spielschritt, bekommt die Eingabe
 const PACES = [];          // Faktoren für das Tempo der Figur
 const GROUND_PAINTERS = [], ROW_PAINTERS = [], OVER_PAINTERS = []; // malen flach am Boden, zwischen den stehenden Dingen (inRow) und über der Dunkelheit
+const SKY_PAINTERS = [];   // Wetter: über dem Nebel, aber noch unter der Dunkelheit
+const SPECIALS = [], SHIELDS = [], DEATHS = []; // Eigenheiten einzelner Monster: in jedem Schritt, bei einem Treffer, beim Sterben. true = mehr passiert nicht
+const BOLT_PAINTERS = {};  // eigene Bilder für Geschosse
+const DEEDS = {};          // was man mit Dingen in der Landschaft macht: { act(x, y, tile), icon, minor, gone }
+const WORLD_MARKS = [], WAYS = [], ROOMS_FAR = [], SEARCHED = []; // Zeichen auf der Karte, Türen und Treppen, ferne Räume, etwas wurde durchsucht
+const TALL = new Set();    // hohe Gewächse, die durchsichtig werden, wenn die Figur dahinter steht
 const MEMORY = {};         // was in den Spielstand gehört
 const remember = (id, write, read) => { MEMORY[id] = { write, read }; }; // read(undefined) heißt: neue Welt oder alter Spielstand
 
@@ -3118,6 +3124,149 @@ Object.assign(FOE_ART, {
 });
 FOE_ART.sarglos = (pose, frame, back) => FOE_ART.sargtraeger(pose, frame, back, true);
 
+// ===== 05Q-GEGENDMONSTER =====
+// BILDER DER BEWOHNER: Moorleiche, Köhler, Aschling, Marmorwitwe, Wiedergänger, Nachbarn und Nachtwächter.
+// Gleiche Haltungen wie in 05d: walk (frame 0 bis 3), wind, hit, stun, still.
+const faceDots = (p, x, y, wide, stun) => { p.put(x, y + (stun ? 1 : 0), "*"); p.put(x + wide, y, "*"); };
+Object.assign(FOE_ART, {
+  moorleiche(pose, frame, back) { // Haut wie altes Leder, rotes Haar, ein Strick um den Hals. Schaut nach rechts
+    const p = wider(38, 42, 61, 5), step = gait(frame), y = frame % 2 + (pose === "stun" ? 3 : 0), hide = ["M", "c", "C"], lean = pose === "hit" ? 5 : pose === "wind" ? -3 : 1, open = pose === "hit" || pose === "wind";
+    for (const [s, tones] of [[-1, ["C", "p", "p"]], [1, hide]]) { const lift = s * step > 0 ? 3 : 0, fx = 17 + s * 3 + s * step * 3; bone(p, 17 + s * 2, 26, 17 + s * 4, 32 - lift * 0.5, 4.4, 3.6, tones); bone(p, 17 + s * 4, 32 - lift * 0.5, fx, 38 - lift, 3.4, 2.6, tones); p.rect(fx - 1, 38 - lift, 5, 2, "p"); }
+    bone(p, 17, 26, 18 + lean, 15 + y, 8.4, 9.4, hide); for (let i = 0; i < 4; i++) p.line(15 + lean * 0.7, 16 + i * 2.4 + y, 21 + lean * 0.8, 16.6 + i * 2.4 + y, "p"); p.poly([[11, 22], [23, 23], [24, 30], [20, 28], [17, 31], [14, 28], [10, 30]], (x, j) => mix(x, j >> 1, 6) < 0.3 ? "D" : (x + j) % 5 ? "n" : "U"); // Rippen, Lendentuch
+    const arm = (dx, dy, tones, off) => { const sx = 19 + lean + off, sy = 16 + y, hx = sx + dx, hy = sy + dy, ex = (sx + hx) / 2 - (open ? 1 : 2), ey = (sy + hy) / 2 + (open ? -3 : 2); bone(p, sx, sy, ex, ey, 3.8, 3, tones); bone(p, ex, ey, hx, hy, 3, 2.2, tones); for (const j of [-2, 0, 2]) p.line(hx, hy, hx + 4, hy + j + (open ? 0 : 2), "C"); };
+    const reach = pose === "hit" ? [15, 0] : pose === "wind" ? [6, -10] : pose === "stun" ? [3, 12] : [11, 2 + step]; arm(reach[0] - 2, reach[1] + 2, ["C", "p", "p"], -3);
+    const hx = 21 + lean, hy = 8 + y; ball(p, hx, hy, 5, 5.4, back ? ["Z", "f", "F"] : hide, 0.3); p.poly([[hx - 6, hy - 2], [hx - 2, hy - 7], [hx + 4, hy - 6], [hx + 5, hy - 3], [hx - 1, hy - 3], [hx - 2, hy + 6], [hx - 4, hy + 9], [hx - 7, hy + 6]], (x, j) => (x * 2 + j) % 5 < 2 ? "f" : x < hx - 3 ? "Z" : "H"); // rote Strähnen
+    p.rect(hx - 4, hy + 5, 8, 2, (x, j) => (x + j) % 3 ? "Y" : "y"); p.line(hx - 3, hy + 7, hx - 5, hy + 15, "Y"); p.put(hx - 5, hy + 16, "y"); // Strick
+    if (!back) { p.rect(hx, hy - 1, 2, 2, "k"); p.rect(hx + 3, hy - 1, 2, 2, "k"); faceDots(p, hx + 1, hy - 1, 3, pose === "stun"); p.rect(hx + 1, hy + 2, 3, open ? 4 : 2, "k"); if (open) { p.put(hx + 1, hy + 2, "e"); p.put(hx + 3, hy + 2, "e"); } }
+    arm(...reach, hide, 1); for (let i = 0; i < 9; i++) { const x = 11 + mix(i, 1, 61) * 15 + lean * 0.6, j = 12 + mix(i, 2, 61) * 20; if (p.rows[Math.round(j)]?.[Math.round(x) + 5] !== ".") { p.put(x, j, "m"); if (i % 3 === 0) p.put(x, j + 1, "d"); } } // Moos
+    return p.outline().rows;
+  },
+  koehler(pose, frame, back) { // Kerl aus Holzkohle mit Schaufel, in den Rissen glüht es
+    const p = wider(48, 52, 63, 6), step = gait(frame), y = frame % 2 + (pose === "stun" ? 2 : 0), coal = ["M", "c", "C"], lean = pose === "hit" ? 3 : pose === "wind" ? -2 : 0, up = pose === "wind", down = pose === "hit";
+    const shovel = (x0, y0, x1, y1) => { p.line(x0, y0, x1, y1, "t"); p.line(x0 + 1, y0, x1 + 1, y1, "U"); const a = Math.atan2(y1 - y0, x1 - x0), c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x1 + c * u - s * v, y1 + s * u + c * v]; p.poly([at(0, -4), at(7, -4.4), at(10, 0), at(7, 4.4), at(0, 4)], (x, j) => (x - x1) * -s + (j - y1) * c > 1 ? "W" : (x + j) % 7 ? "Q" : "J"); p.line(...at(7, -3), ...at(9, 0), "Z"); };
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 3 : 0; bone(p, 24 + s * 5, 33, 24 + s * 6 + step * s, 46 - lift, 7.4, 6, coal); p.rect(20 + s * 6 + step * s, 46 - lift, 9, 3, (x, j) => j ? "p" : "C"); }
+    ball(p, 24 + lean, 24 + y, 12, 11.4, coal, 0.6); p.poly([[14 + lean, 26 + y], [34 + lean, 26 + y], [33, 39], [28, 37], [24, 40], [19, 37], [15, 39]], (x, j) => mix(x >> 1, j >> 1, 9) < 0.2 ? "Z" : (x * 3 + j) % 11 < 2 ? "p" : "n"); // Lederschürze mit Brandlöchern
+    for (const list of [[[17, 16], [19, 20], [17, 24]], [[30, 15], [28, 19], [31, 23]], [[23, 14], [25, 18]]]) for (let i = 1; i < list.length; i++) { p.line(list[i - 1][0] + lean, list[i - 1][1] + y, list[i][0] + lean, list[i][1] + y, "E2"); p.put(list[i][0] + lean, list[i][1] + y, "z"); }
+    const lh = up ? [15, 4] : down ? [37, 29] : [13, 28 + y], rh = up ? [22, 2] : down ? [32, 33] : [36, 25 + y]; if (up) shovel(20, 3, 6, 10); else if (!down) shovel(12, 34 + y, 38, 12 + y);
+    const hx = 24 + lean, hy = 9 + y; ball(p, hx, hy, 6.4, 6.2, coal, 0.3); p.poly([[hx - 7, hy + 1], [hx + 7, hy + 1], [hx + 5, hy + 8], [hx + 1, hy + 12], [hx - 3, hy + 11], [hx - 6, hy + 7]], (x, j) => { const r = mix(x, j, frame + 3); return j > hy + 9 ? r < 0.5 ? "Z" : "E2" : r < 0.3 ? "Z" : r < 0.5 ? "E2" : r < 0.6 ? "z" : "n"; }); // Bart aus Glut
+    p.rect(hx - 9, hy - 5, 19, 2, (x, j) => j ? "k" : "p"); p.rect(hx - 5, hy - 11, 11, 6, (x, j) => j === 5 ? "R" : x < 3 ? "c" : x > 8 ? "p" : "C"); p.put(hx + 3, hy - 9, "Z"); // Schlapphut
+    if (back) p.rect(hx - 5, hy - 2, 11, 8, (x, j) => mix(x, j, 4) < 0.2 ? "p" : "C"); else { p.rect(hx - 4, hy - 2, 3, 2, "k"); p.rect(hx + 2, hy - 2, 3, 2, "k"); faceDots(p, hx - 3, hy - 2, 6, pose === "stun"); p.put(hx - 2, hy - 2, "*"); p.put(hx + 2, hy - 2, "*"); }
+    bone(p, 15 + lean, 18 + y, (15 + lh[0]) / 2 - (up || down ? 0 : 3), (18 + lh[1]) / 2, 7, 6, coal); bone(p, (15 + lh[0]) / 2 - (up || down ? 0 : 3), (18 + lh[1]) / 2, ...lh, 5.6, 4.6, coal); if (down) shovel(24, 24, 45, 41);
+    bone(p, 33 + lean, 18 + y, (33 + rh[0]) / 2 + (up || down ? 0 : 3), (18 + rh[1]) / 2, 7, 6, ["c", "C", "p"]); bone(p, (33 + rh[0]) / 2 + (up || down ? 0 : 3), (18 + rh[1]) / 2, ...rh, 5.6, 4.6, ["c", "C", "p"]); ball(p, ...lh, 3, 3, ["M", "c", "C"], 0); ball(p, ...rh, 3, 3, ["c", "C", "p"], 0);
+    return p.outline().rows.map(row => row.map(key => key === "E2" ? "8" : key));
+  },
+  aschling(pose, frame, back) { // Männchen aus Asche, innen glüht ein Stück Kohle
+    const p = wider(24, 28, 65, 3), step = gait(frame), y = frame % 2 + (pose === "stun" ? 4 : pose === "wind" ? 3 : 0), ash = ["M", "c", "C"], leap = pose === "hit", crumbs = (x, j) => mix(Math.round(x), Math.round(j), frame + 7) < 0.16;
+    if (pose === "still") { for (let j = 0; j < 9; j++) for (let x = -10; x <= 10; x++) if (Math.abs(x) < (j + 2) * 1.05 + mix(x + 20, j, 5)) p.put(12 + x, 18 + j, j < 2 || x < -4 ? "M" : x > 4 ? "C" : "c"); p.put(11, 22, "8"); p.put(13, 23, "Z"); return p.outline().rows; } // nur noch ein Haufen
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 2 : 0; bone(p, 12 + s * 3, 19, 12 + s * (leap ? 6 : 3) + step * s, 25 - lift - (leap ? 2 : 0), 3.6, 3, ash); }
+    for (let j = -8; j <= 7; j++) for (let x = -7; x <= 7; x++) if (Math.hypot(x / 6.4, j / 7.2) < 1 && !(Math.hypot(x / 6.4, j / 7.2) > 0.8 && crumbs(x + 20, j + 20))) p.put(12 + x, 15 + j + y * 0.6, Math.hypot(x / 3, (j - 2) / 3) < 1 ? Math.hypot(x, j - 2) < 1.6 ? "z" : "Z" : x < -2 ? "M" : x > 3 ? "C" : "c"); // Glutkern
+    for (const s of [-1, 1]) { const hx = 12 + s * (leap ? 10 : pose === "wind" ? 9 : 8), hy = leap ? 9 : pose === "wind" ? 7 : 20 + y - s * step; bone(p, 12 + s * 5, 14 + y * 0.6, hx, hy, 3, 2, ash); p.put(hx + s, hy + 1, "C"); }
+    const hy = 6 + y; ball(p, 12, hy, 4.8, 4.2, ash, 0.4); if (!back) { p.rect(9, hy - 1, 2, 2, "k"); p.rect(13, hy - 1, 2, 2, "k"); faceDots(p, 10, hy - 1, 3, pose === "stun"); p.rect(10, hy + 2, 4, leap || pose === "wind" ? 2 : 1, "8"); }
+    for (let i = 0; i < 6; i++) p.put(4 + mix(i, frame, 8) * 16, 1 + mix(i, frame, 9) * 7, i % 3 ? "c" : "Z"); // es weht ihn auseinander
+    return p.outline().rows;
+  },
+  marmorwitwe(pose, frame, back) { // Grabfigur mit Schleier. Bewegt sich nur, wenn keiner hinsieht
+    const p = wider(34, 50, 67, 6), stone = ["M", "c", "C"], still = pose === "still" || pose === "stun", claw = pose === "hit" || pose === "wind", lean = pose === "hit" ? 4 : 0, sway = pose === "walk" ? [0, 1, 0, -1][frame] : 0;
+    for (let y = 0; y < 26; y++) { const w = 6.4 + y * 0.32 + Math.sin(y * 0.5) * 0.5, off = lean * (1 - y / 26); for (let x = -w; x <= w; x++) { const fold = Math.sin(x * 1.25 + y * 0.05) ; p.put(17 + x + off, 20 + y, y > 23 ? "p" : x < -w + 1.5 ? "M" : fold > 0.55 ? "M" : fold < -0.5 ? "p" : x > w * 0.45 ? "C" : "c"); } } // Faltenwurf
+    p.rect(6, 45, 23, 3, (x, y) => y === 0 ? "M" : y === 1 ? "c" : "p"); bone(p, 17 + lean, 14, 17 + lean * 0.6, 23, 11, 10, stone);
+    const arm = (s, hx, hy, ex, ey) => { bone(p, 17 + s * 5 + lean, 15, ex, ey, 4.2, 3.6, s < 0 ? stone : ["c", "C", "p"]); bone(p, ex, ey, hx, hy, 3.4, 2.6, s < 0 ? stone : ["c", "C", "p"]); };
+    const hx = 17 + lean + sway * 0.4, hy = 8; ball(p, hx, hy, 5.2, 5.8, stone, 0.1);
+    p.poly([[hx - 7, hy + 9], [hx - 7, hy - 2], [hx - 3, hy - 7], [hx + 3, hy - 7], [hx + 7, hy - 2], [hx + 8, hy + 10], [hx + 4, hy + 5], [hx + 4, hy - 2], [hx, hy - 4], [hx - 4, hy - 2], [hx - 4, hy + 5]], (x, y) => (x * 2 + y) % 7 === 0 ? "p" : x < hx - 3 ? "M" : x > hx + 4 ? "C" : "c"); // Schleier
+    if (back) p.poly([[hx - 6, hy + 11], [hx - 6, hy - 3], [hx, hy - 7], [hx + 6, hy - 3], [hx + 7, hy + 11]], (x, y) => (x * 2 + y) % 7 === 0 ? "p" : x < hx - 2 ? "M" : "c");
+    else if (claw) { p.rect(hx - 3, hy - 2, 2, 3, "k"); p.rect(hx + 2, hy - 2, 2, 3, "k"); faceDots(p, hx - 3, hy - 1, 6, false); p.rect(hx - 2, hy + 2, 5, 4, "k"); for (const x of [-2, 0, 2]) { p.put(hx + x, hy + 2, "w"); p.put(hx + x, hy + 5, "w"); } p.line(hx - 3, hy + 1, hx - 4, hy + 6, "p"); }
+    else if (!still) { p.rect(hx - 3, hy - 1, 2, 2, "p"); p.rect(hx + 2, hy - 1, 2, 2, "p"); p.rect(hx - 1, hy + 3, 3, 1, "p"); }
+    if (still) { arm(-1, hx - 2, hy + 1, 9, 16); arm(1, hx + 3, hy + 1, 26, 16); for (const x of [-4, -2, 0, 2, 4]) p.rect(hx + x, hy - 2, 1, 5, x % 4 ? "M" : "c"); p.rect(hx - 1, hy - 2, 1, 5, "p"); } // hält sich die Hände vors Gesicht
+    else if (claw) { const far = pose === "hit" ? 1 : 0; arm(-1, 3 + far * 4 + lean, far ? 12 : 2, 6 + lean, 10); arm(1, 31 + far * 5 + lean, far ? 14 : 2, 28 + lean, 10); for (const [x, y] of [[3 + far * 4 + lean, far ? 12 : 2], [31 + far * 5 + lean, far ? 14 : 2]]) for (const d of [-2, 0, 2]) p.line(x, y, x + (far ? 4 : d * 1.2), y + (far ? d * 1.5 : -4), "M"); }
+    else { arm(-1, 8, 25 + sway, 8, 19); arm(1, 29 + frame % 2 * 3, 17 - frame % 2 * 3, 27, 20); }
+    p.line(12, 26, 14, 34, "p"); p.line(14, 34, 12, 38, "p"); for (const [x, y] of [[11, 40], [23, 42], [25, 36], [12, 22]]) { p.put(x, y, "m"); p.put(x + 1, y, "m"); } return p.outline().rows;
+  },
+  wiedergaenger(pose, frame, back) { // im guten Anzug begraben, sein Holzkreuz hat er dabei
+    const p = wider(40, 44, 69, 5), step = gait(frame), y = frame % 2 + (pose === "stun" ? 2 : 0), suit = ["M", "c", "C"], skin = ["1", "2", "3"], lean = pose === "hit" ? 3 : pose === "wind" ? -2 : 0;
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 3 : 0; bone(p, 18 + s * 3, 27, 18 + s * 4 + step * s * 1.6, 39 - lift, 5, 4, suit); p.rect(16 + s * 4 + step * s * 1.6, 39 - lift, 6, 2, "k"); }
+    const cross = (x, y0, a) => { const c = Math.cos(a), s = Math.sin(a); bone(p, x - s * 9, y0 + c * 9, x + s * 9, y0 - c * 9, 3.2, 3.2, ["t", "T", "U"]); bone(p, x - c * 6 + s * 4, y0 - s * 6 - c * 4, x + c * 6 + s * 4, y0 + s * 6 - c * 4, 3.2, 3.2, ["t", "T", "U"]); };
+    if (pose === "walk" || pose === "stun") cross(12, 17 + y, -0.35); // auf dem Rücken
+    bone(p, 18 + lean, 15 + y, 18, 28, 12, 10, suit); p.poly([[15 + lean, 12 + y], [21 + lean, 12 + y], [18 + lean, 22 + y]], "w"); p.line(18 + lean, 13 + y, 18 + lean, 20 + y, "9"); p.put(17 + lean, 13 + y, "8"); p.put(19 + lean, 13 + y, "8"); p.rect(12 + lean, 18 + y, 2, 2, "8"); p.put(12 + lean, 17 + y, "w"); // Hemd, Schlips und eine welke Blume
+    for (let i = 0; i < 8; i++) p.put(12 + mix(i, 1, 69) * 12 + lean * 0.5, 16 + mix(i, 2, 69) * 14, i % 2 ? "T" : "n"); // Erde
+    const arm = (s, hx, hy) => { const ex = 18 + s * 9 + lean, ey = (15 + hy) / 2 + 2; bone(p, 18 + s * 6 + lean, 15 + y, ex, ey, 4.6, 4, s < 0 ? suit : ["c", "C", "p"]); bone(p, ex, ey, hx, hy, 4, 3, s < 0 ? suit : ["c", "C", "p"]); ball(p, hx, hy, 2, 2, skin, 0); };
+    arm(-1, pose === "wind" ? 9 : pose === "hit" ? 26 : 8, pose === "wind" ? 10 : pose === "hit" ? 20 : 27 + y); if (pose === "wind") cross(9, 6, 0.5);
+    const hx = 19 + lean, hy = 7 + y; ball(p, hx, hy, 5, 5.2, back ? ["3", "3", "k"] : skin, 0.2); p.poly([[hx - 5, hy - 2], [hx - 3, hy - 6], [hx + 3, hy - 6], [hx + 5, hy - 3], [hx + 1, hy - 4], [hx - 4, hy - 1]], (x, j) => (x + j) % 3 ? "X" : "v"); // streng gescheitelt
+    if (!back) { p.rect(hx - 3, hy - 1, 3, 3, "k"); p.rect(hx + 1, hy - 1, 3, 3, "k"); faceDots(p, hx - 2, hy, 4, pose === "stun"); p.rect(hx - 2, hy + 3, 5, pose === "hit" || pose === "wind" ? 3 : 1, "k"); for (const x of [-2, 0, 2]) p.put(hx + x, hy + 3, "e"); p.put(hx - 4, hy + 2, "9"); p.put(hx - 4, hy + 3, "9"); }
+    arm(1, pose === "hit" ? 36 : pose === "wind" ? 27 : 29, pose === "hit" ? 16 : pose === "wind" ? 23 : 26 + y - step); return p.outline().rows;
+  },
+  nachtwaechter(pose, frame, back) { // Laterne, Hellebarde und ein Mantel, unter dem keiner die Füße sieht
+    const p = wider(46, 60, 71, 6), step = gait(frame), y = frame % 2, coat = ["M", "c", "C"], lean = pose === "hit" ? 4 : pose === "wind" ? -3 : 0;
+    const pole = (x0, y0, x1, y1) => { bone(p, x0, y0, x1, y1, 2, 2, ["t", "T", "U"]); const a = Math.atan2(y1 - y0, x1 - x0), c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x1 + c * u - s * v, y1 + s * u + c * v]; p.poly([at(-6, 1), at(-7, 7), at(0, 8), at(1, 1)], (x, j) => (x + j) % 6 === 0 ? "w" : "J"); p.poly([at(-4, -1), at(-3, -5), at(-1, -1)], "q"); p.line(...at(0, 0), ...at(9, 0), "w"); p.line(...at(0, 1), ...at(6, 1), "q"); };
+    if (pose === "walk" || pose === "stun") pole(33, 56, 33, 9 + y);
+    for (let j = 0; j < 34; j++) { const w = 6 + j * 0.24 + (j > 28 ? mix(j, 1, 71) : 0), off = lean * (1 - j / 34) + (pose === "walk" ? Math.sin(j * 0.2 + frame * 1.57) * j * 0.03 : 0); for (let x = -w; x <= w; x++) { if (j > 31 && mix(Math.round(x) + 20, j, 3) < 0.4) continue; p.put(21 + x + off, 22 + j + (j < 12 ? y : 0), Math.abs(x) < 0.6 ? "p" : Math.sin(x * 0.9) < -0.75 ? "p" : x < -w * 0.4 ? "M" : x > w * 0.45 ? "C" : "c"); } }
+    for (const j of [24, 28, 32, 36]) p.put(23 + lean * 0.7, j + y, "G"); p.poly([[11 + lean, 23 + y], [21 + lean, 17 + y], [31 + lean, 23 + y], [33 + lean, 30 + y], [21 + lean, 27 + y], [9 + lean, 30 + y]], (x, j) => (x + j * 2) % 9 === 0 ? "p" : x < 18 + lean ? "M" : x > 26 + lean ? "C" : "c"); // Schulterkragen
+    const hx = 21 + lean, hy = 12 + y; ball(p, hx, hy, 5, 5.6, back ? ["C", "p", "p"] : ["w", "e", "E"], 0.1); p.rect(hx - 5, hy + 3, 11, 5, (x, j) => (x + j) % 5 ? "8" : "9"); // Gesicht, Schal
+    if (!back) { p.rect(hx - 3, hy - 2, 3, 3, "k"); p.rect(hx + 1, hy - 2, 3, 3, "k"); faceDots(p, hx - 2, hy - 1, 4, pose === "stun"); }
+    p.poly([[hx - 10, hy - 3], [hx - 5, hy - 5], [hx - 4, hy - 13], [hx + 5, hy - 13], [hx + 6, hy - 5], [hx + 11, hy - 3], [hx, hy - 1]], (x, j) => j === hy - 5 ? "9" : x < hx - 2 ? "M" : x > hx + 3 ? "p" : "C"); // Dreispitz
+    const lx = pose === "stun" ? 6 : 8 + (pose === "walk" ? step : 0), ly = (pose === "wind" ? 26 : pose === "stun" ? 48 : 30) + y; bone(p, 13 + lean, 24 + y, lx, ly - 4, 5, 3.6, coat); p.rect(lx - 1, ly - 4, 3, 1, "Q"); p.rect(lx - 3, ly - 2, 7, 9, (x, j) => j === 0 || j === 8 ? "W" : x === 0 || x === 6 ? "Q" : x === 3 && j > 1 && j < 6 ? "w" : "z"); p.rect(lx - 2, ly - 3, 5, 1, "W"); // Laterne
+    if (pose === "wind") { pole(14, 34, 38, 4); bone(p, 29 + lean, 24, 27, 17, 5, 4, coat); } else if (pose === "hit") { pole(16, 30, 44, 38); bone(p, 29 + lean, 25, 33, 35, 5, 4, coat); } else bone(p, 29 + lean, 24 + y, 33, 32 + y, 5, 3.6, ["c", "C", "p"]);
+    return p.outline().rows;
+  },
+});
+// Nachbarn: drei Leute mit glatten Gesichtern. Erst freundlich, dann nicht mehr
+const FOLKS = [{ hat: "mütze", coat: ["#6c7c94", "#4c5a70", "#38445a", "#28303f"], hair: ["h", "i"] }, { hat: "tuch", coat: ["#94605c", "#744446", "#583036", "#3c2028"], hair: ["Y", "f"], skirt: true }, { hat: "glatze", coat: ["#7c7c5c", "#5e5e46", "#474836", "#303226"], hair: ["J", "q"] }];
+FOLKS.forEach(({ hat, hair, skirt }, look) => {
+  FOE_ART["nachbar" + look] = (pose, frame, back) => {
+    const p = wider(30, 40, 73 + look, 5), step = gait(frame), y = frame % 2 + (pose === "stun" ? 2 : 0), coat = ["M", "c", "C"], lean = pose === "hit" ? 4 : pose === "wind" ? -2 : 0, mad = pose === "hit" || pose === "wind";
+    for (const s of [-1, 1]) { const lift = s * step > 0 ? 2 : 0; bone(p, 15 + s * 3, 26, 15 + s * 3 + step * s, 35 - lift, 4.4, 4, ["n", "U", "k"]); p.rect(13 + s * 3 + step * s, 35 - lift, 5, 2, "k"); }
+    if (skirt) p.poly([[10, 22], [20, 22], [24, 33], [6, 33]], (x, j) => j > 31 ? "e" : (x + (j >> 3)) % 4 === 0 ? "p" : x < 13 ? "c" : "C");
+    bone(p, 15 + lean, 16 + y, 15, 26, 11, 11, coat); p.line(15 + lean, 14 + y, 15, 28, "p"); if (skirt && !back) p.poly([[11 + lean * 0.5, 18 + y], [19 + lean * 0.5, 18 + y], [20, 30], [10, 30]], (x) => x < 13 ? "w" : "e"); // Schürze
+    const arm = (s, hx, hy) => { const ex = 15 + s * 8 + lean, ey = (17 + hy) / 2 + 1; bone(p, 15 + s * 5 + lean, 16 + y, ex, ey, 4.4, 4, s < 0 ? coat : ["c", "C", "p"]); bone(p, ex, ey, hx, hy, 4, 3.2, s < 0 ? coat : ["c", "C", "p"]); ball(p, hx, hy, 1.9, 1.9, ["s", "S", "S"], 0); if (mad) for (const d of [-1, 1]) p.line(hx, hy, hx + (pose === "hit" ? 4 : d * 2), hy + (pose === "hit" ? d * 2 : -4), "S"); };
+    arm(-1, pose === "hit" ? 25 : pose === "wind" ? 5 : 7, pose === "hit" ? 19 : pose === "wind" ? 7 : 26 + y + step); const hx = 15 + lean, hy = 8 + y;
+    ball(p, hx, hy, 5.2, 5.6, back ? [hair[0], hair[0], hair[1]] : ["#f0cdaa", "s", "S"], 0); if (!back) { if (mad) { p.poly([[hx - 3, hy - 3], [hx + 3, hy - 4], [hx + 4, hy + 2], [hx + 1, hy + 6], [hx - 3, hy + 4]], (x, j) => (j - hy + 9) % 3 === 0 && (x + 1) % 2 ? "w" : "x"); } else { p.line(hx - 3, hy, hx - 1, hy, "S"); p.line(hx + 2, hy, hx + 3, hy, "S"); } faceDots(p, hx - 2, hy - 1, 4, false); if (!mad) for (const x of [-2, 2]) p.put(hx + x, hy - 1, "s"); } // glattes Gesicht. Wenn sie böse werden, geht es auf
+    if (hat === "mütze") { p.poly([[hx - 6, hy - 2], [hx - 5, hy - 6], [hx, hy - 8], [hx + 5, hy - 6], [hx + 6, hy - 2]], (x, j) => j > hy - 4 ? "9" : (x + j) % 4 ? "8" : "9"); ball(p, hx, hy - 9, 2, 1.8, ["w", "e", "E"], 0); }
+    else if (hat === "tuch") { p.poly([[hx - 6, hy + 5], [hx - 6, hy - 3], [hx - 2, hy - 7], [hx + 3, hy - 7], [hx + 6, hy - 3], [hx + 6, hy + 5], [hx + 4, hy + 3], [hx + 3, hy - 3], [hx - 3, hy - 3], [hx - 4, hy + 3]], (x, j) => (x * 2 + j) % 7 === 0 ? "w" : "l"); if (back) p.rect(hx - 5, hy - 4, 11, 10, (x, j) => (x * 2 + j) % 7 === 0 ? "w" : "l"); p.rect(hx - 1, hy + 6, 3, 2, "l"); }
+    else { for (const s of [-1, 1]) p.rect(hx + s * 5 - (s < 0 ? 0 : 1), hy - 2, 2, 4, hair[0]); if (!back) p.rect(hx - 3, hy + 3, 7, mad ? 1 : 5, (x, j) => (x + j) % 3 ? hair[0] : hair[1]); }
+    arm(1, pose === "hit" ? 28 : pose === "wind" ? 24 : 23, pose === "hit" ? 15 : pose === "wind" ? 6 : 26 + y - step); return p.outline().rows;
+  };
+});
+FOE_ART.nachbar = (...pose) => FOE_ART.nachbar0(...pose);
+
+// ===== 05R-STUBENBILDER =====
+// STUBEN MALEN: was in den Häusern im Dorf herumsteht. Farben wie bei den Ruinen: M c C p = Holz, J q Q W = Stein
+Object.assign(RUIN_ART, {
+  essplatz() { // gedeckt für fünf, gegessen hat keiner
+    const p = new Painter(34, 27, 61);
+    p.rect(3, 15, 3, 10, "C"); p.rect(28, 15, 3, 10, "p"); p.rect(1, 5, 32, 13, (x, y) => y === 0 ? "w" : y > 9 ? (x % 6 === 5 || y === 12 ? "2" : "1") : x === 0 ? "w" : (x * 3 + y * 5) % 23 === 0 ? "1" : "0"); for (const x of [2, 9, 17, 24, 30]) p.put(x, 18, "1");
+    for (const [x, y] of [[4, 7], [13, 6], [22, 7], [8, 11], [18, 11]]) { p.rect(x, y, 6, 3, (i, j) => (i === 0 || i === 5) && j !== 1 ? "." : j === 2 ? "Q" : "J"); p.rect(x + 1, y + 1, 4, 1, x === 18 ? "9" : "h"); p.put(x - 1, y + 1, "q"); p.put(x + 6, y + 1, "q"); }
+    p.rect(19, 11, 2, 1, "8"); wax(p, 30, 8, 5); p.rect(29, 8, 4, 1, "Q"); return p.outline().rows;
+  },
+  einmachregal(variant) { // Gläser: 0 voll, 1 nur noch ein paar, 2 leer
+    const p = new Painter(20, 34, 62); p.rect(1, 0, 18, 33, (x, y) => x === 0 || y === 0 ? "M" : x === 17 ? "p" : x < 2 || x > 15 ? "C" : "k");
+    for (const [n, y] of [[0, 10], [1, 20], [2, 30]]) { p.rect(1, y, 18, 2, (x, j) => j ? "p" : "c");
+      for (let i = 0; i < 4; i++) { const x = 3 + i * 4, r = mix(i, n, 63); if (variant === 2 || variant === 1 && r < 0.6) continue; const [a, b] = [["8", "9"], ["Z", "f"], ["l", "d"], ["7", "8"], ["s", "S"]][Math.floor(r * 37) % 5]; p.rect(x, y - 6, 3, 6, (i, j) => j === 0 ? "J" : i === 0 && j < 3 ? "w" : (i + j * 2) % 3 ? b : a); p.rect(x, y - 7, 3, 1, "q"); if (n === 1 && i === 2) { p.rect(x, y - 4, 3, 2, "w"); p.put(x + 1, y - 4, "k"); } } }
+    return p.outline().rows;
+  },
+  wiege(frame) { // schaukelt von allein, drin liegt ein Kürbis mit Häubchen
+    const p = new Painter(26, 24, 64), s = [0, 1, 0, -1][frame % 4];
+    p.poly([[4 + s, 10], [22 + s, 10], [20, 19], [6, 19]], (x, y) => y < 12 ? "M" : x % 5 === 0 ? "p" : "c"); p.poly([[17 + s, 2], [23 + s, 4], [22 + s, 11], [16 + s, 11]], (x, y) => x > 20 ? "p" : "C"); ball(p, 13 + s, 9, 4, 3.4, ["Z", "Z", "f"], 0.2); p.put(12 + s, 9, "k"); p.put(14 + s, 9, "k"); p.line(11 + s, 11, 15 + s, 11, "k");
+    p.rect(9 + s, 5, 9, 2, "w"); p.put(9 + s, 7, "w"); p.put(17 + s, 7, "1"); p.rect(5 + s, 12, 13, 3, (x, y) => (x + y) % 4 ? "7" : "w"); p.line(3 + s, 20 - (s < 0 ? 1 : 0), 8, 21, "C"); p.line(8, 21, 18, 21, "p"); p.line(18, 21, 23 + s, 20 - (s > 0 ? 1 : 0), "C"); return p.outline().rows;
+  },
+  schrank(variant) { // 1 = offen, da hängen Mäntel. Einer hat Füße
+    const p = new Painter(26, 40, 65); p.rect(1, 3, 24, 34, (x, y) => x === 0 ? "M" : x === 23 ? "p" : "c"); p.rect(0, 1, 26, 3, (x, y) => y === 0 ? "M" : y === 2 ? "p" : "c"); p.rect(2, 36, 3, 3, "p"); p.rect(21, 36, 3, 3, "p");
+    if (!variant) { for (const x of [3, 14]) { p.frame(x, 6, 9, 28, "C"); p.rect(x + 1, 7, 7, 26, (i, j) => (i * 3 + j) % 13 === 0 ? "p" : "c"); p.frame(x + 2, 9, 5, 9, "p"); p.frame(x + 2, 21, 5, 9, "p"); } p.put(11, 20, "g"); p.put(14, 20, "g"); p.rect(12, 6, 2, 28, "k"); return p.outline().rows; }
+    p.rect(3, 6, 20, 29, "k"); p.rect(3, 8, 20, 1, "q"); for (const [x, key, dark, long] of [[4, "3", "2", 19], [9, "x", "9", 22], [14, "X", "D", 20], [18, "2", "3", 18]]) p.rect(x, 9, 4, long, (i, j) => j === 0 ? "q" : i === 0 ? key : (i + j) % 5 === 0 ? dark : key); p.rect(10, 31, 2, 4, "S"); p.rect(13, 31, 2, 4, "S"); p.rect(9, 34, 3, 1, "s"); p.rect(13, 34, 3, 1, "s");
+    return p.outline().rows;
+  },
+  hobelbank() { // hier wird ein kleiner Sarg gebaut
+    const p = new Painter(34, 28, 66); p.rect(3, 15, 3, 11, "C"); p.rect(28, 15, 3, 11, "p"); p.rect(6, 21, 22, 2, "p"); p.rect(1, 12, 32, 5, (x, y) => y === 0 ? "M" : y === 4 ? "p" : x % 9 === 8 ? "C" : "c");
+    p.poly([[7, 6], [18, 4], [24, 6], [24, 10], [18, 12], [7, 10]], (x, y) => y < 7 ? "a" : y > 9 ? "U" : "t"); p.rect(12, 7, 6, 1, "U"); p.rect(14, 6, 1, 4, "U"); p.line(27, 11, 32, 6, "J"); p.line(28, 12, 33, 7, "q"); p.rect(25, 11, 3, 2, "T"); for (const [x, y] of [[4, 26], [9, 25], [15, 26], [22, 26], [26, 25]]) p.put(x, y, "y"); return p.outline().rows;
+  },
+  kochherd(frame) { // gusseiserner Herd, im Topf dreht sich etwas
+    const p = new Painter(28, 42, 67); p.rect(18, 0, 6, 22, (x, y) => x === 0 ? "Q" : y % 8 === 7 ? "k" : "W"); p.rect(2, 20, 24, 19, (x, y) => y < 2 ? "Q" : x === 0 ? "Q" : x === 23 ? "k" : "W"); p.rect(1, 19, 26, 2, (x, y) => y ? "W" : "q"); p.rect(4, 38, 3, 3, "k"); p.rect(21, 38, 3, 3, "k");
+    p.rect(5, 26, 13, 9, "k"); p.rect(6, 27, 11, 7, (x, y) => mix(x, y + frame, 68) < 0.22 ? "z" : y > 3 ? "Z" : mix(x, y, frame + 69) < 0.5 ? "8" : "9"); for (const x of [8, 11, 14]) p.rect(x, 27, 1, 7, "k"); p.rect(20, 26, 3, 3, "q"); p.rect(20, 31, 3, 3, "q");
+    p.rect(4, 11, 12, 8, (x, y) => y === 0 ? "q" : x === 0 ? "Q" : x > 9 ? "k" : "W"); p.rect(3, 13, 1, 3, "Q"); p.rect(16, 13, 1, 3, "k"); p.rect(5, 10, 10, 2, (x, y) => (x + frame) % 5 === 0 ? "e" : "9"); if (frame % 4 === 1) { p.rect(8, 9, 3, 2, "w"); p.put(9, 9, "k"); } if (frame % 2) { p.put(6, 6, "1"); p.put(12, 4, "1"); } else { p.put(9, 6, "1"); p.put(7, 3, "1"); } return p.outline().rows;
+  },
+  ahnenbild(variant) { // Familienbild ohne ein einziges Gesicht
+    const p = new Painter(30, 22, 70 + variant); p.rect(1, 1, 28, 19, (x, y) => x === 0 || y === 0 ? "G" : x === 27 || y === 18 ? "F" : "f"); p.rect(3, 3, 24, 15, (x, y) => (x + y * 3) % 11 ? "U" : "i");
+    [[6, 9, "3"], [11, 7, "x"], [16, 8, "X"], [21, 10, "2"]].forEach(([x, y, coat], i) => { p.rect(x - 1, y + 4, 5, 18 - y - 4, coat); ball(p, x + 1.5, y + 2, 2.2, 2.6, ["s", "s", "S"], 0); p.rect(x, y - 1, 4, 1, "kTUk"[i]); if (variant === 1 && i === 3) p.rect(x - 1, y - 1, 5, 6, "k"); }); return p.outline().rows;
+  },
+});
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -3526,8 +3675,8 @@ function newWorld(newSeed) {
   const corner = { x: home.doorX - east * 7, y: home.doorY + 1 };
   roads.push({ a: gate(home), b: corner }, { a: corner, b: { x: quarry.doorX, y: quarry.doorY } });
   pit = { x: quarry.left + quarry.width / 2, y: quarry.top + quarry.height / 2, rx: quarry.width / 2 + 1.5, ry: quarry.height / 2 + 1.5 };
-  halls = HALLS.map(makeHall); inside = travel = pound = null; leftBehind.clear(); furnish();
-  placeGuardians(); placeGiants();
+  halls = HALLS.map((def, i) => makeHall(def, i)); inside = travel = pound = null; leftBehind.clear(); furnish();
+  placeGuardians(); placeLands(); placeGiants();
 }
 function laneDistance(x, y) { // Startweg: 0 und 1 = Weg, 2 = Blumenrand, 3 = Zaun
   let best = Infinity;
@@ -3585,7 +3734,7 @@ function bigRock(x, y) {
     const left = cx * 5 + Math.floor(random(cx, cy, 62) * (5 - wide)), top = cy * 4 + Math.floor(random(cx, cy, 63) * (4 - high));
     let fits = random(cx, cy, 60) < (isRocky(left, top) ? 0.5 : 0.035);
     for (let j = 0; j < high && fits; j++) for (let i = 0; i < wide && fits; i++)
-      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
+      fits = Math.min(laneDistance(left + i, top + j), roadDistance(left + i, top + j)) > 5 && !nearPlace(left + i, top + j) && !ruinAt(left + i, top + j, 1) && !giantAt(left + i, top + j) && !landAt(left + i, top + j) && groundHeight(left + i, top + j) >= 0.33;
     const content = fits && rockAt(size, left, top + high - 1); if (fits && size === 2 && random(cx, cy, 883) < 0.16) Object.assign(content, { object: content.object + "x", crack: true }); // hohl und voller Risse
     bigRocks.set(id, fits ? { left, top, wide, high, content } : null);
   }
@@ -3634,6 +3783,7 @@ function generateTile(x, y) {
     return tile;
   }
 
+  const land = landAt(x, y); if (land) { landTile(tile, x, y, land); return tile; }
   const ruin = ruinAt(x, y);
   if (ruin && (ruinTile(tile, x, y, ruin) || narrowIn(ruin, x, y))) return tile;
   const giant = giantAt(x, y);
@@ -3746,19 +3896,19 @@ function paintGround(chunk) {
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
     const tile = source(px, py), ground = tile.ground;
     let level = TEXTURES[ground][(py & 63) * TEX + (px & 63)], material = ground;
-    if (ground === "grass") {
-      if (source(px, py + 1).ground !== "grass") level = 4;          // Grashalme an der Kante
-      else if (source(px, py + 2).ground !== "grass") level = 3;
+    if (THICK[ground]) {
+      if (!THICK[source(px, py + 1).ground]) level = 4;             // Grashalme an der Kante
+      else if (!THICK[source(px, py + 2).ground]) level = 3;
     } else {
       const above = source(px, py - 1).ground, above2 = source(px, py - 3).ground;
       if (ground === "water") {
         if (above !== "water") { material = "path"; level = 0; }     // Uferkante
         else if (above2 !== "water") { material = "path"; level = 1; }
         else if (source(px - 1, py).ground !== "water" || source(px + 1, py).ground !== "water" || source(px, py + 1).ground !== "water") level = 4;
-      } else if (above === "grass") level = 0;                       // Schatten unter dem Gras
-      else if (above2 === "grass") level = 1;
+      } else if (THICK[above]) level = 0;                          // Schatten unter dem Gras
+      else if (THICK[above2]) level = 1;
     }
-    out[py * size + px] = tile.kindOf !== undefined && (material === "boards" || material === "flags") ? RUIN_KINDS[tile.kindOf].pixels[level] : ZONES[tile.zone].pixels[material][level];
+    out[py * size + px] = tile.kindOf !== undefined && (material === "boards" || material === "flags") ? RUIN_KINDS[tile.kindOf].pixels[level] : (tile.land?.look ?? ZONES[tile.zone]).pixels[material][level];
   }
   c.putImageData(data, 0, 0);
   chunk.tiles.forEach((tile, i) => {
@@ -3835,7 +3985,7 @@ function ruinField(fx, fy) {
     const pick = ruinOrder[loop(fx + fy * 6, GUARDIAN * 2)], again = zone === 3 && random(fx, fy, 804) < 0.06; // tief im Kern stehen weitere Hallen von Hütern
     ruin = again ? placeRuin(fx, fy, Math.floor(random(fx, fy, 805) * 8), GUARDIAN) : placeRuin(fx, fy, wild * 2 + pick % 2, pick >> 1);
   }
-  if (ruinFree.has(id)) ruin = null;
+  if (ruinFree.has(id) || (ruin && !guardians.has(id) && [[ruin.left, ruin.top], [ruin.right, ruin.top], [ruin.left, ruin.bottom], [ruin.right, ruin.bottom], [ruin.left + ruin.right >> 1, ruin.top + ruin.bottom >> 1]].some(([x, y]) => landAt(x, y, 3)))) ruin = null;
   if (ruinFields.size > 3000) ruinFields.clear();
   ruinFields.set(id, ruin);
   return ruin;
@@ -3932,7 +4082,7 @@ function rollLoot(table, zone) { // gibt [[Gegenstand, Menge], …] zurück
   return out;
 }
 function searchPart(x, y) { // durchsuchen oder ansehen
-  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = RUIN_KINDS[tile.ruin.kind].zone, lock = part.loot === "chest" && sealedAt(x, y), freed = !lock && !tile.ruin.cave && puzzleOf(tile.ruin)?.chest.join() === key;
+  const tile = tileAt(x, y), part = RUIN_PARTS[tile.part], key = x + "," + y, zone = tile.ruin.level ?? RUIN_KINDS[tile.ruin.kind].zone, lock = part.loot === "chest" && sealedAt(x, y), freed = !lock && !tile.ruin.cave && puzzleOf(tile.ruin)?.chest.join() === key;
   if (lock) { sound("chain"); toast(SEAL_TEXT[lock.type], 3400); return; }
   if (part.loot && !taken.has(key)) {
     taken.add(key); refreshTile(x, y); findPage(tile.ruin, part.loot); jobSearch(tile.ruin);
@@ -3941,6 +4091,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
     if (found.length) {
       for (const [id, count] of found) dropItem(id, count, x * TILE + 8, y * TILE + (part.solid ? 18 : 10), { vy: 0.5 });
       if (part.loot === "chest") { burst(x * TILE + 8, y * TILE + 8, 10, ["#ffd866", "#e89838"], 10, 0.8); chestHand(x, y); }
+      for (const run of SEARCHED) run(x, y, tile);
       save(); return;
     }
   }
@@ -3948,7 +4099,7 @@ function searchPart(x, y) { // durchsuchen oder ansehen
   if (lines) toast(lines[Math.floor(random(x, y, 843) * lines.length)], 2600);
 }
 function breakPart(x, y) { // Kiste, Urne, Stuhl zerschlagen
-  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = RUIN_KINDS[tile.ruin.kind].zone;
+  const tile = tileAt(x, y), { breaks, crumbs, after } = RUIN_PARTS[tile.part], zone = tile.ruin.level ?? RUIN_KINDS[tile.ruin.kind].zone;
   taken.add(x + "," + y); refreshTile(x, y);
   burst(x * TILE + 8, y * TILE + 10, 6, crumbs ?? (breaks === "urn" ? ["#b8a888", "#8c7c64", "#e4dcc8"] : [RUIN_WOOD[zone].M, RUIN_WOOD[zone].c, RUIN_WOOD[zone].p]), 12, 1.1);
   for (const [id, count] of rollLoot(breaks, zone)) dropItem(id, count, x * TILE + 8, y * TILE + 10);
@@ -4045,7 +4196,7 @@ let felledGiants = new Map(); // Feld → 1 = gefällt und jemand ist herausgekl
 function giantFits(x, y) { // x, y = linke untere Kachel des Stamms (3 breit, 2 tief). Ringsum Platz für Lichtung und Krone
   const cx = x + 1;
   if (groundHeight(cx, y) < 0.36 || Math.hypot(cx, y) < 30 || laneDistance(cx, y) < 11) return false;
-  for (let j = -12; j <= 6; j += 3) for (let i = -6; i <= 6; i += 3) if (ruinAt(cx + i, y + j) || nearPlace(cx + i, y + j)) return false; // die Krone darf nichts verdecken
+  for (let j = -12; j <= 6; j += 3) for (let i = -6; i <= 6; i += 3) if (ruinAt(cx + i, y + j) || nearPlace(cx + i, y + j) || landAt(cx + i, y + j, 2)) return false; // die Krone darf nichts verdecken
   if (roadDistance(cx, y) < 7.5) return false;
   for (let j = -4; j <= 6; j++) for (let i = -6; i <= 6; i++) if (Math.hypot(i / 6.6, (j + 0.5) / (j < 0 ? 4.4 : 6.4)) < 1.05 && (groundHeight(cx + i, y + j) < 0.335 || ruinAt(cx + i, y + j, 1) || laneDistance(cx + i, y + j) < 8)) return false;
   return true;
@@ -4100,6 +4251,182 @@ function giantTile(tile, x, y, giant) { // Lichtung aus Wurzeln und Laub, in der
   else if (roll < 0.62) addDecor(tile, x, y, 1 + Math.floor(r * 2.4), 0.05);
   if (roll > 0.8) add(r < 0.5 ? "leaves" : "leavesB");
 }
+
+// ===== 07D-GEGENDEN =====
+// GEGENDEN: Moor, Aschewald, Friedhof und verlassenes Dorf liegen als große Flecken im Wald. Die Welt ist dafür in Felder aus 128 x 128 Kacheln
+// geteilt, in jedem liegt höchstens eine. Von jeder Sorte steht eine sicher irgendwo, weitere nach Zufall.
+const LAND_FIELD = 128;
+const LANDS = { // near, wide = Ring um die Hütte, in dem die sichere liegt. ground = fünf Stufen je Boden wie bei den Zonen
+  moor: { title: "Moor", reach: 24, near: 78, wide: 56, step: "stepMire", names: ["Schmatzmoor", "Gluckermoor", "Blasses Moor", "Kleines Schluckauf", "Nasser Anton", "Schlürfmoor"], ground: {
+    grass: ["#26301f", "#37432a", "#445033", "#525f3c", "#74804e"], mire: ["#15120e", "#221d16", "#2d261c", "#3a3224", "#645c3c"], water: ["#0a1012", "#10181a", "#162022", "#202e2c", "#4c6458"], logs: ["#1a1410", "#3a2c20", "#523e2a", "#695138", "#8a7050"],
+    path: ["#221e18", "#322a20", "#3e3428", "#4c4030", "#685840"], soil: ["#221e18", "#322a20", "#3e3428", "#4c4030", "#685840"], gravel: ["#26281f", "#393b2f", "#46483a", "#545646", "#707260"], sand: ["#26281f", "#393b2f", "#46483a", "#545646", "#707260"] } },
+  friedhof: { title: "Friedhof", reach: 22, near: 84, wide: 60, box: [16, 14], names: ["Sankt Niemand", "Stiller Acker", "Sankt Hedwig", "Kaltes Feld", "Zur letzten Ruhe", "Sankt Ungefähr"], ground: {
+    grass: ["#1c2a2b", "#283a39", "#324645", "#3d5251", "#587066"], path: ["#2a2a32", "#42424c", "#50505b", "#5f5f6b", "#7e7e8a"], gravel: ["#2a2a32", "#42424c", "#50505b", "#5f5f6b", "#7e7e8a"], soil: ["#1e1a1c", "#2e2828", "#393132", "#463c3b", "#60524a"], sand: ["#2a2a32", "#42424c", "#50505b", "#5f5f6b", "#7e7e8a"], water: ["#0c1218", "#121a24", "#1a2430", "#24303e", "#506478"] } },
+  dorf: { title: "Dorf", reach: 27, near: 140, wide: 66, step: "stepSnow", names: ["Niemandsleben", "Ohnsorg", "Leerstedt", "Witwenhagen", "Kaltenherd", "Schweigerode", "Hungerode", "Hinterletz"], ground: {
+    snow: ["#4e5e76", "#74869f", "#8798b1", "#98a8bf", "#b6c4d6"], path: ["#3e4856", "#596473", "#687382", "#778291", "#929dab"], ice: ["#33495e", "#4a647c", "#59758d", "#6a879f", "#a4bccc"], soil: ["#2a262a", "#40393b", "#4e4545", "#5b504e", "#766862"], grass: ["#343e44", "#46535a", "#546168", "#637077", "#849498"],
+    gravel: ["#383e48", "#505864", "#5f6773", "#6e7682", "#8e96a0"], sand: ["#4e5e76", "#74869f", "#8798b1", "#98a8bf", "#b6c4d6"], water: ["#182230", "#223044", "#2c3e54", "#3a4e66", "#7c94ac"] } },
+  asche: { title: "Aschewald", reach: 25, near: 180, wide: 80, step: "stepAsh", names: ["Köhlerforst", "Schwarzer Schlag", "Rußholz", "Der alte Brand", "Funkenloh", "Kratzhals"], ground: {
+    ash: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], soil: ["#141216", "#201c21", "#2a252a", "#352e33", "#58443e"], gravel: ["#1c1a20", "#302d34", "#3c3840", "#4a464e", "#68626a"], path: ["#1e1a1c", "#2f292a", "#3b3434", "#483f3e", "#64564e"], grass: ["#282a24", "#383a2e", "#434434", "#50503e", "#6a684e"],
+    sand: ["#242227", "#36333a", "#434047", "#504c54", "#6e686e"], water: ["#140c0e", "#1e1214", "#28181a", "#362022", "#5c3430"] } },
+};
+for (const look of Object.values(LANDS)) look.pixels = Object.fromEntries(Object.entries(look.ground).map(([name, tones]) => [name, tones.map(hex => { const v = parseInt(hex.slice(1), 16); return (255 << 24 | (v & 255) << 16 | (v >> 8 & 255) << 8 | v >> 16) >>> 0; })]));
+for (const look of Object.values(LANDS)) if (look.pixels.logs) { look.pixels.logs2 = look.pixels.logs; look.ground.logs2 = look.ground.logs; }
+const THICK = { grass: true, snow: true, ash: true }; // liegt oben auf und wirft an der Kante einen Schatten
+Object.assign(TEXTURES, {
+  mire: makeTexture(720, 1.5, 46, (put, x, y, r) => { if (r < 0.5) { const w = 3 + r * 8; for (let i = 0; i < w; i++) { put(x + i, y, 1); put(x + i, y + 1, i > 0 && i < w - 1 ? 0 : 1); } put(x + 1, y + 1, 4); } else { put(x, y, 3); put(x + 1, y, 3); put(x + 1, y + 1, 1); } }),
+  ash: makeTexture(740, 0.9, 120, (put, x, y, r) => { if (r < 0.35) { put(x, y, 4); put(x + 1, y, 3); } else if (r < 0.7) { put(x, y, 1); put(x + 1, y + 1, 1); } else { put(x, y, 0); put(x + 1, y, 0); put(x + 1, y + 1, 3); } }),
+  snow: makeTexture(760, 0.8, 34, (put, x, y, r) => { if (r < 0.5) { for (let i = 0; i < 3 + r * 5; i++) put(x + i, y, 4); put(x + 1, y + 1, 1); put(x + 2, y + 1, 1); } else { put(x, y, 4); put(x + 1, y + 1, 1); } }),
+  ice: makeTexture(780, 1.2, 9, (put, x, y, r) => { for (let i = 0; i < 9 + r * 9; i++) put(x + i, y - Math.floor(i * (0.3 + r * 0.7)), i % 5 === 4 ? 3 : 4); }),
+});
+for (const [name, turned] of [["logs", false], ["logs2", true]]) { // Knüppeldamm: Stamm neben Stamm, quer zum Weg
+  const out = TEXTURES[name] = new Uint8Array(TEX * TEX);
+  for (let y = 0; y < TEX; y++) for (let x = 0; x < TEX; x++) { const a = turned ? y : x, b = turned ? x : y, log = Math.floor(a / 5.34), i = a - Math.floor(log * 5.34), r = mix(log, 3, 790); out[y * TEX + x] = i === 0 ? 0 : r < 0.1 ? 1 : i === 1 ? 4 - (mix(b >> 2, log, 791) < 0.4 ? 1 : 0) : i > 3 ? 1 : mix(b >> 1, log, 792) < 0.2 ? 1 : mix(a, b, 793) < 0.12 ? 1 : 2 + (r > 0.7 ? 1 : 0); }
+}
+
+let landFields = new Map(), sureLands = new Map(), noLands = new Set(), seenLands = new Set(); // berechnete Gegenden, sichere: Feld → [Sorte, x, y], gesperrte Felder, besuchte
+function landFits(x, y, reach, shy) { // Platz ohne Wege, Orte und Hallen von Hütern. shy = nichts verändern, was schon aufgedeckt ist
+  if (Math.hypot(x, y) < reach + 30 || laneDistance(x, y) < reach + 6 || roadDistance(x, y) < reach + 4 || places.some(p => Math.hypot(x - p.doorX, y - p.doorY) < reach + 16)) return false;
+  for (const { left, right, top, bottom } of guardHalls()) if (x > left - reach - 7 && x < right + reach + 7 && y > top - reach - 7 && y < bottom + reach + 7) return false;
+  let dry = 0; for (let a = 0; a < 12; a++) if (groundHeight(Math.round(x + Math.cos(a * 0.5236) * (reach + 4)), Math.round(y + Math.sin(a * 0.5236) * (reach + 4))) > 0.33) dry++;
+  if (dry < 8) return false;
+  if (shy) {
+    for (let j = -reach - 8; j <= reach + 8; j += 6) for (let i = -reach - 8; i <= reach + 8; i += 6) if (seenTile(x + i, y + j)) return false;
+    if ([...story.jobs.map(job => job.ruin), ...trader.holes].some(spot => spot && Math.hypot(spot.x - x, spot.y - y) < reach + 20)) return false;
+  }
+  return true;
+}
+let hallsOfGuards = { key: null, list: [] };
+function guardHalls() { if (hallsOfGuards.key !== guardians) hallsOfGuards = { key: guardians, list: [...guardians].map(([id, kind]) => placeRuin(...id.split(",").map(Number), kind, GUARDIAN)).filter(Boolean) }; return hallsOfGuards.list; }
+function placeLands(shy = false) { // der goldene Winkel tastet den ganzen Ring gleichmäßig ab
+  landFields.clear(); sureLands = new Map(); lastLand = null;
+  Object.entries(LANDS).forEach(([kind, { near, wide, reach }], salt) => {
+    const from = random(salt, 7, 910) * Math.PI * 2;
+    for (let n = 0; n < 1400; n++) {
+      const angle = from + n * 2.39996, far = near + (n * 0.618 % 1) * (wide + n * 0.08), x = Math.round(Math.cos(angle) * far), y = Math.round(Math.sin(angle) * far), id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD), i = loop(x, LAND_FIELD), j = loop(y, LAND_FIELD);
+      if (sureLands.has(id) || Math.min(i, j) < reach + 5 || Math.max(i, j) > LAND_FIELD - reach - 6 || !landFits(x, y, reach, shy)) continue;
+      sureLands.set(id, [kind, x, y]); return;
+    }
+  });
+}
+function landField(fx, fy) { // Gegend in diesem Feld oder null
+  const id = fx + "," + fy; if (landFields.has(id)) return landFields.get(id);
+  let spot = sureLands.get(id) ?? null;
+  if (!spot && !noLands.has(id) && random(fx, fy, 911) < 0.72) {
+    const kind = Object.keys(LANDS)[Math.floor(random(fx, fy, 912) * 4)], { reach } = LANDS[kind], room = LAND_FIELD - 2 * reach - 12;
+    for (let n = 0; n < 8 && !spot; n++) { const x = fx * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 913) * room), y = fy * LAND_FIELD + reach + 6 + Math.floor(random(fx * 9 + n, fy, 914) * room); if (landFits(x, y, reach, false)) spot = [kind, x, y]; }
+  }
+  const land = spot && makeLand(id, ...spot); if (landFields.size > 400) landFields.clear(); landFields.set(id, land); return land;
+}
+let lastLand = null; // zuletzt gefragtes Feld, das spart bei Tausenden Kacheln viel Zeit
+function landAt(x, y, margin = 0) {
+  if (x > FAR) return null;
+  const fx = Math.floor(x / LAND_FIELD), fy = Math.floor(y / LAND_FIELD); if (lastLand?.fx !== fx || lastLand.fy !== fy || lastLand.fields !== landFields) lastLand = { fx, fy, fields: landFields, land: landField(fx, fy) };
+  const { land } = lastLand; if (!land) return null;
+  const d = Math.hypot(x - land.x, y - land.y), { box } = land.look; if (d > land.reach + 5 + margin) return null; if (box && Math.abs(x - land.x) <= box[0] + margin && Math.abs(y - land.y) <= box[1] + margin) return land;
+  return d < land.reach + margin + (noise(x / 6, y / 6, 915) - 0.5) * 9 ? land : null;
+}
+function makeLand(id, kind, x, y) {
+  const look = LANDS[kind], [fx, fy] = id.split(",").map(Number), pick = salt => random(fx, fy, salt), land = { id, fx, fy, kind, look, x, y, reach: look.reach, level: zoneAt(depth(x, y)), blocks: [], ways: [], name: look.names[Math.floor(pick(916) * look.names.length)] };
+  const block = (art, left, bottom, wide, high, more) => { const one = { art, left: x + left, right: x + left + wide - 1, top: y + bottom - high + 1, bottom: y + bottom, ...more }; land.blocks.push(one); return one; };
+  const way = (x0, y0, x1, y1, w = 1) => land.ways.push([x + Math.min(x0, x1), y + Math.min(y0, y1), x + Math.max(x0, x1) + (y0 === y1 ? 0 : w), y + Math.max(y0, y1) + (y0 === y1 ? w : 0), y0 === y1 ? 1 : 2]);
+  LAND_PLANS[kind](land, block, way, pick); return land;
+}
+const LAND_PLANS = { // was fest an seinem Platz steht
+  moor(land, block, way, pick) {
+    block("turm", -1, -1, 3, 3, { door: [land.x, land.y - 1], gate: "moor" });
+    const end = land.reach + 2, arm = salt => [7 + Math.floor(pick(salt) * 5), (pick(salt + 10) < 0.5 ? -1 : 1) * (4 + Math.floor(pick(salt + 20) * 5))]; // vier Dämme mit je zwei Knicken
+    { const [a, b] = arm(920); way(0, 1, a, 1); way(a, 1, a, b); way(a, b, end, b); } { const [a, b] = arm(921); way(0, 1, 0, a); way(0, a, b, a); way(b, a, b, end); }
+    { const [a, b] = arm(922); way(0, 1, -a, 1); way(-a, 1, -a, b); way(-a, b, -end, b); } { const [a, b] = arm(923); way(3, 1, 3, -a); way(3, -a, 3 + b, -a); way(3 + b, -a, 3 + b, -end); }
+  },
+  asche(land, block, way, pick) {
+    block("meiler", -2, -1, 5, 4, { door: [land.x, land.y - 1], gate: "asche" });
+    const a = pick(920) < 0.5 ? -9 : 8; way(0, 0, a, 0); way(a, 0, a, land.reach); way(0, 0, -a, 0); way(-a, -land.reach, -a, 0);
+  },
+  friedhof(land, block, way) { block("mausoleum", -3, -6, 7, 5, { door: [land.x, land.y - 6], gate: "friedhof" }); way(-1, -5, -1, 14, 2); way(-14, 2, 14, 2); },
+  dorf(land, block, way, pick) {
+    block("kirche", -3, -3, 7, 5, { door: [land.x, land.y - 3], gate: "dorf", tower: [land.x - 1, land.x + 1, land.y - 10] });
+    way(-24, 0, 24, 0); way(-20, 10, 18, 10); way(-1, -2, -1, 12, 2); way(-7, 1, 7, 1, 3);
+    const flip = pick(920) < 0.5 ? 1 : 0, looks = flip ? [1, 0, 2, 3, 4, 5, 1, 0] : [3, 4, 1, 0, 5, 1, 2, 4]; let n = 0, home = 0;
+    for (const [u, v] of [[-19, -2], [-12, -2], [6, -2], [13, -2], [-18, 8], [-10, 8], [4, 8], [12, 8]]) { const look = looks[n++], { wide, high, door, shut, light } = HOUSES[look], one = block("haus" + look, u, v, wide, high, { door: [land.x + u + door, land.y + v], shut, light, windows: HOUSES[look].windows }); if (!shut) one.home = home++; }
+    for (const one of land.blocks) one.garden = !one.gate && !land.blocks.some(other => other.left > one.right && other.left < one.right + 6 && other.top <= one.bottom && other.bottom >= one.top - 1);
+  },
+};
+const landWay = ({ ways }, x, y) => { for (const [x0, y0, x1, y1, way] of ways) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return way; return 0; };
+const blockAt = ({ blocks }, x, y, margin = 0) => blocks.find(({ left, right, top, bottom, tower }) => (x >= left - margin && x <= right + margin && y >= top - margin && y <= bottom + margin) || (tower && x >= tower[0] && x <= tower[1] && y >= tower[2] && y <= bottom)) ?? null;
+
+// Was auf den einzelnen Kacheln liegt und wächst
+function landDecor(tile, x, y, ...list) { // ein Name ohne Zahl am Ende bekommt die Farben der Gegend
+  const name = list[Math.floor(random(x, y, 930) * list.length)], image = /\d$/.test(name) ? name : name + tile.land.kind, { width, height } = images[image]; tile.decor.push({ image, x: Math.floor(random(x, y, 931) * Math.max(1, TILE - width + 1)), y: Math.floor(random(x, y, 932) * Math.max(1, TILE - height + 1)) }); }
+const some = (name, x, y) => name + Math.floor(random(x, y, 8) * LAND_ART[name]); // eines der Bilder
+const grows = (tile, kind, x, y) => { tile.kind = kind; tile.object = some(kind, x, y); };
+const stands = (tile, name, x, y, deed = name) => { tile.object = some(name, x, y); tile.deed = deed; }; // steht herum und lässt sich ansehen, siehe DEEDS
+const LAND_TILES = {
+  moor(tile, x, y, land) {
+    const d = Math.hypot(x - land.x, y - land.y), r = random(x, y, 6), rim = land.reach - d, way = landWay(land, x, y);
+    if (way) { tile.ground = d > 5 && random(x >> 1, y >> 1, 933) < 0.13 ? "mire" : way === 1 ? "logs" : "logs2"; if (tile.ground !== "mire" && r > 0.96) landDecor(tile, x, y, "leaves", "twig"); return; }
+    const h = noise(x / 6.5, y / 6.5, 934) * 0.65 + noise(x / 3, y / 3, 935) * 0.35 + Math.max(0, 6 - d) * 0.09 + Math.max(0, 4 - rim) * 0.05;
+    if (h < 0.32) { tile.ground = "water"; if (h > 0.25 && r < 0.1) tile.decor.push({ image: r < 0.03 ? "lilyBloommoor" : "lilymoor", x: Math.floor(random(x, y, 9) * 5), y: 5 }); return; }
+    if (h < 0.49) { tile.ground = "mire"; if (r < 0.1) landDecor(tile, x, y, "blasen0", "blasen1", "blasen2"); else if (r < 0.16) landDecor(tile, x, y, "wollgras0", "wollgras1", "sonnentau0"); else if (r > 0.985) landDecor(tile, x, y, "bone", "skull"); else if (r > 0.95) stands(tile, "rohrkolben", x, y, null); return; }
+    const free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2);
+    if (r < 0.17 && free) grows(tile, "birke", x, y); else if (r < 0.19) stands(tile, "kannenpflanze", x, y); else if (r < 0.225) stands(tile, "rohrkolben", x, y, null); else if (r < 0.234) stands(tile, "torfstapel", x, y);
+    else if (r < 0.258) tile.item = "sonnentau"; else if (r < 0.272) tile.item = "stick"; else if (r < 0.28) tile.item = "mushroom"; else if (r < 0.7) for (let i = 0; i < 1 + r * 3; i++) landDecor(tile, x * 7 + i, y, "wollgras0", "wollgras1", "wollgras2", "wollgras3", "tuftA", "tuftC", "fernB", "sonnentau1");
+  },
+  asche(tile, x, y, land) {
+    const r = random(x, y, 6), h = noise(x / 6, y / 6, 936), way = landWay(land, x, y), vent = ventAt(land, x, y); tile.ground = way ? "path" : h < 0.32 ? "soil" : h > 0.72 ? "gravel" : "ash";
+    if (vent) { tile.vent = true; tile.ground = "soil"; tile.decor.push({ image: "glutloch0", x: 1, y: 2 }); return; }
+    if (way) { if (r < 0.1) landDecor(tile, x, y, "aschehaufen0", "aschehaufen1", "glutriss0"); return; }
+    const near = ventAt(land, x - 1, y) || ventAt(land, x + 1, y) || ventAt(land, x, y - 1), free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2) && !ventAt(land, x, y + 1) && !ventAt(land, x, y + 2);
+    if (near && r < 0.24) { tile.item = "feuerlilie"; return; }
+    if (r < 0.07 + Math.max(0, noise(x / 8, y / 8, 937) - 0.35) * 0.45) { if (free) grows(tile, "kohlbaum", x, y); return; }
+    if (r > 0.985) { Object.assign(tile, wildOre(x, y, Math.max(0, depth(x, y)))); return; }
+    if (r > 0.975) tile.item = "pebble"; else if (r > 0.965) landDecor(tile, x, y, "bone", "skull", "ribs"); else if (r > 0.86) landDecor(tile, x, y, "glutriss0", "glutriss1", "glutriss2", "glutriss3", "glutriss4"); else if (r > 0.7) landDecor(tile, x, y, "aschehaufen0", "aschehaufen1", "aschehaufen2");
+  },
+  friedhof(tile, x, y, land) {
+    const u = x - land.x, v = y - land.y, r = random(x, y, 6), wide = Math.abs(u), W = 15, H = 13, inside = wide < W && v > -H && v < H, wall = (wide === W && v >= -H && v <= H) || (wide <= W && Math.abs(v) === H), gate = v === H && wide < 2;
+    if (wall) { tile.ground = gate ? "path" : "grass"; const gap = random(x >> 1, y >> 1, 938) < 0.09; if (!gate && !(gap && wide > 3)) tile.object = "gitter"; else if (gap && !gate) landDecor(tile, x, y, "bone", "twig"); return; }
+    if (!inside) { if (gate || (wide < 2 && v > 0)) tile.ground = "path"; else if (r < 0.1) grows(tile, "eibe", x, y); else if (r < 0.13) tile.item = "stick"; else if (r < 0.5) landDecor(tile, x, y, "tuftA", "tuftB", "lilien0", "leaves", "fern"); return; }
+    if (landWay(land, x, y)) { tile.ground = "path"; if (r < 0.08) landDecor(tile, x, y, "leaves", "pebbles", "twig"); return; }
+    const spot = graveAt(land, x, y), above = graveAt(land, x, y - 1);
+    if (spot) { if (spot === "eibe") { grows(tile, "eibe", x, y); return; } stands(tile, "grab", x, y); return; }
+    if (above && above !== "eibe") { tile.ground = "soil"; tile.mound = true; tile.decor.push({ image: "huegel" + (r < 0.62 ? 0 : r < 0.93 ? 1 : 2), x: 0, y: 0 }); return; }
+    if (r < 0.05) { tile.object = "grablicht" + (r < 0.025 ? 0 : 1); tile.walk = true; tile.glow = "candle"; } else if (r < 0.12) landDecor(tile, x, y, "lilien0", "lilien1", "lilien2"); else if (r < 0.45) landDecor(tile, x, y, "tuftA", "tuftB", "leaves", "clover"); else if (r > 0.99) landDecor(tile, x, y, "bone");
+  },
+  dorf(tile, x, y, land) {
+    const u = x - land.x, v = y - land.y, r = random(x, y, 6), way = landWay(land, x, y), d = Math.hypot(u, v); tile.ground = way ? "path" : "snow";
+    if (u === 5 && v === 3) { stands(tile, "brunnen", x, y); return; }
+    if (Math.hypot((u - 20) / 4.4, (v - 5) / 2.8) < 1 + (noise(x / 2, y / 2, 939) - 0.5) * 0.4) { tile.ground = "ice"; if (r < 0.08) landDecor(tile, x, y, "eisgesicht0", "eisgesicht1"); return; } // der Dorfteich ist zugefroren
+    if (way) { if (r < 0.07) landDecor(tile, x, y, "schneehauf1", "twig", "pebbles"); else if (r > 0.992 && v > 2) stands(tile, "schneemann", x, y); return; }
+    const front = blockAt(land, x, y - 1) || blockAt(land, x, y - 2), near = blockAt(land, x, y, 1);
+    if (near) { if (!front && r < 0.16) stands(tile, r < 0.09 ? "holzstapel" : "karren", x, y); else if (r < 0.4) landDecor(tile, x, y, "schneehauf0", "schneehauf2", "halme0"); return; }
+    const bed = land.blocks.find(one => one.garden && x > one.right + 1 && x < one.right + 5 && y > one.bottom - 4 && y <= one.bottom); // Gärtchen neben dem Haus
+    if (bed) { tile.ground = "soil"; if (x === bed.right + 3 && y === bed.bottom - 1) { tile.object = "vogelscheuche0"; tile.deed = "scheuche"; } else if (r < 0.16) tile.item = "samen"; else if (r < 0.8) landDecor(tile, x, y, "halme0", "halme1", "halme2"); return; }
+    const free = !landWay(land, x, y + 1) && !landWay(land, x, y + 2) && !blockAt(land, x, y + 1, 1) && !blockAt(land, x, y + 3);
+    if (r < 0.02 + (d > 16 ? 0.15 : 0.02) && free) grows(tile, "tanne", x, y); else if (r > 0.99) stands(tile, "schneemann", x, y); else if (r > 0.984 && free) stands(tile, "waesche", x, y); else if (r > 0.976) stands(tile, "holzstapel", x, y); else if (r > 0.965) tile.item = "stick"; else if (r > 0.72) landDecor(tile, x, y, "schneehauf0", "schneehauf1", "schneehauf2", "halme1");
+  },
+};
+function ventAt(land, x, y) { // Glutlöcher: höchstens eins je 5 x 5 Kacheln
+  const cx = Math.floor(x / 5), cy = Math.floor(y / 5); if (random(cx, cy, 940) > 0.42 || x - cx * 5 !== 1 + Math.floor(random(cx, cy, 941) * 3) || y - cy * 5 !== 1 + Math.floor(random(cx, cy, 942) * 3)) return false;
+  return Math.hypot(x - land.x, y - land.y) > 7 && !landWay(land, x, y);
+}
+function graveAt(land, x, y) { // steht hier ein Grabstein oder eine Eibe?
+  const u = x - land.x, v = y - land.y, col = Math.abs(u) - 3; if (col < 0 || col % 3 || Math.abs(u) > 13 || loop(v + 12, 3) !== 2 || v < -11 || v > 10 || blockAt(land, x, y, 1) || landWay(land, x, y) || landWay(land, x, y + 1)) return null;
+  const r = random(x, y, 943); return r < 0.13 ? "eibe" : r < 0.2 ? null : "grab";
+}
+function landTile(tile, x, y, land) {
+  tile.land = land; tile.zone = Math.max(tile.zone, land.level); const one = blockAt(land, x, y);
+  if (one) { tile.object = "building"; tile.block = one; tile.ground = land.kind === "dorf" ? "snow" : land.kind === "asche" ? "ash" : "grass"; return; }
+  if (land.blocks.some(({ door }) => door && x === door[0] && y > door[1] && y < door[1] + 2)) { tile.ground = land.kind === "moor" ? "logs2" : "path"; return; } // vor Türen bleibt frei
+  LAND_TILES[land.kind](tile, x, y, land); if (tile.kind === "eibe") tile.deed = "eibe";
+  if ((tile.kind || DEEDS[tile.deed]?.gone) && taken.has("" + (tile.root ?? [x, y]))) tile.object = tile.kind = tile.deed = null;
+}
+// Der Spielstand merkt sich, wo die Gegenden liegen. Bei alten Spielständen kommen sie nur dorthin, wo noch nie jemand war.
+function setLands(data) {
+  noLands = new Set(data?.no); seenLands = new Set(data?.seen); landFields.clear(); lastLand = null;
+  if (data) sureLands = new Map(data.sure.map(([id, ...spot]) => [id, spot]));
+  else { const old = explored.size > 0; placeLands(old); if (old) for (const key of explored.keys()) { const [bx, by] = key.split(",").map(Number); if (bx * BLOCK > FAR) continue; for (const x of [bx * BLOCK, (bx + 1) * BLOCK - 1]) for (const y of [by * BLOCK, (by + 1) * BLOCK - 1]) { const id = Math.floor(x / LAND_FIELD) + "," + Math.floor(y / LAND_FIELD); if (!sureLands.has(id)) noLands.add(id); } } landFields.clear(); lastLand = null; }
+  chunks.clear(); bigRocks.clear(); ruinFields.clear(); caves.clear(); mapPaint.clear(); placeGiants(); settle(); findAllRooms();
+}
+remember("gegenden", () => ({ sure: [...sureLands].map(([id, spot]) => [id, ...spot]), no: [...noLands], seen: [...seenLands] }), setLands);
 
 // ===== BILDER =====
 // Alle Grafiken einmal vorbereiten
@@ -4184,6 +4511,184 @@ for (const [type, arts] of [["huhn", HEN_ART], ["hund", DOG_ART], ["kueken", CHI
   const eyes = []; rows.forEach((row, y) => [...row].forEach((key, x) => { if (key === "*") eyes.push([mirror ? row.length - 1 - x : x, y]); }));
   beasts[type + pose + (mirror ? "Mirror" : "")] = { image: toImage(rows, { mirror, ...withTones(BEAST_TONES[type]) }), eyes };
 }
+
+// ===== 08B-GEGENDBILDER =====
+// BILDER DER GEGENDEN: Moor, Aschewald, Friedhof und verlassenes Dorf. Gemalt wird jedes erst, wenn man es zum ersten Mal braucht.
+const later = (box, name, make) => Object.defineProperty(box, name, { configurable: true, enumerable: true, get() { const value = make(); Object.defineProperty(box, name, { value, writable: true, configurable: true, enumerable: true }); return value; } });
+const LAND_ART = {}; // Name → wie viele Bilder es davon gibt, "birke" liegt als birke0, birke1 … bei den übrigen Bildern
+function landArt(box, name, count, paint, more) { LAND_ART[name] = count; for (let v = 0; v < count; v++) later(box, name + v, () => toImage(paint(v), more)); }
+
+// Moor
+const MOOR_LEAVES = ["#a0a058", "#7c8446", "#5a6638", "#3a462e"];
+landArt(PROPS, "birke", 5, v => { // Krüppelbirke: weißer Stamm, hängende Zweige
+  const p = new Painter(40, 54, v + 210), base = 50, bark = ["w", "1", "2"], lean = [1, 5, -4, 0, 2][v], tall = [40, 36, 34, 42, 24][v], at = up => 20 + lean * (up / tall) ** 1.5;
+  for (let up = 0; up < tall; up++) { const w = Math.max(1, Math.round(5 - up / tall * 3.4)); for (let n = 0; n < w; n++) p.put(at(up) - w / 2 + n, base - up, bark[Math.min(2, Math.floor(n / w * 2.7))]); }
+  p.limb(18, base - 1, 14, base + 1, 2, 1, bark); p.limb(22, base - 1, 27, base + 1, 2, 1, bark);
+  const tips = v === 4 ? [] : [[-13, 30], [-9, 38], [3, 45], [10, 39], [15, 31], ...(v === 3 ? [[-4, 46], [7, 26]] : [])];
+  for (const [dx, up] of tips) { const x = at(up * 0.8) + dx, from = Math.max(12, up - 12); p.line(at(from), base - from, x, base - up, "2"); p.line(at(from) + 1, base - from, x + 1, base - up, "3");
+    if (v !== 2) for (let s = -3; s < 4; s++) for (let n = 0; n < 5 + mix(s + 9, dx + 40, v) * 11; n++) if (mix(s * 7 + n, dx + 50, v + 3) < 0.72) p.put(x + s + (n > 6 ? Math.sign(dx) : 0), base - up - 2 + Math.abs(s) * 0.6 + n * 1.2, MOOR_LEAVES[Math.min(3, (s > 0 ? 1 : 0) + (n > 5 ? 2 : n > 2 ? 1 : 0))]); }
+  for (let up = 4, i = 0; up < tall - 3; up += 3 + mix(i, v, 5) * 2.4, i++) { const left = i % 2; p.rect(at(up) - (left ? 2 : 0), base - up, 2 + (i % 3 === 0 ? 1 : 0), 1, "k"); if (i % 4 === 1) { p.rect(at(up) - 1, base - up - 1, 2, 2, "k"); p.put(at(up) - 1, base - up - 1, "5"); } } // schwarze Male, manche sehen aus wie Augen
+  if (v === 4) { for (const [x, up] of [[-2, 25], [0, 28], [1, 26]]) p.line(at(24) + x, base - 23, at(24) + x, base - up, "1"); p.rect(at(12) + 2, base - 13, 5, 2, "8"); p.rect(at(12) + 3, base - 11, 4, 1, "9"); } // abgebrochen, mit Baumpilz
+  return p.outline().shadow(20, base + 1, 10, 2).rows;
+});
+landArt(PROPS, "kannenpflanze", 3, v => { // fängt Mücken und Finger. 2 = zugeschnappt
+  const p = new Painter(24, 26, v + 220), skin = ["#a8b050", "#7c8c3c", "#4c6430"], jug = (x, y, h, shut) => {
+    for (let j = 0; j < h; j++) { const w = 2.2 + Math.sin(j / h * 2.6 + 0.4) * 2.3; for (let i = -w; i <= w; i++) p.put(x + i, y + j, i < -w * 0.3 ? skin[0] : i > w * 0.5 ? skin[2] : mix(i + 9, j, v) < 0.24 ? "8" : skin[1]); }
+    p.rect(x - 4, y - 1, 9, 2, (i, j) => j ? "9" : "7"); if (!shut) { p.rect(x - 2, y - 1, 5, 1, "k"); p.poly([[x + 2, y - 2], [x + 7, y - 7], [x + 1, y - 8], [x - 2, y - 5]], (a, b) => (a + b) % 4 ? "8" : "7"); for (const i of [-3, -1, 1, 3]) p.put(x + i, y + 1, "w"); } else { p.rect(x - 4, y - 3, 9, 2, (i, j) => j ? "8" : "7"); for (const i of [-3, -1, 1, 3]) p.put(x + i, y - 1, "w"); }
+  };
+  for (const [x, y] of [[2, 20], [21, 19], [5, 24], [18, 24]]) { p.line(12, 23, x, y, skin[1]); p.line(12, 24, x, y + 1, skin[2]); }
+  jug(v === 1 ? 7 : 8, 13, 10, v === 2); jug(v === 1 ? 16 : 16, v === 1 ? 9 : 11, v === 1 ? 14 : 12, v === 2); return p.outline().shadow(12, 23, 9, 2).rows;
+});
+landArt(PROPS, "rohrkolben", 3, v => { const p = new Painter(20, 28, v + 230); for (let i = 0; i < 9; i++) { const x = 3 + i * 1.8, h = 11 + mix(i, v, 1) * 12, lean = (mix(i, v, 2) - 0.5) * 5; p.line(x, 25, x + lean, 25 - h, MOOR_LEAVES[1 + i % 3]); if (i % 3 === v % 3) { p.rect(x + lean - 1, 25 - h - 1, 2, 6, a => a ? "U" : "t"); p.put(x + lean, 25 - h - 3, "Y"); p.put(x + lean, 25 - h - 2, "Y"); } } return p.outline().shadow(10, 25, 8, 1).rows; });
+landArt(PROPS, "torfstapel", 1, () => { const p = new Painter(26, 20, 4); for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - (r > 2 ? 1 : 0); i++) { const x = 2 + i * 5.6 + (r % 2) * 1.6 + (r > 2 ? 2 : 0), y = 13 - r * 3.6; p.rect(x, y, 5, 4, (a, b) => b === 0 ? "#6c5438" : a === 4 || b === 3 ? "#241a12" : mix(a + r, b + i, 8) < 0.3 ? "#3a2a1c" : "#4c3a26"); } p.rect(4, 2, 4, 1, MOOR_LEAVES[1]); return p.outline().shadow(13, 17, 12, 2).rows; });
+landArt(images, "wollgras", 4, v => { const p = new Painter(11, 10, v); for (let i = 0; i < 3 + v % 2; i++) { const x = 2 + i * 2.6, h = 4 + mix(i, v, 1) * 3; p.line(x, 9, x + (i - 1) * 0.6, 9 - h, MOOR_LEAVES[2]); p.rect(x + (i - 1) * 0.6 - 1, 8 - h - 1, 3, 2, (a, b) => a + b ? "1" : "w"); p.put(x + (i - 1) * 0.6, 8 - h + 1, "2"); } return p.rows; });
+landArt(images, "sonnentau", 2, v => { const p = new Painter(9, 6, v); for (const [x, y] of [[1, 2], [4, 0], [7, 2], [2, 4], [6, 4]]) { p.line(4, 4, x, y, "#5a6638"); p.put(x, y, "8"); p.put(x, y - 1 < 0 ? 0 : y - 1, "7"); if (v) p.put(x + 1, y, "w"); } return p.rows; });
+landArt(images, "blasen", 3, v => { const p = new Painter(10, 7, v), c = ["#5c5638", "#8c8658", "#1f1b14"]; for (const [x, y, r] of [[[2, 3, 2], [7, 2, 1]], [[4, 3, 2], [8, 5, 1]], [[2, 2, 1], [6, 4, 2]]][v]) { for (let a = 0; a < 6.3; a += 0.4) p.put(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, a > 3.2 && a < 5.4 ? c[1] : c[0]); if (r > 1) p.put(x, y, c[2]); } return p.rows; });
+
+// Aschewald
+const CHAR = ["#4c4648", "#2c282c", "#1a171b"], EMBER = ["#ffd866", "#ff8a30", "#c8401c"];
+landArt(PROPS, "kohlbaum", 7, v => { // verbrannter Stamm, in den Rissen glüht es noch
+  const p = new Painter(44, 56, v + 240), base = 52, tall = [38, 30, 44, 18, 40, 34, 26][v], lean = [0, 4, -2, 0, -5, 2, 6][v], limb = (...a) => p.limb(...a, CHAR), w = v === 2 ? 9 : 7;
+  limb(22, base, 22 + lean, base - tall, w, v === 3 ? 6 : 3); limb(19, base - 3, 13, base + 1, 3, 1); limb(25, base - 3, 32, base + 1, 3, 1);
+  if (v !== 3) for (const [i, [dx, up]] of [[-12, 34], [11, 38], [-8, 46], [15, 28], [6, 48]].entries()) { if (up > tall + 9 || mix(i, v, 9) < 0.18) continue; const from = up * 0.62, x = 22 + lean * from / tall; limb(x, base - from, 22 + lean + dx, base - up, 3, 1); limb(22 + lean + dx * 0.7, base - up + 3, 22 + lean + dx * 1.3, base - up - 3 + i, 1, 1); }
+  for (let i = -3; i < 4; i++) p.put(22 + lean + i * 0.8, base - tall - (i & 1 ? 2 : 0), CHAR[1]); // Splitter oben
+  if (v % 3 !== 1) for (let up = 4, x = 21; up < tall * 0.7; up++) { x += (mix(up, v, 3) - 0.5) * 1.6; x = Math.max(20, Math.min(24, x)); if (mix(up >> 1, v, 4) < 0.6) { p.put(x + lean * up / tall, base - up, EMBER[mix(up, v, 6) < 0.35 ? 0 : 1]); p.put(x + 1 + lean * up / tall, base - up, EMBER[2]); } }
+  if (v === 2) { p.rect(20, base - 22, 5, 7, "k"); p.put(21, base - 19, EMBER[1]); p.put(23, base - 19, EMBER[1]); }
+  return p.outline().shadow(22, base + 1, 11, 2).rows;
+});
+landArt(images, "aschehaufen", 3, v => { const p = new Painter(13, 7, v), w = [6, 4, 5][v]; for (let y = 0; y < 6; y++) for (let x = -w; x <= w; x++) if (Math.abs(x) < w * (y + 1.4) / 6.4 + mix(x + 9, y, v) * 0.8) p.put(6 + x, y, y < 2 || x < -w * 0.4 && y < 4 ? "#a09aa0" : x > w * 0.4 ? "#545058" : "#77727a"); return p.rows; });
+landArt(images, "glutriss", 5, v => { const p = new Painter(14, 10, v); let x = 1, y = 2 + mix(v, 1, 7) * 5; for (let i = 0; i < 13; i++) { p.put(x, y - 1, "#141012"); p.put(x, y, EMBER[mix(i, v, 8) < 0.3 ? 0 : 1]); p.put(x, y + 1, EMBER[2]); if (i === 6) { p.put(x + 1, y + 2, EMBER[2]); p.put(x + 2, y + 3, EMBER[1]); } x++; y += Math.round((mix(i, v, 9) - 0.5) * 2.4); y = Math.max(1, Math.min(8, y)); } return p.rows; });
+landArt(images, "glutloch", 2, v => { const p = new Painter(15, 12, v); for (let y = -5; y <= 5; y++) for (let x = -7; x <= 7; x++) { const d = Math.hypot(x / 7.2, y / 5.4) + (mix(x + 9, y + 9, 4) - 0.5) * 0.16; if (d < 1) p.put(7 + x, 6 + y, d > 0.78 ? y < 0 ? "#0e0a0c" : "#5c4c48" : d > 0.55 ? v ? EMBER[2] : "#2a1414" : v ? d < 0.28 ? EMBER[0] : EMBER[1] : d < 0.3 ? EMBER[2] : "#5c1c14"); } return p.rows; });
+function paintMeiler() { // Kohlenmeiler: ein Hügel aus Erde, unter dem es seit Jahren schwelt
+  const p = new Painter(88, 70, 5), cx = 44, base = 65, earth = ["#5a4c48", "#453a3a", "#332a2c", "#221c20"];
+  for (let y = 0; y < 52; y++) { const w = 38 * Math.sqrt(1 - ((52 - y) / 54) ** 2.4) + mix(y >> 1, 3, 6) * 1.6; for (let x = -w; x <= w; x++) { const lump = mix((x + 60) >> 2, y >> 2, 12), light = 1.4 + x / w * 1.3 + (y / 52 - 0.4) * 0.9 + (lump - 0.5) * 1.5; p.put(cx + x, base - 51 + y, earth[Math.max(0, Math.min(3, Math.round(light)))]); } }
+  for (let i = 0; i < 9; i++) { const x = cx - 34 + i * 8.4, h = 10 + mix(i, 2, 3) * 8; p.limb(x, base, x + (i - 4) * -0.7, base - h, 5, 4, CHAR); p.rect(x - 2, base - h - 1, 4, 2, "#5c4c48"); } // Scheite am Fuß
+  p.rect(cx - 6, base - 53, 12, 5, (x, y) => y < 2 ? EMBER[x % 3 ? 1 : 0] : "k"); p.rect(cx - 8, base - 50, 16, 2, "#221c20"); // Loch im Dach
+  for (const [x, up] of [[-22, 26], [15, 34], [-8, 38], [26, 18], [4, 20]]) { p.rect(cx + x, base - up, 4, 3, "k"); p.put(cx + x + 1, base - up + 1, EMBER[1]); p.put(cx + x + 2, base - up + 1, EMBER[0]); } // Zuglöcher
+  p.poly([[cx - 7, base], [cx - 7, base - 14], [cx - 3, base - 19], [cx + 4, base - 19], [cx + 8, base - 14], [cx + 8, base]], "k"); p.rect(cx - 6, base - 13, 14, 13, (x, y) => (x + y) % 5 === 0 ? "#2c282c" : x % 4 === 3 ? "k" : "#3a2e2c"); p.rect(cx - 6, base - 9, 14, 1, "Q"); p.rect(cx - 6, base - 4, 14, 1, "Q"); for (const [x, y] of [[-3, 11], [2, 7], [4, 2], [-2, 2]]) p.put(cx + x, base - y, EMBER[1]); // Luke aus Eisen und Bohlen
+  return p.outline().shadow(cx, base + 1, 40, 3).rows;
+}
+
+// Friedhof
+const YEW = ["#4c6c50", "#34523e", "#223c30", "#142822"];
+landArt(PROPS, "eibe", 4, v => { // Eibe: dunkel, dicht, mit roten Beeren
+  const p = new Painter(42, 60, v + 250), base = 56, wide = [15, 17, 12, 16][v], tall = [42, 38, 48, 34][v]; p.limb(21, base, 21, base - 14, v === 1 ? 10 : 7, 6, ["6", "X", "k"]); p.limb(17, base - 2, 12, base + 1, 3, 1, ["6", "X", "k"]); p.limb(25, base - 2, 30, base + 1, 3, 1, ["6", "X", "k"]);
+  for (let i = 0; i < 6; i++) { const t = i / 5, w = wide * (1 - t * 0.72); p.foliage(Math.round(21 + (mix(i, v, 1) - 0.5) * 5), Math.round(base - 14 - t * (tall - 12)), Math.max(4, Math.round(w)), 7, YEW); }
+  for (let i = 0; i < 15; i++) { const x = Math.floor(21 + (mix(i, v, 2) - 0.5) * wide * 1.8), y = Math.floor(base - 10 - mix(i, v, 3) * (tall - 8)); if (YEW.includes(p.rows[y]?.[x])) p.put(x, y, i % 3 ? "8" : "7"); }
+  if (v === 3) { p.rect(18, base - 12, 6, 8, "k"); p.put(20, base - 9, "w"); p.put(22, base - 9, "w"); }
+  return p.outline().shadow(21, base + 1, 12, 2).rows;
+});
+const GRAVES = 10;
+landArt(PROPS, "grab", GRAVES, v => {
+  const p = new Painter(22, 28, v + 260), stone = (x, y) => mix(x >> 1, y >> 1, v + 9) < 0.16 ? "Q" : x < 3 ? "J" : x > 9 ? "Q" : "q", script = (x, y, w, n) => { for (let i = 0; i < n; i++) p.rect(x + (i === n - 1 ? 1 : 0), y + i * 2, w - (i === n - 1 ? 2 : 0), 1, i % 2 ? "W" : "Q"); }, moss = (...list) => { for (const [x, y] of list) { p.put(x, y, "m"); p.put(x + 1, y, "#3e5c34"); } };
+  const slab = (x, y, w, h) => { p.rect(x, y + 3, w, h - 3, stone); p.rect(x + 1, y + 1, w - 2, 2, (a, b) => b ? "q" : "J"); p.rect(x + 3, y, w - 6, 1, "J"); };
+  if (v === 0) { p.rect(9, 3, 4, 20, stone); p.rect(5, 8, 12, 4, (x, y) => y ? x > 8 ? "Q" : "q" : "J"); p.rect(6, 22, 10, 3, (x, y) => y ? "Q" : "q"); moss([6, 21], [9, 14], [12, 23]); }
+  else if (v === 1) { slab(5, 5, 13, 20); script(8, 10, 7, 4); moss([5, 23], [15, 21], [6, 8]); }
+  else if (v === 2) { p.rect(10, 4, 3, 21, i => "tTU"[i]); p.rect(5, 9, 13, 3, (x, y) => "tTU"[y]); p.put(6, 8, "Q"); p.rect(8, 9, 5, 2, "Y"); p.line(9, 13, 14, 6, "y"); }
+  else if (v === 3) { p.poly([[5, 25], [5, 13], [9, 11], [11, 15], [14, 12], [18, 17], [18, 25]], (x, y) => stone(x - 5, y)); p.rect(1, 22, 7, 4, (x, y) => y ? "Q" : "J"); script(8, 18, 7, 3); moss([14, 24], [5, 20]); }
+  else if (v === 4) { p.poly([[7, 24], [8.5, 4], [11, 1], [13.5, 4], [15, 24]], (x) => x < 9 ? "J" : x > 13 ? "Q" : "q"); p.rect(5, 22, 13, 4, (x, y) => y ? "Q" : "J"); script(9, 11, 4, 3); }
+  else if (v === 5) { p.rect(7, 19, 9, 7, stone); ball(p, 11.5, 8, 2.6, 2.6, ["J", "q", "Q"], 0); p.poly([[9, 10], [14, 10], [16, 19], [7, 19]], (x) => x < 10 ? "J" : x > 13 ? "Q" : "q"); p.poly([[8, 11], [2, 6], [3, 14], [8, 17]], (x, y) => y % 3 ? "q" : "J"); p.poly([[15, 11], [20, 6], [19, 14], [15, 17]], (x, y) => y % 3 ? "Q" : "q"); p.rect(10, 13, 3, 3, "J"); }
+  else if (v === 6) { slab(2, 7, 9, 18); slab(12, 7, 9, 18); script(4, 12, 5, 3); script(14, 12, 5, 3); p.rect(10, 15, 3, 2, "J"); }
+  else if (v === 7) { p.rect(10, 5, 2, 20, i => i ? "W" : "Q"); p.rect(5, 10, 12, 2, (x, y) => y ? "W" : "Q"); for (const [x, y] of [[10.5, 4], [4, 10.5], [17, 10.5]]) for (const [a, b] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) p.put(x + a, y + b, "Q"); for (let a = 0; a < 6.3; a += 0.4) p.put(10.5 + Math.cos(a) * 4, 10.5 + Math.sin(a) * 4, "W"); p.rect(7, 23, 8, 3, "q"); }
+  else if (v === 8) { p.poly([[4, 25], [7, 7], [11, 4], [17, 6], [17, 25]], (x, y) => stone(x - 5, y)); script(9, 11, 6, 4); moss([5, 22], [6, 18], [15, 23], [14, 7], [8, 7]); }
+  else { p.rect(6, 18, 11, 8, stone); p.poly([[3, 17], [4, 11], [11, 13], [18, 11], [19, 17], [11, 19]], (x, y) => x === 11 ? "Q" : y > 16 ? "Q" : "w"); for (const y of [13, 15]) { p.rect(5, y, 5, 1, "J"); p.rect(13, y, 5, 1, "J"); } }
+  return p.outline().shadow(11, 25, 8, 2).rows;
+});
+landArt(images, "huegel", 3, v => { const p = new Painter(15, 13, v); for (let y = 0; y < 13; y++) for (let x = 0; x < 15; x++) { const d = Math.hypot((x - 7) / 6.6, (y - 5.5) / 7); if (d < 1 && mix(x, y, v) > 0.08) p.put(x, y, d > 0.86 ? "#1e1a1c" : x < 5 ? "#5c5048" : x > 9 ? "#2e282a" : mix(x >> 1, y >> 1, v + 2) < 0.3 ? "#3a3234" : "#483e3e"); } if (v === 1) for (const [x, y] of [[4, 4], [8, 7], [10, 3]]) { p.put(x, y, "w"); p.put(x + 1, y, "1"); p.put(x, y + 1, "d"); } if (v === 2) { p.rect(4, 3, 7, 6, (x, y) => x === 0 || y === 0 || x === 6 || y === 5 ? "#5c5048" : "#0e0a0c"); p.put(6, 5, "w"); p.put(9, 6, "w"); } return p.rows; });
+landArt(images, "lilien", 3, v => { const p = new Painter(10, 11, v); for (let i = 0; i < 3; i++) { const x = 2 + i * 3, h = 5 + (i + v) % 3; p.line(x, 10, x, 10 - h, "#34523e"); p.put(x + 1, 9 - (h >> 1), "#4c6c50"); p.rect(x - 1, 9 - h, 3, 2, (a, b) => b ? "1" : a === 1 ? "." : "w"); p.put(x, 9 - h + 1, "z"); } return p.rows; });
+landArt(PROPS, "grablicht", 2, v => { const p = new Painter(6, 9); p.rect(1, 3, 4, 5, (x, y) => x === 0 ? "7" : x === 3 ? "9" : y < 2 ? "8" : "R"); p.rect(1, 2, 4, 1, "G"); p.put(2, v ? 0 : 1, "z"); p.put(3, 1, "Z"); p.rect(1, 8, 4, 1, "k"); return p.rows; });
+for (let mask = 0; mask < 16; mask++) later(images, "gitter" + mask, () => { // Eisenzaun, verbindet sich mit den Nachbarn: 1 oben, 2 rechts, 4 unten, 8 links
+  const p = new Painter(16, 28), n = mask & 1, e = mask & 2, s = mask & 4, w = mask & 8, upright = !e && !w;
+  if (upright) { for (const y of [s ? 10 : 10, 18]) p.rect(7, y, 2, 10, x => x ? "W" : "Q"); if (n) p.rect(7, 4, 2, 8, x => x ? "W" : "Q"); }
+  else { for (const y of [11, 20]) { if (w) p.rect(0, y, 8, 2, (x, j) => j ? "W" : "Q"); if (e) p.rect(8, y, 8, 2, (x, j) => j ? "W" : "Q"); } for (const x of [1, 5, 10, 14]) if (x < 8 ? w : e) { p.rect(x, 7, 1, 17, "Q"); p.put(x, 6, "q"); p.put(x - 1, 8, "W"); p.put(x + 1, 8, "W"); } }
+  if (!(e && w) || n || s) { p.rect(6, 5, 4, 20, x => x === 0 ? "q" : x === 3 ? "W" : "Q"); ball(p, 7.5, 4, 2, 2, ["J", "q", "Q"], 0); }
+  return toImage(p.outline().shadow(8, 25, 6, 1).rows);
+});
+function paintMausoleum() { // sieben Kacheln breit, die Tür steht einen Spalt offen
+  const wide = 7 * 16 + 10, high = 100, p = new Painter(wide, high, 9), cx = wide / 2, base = high - 5, block = (x, y) => { const row = y >> 3, at = x + (row % 2) * 7; return y % 8 === 7 || at % 14 === 13 ? "W" : y % 8 === 0 ? "J" : mix(Math.floor(at / 14), row, 5) < 0.3 ? "Q" : "q"; };
+  p.rect(6, 40, wide - 12, base - 44, block); p.rect(2, base - 5, wide - 4, 5, (x, y) => y === 0 ? "J" : y < 3 ? "q" : "Q"); // Mauer und Stufe
+  p.poly([[1, 41], [cx, 8], [wide - 1, 41]], (x, y) => y > 37 ? "Q" : Math.abs(x - cx) > (y - 8) * 1.86 - 5 ? "J" : mix(x >> 2, y >> 2, 3) < 0.2 ? "Q" : "q"); p.rect(0, 39, wide, 5, (x, y) => y === 0 ? "J" : y === 4 ? "W" : "q"); // Giebel
+  ball(p, cx, 28, 7, 7, ["w", "e", "E"], 0); p.rect(cx - 4, 33, 8, 4, (x) => x % 2 ? "e" : "k"); p.rect(cx - 5, 26, 4, 4, "k"); p.rect(cx + 1, 26, 4, 4, "k"); p.rect(cx - 1, 31, 2, 2, "k"); // Schädel im Giebel
+  for (const x of [10, 28, wide - 40, wide - 22]) { p.rect(x, 46, 11, base - 53, (i) => i < 2 ? "J" : i === 5 || i > 8 ? "Q" : i > 6 ? "Q" : "q"); p.rect(x - 2, 43, 15, 4, (i, j) => j ? "q" : "J"); p.rect(x - 2, base - 8, 15, 4, (i, j) => j ? "Q" : "J"); } // Säulen
+  p.rect(cx - 11, 52, 22, base - 56, "W"); p.rect(cx - 9, 54, 18, base - 58, (x, y) => x === 8 || x === 9 ? "k" : y % 11 === 0 ? "6" : (x + y) % 7 === 0 ? "#2c3a3c" : x % 4 === 0 ? "#465658" : "#384648"); p.rect(cx - 1, 54, 3, base - 58, "k"); ball(p, cx + 5, 74, 2, 2, ["G", "f", "F"], 0); ball(p, cx - 5, 74, 2, 2, ["G", "f", "F"], 0);
+  for (let i = 0; i < 46; i++) { const side = i % 2 ? 1 : -1, x = cx + side * (wide / 2 - 7 - mix(i, 1, 4) * 17 * (1 - i / 60)), y = 44 + mix(i, 2, 4) * 46; p.put(x, y, i % 3 ? "#34523e" : "#4c6c50"); p.put(x + 1, y, "#223c30"); p.put(x, y + 1, "#223c30"); } // Efeu
+  p.line(20, 58, 24, 66, "W"); p.line(24, 66, 21, 74, "W"); p.line(wide - 20, 48, wide - 25, 60, "W"); return p.outline().rows;
+}
+
+// Dorf
+const SNOW = ["#eef4fa", "#c8d6e6", "#9cb0c8", "#7488a4"];
+function snowOn(p, most, salt, edge = 0) { // legt Schnee auf alles, was oben liegt
+  for (let x = 0; x < p.width; x++) { const y = p.rows.findIndex(row => row[x] !== "."); if (y < 0) continue; const n = Math.round(most * (0.45 + 0.55 * Math.sin(x * 0.23 + salt) ** 2) + mix(x >> 1, salt, 3) * 1.6); for (let i = -1; i < n; i++) if (y + i >= 0 && (i < 0 || p.rows[y + i][x] !== ".")) p.rows[y + i][x] = i < 1 ? SNOW[0] : i < n - 1 ? SNOW[1] : SNOW[edge ? 3 : 2]; }
+  return p;
+}
+const HOUSES = [ // Breite, Höhe in Kacheln, Tür, Fenster, Farbe vom Dach, light = da brennt Licht
+  { wide: 4, high: 4, door: 1, windows: [2.9], roof: ["#54606c", "#3e4854", "#2c343e"], wall: ["#a49a88", "#847a6a"], shut: true }, { wide: 5, high: 4, door: 2, windows: [0.4, 3.6], roof: ["#6c4a44", "#523634", "#3a2628"], wall: ["#b0a48c", "#8c806c"] },
+  { wide: 5, high: 5, door: 3, windows: [0.5, 1.8], roof: ["#4c5a50", "#38443c", "#28322c"], wall: ["#8c8a94", "#6c6a76"], light: true }, { wide: 6, high: 4, door: 2, windows: [0.4, 3.6, 4.8], roof: ["#5c5264", "#443c4c", "#302a38"], wall: ["#a08c78", "#7e6c5c"] },
+  { wide: 4, high: 5, door: 2, windows: [0.5], roof: ["#64503c", "#4a3a2c", "#342820"], wall: ["#98948c", "#76726c"] }, { wide: 6, high: 5, door: 3, windows: [0.4, 1.7, 4.7], roof: ["#5a4448", "#433236", "#2f2327"], wall: ["#aca08c", "#887c6a"], shut: true },
+];
+function paintHouse(look) { // wie die Hütte, nur verfallen: Risse, Bretter vor den Fenstern, Schnee auf dem Dach
+  const { wide, high, door, windows, roof, wall, shut, light } = HOUSES[look], width = wide * 16 + 8, height = high * 16 + 14, p = new Painter(width, height, look + 20), top = height - 27, r = (n, m = 1) => mix(look, n, 77) * m;
+  p.rect(5, top, width - 10, 26, (x, y) => y > 21 ? (x + (y > 23 ? 3 : 0)) % 7 === 0 ? "W" : mix(x >> 2, y >> 1, 4) < 0.4 ? "q" : "Q" : y < 6 ? "U" : x < 3 || x > width - 14 || x % 26 < 2 ? x % 2 ? "U" : "T" : mix(x, y, 6) < 0.1 || y < 8 ? wall[1] : wall[0]);
+  for (let i = 0; i < 3; i++) { let x = 12 + r(i, width - 28), y = top + 7; for (let n = 0; n < 7 + r(i + 5, 7); n++) { p.put(x, y + n, "#4a4440"); x += (mix(i, n, look) - 0.5) * 2; } } // Risse
+  p.poly([[width - 22, top + 21], [width - 21, top + 14], [width - 15, top + 12], [width - 12, top + 21]], (x, y) => (x + y) % 4 ? "#6a5a4c" : "#54463c"); // hier ist der Putz ab
+  windows.forEach((at, i) => { const x = 4 + at * 16 + 2, y = top + 8, lit = light && i === 0; p.rect(x - 2, y - 1, 15, 11, "U"); p.rect(x + 1, y, 9, 8, (a, b) => a === 4 || b === 3 ? "U" : lit ? a + b < 5 ? "z" : "Z" : a + b < 4 ? "#3a465a" : "#1a2030"); if (!lit && (i + look) % 2) { p.line(x - 1, y + 1, x + 11, y + 5, "t"); p.line(x - 1, y + 2, x + 11, y + 6, "T"); p.line(x - 1, y + 7, x + 11, y + 3, "t"); p.line(x - 1, y + 8, x + 11, y + 4, "U"); } p.rect(x - 2, y + 9, 15, 2, (a, b) => b ? "U" : SNOW[1]); });
+  const dx = 4 + door * 16 + 8; p.rect(dx - 7, top + 6, 14, 20, "U"); p.rect(dx - 5, top + 8, 10, 18, (x, y) => x > 7 && !shut ? "k" : x % 3 === 2 ? "U" : y === 5 || y === 12 ? "W" : x < 5 ? "#6c5440" : "#54402f"); p.put(dx + 1, top + 17, "Q"); if (shut) { p.line(dx - 7, top + 12, dx + 6, top + 15, "t"); p.line(dx - 7, top + 13, dx + 6, top + 16, "T"); }
+  const cx = width - 24, roofTop = 11, roofHigh = top + 5 - roofTop; p.rect(cx, 1, 10, 18, (i, j) => j < 2 ? "q" : j % 4 === 3 || (i + (j >> 2) * 3) % 6 === 0 ? "W" : "Q");
+  const holes = [[r(20, 0.5) + 0.12, 0.55 + r(21, 0.2), 6 + r(22, 3)], ...(look % 2 ? [[0.62, 0.7, 5]] : [])];
+  for (let y = 0; y < roofHigh; y++) { const inset = Math.round((1 - y / roofHigh) * 7), row = Math.floor(y / 5), line = y % 5; for (let x = 1 + inset; x < width - 1 - inset; x++) { const column = Math.floor((x + (row % 2) * 4) / 8), gap = (x + (row % 2) * 4) % 8 === 0, tone = mix(column, row, look + 3); if (holes.some(([hx, hy, size]) => Math.hypot(x - hx * width, (y - hy * roofHigh) * 1.3) < size + (mix(x, y, 5) - 0.5) * 2)) { p.put(x, roofTop + y, (x - 2) % 9 < 2 ? "U" : "k"); continue; } p.put(x, roofTop + y, line === 4 || (gap && line > 0) || tone > 0.94 ? roof[2] : tone < 0.35 || y < 2 ? roof[1] : roof[0]); } }
+  p.outline(); return snowOn(p, 9, look, 1).rows;
+}
+function paintChapel() { // Dorfkirche. Die Turmuhr hat keine Zeiger mehr
+  const p = new Painter(122, 132, 31), base = 128, stone = (x, y) => { const row = y >> 2, at = x + (row % 2) * 4; return y % 4 === 3 || at % 9 === 8 ? "#5c5a68" : mix(Math.floor(at / 9), row, 6) < 0.3 ? "#7c7a88" : "#918f9c"; };
+  p.rect(8, 84, 108, 43, stone); p.poly([[2, 88], [18, 56], [106, 56], [120, 88]], (x, y) => y % 6 === 5 || (x + (Math.floor(y / 6) % 2) * 5) % 10 === 0 ? "#2c343e" : mix(x >> 3, Math.floor(y / 6), 8) < 0.35 ? "#3e4854" : "#4c5866"); // Schiff
+  p.rect(44, 34, 34, 93, (x, y) => x < 2 ? "J" : x > 31 ? "#5c5a68" : stone(x, y)); p.poly([[40, 36], [61, 2], [82, 36]], (x, y) => y % 5 === 4 ? "#2c343e" : x < 60 ? "#56626e" : "#3e4854"); p.rect(60, 0, 2, 8, "G"); p.rect(57, 2, 8, 2, "G"); // Turm mit Kreuz
+  ball(p, 61, 50, 9, 9, ["w", "e", "E"], 0); for (let i = 0; i < 12; i++) p.put(61 + Math.sin(i * 0.5236) * 7, 50 - Math.cos(i * 0.5236) * 7, "k"); p.put(61, 50, "k"); p.put(60, 50, "k"); // Uhr ohne Zeiger
+  p.rect(54, 66, 14, 12, "k"); p.rect(56, 68, 10, 8, (x, y) => y < 6 && x > 1 && x < 8 ? x < 4 ? "#a87020" : "#684218" : "k"); p.rect(54, 78, 14, 2, "J"); // Glocke
+  p.poly([[51, 126], [51, 104], [55, 97], [61, 94], [67, 97], [71, 104], [71, 126]], "#45455a"); p.poly([[53, 126], [53, 105], [57, 99], [61, 97], [65, 99], [69, 105], [69, 126]], (x, y) => x === 61 ? "k" : y === 108 || y === 118 ? "W" : x % 4 === 1 ? "U" : x < 61 ? "#6c5440" : "#54402f"); p.put(59, 113, "G"); p.put(63, 113, "G"); // Tor
+  for (const x of [18, 32, 86, 100]) { p.poly([[x - 4, 116], [x - 4, 100], [x, 94], [x + 4, 100], [x + 4, 116]], "W"); p.poly([[x - 3, 115], [x - 3, 101], [x, 96], [x + 3, 101], [x + 3, 115]], (a, b) => a === x || b === 106 ? "W" : (a + b) % 5 === 0 ? "#6c3a5a" : (a * 3 + b) % 7 === 0 ? "#3a5a6c" : "#1e2438"); }
+  p.outline(); return snowOn(p, 8, 3, 1).rows;
+}
+landArt(PROPS, "schneemann", 3, v => { // 0 = von vorne, 1 = mit Zylinder, 2 = von hinten
+  const p = new Painter(24, 32, v + 270), tones = [SNOW[0], SNOW[1], SNOW[2]]; p.limb(5, 17, 0, 10, 1, 1, ["T", "T", "U"]); p.limb(18, 17, 23, 11, 1, 1, ["T", "T", "U"]); ball(p, 12, 24, 8, 6, tones, 0.2); ball(p, 12, 16, 6, 5, tones, 0.2); ball(p, 12, 8, 4.6, 4.4, tones, 0.1);
+  if (v < 2) { p.put(10, 7, "k"); p.put(14, 7, "k"); p.put(10, 8, "k"); p.put(14, 8, "k"); for (const [x, y] of [[9, 10], [10, 11], [12, 11], [14, 11], [15, 10]]) p.put(x, y, "w"); if (v) { p.rect(12, 9, 4, 1, "Z"); } else p.put(12, 9, "8"); for (const y of [15, 18]) p.put(12, y, "k"); }
+  p.rect(7, 12, 10, 2, (x, y) => (x + y) % 4 < 2 ? "8" : "9"); p.rect(15, 13, 2, 6, (x, y) => y % 3 ? "8" : "9"); if (v === 1) { p.rect(7, 3, 11, 2, "v"); p.rect(9, -1, 7, 5, x => x < 2 ? "u" : "v"); p.rect(9, 2, 7, 1, "8"); } return p.outline().shadow(12, 29, 9, 2).rows;
+});
+landArt(PROPS, "holzstapel", 2, v => { const p = new Painter(28, 22, v + 280); for (let r = 0; r < 4; r++) for (let i = 0; i < 5 - (r > 2 ? 1 : 0); i++) { const x = 3.5 + i * 5 + (r % 2) * 2.4, y = 17 - r * 4; if (x > 25) continue; ball(p, x, y, 2.6, 2.4, ["y", "Y", "T"], 0); p.put(x, y, "T"); } p.outline(); return snowOn(p, 3, v).shadow(14, 20, 12, 1).rows; });
+landArt(PROPS, "karren", 1, () => { const p = new Painter(36, 28, 5), wheel = (x, y) => { for (let a = 0; a < 6.3; a += 0.16) { p.put(x + Math.cos(a) * 6, y + Math.sin(a) * 6, "T"); p.put(x + Math.cos(a) * 5, y + Math.sin(a) * 5, "U"); } for (let a = 0; a < 3.2; a += 0.785) p.line(x - Math.cos(a) * 5, y - Math.sin(a) * 5, x + Math.cos(a) * 5, y + Math.sin(a) * 5, "t"); p.rect(x - 1, y - 1, 2, 2, "Q"); }; p.rect(4, 8, 24, 9, (x, y) => y === 0 ? "t" : x % 6 === 5 ? "U" : y > 6 ? "U" : "T"); p.line(28, 14, 35, 20, "t"); p.line(28, 15, 35, 21, "U"); for (const x of [8, 13, 19, 23]) ball(p, x, 7, 3, 2.4, ["#8c7a4c", "#6c5c38", "#4a3e28"], 0.2); p.outline(); snowOn(p, 3, 2); wheel(13, 20); return p.outline().shadow(16, 26, 13, 1).rows; });
+landArt(PROPS, "waesche", 2, v => { // Wäscheleine, steif gefroren
+  const p = new Painter(52, 34, v); for (const x of [3, 47]) p.rect(x, 5, 2, 26, i => i ? "U" : "T"); for (let x = 4; x < 48; x++) p.put(x, 7 + Math.sin((x - 4) / 44 * 3.14) * 2, "e");
+  const shirt = (x, c, d) => { p.rect(x + 2, 9, 9, 13, (i, j) => i === 8 || j > 11 ? d : c); p.rect(x - 1, 9, 4, 8, (i) => i ? c : d); p.rect(x + 10, 9, 4, 8, i => i > 2 ? d : c); p.rect(x + 5, 9, 3, 2, "k"); p.put(x + 3, 8, "Y"); p.put(x + 9, 8, "Y"); };
+  shirt(8, "e", "E"); if (v) { p.rect(27, 9, 13, 12, (i, j) => (i + j) % 6 < 1 ? "9" : j > 10 ? "#7c8494" : "#a4b0c0"); } else { shirt(27, "#8494ac", "#5c6c88"); p.rect(30, 22, 3, 8, "#5c6c88"); p.rect(35, 22, 3, 8, "#5c6c88"); } // zu zweit sieht es aus, als hinge da jemand
+  p.outline(); return snowOn(p, 2, v).shadow(4, 31, 3, 1).shadow(48, 31, 3, 1).rows;
+});
+landArt(images, "schneehauf", 3, v => { const p = new Painter(15, 7, v), w = [7, 5, 6][v]; for (let y = 0; y < 7; y++) for (let x = -w; x <= w; x++) if (Math.abs(x) < w * Math.sqrt((y + 1) / 7)) p.put(7 + x, y, y < 2 ? SNOW[0] : x > w * 0.4 || y > 5 ? SNOW[2] : SNOW[1]); return p.rows; });
+landArt(images, "halme", 3, v => { const p = new Painter(10, 9, v); for (let i = 0; i < 5; i++) p.line(2 + i * 1.6, 8, 1 + i * 1.6 + (i - 2) * 0.8, 8 - 4 - mix(i, v, 1) * 4, i % 2 ? "Y" : "T"); return p.rows; });
+later(images, "meiler", () => toImage(paintMeiler())); later(images, "mausoleum", () => toImage(paintMausoleum())); later(images, "kirche", () => toImage(paintChapel()));
+HOUSES.forEach((_, look) => later(images, "haus" + look, () => toImage(paintHouse(look))));
+
+// Gras und Kram in den Farben der Gegenden
+const LAND_PLANTS = { moor: { j: "#a0a058", l: "#7c8446", d: "#565f34", D: "#343c28" }, asche: { j: "#6c6864", l: "#545050", d: "#3c383c", D: "#242227" }, friedhof: { j: "#6c8c78", l: "#4c6c60", d: "#34504a", D: "#1e3432" }, dorf: { j: "#b0c0c4", l: "#8a9ca4", d: "#66787f", D: "#48585f" } };
+for (const [kind, plants] of Object.entries(LAND_PLANTS)) for (const [id, art] of Object.entries(CLUTTER)) later(images, id + kind, () => toImage(art, { colors: { ...COLORS, ...plants } }));
+landArt(PROPS, "tanne", 4, v => { // Schneetanne
+  const p = new Painter(42, 62, v + 290), base = 58, tall = [48, 40, 52, 30][v], wide = [15, 13, 16, 11][v], green = ["#4c7468", "#34584e", "#223e3a", "#14282a"]; p.limb(21, base, 21, base - 10, 5, 4, ["T", "T", "U"]); p.limb(18, base - 1, 14, base + 1, 2, 1, ["T", "T", "U"]); p.limb(24, base - 1, 28, base + 1, 2, 1, ["T", "T", "U"]);
+  for (let tier = 0; tier < 5; tier++) { const top = base - 6 - (tier + 1.55) * (tall - 6) / 5.2, high = (tall - 6) / 5.2 * 1.75, w = wide * (1 - tier * 0.185); for (let y = 0; y < high; y++) { const half = w * (y + 1) / high + (mix(y, tier, v) - 0.5) * 1.6; for (let x = -half; x <= half; x++) { const drop = y > high - 2 && mix(Math.round(x) >> 1, tier, v + 2) < 0.4; if (!drop) p.put(21 + x, top + y, y < 2 + mix(Math.round(x) + 30 >> 1, tier, v + 5) * 3.4 ? x > half * 0.5 ? SNOW[1] : SNOW[0] : green[Math.min(3, (x > 0 ? 1 : 0) + (y > high * 0.7 ? 2 : mix(Math.round(x) + 30, y, v) < 0.4 ? 1 : 0))]); } } }
+  return p.outline().shadow(21, base + 1, 11, 2).rows;
+});
+landArt(PROPS, "brunnen", 1, () => { // Dorfbrunnen. Am Seil zieht etwas
+  const p = new Painter(38, 48, 3); for (const x of [5, 30]) p.rect(x, 14, 3, 22, i => "tTU"[i]); p.poly([[1, 16], [19, 3], [37, 16]], (x, y) => y > 14 ? "U" : (x + y) % 6 === 0 ? "#2c343e" : x < 19 ? "#54606c" : "#3e4854"); p.rect(8, 19, 22, 2, (x, y) => y ? "U" : "T"); p.rect(16, 18, 6, 4, (x) => x % 2 ? "Y" : "y"); p.line(19, 22, 19, 31, "Y");
+  for (let y = 0; y < 13; y++) for (let x = 0; x < 28; x++) { const row = y >> 2, at = x + row % 2 * 3; p.put(5 + x, 31 + y, y < 3 ? y === 0 ? "J" : "q" : y % 4 === 3 || at % 7 === 6 ? "W" : x < 4 ? "J" : x > 21 ? "Q" : "q"); } p.rect(9, 32, 20, 3, "k"); p.rect(16, 31, 6, 3, (x, y) => y ? "U" : "t"); p.outline(); return snowOn(p, 4, 6, 1).shadow(19, 45, 15, 2).rows;
+});
+landArt(images, "eisgesicht", 2, v => { const p = new Painter(12, 12, v), a = "#6c8ca0", b = "#86a4b4"; for (let y = -5; y <= 5; y++) for (let x = -4; x <= 4; x++) if (Math.hypot(x / 4.4, y / 5.6) < 1) p.put(6 + x, 6 + y, Math.hypot(x / 4.4, y / 5.6) > 0.8 ? a : b); p.rect(4, 4, 2, 2, "#1c2c3a"); p.rect(7, 4, 2, 2, "#1c2c3a"); v ? p.rect(5, 8, 3, 3, "#1c2c3a") : p.rect(4, 9, 5, 1, "#33495e"); if (v) { p.rect(0, 2, 2, 3, a); p.rect(10, 1, 2, 3, a); } return p.rows; });
+function paintTower() { // von der Moorkirche guckt nur noch der Turm raus
+  const p = new Painter(62, 92, 41), base = 86, stone = (x, y) => { const row = y >> 2, at = x + (row % 2) * 4; return y % 4 === 3 || at % 9 === 8 ? "#34362f" : mix(Math.floor(at / 9), row, 6) < 0.32 ? "#53564a" : x < 4 ? "#7c8070" : "#666a5c"; }, lean = y => Math.round((base - y) * 0.09);
+  for (let y = 34; y < base; y++) for (let x = 0; x < 34; x++) p.put(12 + x + lean(y), y, y > base - 9 + mix(x >> 2, 3, 5) * 5 ? "#2d261c" : x > 30 ? "#3c3f36" : stone(x, y));
+  p.poly([[10 + lean(35), 36], [32 + lean(2), 3], [49 + lean(35), 36]], (x, y) => y % 5 === 4 ? "#22261f" : mix(x >> 2, y / 5 | 0, 8) < 0.12 ? "k" : x < 32 + lean(y) ? "#4c5244" : "#363b31"); p.line(36, 5, 40, -1, "G"); p.line(34, 1, 41, 3, "G");
+  p.poly([[23, 59], [23, 47], [27, 43], [33, 43], [37, 47], [37, 59]].map(([x, y]) => [x + lean(y), y]), "k"); ball(p, 33, 52, 5, 5, ["#a87020", "#7c5418", "#4c3410"], 0); p.rect(29, 56, 10, 2, "#5c3c14"); p.put(33, 59, "#3a2a10"); // Glocke
+  p.poly([[21, base - 1], [21, 73], [25, 68], [32, 66], [38, 70], [39, 75], [38, base - 1]], "#34362f"); p.poly([[23, base - 1], [23, 74], [26, 70], [31, 68], [36, 71], [37, base - 1]], (x, y) => x % 4 === 0 ? "U" : y === 76 ? "W" : "#4a3c2a"); p.put(34, 79, "G"); // Tür, halb im Schlamm
+  for (let i = 0; i < 40; i++) { const x = 12 + mix(i, 1, 6) * 34, y = 38 + mix(i, 2, 6) * 40; if (mix(i, 3, 6) < 0.7) { p.put(x + lean(y), y, "#5a6638"); p.put(x + 1 + lean(y), y, "#3a462e"); p.put(x + lean(y), y + 1, "#3a462e"); } }
+  p.outline(); for (let x = 5; x < 58; x++) { const y = base - 1 + Math.sin(x * 0.4) * 1.4; p.rect(x, y, 1, 3 + mix(x, 1, 7) * 2, x < 12 || x > 50 ? mix(x, 2, 7) < 0.5 ? "#2d261c" : "." : "#2d261c"); if (x % 7 < 3) p.put(x, y, "#645c3c"); } return p.rows;
+}
+later(images, "turm", () => toImage(paintTower()));
 
 // ===== 08B-KLEIDUNG =====
 // DIE FIGUR ANZIEHEN: Rüstung färbt Haare, Kleidung und Stiefel um und setzt Hörner oder Zacken auf
@@ -5650,8 +6155,8 @@ let travel = null;   // Wechsel: { t, way }
 let leftBehind = new Map(), pound = null; // Monster, die anderswo warten. pound = jemand schlägt von außen gegen die Tür
 let wayPress = 0, wayRest = false;
 
-function makeHall(def, i) {
-  const { rows } = def, left = INSIDE + i * CELL + 16, top = 16, width = rows[0].length, height = rows.length, right = left + width - 1, bottom = top + height - 1, door = rows[height - 1].indexOf("@");
+function makeHall(def, i, cy = 0) {
+  const { rows } = def, left = INSIDE + i * CELL + 16, top = cy * CELL + 16, width = rows[0].length, height = rows.length, right = left + width - 1, bottom = top + height - 1, door = rows[height - 1].indexOf("@");
   const hall = { id: "hall" + i, hall: i, def, kind: def.kind, index: 0, flip: false, plan: { name: def.name, rows, width, height }, left, top, right, bottom, nests: [], guard: null, door: door < 0 ? null : [left + door, bottom] };
   hall.room = { hall, tiles: new Set(), walls: new Set(), left, top, right, bottom, alpha: 0, lit: !!def.lit };
   rows.forEach((row, y) => [...row].forEach((letter, x) => (y < 2 || "#^".includes(letter) ? hall.room.walls : hall.room.tiles).add(`${left + x},${top + y}`)));
@@ -5668,12 +6173,13 @@ function furnish() { // feste Möbel, die man benutzen, aber nicht mitnehmen kan
 function cellAt(x, y) { // Zimmer oder Höhle, zu der diese ferne Kachel gehört
   if (x < FAR) return null;
   const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
-  return cx >= 35000 ? caveAt(cx - 40000, cy) : cy === 0 ? halls[cx - 20000] ?? null : null;
+  if (cx >= 35000) return caveAt(cx - 40000, cy); if (cy === 0) return halls[cx - 20000] ?? null;
+  for (const find of ROOMS_FAR) { const cell = find(cx - 20000, cy); if (cell) return cell; } return null;
 }
 function outsideOf(x, y) { // an welcher Stelle der Welt liegt das?
   const cell = cellAt(x, y);
   if (!cell) return [0, 0];
-  if (cell.cave) return cell.above;
+  if (cell.cave) return cell.above; if (cell.out) return cell.out;
   const { doorX, doorY } = places[cell.def.place]; return [doorX, doorY];
 }
 const within = (cell, x, y) => !!cell && x >= cell.left && x <= cell.right && y >= cell.top && y <= cell.bottom;
@@ -5697,12 +6203,14 @@ function insideTile(x, y) { // Inhalt einer fernen Kachel
 function wayAt(x, y) {
   if (x < FAR) {
     for (const p of places) if (x === p.doorX && y === p.doorY - 1) { const hall = halls.find(({ def }) => def.place === p.id); return hall ? { solid: true, dir: "up", sound: "door", to: () => [hall.door[0], hall.door[1] - 1, "up"], hall } : null; }
+    for (const find of WAYS) { const way = find(x, y); if (way) return way; }
     return caveMouth(x, y);
   }
   const cell = cellAt(x, y);
   if (!within(cell, x, y)) return null;
   if (cell.cave) return caveExit(cell, x, y);
-  if (cell.door && x === cell.door[0] && y === cell.door[1]) { const p = places[cell.def.place]; return { solid: false, sound: "door", to: () => [p.doorX, p.doorY, "down"] }; }
+  if (cell.door && x === cell.door[0] && y === cell.door[1]) { const out = outsideOf(x, y); return { solid: false, sound: "door", to: () => [...out, "down"] }; }
+  if (cell.wayAt) { const way = cell.wayAt(x, y); if (way) return way; }
   const { part } = tileAt(x, y);
   if (part === "falltuer" && trapdoorOpen()) { const cellar = halls[3]; return { solid: false, sound: "creak", to: () => [cellar.left + 1, cellar.top + 3, "down"] }; }
   if (part === "leiter") { const barn = halls[2]; return { solid: true, dir: "up", sound: "creak", to: () => [barn.left + 6, barn.top + 10, "down"] }; }
@@ -6298,7 +6806,7 @@ function forgetMap(x, y) { // hier hat sich etwas geändert, beim nächsten Blic
 }
 
 // Farben auf der Karte
-const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"] };
+const MAP_TREES = { lindrel: ["#2c5236", "#3c6844"], eldgrey: ["#4a525c", "#626c76"], greyred: ["#6a2832", "#8a3a40"], aurgrey: ["#4a3a62", "#a87c34"], deadtree: ["#5c4c40", "#5c4c40"], log: ["#6c543c", "#6c543c"], birke: ["#8c9458", "#c8d0d8"], tanne: ["#34584e", "#c8d6e6"], eibe: ["#1e3a30", "#2c4c3c"], kohlbaum: ["#1c191e", "#2c282c"] };
 const MAP_ORE = { mooskupfer: "#c07850", greyeisen: "#9cb4cc", blutstein: "#d04450", aurit: "#f0c040", coal: "#1c1a22" };
 function mapColor(tile, x, y) {
   const { zone, kind, object, thing, ground } = tile;
@@ -6311,10 +6819,10 @@ function mapColor(tile, x, y) {
   if (object === "building") return (x + y) % 3 ? "#8a4438" : "#6c3230";
   if (kind in MAP_TREES) return MAP_TREES[kind][mix(x, y, 31) < 0.3 ? 1 : 0];
   if (kind in MAP_ORE) return MAP_ORE[kind]; if (kind?.startsWith("rock")) return "#8c8e9a";
-  if (object === "fence") return "#8a6440"; if (object?.startsWith("bush")) return ZONES[zone].ground.grass[1];
+  if (object === "fence") return "#8a6440"; if (object?.startsWith("bush")) return (tile.land?.look ?? ZONES[zone]).ground.grass[1];
   if (tile.part && RUIN_PARTS[tile.part].solid) return "#5c4c44";
   if (tile.ruin && (ground === "boards" || ground === "flags")) return RUIN_KINDS[tile.kindOf ?? tile.ruin.kind].floor[2];
-  return (ZONES[zone].ground[ground] ?? ZONES[zone].ground.soil)[mix(x, y, 32) < 0.25 ? 2 : 3];
+  if (tile.deed) return "#8c8e9a"; const { ground: tones } = tile.land?.look ?? ZONES[zone]; return (tones[ground] ?? tones.soil)[mix(x, y, 32) < 0.25 ? 2 : 3];
 }
 function paintMap(budget) { // malt fehlende Stücke, die nächsten zuerst, ohne das Spiel aufzuhalten
   const until = performance.now() + budget, bx = mapView.x / BLOCK, by = mapView.y / BLOCK, list = [...explored].map(([key, rows]) => { const [x, y] = key.split(",").map(Number); return { key, rows, x, y, far: Math.hypot(x + 0.5 - bx, y + 0.5 - by) }; }).filter(({ far }) => far < 9).sort((a, b) => a.far - b.far);
@@ -6420,7 +6928,7 @@ function drawMap() {
   const [hx, hy] = mapHero(), px = Math.round(ox + hx * zoom), py = Math.round(oy + hy * zoom), [dx, dy] = FACING[hero.dir]; // Pfeil: hier bist du, dorthin schaust du
   const blink = Math.floor(performance.now() / 400) % 3 ? "#ffffff" : "#ffd866"; for (const [color, r] of [["#15121c", 1], [blink, 0]]) { c.fillStyle = color; c.fillRect(px - 2 - r, py - 1 - r, 4 + 2 * r, 3 + 2 * r); c.fillRect(px - 1 - r, py - 2 - r, 3 + 2 * r, 4 + 2 * r); for (let i = 2; i < 5; i++) { const w = 4 - i + r; c.fillRect(px + dx * i - (dy ? w : r), py + dy * i - (dx ? w : r), dy ? 2 * w + 1 : 1 + 2 * r, dx ? 2 * w + 1 : 1 + 2 * r); } }
 }
-const worldMarks = () => [...hallMarks(), ...giantMarks(), ...traderMarks()];
+const worldMarks = () => [...hallMarks(), ...giantMarks(), ...traderMarks(), ...WORLD_MARKS.flatMap(list => list())];
 
 // ===== 10J-ENDE =====
 // DAS ENDE: Was mit dem goldenen Samen geschieht, entscheidest du. Beide Wege werden in Bildern erzählt.
@@ -6985,6 +7493,7 @@ function harvestAt(x, y) {
   if (tile.giant) return giantHarvest(tile.giant);
   if (tile.thing) return null;
   if (tile.kind) {
+    if (!HARVEST[tile.kind]) return null;
     const [left, bottom] = tile.root ?? [x, y], [wide, high] = tile.root ? ROCK_SIZE[+tile.kind[4]] : [1, 1];
     return { ...HARVEST[tile.kind], kind: tile.kind, tile, left, top: bottom - high + 1, wide, high, key: left + "," + bottom };
   }
@@ -7029,6 +7538,7 @@ function usableAt(x, y) {
   if (tile.part && RUIN_PARTS[tile.part].tap) return { ...here, use: () => RUIN_PARTS[tile.part].tap(x, y), icon: "hand", minor: taken.has(x + "," + y) };
   if (tile.part && RUIN_PARTS[tile.part].breaks) return { ...here, use: () => breakPart(x, y), icon: toolFor({ tool: "axe", level: 1 }) ?? "hand" };
   if (tile.part && (RUIN_PARTS[tile.part].use || RUIN_PARTS[tile.part].loot)) { const { loot, flat } = RUIN_PARTS[tile.part], fresh = loot && !taken.has(x + "," + y); return { ...here, use: () => searchPart(x, y), icon: "hand", minor: !fresh || flat }; }
+  if (tile.deed && DEEDS[tile.deed] && (DEEDS[tile.deed].ready?.(x, y) ?? true)) { const { act, icon = "hand", minor, gone, once } = DEEDS[tile.deed], used = (once || gone) && taken.has(x + "," + y); return { ...here, use: () => act(x, y, tile, used), icon, minor: !!minor || used }; }
   if (tile.object === "puppe") return { ...here, use: () => openBook("kampf"), icon: "book", minor: true };
   if (tile.giant && giantDown(tile.giant)) return { x, y, left: tile.giant.x, top: tile.giant.y - 1, wide: 3, high: 2, use: () => lookStump(tile.giant), icon: "hand", minor: true };
   if (berriesAt(x, y)) return { ...here, use: () => pickBerries(x, y), icon: "beere", minor: true, bush: true };
@@ -7131,7 +7641,7 @@ function hitTarget({ target: aim, id }) {
   const cx = (now.left + now.wide / 2) * TILE, cy = (now.top + now.high) * TILE - 6, isTree = now.tool === "axe";
   const before = damage.get(now.key)?.hurt ?? 0, hurt = Math.min(now.hits, before + TOOLS[id].power * (scarred("ruhig") ? 1.35 : 1));
   damage.set(now.key, { hurt, at: clock });
-  const tree = TREES[now.kind], colors = isTree ? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
+  const tree = TREES[now.kind], colors = isTree ? HARVEST[now.kind]?.crumbs ?? (tree?.cut ?? ["t", "T", "y"]).map(key => COLORS[key]) : now.stones ? ["#b4b4c6", "#8c8c9c", "#64647a"] : [TONES[now.kind].c, TONES[now.kind].C, "#8c8c9c"];
   const [fx, fy] = FACING[hero.dir], edgeX = hero.x + 8 + fx * 13, edgeY = hero.y + 12 + fy * 9;
   burst(edgeX, edgeY, 7, colors, 6);
   if (tree) burst(cx, cy, 30, TREES[now.kind].leaves.slice(0, 3).map(key => COLORS[key]), 3, 0.5);
@@ -7161,7 +7671,8 @@ function treeLands({ x, y, away, kind, young, image }) {
 }
 function breakLog({ kind, tile, left, top, key }, cx, cy) { // umgestürzter Stamm oder toter Baum
   taken.add(key); damage.delete(key); refreshTile(left, top);
-  burst(cx, cy, 6, ["#8a5c38", "#66412a", "#5c7c44"], 14, 1.2);
+  const { loot, crumbs = ["#8a5c38", "#66412a", "#5c7c44"] } = HARVEST[kind]; burst(cx, cy, 6, crumbs, 14, 1.2);
+  if (loot) { for (const [id, min, max, odds] of loot) if (Math.random() < odds) dropItem(id, min + Math.floor(Math.random() * (max - min + 1)), cx, cy); shakeScreen(2); sound("break"); makeNoise(12); return; }
   dropItem("stick", kind === "log" ? 1 : 2 + Math.round(Math.random()), cx, cy);
   if (kind === "log" && tile.zone === 0) dropItem("lindrelholz", 1, cx, cy);
   if (Math.random() < 0.3) dropItem("kohle", 1, cx, cy);
@@ -7989,7 +8500,7 @@ function thinkFoe(foe) {
   if (foe.poison > 0 && --foe.poison % 40 === 0) { foe.hp -= foe.poisonPower; floatText(Math.max(1, Math.round(foe.poisonPower)), foe.x, foe.y - kind.tall - 4, "#7fb458"); burst(foe.x, foe.y, kind.tall / 2, ["#7fb458", "#4f8a44"], 3, 0.5); if (foe.hp <= 0) { killFoe(foe, {}); return; } }
   if (foe.burn > 0 && burning(foe)) return;
   if (kind.hears && listen(foe, far)) return;
-  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe)) return;
+  if (foe.hurry > clock && foe.cool > 0) foe.cool--; if (foeSpecial(foe) || SPECIALS.some(run => run(foe, far))) return;
   switch (foe.state) {
     case "rise": // klettert aus dem Loch
       if (foe.t % 5 === 0) burst(foe.x, foe.y, 0, ["#2a2534", "#45384a", "#6c584a"], 3, 0.7);
@@ -8060,7 +8571,7 @@ function circle(foe, speed) {
 
 function hurtFoe(foe, damage, dx, dy, info = {}) {
   if (foe.gone || foe.hidden || foe.popped) return;
-  if (shielded(foe, damage, dx, dy, info)) return;
+  if (shielded(foe, damage, dx, dy, info) || SHIELDS.some(run => run(foe, damage, dx, dy, info))) return;
   if (foe.phantom) { dissolve(foe); return; }
   if (woodKin(foe)) for (const one of foes) if (Math.hypot(one.x - foe.x, one.y - foe.y) < 90) one.provoked = true; // auch der Gärtner darf sie nicht schlagen
   const { kind } = foe, level = TOOLS[info.id]?.tool === "sword" ? TOOLS[info.id].level : 0, heavy = ["heavy", "cross", "doom", "last", "grave", "reap"].includes(info.type) || !!SWINGS[info.type]?.heavy;
@@ -8084,7 +8595,7 @@ function rollFoeLoot(foe) {
   if (vitals.life < maxLife() && Math.random() < 0.3) dropItem("funke", 1, foe.x, foe.y);
 }
 function killFoe(foe, info) {
-  if (swellUp(foe, info)) return;
+  if (swellUp(foe, info) || DEATHS.some(run => run(foe, info))) return;
   foe.gone = true; foe.hp = 0; vitals.tally.foes++; foeGone(foe);
   const { image } = foePose(foe);
   fades.push({ image, x: foe.x, y: foe.y - foe.z, t: 0 });
@@ -8148,7 +8659,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   if (!nextWild) { nextWild = clock + 60 * 200; return; } // am Anfang ist Ruhe
   nextWild = clock + 60 * (55 + Math.random() * 90);
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
-  if (siege || heroRoom || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
+  if (siege || heroRoom || landHere || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
   if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }
@@ -8456,7 +8967,7 @@ function foePose(foe) {
   if (foe.kind.mimic && foe.state === "still") return { image: ruinImage("chest", foe.skin ?? 0), eyes: [] };
   const { state, move, t, kind } = foe, special = move && ["blink"].includes(move.type);
   let pose = "walk", frame = kind.flies ? Math.floor((clock + foe.walk) / 7) % 4 : kind.ghostly || foe.boss?.id === "blutaebtissin" ? Math.floor(clock / 13) % 4 : Math.floor(foe.walk / 9) % 4;
-  if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
+  if (foe.stone) pose = "still"; else if (state === "wind" && !special) pose = "wind"; else if ((state === "hit" && !special) || (state === "rest" && t < 9 && !special)) pose = "hit"; else if (state === "stun" || state === "trapped") pose = "stun";
   else if (state === "still" || (state === "wake" && t < 8)) pose = "still"; else if (state === "roar") pose = t < 24 ? "walk" : "wind";
   if (pose !== "walk") frame = 0;
   if (state === "sleep") frame = 0;
@@ -8466,6 +8977,7 @@ function foePose(foe) {
 function prepareFoes() { // malt im Voraus, was in der Nähe wohnt, damit es beim Auftauchen nicht ruckelt
   const wanted = new Set();
   for (const ruin of visibleRuins(170)) { if (ruin.guard && !slain.has(ruin.id)) wanted.add(BOSSES[ruin.kind].id); for (const [type] of RUIN_FOES[ruin.kind] ?? []) wanted.add(type); }
+  if (landHere) for (const type of LAND_FOES[landHere.kind].looks) wanted.add(type);
   if (!wanted.size || siege) for (const [type] of WILD_FOES[zoneAt(depth(hero.x / TILE, hero.y / TILE))]) wanted.add(type);
   for (const foe of foes) wanted.add(foe.look ?? foe.type);
   for (const giant of giantsAround(hero.x, hero.y, 300)) if (giantState(giant) !== 2) wanted.add(GROWN[giant.kind]);
@@ -8537,12 +9049,12 @@ function drawEruption({ x, y, r, t, delay, kind }) { // Wurzeln, Steine, Blutdor
   for (let i = 0; i < 5; i++) { const sx = px + [-8, 7, 0, -4, 4][i], sy = py + [-1, 0, 4, 3, -4][i], h = Math.round(high * [15, 13, 20, 11, 16][i]); ctx.fillStyle = "#15121c"; ctx.fillRect(sx - 2, sy - h - 1, 5, h + 2); ctx.fillStyle = dark; ctx.fillRect(sx - 1, sy - h, 3, h); ctx.fillStyle = mid; ctx.fillRect(sx - 1, sy - h, 2, h); ctx.fillStyle = light; ctx.fillRect(sx, sy - h - 3, 1, 4); }
 }
 function drawBolt(bolt) {
-  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt;
+  if (drawFlying(bolt)) return; const { kind, x, y, t, size } = bolt; if (BOLT_PAINTERS[kind]) { BOLT_PAINTERS[kind](bolt, Math.round(x - camera.x), Math.round(y - camera.y)); return; }
   const px = Math.round(x - camera.x), py = Math.round(y - camera.y), [light, mid, dark] = BOLT_COLORS[kind], r = size + (t >> 2) % 2;
   ctx.fillStyle = dark; ctx.fillRect(px - r, py - r + 1, r * 2, r * 2 - 2); ctx.fillRect(px - r + 1, py - r, r * 2 - 2, r * 2); ctx.fillStyle = mid; ctx.fillRect(px - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2); ctx.fillStyle = light; ctx.fillRect(px - 1, py - 1, 2, 2);
   addLight(kind === "sun" ? "candle" : "mushroom", x, y);
 }
-function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web") continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
+function drawBolts() { for (const bolt of bolts) { if (bolt.kind === "arrow" || bolt.kind === "web" || BOLT_PAINTERS[bolt.kind]) continue; const px = Math.round(bolt.x - camera.x), py = Math.round(bolt.y - camera.y); ctx.fillStyle = BOLT_COLORS[bolt.kind][0]; ctx.fillRect(px - 2, py - 1, 4, 2); ctx.fillRect(px - 1, py - 2, 2, 4); } } // Kern leuchtet über der Dunkelheit
 function drawFade({ image, x, y, t }) {
   const left = Math.round(x - camera.x) - (image.width >> 1), top = Math.round(y - camera.y) + 3 - image.height;
   ctx.globalAlpha = 1 - t / 26;
@@ -9069,8 +9581,8 @@ const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] 
 const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
 let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
 function stepSound(x, y) {
-  const { floor, ground, ruin } = tileAt(x, y);
-  return floor || ground === "boards" ? "stepWood" : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
+  const { floor, ground, land } = tileAt(x, y);
+  return floor || ground === "boards" || ground === "logs" || ground === "logs2" ? "stepWood" : land?.look.step && !["path", "gravel", "ice"].includes(ground) && !(land.kind === "moor" && ground !== "mire") ? land.look.step : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
 }
 function updateKlang() {
   if (!mixer || audio.state !== "running") return;
@@ -9920,7 +10432,7 @@ const stallSpot = ({ x, y }) => ({ x: x * TILE + 32, y: (y + 1) * TILE }); // Mi
 function stallFits(x, y, road) { // vier Kacheln breit, zwei tief, davor ist Platz zum Stehen
   for (let j = -2; j < 4; j++) for (let i = -1; i < 5; i++) {
     const tx = x + i, ty = y + j, tile = tileAt(tx, ty), across = i >= 0 && i < 4, body = across && (j === 0 || j === -1);
-    if (tile.part || tile.ruin || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
+    if (tile.part || tile.ruin || tile.land || tile.thing || tile.floor || tile.half || tile.growing || nearPlace(tx, ty) || underGiant(tx, ty)) return false;
     if (body && (isSolid(tx, ty) || tile.item || tile.lamp || (road && roadDistance(tx, ty) < PATH_WIDTH + 0.2) || laneDistance(tx, ty) < 5)) return false;
     if (across && j > 0 && (j < 3 && isSolid(tx, ty) || tile.kind in TREES)) return false; // kein Baum verdeckt ihn
   }
@@ -10679,7 +11191,7 @@ function arrowHits(foe, shot) {
   hurtVictim(foe, shot.power * (unaware ? 1.5 : 1), shot.x - shot.dx * 9, shot.y - shot.dy * 9, 1.1, shot.info); sound("arrowhit", foe);
   if (shot.info.id === "blutpfeifer") healHero(0.3);
   if (foe.gone) return;
-  if (shot.fire) ignite(foe, 1, TOOLS[shot.info.id].power);
+  if (shot.fire) ignite(foe, 1, TOOLS[shot.info.id].power); if (ARROWS[shot.look]?.poison) { foe.poison = 361; foe.poisonPower = TOOLS[shot.info.id].power * 0.17; }
   if (shot.info.id === "greyheuler" && !foe.boss && !["hit", "trapped", "rise"].includes(foe.state)) stunFoe(foe, 24);
 }
 function stickArrow(shot) { shot.stuck = 26; shot.life = shot.t + 60; sound("arrowhit", shot, 0.7); burst(shot.x, shot.y, shot.z, ["#8a5c38", "#66412a", "#b8a888"], 3, 0.5); if (shot.fire) { lightGround(shot.x, shot.y, TOOLS[shot.info.id].power); shot.stuck = 8; } }
@@ -11225,7 +11737,7 @@ function updatePacks() {
     const near = foes.filter(one => one !== foe && !one.gone && !one.boss && Math.hypot(one.x - foe.x, one.y - foe.y) < 140); if (!near.length) continue;
     for (const one of near) one.hurry = clock + 60; foe.beat = clock; sound("drum", foe, 1.4); rings.push({ x: foe.x, y: foe.y - 6, t: 0, size: 44, life: 16, slow: true, tint: "224, 168, 52" });
   }
-  if (clock % 60 || clock < nextPack || vitals.dead) return; // Zeit für eine neue Meute?
+  if (clock % 60 || clock < nextPack || vitals.dead || landHere) return; // Zeit für eine neue Meute?
   if (!nextPack) { nextPack = clock + MINUTE * 12; return; }
   const [hx, hy] = feet(), level = zoneAt(depth(hx / TILE, hy / TILE)), blade = TOOLS[swordFor()]?.level ?? 0; nextPack = clock + 60 * 25;
   if (blade < Math.min(4, level + 2) || siege || heroRoom || packs.length || foes.filter(foe => !foe.gone).length > 2 || wakeful() || Math.hypot(hx / TILE - places[0].doorX, hy / TILE - places[0].doorY) < 16) return;
@@ -11447,6 +11959,415 @@ Object.assign(SOUNDS, {
   bump: [0.5, 0, thump(120, 58, 0.12, 1), rush(700, 300, 0.07, 0.7, low)],
 });
 HELP["Kämpfen"].splice(10, 0, ["Narben", "Fürs Durchhalten bekommst du Narben, dazu für Kämpfe, neue Ruinen und gelöste Rätsel. Oben im Rucksack hängt ein Stück Rinde. Da ritzt du dir dafür Sachen rein, die du ab dann kannst.", "Was einmal drin ist, bleibt drin, auch wenn du stirbst."]);
+
+// ===== 11W-GEGENDEN =====
+// GEGENDEN ZUM ANFASSEN: was dort wächst und liegt, das Wetter, einsinken im Moor, Feuerlöcher und die Lichter überm Schlamm.
+// Wer dort lebt, steht in 11x, die Häuser zum Reingehen in 11y.
+newItem("sonnentau", { name: "Sonnentau", text: "Klebt wie Honig. Gut für Moorfüße.", eat: { hunger: 6, buff: "feet" }, art: icon16(p => { for (const [x, y] of [[3, 4], [8, 2], [13, 5], [5, 8], [11, 9]]) { p.line(8, 13, x, y, "l"); ball(p, x, y, 2, 1.8, ["7", "8", "9"], 0); p.put(x - 1, y - 2, "w"); p.put(x + 2, y - 1, "w"); } p.rect(6, 13, 5, 1, "d"); }) });
+newItem("feuerlilie", { name: "Feuerlilie", text: "Brennt auf der Zunge und sonst nirgends.", eat: { hunger: 6, buff: "fire" }, art: icon16(p => { p.line(8, 15, 8, 8, "l"); p.line(9, 12, 12, 10, "d"); for (const [x, y] of [[2, 3], [5, 1], [11, 1], [14, 3]]) { p.line(8, 9, x, y, "Z"); p.line(7, 8, x, y + 1, "8"); p.line(9, 8, x, y + 1, "Z"); } p.line(8, 8, 8, 3, "z"); p.put(7, 2, "z"); p.put(9, 2, "z"); }) });
+newItem("eibenbeere", { name: "Eibenbeere", text: "Rot, süß, giftig. Nimm sie lieber für Pfeile.", eat: { hunger: 3, life: -3 }, art: icon16(p => { p.line(3, 3, 13, 5, "D"); for (let i = 0; i < 6; i++) p.line(3 + i * 2, 3 + i * 0.4, 4 + i * 2, 7 + i * 0.4, i % 2 ? "d" : "l"); for (const [x, y] of [[4, 11], [9, 12], [12, 9]]) { ball(p, x, y, 2.4, 2.4, ["7", "8", "9"], 0); p.rect(x, y, 2, 2, "k"); } }) });
+newItem("eingemachtes", { name: "Eingemachtes", text: "Von 1903. Der Deckel hat noch geploppt.", eat: { hunger: 62, life: 2 }, art: icon16(p => { p.rect(4, 4, 9, 11, (x, y) => x === 0 ? "1" : x > 6 ? "9" : (x * 3 + y * 5) % 7 < 2 ? "7" : "8"); p.rect(3, 2, 11, 3, (x, y) => y === 0 ? "w" : (x + y) % 3 ? "8" : "w"); p.rect(5, 8, 7, 4, (x, y) => y % 2 && x > 0 && x < 6 ? "T" : "w"); }) });
+Object.assign(ARROW_LOOKS, { eibenpfeil: { head: ["#c8f078", "#5c8c34"], wing: ["#4f8a44", "#2c5030"], shaft: ["#8a5c38", "#452a20"] } });
+ARROWS.eibenpfeil = { name: "Eibenpfeil", text: "In Eibensaft getunkt. Wen er trifft, dem geht es länger schlecht.", mult: 0.9, through: 1, poison: true };
+newItem("eibenpfeil", { ...ARROWS.eibenpfeil, arrow: true, art: arrowArt(ARROW_LOOKS.eibenpfeil) });
+RECIPES.push({ id: "eibenpfeil", at: [], needs: { stick: 1, eibenbeere: 2 }, count: 4 }); Object.assign(PLURAL, { eibenpfeil: "e" });
+Object.assign(BUFFS, { feet: { name: "sinkst im Moor nicht ein", color: "#e86a70", words: "Deine Füße kleben ein bisschen. Im Moor ist das gerade richtig." }, fire: { name: "Feuer tut dir nichts", color: "#ff9840", words: "Dir läuft der Schweiß runter. Feuer kann dir jetzt egal sein." } });
+
+const COAL_CRUMBS = ["#4c4648", "#2c282c", "#ff8a30"];
+Object.assign(HARVEST, {
+  birke: { tool: "axe", level: 1, hits: 6, crumbs: ["#e8e8ea", "#b8b8c0", "#5c4a3a"], loot: [["stick", 1, 2, 1], ["lindrelholz", 1, 1, 0.6]] },
+  kohlbaum: { tool: "axe", level: 1, hits: 5, crumbs: COAL_CRUMBS, loot: [["kohle", 1, 3, 1]] },
+  tanne: { tool: "axe", level: 1, hits: 7, crumbs: ["#eef4fa", "#34584e", "#66412a"], loot: [["stick", 1, 3, 1], ["lindrelholz", 1, 2, 0.8]] },
+});
+Object.assign(SWAY, { birke: 0.9, tanne: 0.7, eibe: 0.5, kohlbaum: 0.25 }); for (const kind of ["birke", "tanne", "eibe", "kohlbaum"]) TALL.add(kind);
+
+// WAS HIER HERUMSTEHT
+const GRAVE_WORDS = ["Hier ruht Gerd. Endlich.", "Wilhelmine Voss. Hat immer gesagt, dass sie krank ist.", "Otto Brandt, Dachdecker. Es war rutschig.", "Unbekannt. Wer ihn kennt, bitte beim Küster melden.", "Erna und Karl. Er links, sie rechts, so wie im Bett.", "Platz frei. Anfragen an Thiel.",
+  "Der Dorfarzt. Seine Patienten liegen gleich daneben.", "Frieda Lütt. Den Pilz hatte sie selbst gesammelt.", "Dieser Stein war im Angebot.", "Hermine Kolk. Geboren 1851, gestorben 1903, zuletzt gesehen 1911.", "Auf dem Stein steht dein Name. Beim Datum hat noch keiner was eingetragen.", "August Penn. Hat sich alles geliehen und nichts zurückgebracht.",
+  "Zwei Meter tief, wie bestellt.", "Maria, 84 Jahre. Wollte nie aufs Land.", "Bitte nicht klopfen.", "Josef Harms. Das war nicht die Treppe, das war das Fenster.", "Ruhe sanft, Bernhard. Und bleib diesmal liegen.", "Die Schrift ist weg. Sieht aus wie abgeleckt.", "Familie Kröger. Sieben Personen, ein Abendessen.",
+  "Elfriede. Sie war die Einzige, die ihren Kuchen mochte.", "Müller, der Müller. Nicht verwandt.", "Leopold. Blieb zum Essen.", "Anton Reiß, Jäger. Der Hirsch war schneller.", "Hier wird nicht geraucht.", "Paula Thiel. Rechnung noch offen.", "Zum Gedenken an das linke Bein von Heinrich Voss.", "Klara. Hört jedes Wort.",
+  "Drei Namen, zwei davon durchgestrichen.", "Hier liegt noch keiner. Wir sind früh dran.", "Fritz. Er wollte nur kurz nachsehen."];
+const spill = (x, y, list) => { for (const [id, min, max, odds = 1] of list) if (Math.random() < odds) dropItem(HERE[id]?.[tileAt(x, y).land?.level ?? 0] ?? id, min + Math.floor(Math.random() * (max - min + 1)), x * TILE + 8, y * TILE + 18, { vy: 0.5 }); };
+const useOnce = (x, y, text, list, name = "cut") => { taken.add(x + "," + y); refreshTile(x, y); sound(name); toast(text, 2400); spill(x, y, list); villageTheft(x, y); save(); };
+const talkOf = (words, x, y, salt = 950) => words[Math.floor(random(x, y, salt) * words.length)];
+const thingSaid = new Map(), nextOf = (words, x, y) => { const key = x + "," + y, n = thingSaid.get(key) ?? 0; thingSaid.set(key, n + 1); return words[Math.min(n, words.length - 1)]; };
+Object.assign(DEEDS, {
+  grab: { minor: true, act(x, y) { toast(talkOf(GRAVE_WORDS, x, y), 3400); sound("cut", null, 0.4); } },
+  kannenpflanze: { once: true, act(x, y, tile, used) {
+    if (used) { toast("Die hat noch zu tun.", 1500); return; }
+    hurtHero(1, x * TILE + 8, y * TILE + 8, { cause: "Eine Kannenpflanze", pierce: true, push: 1.4 }); useOnce(x, y, "Zugeschnappt! Der Finger ist noch dran, und irgendwas war da drin.", [["zahn", 1, 4], ["knochen", 1, 1, 0.5], ["kieselpfeil", 2, 4, 0.4], ["fetzen", 1, 1, 0.4]], "bite");
+  } },
+  torfstapel: { gone: true, act(x, y) { useOnce(x, y, "Trockener Torf. Der brennt so gut wie Kohle.", [["kohle", 2, 4]]); } },
+  holzstapel: { gone: true, act(x, y) { useOnce(x, y, "Die brauchen das bestimmt nicht mehr. Obwohl, es ist frisch gehackt.", [["lindrelholz", 2, 3], ["stick", 1, 2]]); } },
+  karren: { once: true, act(x, y, tile, used) { if (used) toast("Leer. Ein Rad fehlt auch.", 1500); else useOnce(x, y, "Unter der Plane hat jemand vorgesorgt.", [["eingemachtes", 1, 1, 0.6], ["samen", 1, 3, 0.6], ["erz", 1, 2, 0.6], ["fackel", 1, 2, 0.5], ["zahn", 1, 4, 0.6]]); } },
+  schneemann: { gone: true, act(x, y) { // beim dritten Mal guckt man eben doch rein
+    const n = thingSaid.get(x + "," + y) ?? 0; if (n < 2) { toast(nextOf(["Er hat Zähne. Die sind nicht aus Kohle.", "Unter dem Schnee ist es warm."], x, y), 2400); sound("stepSnow"); return; }
+    burst(x * TILE + 8, y * TILE + 8, 8, SNOW, 26, 1.3); useOnce(x, y, "Innen steht ein Paar Stiefel. Die Füße sind noch drin.", [["knochen", 2, 3], ["zahn", 3, 6], ["fetzen", 1, 2]], "break"); shockMind(6);
+  } },
+  waesche: { gone: true, act(x, y) { useOnce(x, y, "Steif gefroren und trotzdem noch feucht. Fünf gleiche Hemden.", [["fetzen", 2, 4]]); } },
+  scheuche: { minor: true, act(x, y) { toast(nextOf(["Der Mantel ist gut. Der Kopf eher nicht.", "Sie hat sich doch eben noch andersrum gedreht.", "In der Tasche steckt ein Zettel: Bitte nicht füttern."], x, y), 2400); } },
+  brunnen: { act(x, y) { wishWell(x, y); } },
+  eibe: { icon: "eibenbeere", minor: true, ready: (x, y) => !(gathered.get(x + "," + y) > clock), act(x, y) { gathered.set(x + "," + y, clock + 60 * 60 * 8); dropItem("eibenbeere", 1 + Math.floor(Math.random() * 3), x * TILE + 8, y * TILE + 14, { vy: 0.4 }); burst(x * TILE + 8, y * TILE + 4, 10, ["#223e3a", "#34584e"], 5, 0.7); sound("cut"); save(); } },
+});
+let wellAt = 0; // wann der Brunnen wieder antwortet
+function wishWell(x, y) { // ein Zahn, ein Wunsch
+  if (clock < wellAt) { toast("Unten kaut noch jemand.", 1600); return; }
+  if (!countItem("zahn")) { toast(nextOf(["Du rufst rein. Zurück kommt deine Stimme, aber mit einer Frage.", "Unten steht etwas im Wasser und guckt hoch. Hättest du einen Zahn dabei?", "Man wirft hier wohl Zähne rein. Der Rand ist ganz voller Zahnabdrücke."], x, y), 3000); return; }
+  takeItems("zahn", 1); inventoryChanged(); wellAt = clock + 60 * 25; sound("plop", null, 0.8); toast("Du wirfst einen Zahn rein und wünschst dir was.", 1800);
+  cue(100, () => { const r = Math.random();
+    if (r < 0.4) { calmMind(18); sound("mumble"); announce("Von unten sagt jemand höflich danke.", 2400); }
+    else if (r < 0.75) { sound("splash"); burst(x * TILE + 8, y * TILE + 6, 12, ["#7c94ac", "#506478"], 12, 1.2); dropItem(...pickOne([["eingemachtes", 1], ["verband", 2], ["fackel", 3], ["knochenpfeil", 5]]), x * TILE + 8, y * TILE + 18, { vy: 0.8 }); announce("Es wirft was zurück.", 1800); }
+    else if (r < 0.9) { shockMind(9); sound("giggle"); announce("Unten wird gelacht. Mehrstimmig.", 2400); }
+    else { dropItem("zahn", 3, x * TILE + 8, y * TILE + 18, { vy: 0.8 }); sound("plop"); announce("Drei Zähne kommen zurück. Zwei davon sind nicht deiner.", 2600); }
+  });
+}
+const SHUT_DOORS = { moor: "Die Tür steckt im Schlamm fest. Drinnen zählt jemand Glockenschläge.", friedhof: "Verschlossen. Durch den Spalt riecht es nach Blumen und altem Mann.", asche: "Die Luke ist heiß. Dahinter schaufelt einer.", dorf: "Abgeschlossen. Drinnen singen sie sehr leise, und zwar rückwärts.", haus: ["Zugenagelt. Von innen.", "Vernagelt. Auf einem Brett steht: Lieber nicht."] };
+function usableBlock(tile, x, y, here) { // Türen, die (noch) nicht aufgehen
+  const { block, land } = tile; if (!block.door || x !== block.door[0] || y !== block.door[1] || block.home !== undefined) return null;
+  return { ...here, icon: "tuer", use: () => { sound("wallhit", null, 0.5); toast(block.gate ? SHUT_DOORS[land.kind] : talkOf(SHUT_DOORS.haus, x, y), 2800); } };
+}
+
+// ZEICHNEN: Häuser und Türme, Zaun, Feuerlöcher
+function gitterImage(tile, x, y) { if (tile.mask === undefined) { const joins = (dx, dy) => tileAt(x + dx, y + dy).object === "gitter"; tile.mask = joins(0, -1) * 1 + joins(1, 0) * 2 + joins(0, 1) * 4 + joins(-1, 0) * 8; } return images["gitter" + tile.mask]; }
+function landsInView(more = 90) { // Gegenden, die ins Bild ragen
+  if (camera.x > FAR * TILE) return []; const list = [];
+  for (const x of [camera.x - more, camera.x + viewW + more]) for (const y of [camera.y - more, camera.y + viewH + more]) { const land = landField(Math.floor(x / TILE / LAND_FIELD), Math.floor(y / TILE / LAND_FIELD)); if (land && !list.includes(land)) list.push(land); }
+  return list;
+}
+const BLOCK_SHIFT = { turm: 7, meiler: 4, kirche: 5, mausoleum: 5 };
+ROW_PAINTERS.push(() => {
+  for (const land of landsInView()) for (const block of land.blocks) {
+    const image = images[block.art], left = block.left * TILE - (BLOCK_SHIFT[block.art] ?? 4), top = (block.bottom + 1) * TILE - image.height + 1;
+    if (left > camera.x + viewW || top > camera.y + viewH || left + image.width < camera.x || top + image.height < camera.y) continue;
+    const behind = hero.x + 13 > left && hero.x + 3 < left + image.width && hero.y + 4 > top && hero.y + 14 < block.top * TILE + 4; // die Figur steht dahinter
+    inRow((block.bottom + 1) * TILE - 1, () => { if (behind) ctx.globalAlpha = 0.45; ctx.drawImage(image, left - camera.x, top - camera.y); ctx.globalAlpha = 1; });
+    if (block.light) addLight("lantern", left + 4 + block.windows[0] * TILE + 8, (block.bottom + 1) * TILE - 13);
+    if (block.gate === "asche") addLight("fire", block.door[0] * TILE + 8, block.bottom * TILE + 4);
+    if (block.gate === "dorf") for (const at of [18, 32, 86, 100]) addLight("candle", left + at, (block.bottom + 1) * TILE - 24);
+  }
+});
+const VENT_ROUND = 420, ventClock = (x, y) => loop(clock + Math.floor(random(x, y, 944) * VENT_ROUND), VENT_ROUND); // unter 300 ruhig, bis 360 glüht es, bis 402 kommt Feuer
+function* ventsNear(land, x0, y0, x1, y1) { for (let cy = Math.floor(y0 / 5); cy <= Math.floor(y1 / 5); cy++) for (let cx = Math.floor(x0 / 5); cx <= Math.floor(x1 / 5); cx++) { const x = cx * 5 + 1 + Math.floor(random(cx, cy, 941) * 3), y = cy * 5 + 1 + Math.floor(random(cx, cy, 942) * 3); if (tileAt(x, y).vent) yield [x, y]; } }
+const viewTiles = (more = 1) => [Math.floor(camera.x / TILE) - more, Math.floor(camera.y / TILE) - more, Math.floor((camera.x + viewW) / TILE) + more, Math.floor((camera.y + viewH) / TILE) + more];
+ROW_PAINTERS.push(() => {
+  for (const land of landsInView(0)) if (land.kind === "asche") for (const [x, y] of ventsNear(land, ...viewTiles(2))) {
+    const t = ventClock(x, y), px = x * TILE + 8 - camera.x, py = y * TILE + 9 - camera.y;
+    if (t < 300) { if (t % 90 < 50) addLight("ember", x * TILE + 8, y * TILE + 9); continue; }
+    inRow(y * TILE + 9, () => {
+      ctx.drawImage(images.glutloch1, px - 7, py - 7);
+      if (t < 360) { const n = (t - 300) / 60; for (let i = 0; i < 3 + n * 6; i++) { ctx.fillStyle = i % 2 ? "#ffd866" : "#ff8a30"; ctx.fillRect(px - 5 + Math.floor(mix(i, clock >> 2, 7) * 10), py - Math.floor(mix(i, clock >> 1, 8) * 9 * n), 1, 2); } return; }
+      const high = Math.min(1, (t - 360) / 5, (402 - t) / 8); if (high <= 0) return;
+      for (let j = 0; j < 34 * high; j++) { const w = (6.5 - j * 0.12 + Math.sin(j * 0.7 - clock * 0.6) * 1.6) * high; ctx.fillStyle = "#c8401c"; ctx.fillRect(Math.round(px - w), py - j, Math.round(w * 2), 1); ctx.fillStyle = "#ff8a30"; ctx.fillRect(Math.round(px - w * 0.66), py - j, Math.round(w * 1.32), 1); if (j < 24) { ctx.fillStyle = "#ffe088"; ctx.fillRect(Math.round(px - w * 0.3), py - j, Math.max(1, Math.round(w * 0.6)), 1); } }
+    }); addLight(t < 360 ? "candle" : "fire", x * TILE + 8, y * TILE + 2);
+  }
+});
+function updateVents() {
+  if (landHere?.kind !== "asche") return; const [hx, hy] = feet();
+  for (const [x, y] of ventsNear(landHere, ...viewTiles(4))) {
+    const t = ventClock(x, y), at = { x: x * TILE + 8, y: y * TILE + 8 }; if (t < 300 || t > 402) continue;
+    if (t === 300) sound("ventwarn", at); else if (t === 360) { sound("vent", at); shakeScreen(heroFrom(at) < 60 ? 3 : 0); } if (t < 362 || t > 394) continue;
+    if (Math.hypot(hx - at.x, hy - at.y) < 13 && !vitals.dead) { if (buffed("fire")) hint("fireproof", "Das kitzelt nur. Die Feuerlilie wirkt.", 2600); else hurtHero(1.5 + landHere.level * 0.4, at.x, at.y, { cause: "Feuer aus dem Boden", pierce: true, push: 3.4 }); }
+    if (t % 10 === 2) for (const foe of foes) if (!foe.gone && !foe.hidden && foe.type !== "koehler" && foe.type !== "aschling" && Math.hypot(foe.x - at.x, foe.y - at.y) < foe.r + 9) { foe.hurt(5 * LEVEL_HP[foe.level], (foe.x - at.x) / 8, (foe.y - at.y) / 8, {}); if (!foe.gone) ignite(foe, 1, 6); }
+  }
+}
+
+// EINSINKEN: Wer im Schlamm stehen bleibt, geht unter. Laufen hilft, Sonnentau auch
+let sunk = 0, firmSpot = null, landHere = null, landFor = 0; // wie tief du steckst (0 bis 1), letzter fester Platz, Gegend unter dir und seit wann
+const softAt = (x, y) => { const tile = tileAt(x, y); return tile.ground === "mire" && !tile.floor && !tile.thing && !tile.object; };
+PACES.push(() => sunk > 0.02 && !buffed("feet") ? 0.72 - sunk * 0.3 : 1);
+function updateSinking() {
+  const [fx, fy] = feet(), x = Math.floor(fx / TILE), y = Math.floor(fy / TILE), soft = !inside && softAt(x, y) && !roll && !buffed("feet");
+  if (!soft) { sunk = Math.max(0, sunk - 0.05); if (!inside && !isSolid(x, y)) firmSpot = [hero.x, hero.y]; return; }
+  if (vitals.dead) return; const held = grabbed?.foe.kind.swamp; sunk = Math.max(0.06, sunk + (held ? 1 / 170 : hero.moving ? -1 / 110 : 1 / 250));
+  if (clock % 26 === 0) { sound("bubble", null, 0.3 + sunk * 0.6); burst(fx, fy + 3, 1, ["#645c3c", "#2d261c"], 2, 0.5); }
+  if (sunk > 0.34) hint("sink", "Du sinkst ein! Nicht stehen bleiben. Auf den Stämmen und im Gras ist der Boden fest.", 4600, { now: true });
+  if (sunk < 1) return;
+  sunk = 0; vitals.safe = 0; const back = firmSpot; hurtHero(2, fx, fy, { cause: "Das Moor", pierce: true, push: 0 }); sound("gulp", null, 1.4); burst(fx, fy, 2, ["#645c3c", "#3a3224", "#221d16"], 22, 1.3);
+  if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
+}
+function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
+  const deep = Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore();
+  ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
+}
+
+// IRRLICHTER: Ein blaues führt zu etwas, das jemand vergraben hat. Ein grünes führt dich dahin, wo es dich haben will
+let wisp = null, nextWisp = 0;
+function updateWisp() {
+  if (wisp) {
+    const { goal, blue } = wisp, far = heroFrom(wisp), [gx, gy] = goal; wisp.t++;
+    if (landHere?.kind !== "moor" || far > 230 || vitals.dead) { wisp = null; nextWisp = clock + 60 * 50; return; }
+    const left = Math.hypot(gx - wisp.x, gy - wisp.y); wisp.bob = Math.sin(clock / 13) * 3;
+    if (left > 5) { if (far < 62) { const speed = far < 34 ? 1.5 : 0.95; wisp.x += (gx - wisp.x) / left * speed; wisp.y += (gy - wisp.y) / left * speed; } }
+    else if (far < 26) { // angekommen
+      sound("release", wisp, 0.7); burst(wisp.x, wisp.y, 8, blue ? ["#a8d8ff", "#5c80c8"] : ["#c8f078", "#5c8c34"], 16, 1); const { x, y } = wisp, level = landHere.level; wisp = null; nextWisp = clock + 60 * (130 + Math.random() * 90);
+      if (blue) { announce("Das Licht geht aus. Darunter hat jemand etwas vergraben.", 2800); for (const [id, count] of [...rollLoot("chest", level), ["zahn", 4 + level * 2]]) dropItem(id, count, x, y, { vy: 0.4 }); sound("chest"); }
+      else { announce("Das Licht geht aus. Es wollte dich nur hierhaben.", 2600, { now: true }); for (const side of [-1, 1]) riseHere("moorleiche", x + side * 26, y + 6, level); shockMind(5); }
+    }
+    if (clock % 5 === 0) particles.push({ x: wisp?.x ?? 0, y: wisp?.y ?? 0, z: 12 + (wisp?.bob ?? 0), vx: 0, vy: 0, vz: 0.12, fall: 0, life: wisp ? 24 : 0, color: blue ? "#a8d8ff" : "#c8f078", size: 1, glow: true }); return;
+  }
+  if (landHere?.kind !== "moor" || clock < nextWisp || landFor < 500 || fighting()) return; if (!nextWisp) { nextWisp = clock + 400; return; }
+  const [hx, hy] = feet(), blue = Math.random() < 0.6, test = (a, r) => [hx + Math.cos(a) * r, hy + Math.sin(a) * r]; nextWisp = clock + 200;
+  for (let n = 0; n < 30; n++) { // Anfang in Sichtweite, Ziel ein Stück weiter in dieselbe Richtung
+    const a = Math.random() * 6.28, goal = test(a, 170 + Math.random() * 60), start = test(a + 0.2, 66), [gx, gy] = goal.map(v => Math.floor(v / TILE)), land = landAt(gx, gy); if (land !== landHere || isSolid(gx, gy) || (blue ? softAt(gx, gy) : !softAt(gx, gy)) || noWay(gx, gy)) continue;
+    wisp = { x: start[0], y: start[1], goal: [gx * TILE + 8, gy * TILE + 8], blue, t: 0, bob: 0 }; sound("wisp", wisp); hint("wisp", "Da schwebt ein Licht überm Schlamm und wartet auf dich. Blau heißt was anderes als grün.", 4600); return;
+  }
+}
+OVER_PAINTERS.push(() => { if (!wisp || (vitals.dead)) return; const px = Math.round(wisp.x - camera.x), py = Math.round(wisp.y - camera.y - 12 - wisp.bob), [mid, out] = wisp.blue ? ["#a8d8ff", "90, 140, 230"] : ["#c8f078", "110, 190, 60"], r = 5 + Math.round(Math.sin(clock / 9)); ctx.fillStyle = `rgba(${out}, 0.22)`; ctx.fillRect(px - r - 3, py - r, r * 2 + 6, r * 2); ctx.fillRect(px - r, py - r - 3, r * 2, r * 2 + 6); ctx.fillStyle = `rgba(${out}, 0.6)`; ctx.fillRect(px - 3, py - 2, 6, 4); ctx.fillRect(px - 2, py - 3, 4, 6); ctx.fillStyle = mid; ctx.fillRect(px - 1, py - 2, 2, 4); ctx.fillRect(px - 2, py - 1, 4, 2); });
+Object.assign(LIGHTS, { wispA: makeLight(34, [0, 0, 0], 0.8), wispAGlow: makeLight(34, [110, 160, 255], 0.17), wispB: makeLight(34, [0, 0, 0], 0.8), wispBGlow: makeLight(34, [150, 230, 80], 0.15) });
+ROW_PAINTERS.push(() => { if (wisp) addLight(wisp.blue ? "wispA" : "wispB", wisp.x, wisp.y - 12); });
+
+// WETTER: blendet langsam über, wenn man in eine Gegend kommt
+const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
+const fogLayer = (alpha, dx, dy) => { const wrap = v => ((v % FOG) + FOG) % FOG; ctx.globalAlpha = alpha; for (let y = -wrap(camera.y + dy); y < viewH; y += FOG) for (let x = -wrap(camera.x + dx); x < viewW; x += FOG) ctx.drawImage(fog, x, y); ctx.globalAlpha = 1; };
+SKY_PAINTERS.push(() => {
+  if (inside) return; const { moor, asche, friedhof, dorf } = moods, fall = (count, speed, paint) => { for (let i = 0; i < count; i++) { const span = viewH + 30, at = clock * (speed + i % 5 * speed * 0.16) + i * 97, round = Math.floor(at / span), y = at % span - 14; paint(i, loop(mix(i, round, 75) * (viewW + 40) + Math.sin(at / 26 + i) * 7 - camera.x, viewW + 16) - 8, y); } };
+  if (moor > 0.02) { fogLayer(moor * 0.75, clock / 9, clock / 31); fogLayer(moor * 0.6, 60 - clock / 17, 40 - clock / 23); }
+  if (friedhof > 0.02) { fogLayer(friedhof * 0.55, 20 + clock / 21, 0); ctx.globalAlpha = friedhof; fall(viewW * viewH / 1500, 5, (i, x, y) => { ctx.fillStyle = "rgba(168, 188, 208, 0.34)"; ctx.fillRect(Math.round(x), Math.round(y), 1, 4); }); ctx.globalAlpha = 1; }
+  if (asche > 0.02) { ctx.globalAlpha = asche; fall(viewW * viewH / 900, 0.55, (i, x, y) => { ctx.fillStyle = i % 4 ? "#7c767c" : "#a8a2a8"; ctx.fillRect(Math.round(x), Math.round(y), i % 3 ? 1 : 2, 1); }); ctx.globalAlpha = 1; }
+  if (dorf > 0.02) { ctx.globalAlpha = dorf; fall(viewW * viewH / 620, 0.75, (i, x, y) => { ctx.fillStyle = i % 3 ? "#c8d6e6" : "#f4f9ff"; ctx.fillRect(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2); }); ctx.globalAlpha = 1; }
+});
+GROUND_PAINTERS.push(() => { for (const { x, y, t, side } of prints) { const px = Math.round(x - camera.x), py = Math.round(y - camera.y); if (px < -4 || py < -4 || px > viewW + 4 || py > viewH + 4) continue; ctx.fillStyle = `rgba(64, 80, 108, ${0.5 * Math.min(1, (1500 - t) / 400)})`; ctx.fillRect(px + (side ? 1 : -3), py, 2, 3); } });
+function footprint(who, x, y) { if (tileAt(Math.floor(x / TILE), Math.floor(y / TILE)).ground !== "snow") return; who.side = !who.side; prints.push({ x, y, t: 0, side: who.side }); if (prints.length > 260) prints.shift(); }
+const DISTANT = { moor: "Im $ blubbert etwas, und zwar im Takt.", asche: "Aus dem $ riecht es verbrannt.", friedhof: "Im $ läutet eine Glocke. Es ist weder Sonntag noch sonst was.", dorf: "Im $ steigt Rauch aus ein paar Schornsteinen." };
+const ARRIVAL = { moor: "Der Boden gibt nach. Auf den Baumstämmen bist du sicher. Im Schlamm bleib bloß nicht stehen.", asche: "Hier hat es gebrannt, und so richtig aufgehört hat es nie. Wo der Boden glüht, geh weg.", friedhof: "Ein Friedhof. Wenn die Glocke läutet, solltest du nicht zwischen den Gräbern stehen.", dorf: "Hier wohnt noch jemand. Sie tun so, als wärst du nicht da. Lass sie ruhig dabei." };
+let hinted2 = new Set(); // Gegenden, die sich schon von Weitem gemeldet haben
+function updateLandMood() {
+  if (clock % 6 === 0) { const [fx, fy] = feet(), now = inside ? null : landAt(Math.floor(fx / TILE), Math.floor(fy / TILE)); if (now !== landHere) { landHere = now; landFor = 0; } }
+  if (landHere) landFor++; for (const kind in moods) moods[kind] = Math.max(0, Math.min(1, moods[kind] + (landHere?.kind === kind ? 1 : -1) / 100));
+  for (const one of prints) one.t++; if (prints.length && prints[0].t > 1500) prints.shift();
+  if (landHere?.kind === "dorf") { if (hero.moving && hero.walk % 11 === 5) footprint(hero, hero.x + 8, hero.y + 12); for (const foe of foes) if (!foe.gone && foe.walk > (foe.printAt ?? 0)) { foe.printAt = foe.walk + 16; if (!foe.kind.flies) footprint(foe, foe.x, foe.y); } }
+  if (landHere?.kind === "asche" && clock % 9 === 0) particles.push({ x: camera.x + Math.random() * viewW, y: camera.y + Math.random() * viewH, z: 0, vx: (Math.random() - 0.5) * 0.4, vy: 0, vz: 0.35 + Math.random() * 0.4, fall: 0, life: 60, color: Math.random() < 0.5 ? "#ff8a30" : "#ffd866", size: 1, glow: true });
+  if (landHere && landFor === 50 && !seenLands.has(landHere.id)) { seenLands.add(landHere.id); hint("land_" + landHere.kind, ARRIVAL[landHere.kind], 5600); announce(landHere.name, 1800); sound(landHere.kind === "friedhof" ? "toll" : "quiet", null, 0.6); save(); }
+  if (clock % 240 === 0 && !inside && !landHere && clock > MINUTE * 4) { const tx = hero.x / TILE, ty = hero.y / TILE; // riecht oder hört man schon von Weitem
+    for (const dx of [-60, 0, 60]) for (const dy of [-60, 0, 60]) { const land = landField(Math.floor((tx + dx) / LAND_FIELD), Math.floor((ty + dy) / LAND_FIELD)); if (!land || hinted2.has(land.id) || seenLands.has(land.id) || Math.hypot(land.x - tx, land.y - ty) > land.reach + 46) continue; hinted2.add(land.id); announce(DISTANT[land.kind].replace("$", directionOf(land.x - tx, land.y - ty)), 3600); return; } }
+}
+const nameHere = (tx, ty) => { if (tx > FAR) return inside?.stube?.name; return landAt(Math.round(tx), Math.round(ty))?.name; };
+Object.assign(MAP_ICONS, {
+  moor: mapIcon(p => { ball(p, 6.5, 8, 5.4, 3, ["#5c7058", "#3c4c3c", "#26301f"], 0.2); for (const x of [3, 6, 9]) { p.line(x, 8, x + (x - 6) * 0.3, 2, "l"); p.rect(x, 2, 1, 3, "t"); } }), asche: mapIcon(p => { p.line(6, 11, 6, 3, "k"); p.line(7, 11, 7, 3, "W"); p.line(6, 6, 2, 2, "W"); p.line(7, 5, 11, 2, "W"); for (const [x, y] of [[2, 10], [10, 9], [4, 7], [9, 5]]) p.put(x, y, "Z"); p.rect(3, 11, 7, 1, "Z"); }),
+  friedhof: mapIcon(p => { p.rect(5, 1, 3, 10, "q"); p.rect(2, 3, 9, 3, "q"); p.rect(7, 1, 1, 10, "W"); p.rect(2, 5, 9, 1, "W"); p.rect(2, 11, 9, 1, "l"); }), dorf: mapIcon(p => { p.poly([[4, 3], [8, 7], [0.5, 7]], "1"); p.rect(2, 7, 5, 4, "T"); p.poly([[9, 1], [12.5, 5], [6, 5]], "w"); p.rect(7, 5, 5, 6, "t"); p.rect(9, 7, 2, 2, "z"); }),
+});
+WORLD_MARKS.push(() => { const list = []; for (const id of seenLands) { const land = landField(...id.split(",").map(Number)); if (land) list.push({ icon: land.kind, x: land.x + 0.5, y: land.y + 0.5, name: land.name }); } return list; });
+Object.assign(SOUNDS, {
+  stepMire: [0.3, 0, () => [rush(chance(420, 560), 240, 0.12, 1, { q: 1.4, attack: 0.03 }), sing("sine", chance(170, 230), 95, 0.1, 0.4, { at: 0.03 })]], stepSnow: [0.26, 0, () => [rush(chance(3000, 3900), 1700, 0.07, 0.7, { q: 1.6 }), rush(chance(1500, 2100), 1000, 0.09, 0.6, { at: 0.035, q: 1.2 })]], stepAsh: [0.2, 0, () => [rush(chance(1300, 1700), 600, 0.1, 0.8, { q: 0.6, attack: 0.02 })]],
+  toll: [0.85, 0.85, ...bell(98, 3.6, 0.5), ...bell(147, 2.8, 0.22, 0.01), thump(92, 60, 0.2, 0.5)], ventwarn: [0.4, 0.15, rush(180, 420, 0.9, 1, { attack: 0.5, trem: [14, 0.6], ...low }), rush(3600, 5200, 0.8, 0.3, { attack: 0.4 })], vent: [0.6, 0.25, rush(260, 900, 0.5, 1.2, { attack: 0.03, q: 0.6 }), rush(2400, 1100, 0.4, 0.5, { attack: 0.02 }), thump(84, 40, 0.3, 0.8)],
+  wisp: [0.32, 0.8, sing("sine", 660, 880, 0.9, 0.4, { attack: 0.3, vib: [6, 14] }), sing("sine", 990, 1320, 0.8, 0.2, { attack: 0.35, vib: [7, 18] })], stone: [0.5, 0.2, rush(340, 210, 0.42, 1.1, { attack: 0.06, trem: [31, 0.8] }), rush(1500, 900, 0.3, 0.3, { attack: 0.05, trem: [43, 0.9] })],
+});
+STEPS.push(() => { updateLandMood(); updateSinking(); updateVents(); updateWisp(); });
+remember("gegendlaune", () => ({ sprach: [...hinted2], wellAt }), data => { hinted2 = new Set(data?.sprach); wellAt = data?.wellAt ?? 0; sunk = 0; firmSpot = null; landHere = null; landFor = 0; wisp = null; nextWisp = 0; prints = []; thingSaid.clear(); for (const kind in moods) moods[kind] = 0; });
+
+// ===== 11X-BEWOHNER =====
+// WER IN DEN GEGENDEN WOHNT: Moorleiche, Köhler, Aschling, Marmorwitwe, Wiedergänger. Und das Dorf mit seinen Nachbarn und dem Nachtwächter
+Object.assign(FOE_TONES, {
+  moorleiche: { M: "#8a5a3c", c: "#5e3a2a", C: "#40281f", p: "#241612", "*": "#c8ff9a" }, koehler: { M: "#5c565c", c: "#3c383e", C: "#28252b", p: "#151318", "*": "#ffd866" }, aschling: { M: "#b4aeb4", c: "#8a848c", C: "#5e5862", p: "#3a363e", "*": "#ffe88c" },
+  marmorwitwe: { M: "#d4d8dc", c: "#a8aeb6", C: "#7c828e", p: "#545a68", "*": "#ff6060" }, wiedergaenger: { M: "#4a4658", c: "#343042", C: "#24212f", p: "#16141e", "*": "#8ce0ff" }, nachtwaechter: { M: "#4c5a78", c: "#36415c", C: "#252d44", p: "#161b2c", "*": "#ffb040" },
+});
+FOLKS.forEach(({ coat }, look) => { FOE_TONES["nachbar" + look] = { M: coat[0], c: coat[1], C: coat[2], p: coat[3], "*": "#ff5050" }; }); FOE_TONES.nachbar = FOE_TONES.nachbar0;
+Object.assign(FOES, {
+  moorleiche: { name: "Moorleiche", hp: 13, power: 1.7, speed: 0.46, r: 8, tall: 36, weight: 2, sight: 150, swamp: true, colors: ["#8a5a3c", "#40281f", "#5a6638"],
+    moves: [{ type: "grab", from: 0, to: 44, wind: 34, time: 15, speed: 2.8, rest: 64, reach: 11 }, { type: "swipe", from: 0, to: 30, wind: 28, time: 16, rest: 48, range: 33, angle: 72 }], loot: [["fetzen", 1, 2, 0.6], ["knochen", 1, 2, 0.5], ["zahn", 1, 3, 0.6], ["kohle", 1, 2, 0.4], ["sonnentau", 1, 1, 0.35]] },
+  koehler: { name: "Köhler", hp: 25, power: 2.6, speed: 0.44, r: 11, tall: 46, weight: 4, sight: 140, colors: ["#3c383e", "#ff8a30", "#28252b"],
+    moves: [{ type: "slam", from: 0, to: 46, wind: 46, time: 18, rest: 72, radius: 28, ahead: 20 }, { type: "cast", from: 56, to: 155, wind: 38, time: 36, rest: 84, count: 3, spread: 0.3, speed: 2.1, kind: "coal", life: 90 }], loot: [["kohle", 3, 6, 1], ["erz", 1, 3, 0.7], ["feuerlilie", 1, 1, 0.5], ["zahn", 2, 5, 0.7]] },
+  aschling: { name: "Aschling", hp: 6, power: 1.2, speed: 1, r: 6, tall: 20, weight: 0.8, sight: 48, still: true, heaps: true, colors: ["#8a848c", "#5e5862", "#ff8a30"],
+    moves: [{ type: "leap", from: 0, to: 56, wind: 24, time: 15, speed: 3.5, rest: 40, reach: 11 }], loot: [["kohle", 1, 1, 0.5], ["zahn", 1, 1, 0.35]] },
+  marmorwitwe: { name: "Marmorwitwe", hp: 17, power: 2.8, speed: 1.35, r: 8, tall: 42, weight: 5, sight: 170, statue: true, colors: ["#d4d8dc", "#a8aeb6", "#7c828e"],
+    moves: [{ type: "swipe", from: 0, to: 32, wind: 26, time: 16, rest: 70, range: 35, angle: 82 }], loot: [["pebble", 2, 5, 1], ["erz", 1, 2, 0.6], ["zahn", 2, 5, 0.8]] },
+  wiedergaenger: { name: "Wiedergänger", hp: 12, power: 1.9, speed: 0.52, r: 7, tall: 36, weight: 1.7, sight: 160, colors: ["#343042", "#c8d0d8", "#8a5c38"],
+    moves: [{ type: "cast", from: 48, to: 150, wind: 40, time: 14, rest: 84, count: 1, spread: 0, speed: 2.9, kind: "kreuz", life: 74, size: 6 }, { type: "swipe", from: 0, to: 30, wind: 28, time: 16, rest: 46, range: 32, angle: 74 }], loot: [["knochen", 1, 2, 0.6], ["fetzen", 1, 2, 0.6], ["zahn", 1, 4, 0.7], ["stick", 1, 2, 0.4]] },
+  nachbar: { name: "Nachbar", cause: "Die Nachbarn", hp: 11, power: 1.6, speed: 0.84, r: 7, tall: 32, weight: 1.4, sight: 420, folk: true, colors: ["#f0cdaa", "#8c1f34", "#4c5a70"],
+    moves: [{ type: "swipe", from: 0, to: 28, wind: 24, time: 15, rest: 40, range: 31, angle: 74 }, { type: "leap", from: 26, to: 64, wind: 28, time: 15, speed: 3.4, rest: 50, reach: 12 }], loot: [["fetzen", 1, 2, 0.6], ["zahn", 1, 3, 0.7], ["eingemachtes", 1, 1, 0.12]] },
+  nachtwaechter: { name: "Nachtwächter", cause: "Der Nachtwächter", hp: 30, power: 2.9, speed: 0.6, r: 10, tall: 52, weight: 4.5, sight: 420, folk: true, colors: ["#36415c", "#ffd866", "#c8323f"],
+    moves: [{ type: "swipe", from: 0, to: 50, wind: 36, time: 18, rest: 58, range: 56, angle: 66 }, { type: "charge", from: 62, to: 140, wind: 36, time: 40, speed: 2.5, rest: 72, reach: 17 }], loot: [["laterne", 1, 1, 0.5], ["barren", 1, 2, 0.8], ["zahn", 5, 9, 1], ["fetzen", 1, 3, 0.8]] },
+});
+Object.assign(FOE_NOTES, {
+  moorleiche: "Kommt aus dem Schlamm, wo es blubbert. Hält einen fest, bis man ganz drin ist. Auf die Schwerttaste hämmern und raus aus dem Matsch.", koehler: "Haut mit der Schaufel zu und wirft mit glühender Kohle. Vorne stehen bleiben ist dumm, daneben geht es.",
+  aschling: "Fällt beim Sterben nur in sich zusammen. Auf den Haufen muss man noch mal draufhauen, sonst steht er wieder auf.", marmorwitwe: "Rührt sich nicht, solange man sie ansieht. Dreh dich weg, warte auf das Kratzen, dann umdrehen und zuschlagen. Oder Hammer.",
+  wiedergaenger: "Kommt nach dem Läuten aus dem Grab und wirft mit seinem eigenen Kreuz. Kann man zurückschicken.", nachbar: "Tut keinem was, solange alles seine Ordnung hat. Klauen, Krach und Hauen gehören nicht zur Ordnung.", nachtwaechter: "Dreht seine Runden. Wen das Licht erwischt, den meldet er. Bleib hinter ihm oder hinter einem Haus.",
+});
+const LAND_FOES = { moor: { looks: ["moorleiche"] }, asche: { looks: ["koehler", "aschling"] }, friedhof: { looks: ["wiedergaenger", "marmorwitwe"] }, dorf: { looks: ["nachbar0", "nachbar1", "nachbar2", "nachtwaechter"] } };
+Object.assign(VOICES, { moorleiche: ["bubble", 1.4], koehler: ["growl", 0.9], aschling: ["fizz", 0.8], marmorwitwe: ["sob", 0.7], wiedergaenger: ["breath", 1.3], nachbar: ["mumble", 1.4], nachtwaechter: ["tock", 0.8] });
+Object.assign(BOLT_COLORS, { coal: ["#ffe88c", "#ff8a30", "#4c3438"], kreuz: ["#c8935a", "#8a5c38", "#66412a"] });
+BOLT_PAINTERS.coal = ({ x, y, t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRect(px - 3, py + 9, 6, 2); ctx.fillStyle = "#2a1c20"; ctx.fillRect(px - 4, py - 3, 8, 6); ctx.fillRect(px - 3, py - 4, 6, 8); ctx.fillStyle = "#c8401c"; ctx.fillRect(px - 3, py - 3, 6, 6); ctx.fillStyle = (t >> 2) % 2 ? "#ffd866" : "#ff8a30"; ctx.fillRect(px - 2, py - 2, 3, 3); addLight("candle", x, y); };
+BOLT_PAINTERS.kreuz = ({ t }, px, py) => { ctx.fillStyle = COLORS._; ctx.fillRect(px - 6, py + 9, 12, 2); const image = turned("kreuz", t * 0.36, (p, m, dx, dy) => { for (let s = -9; s <= 8; s += 0.5) for (const w of [-0.6, 0.6]) p.put(m + dx * s - dy * w, m + dy * s + dx * w, w < 0 ? "t" : "T"); for (let s = -6; s <= 6; s += 0.5) for (const w of [-0.6, 0.6]) p.put(m + dx * (3 + w) - dy * s, m + dy * (3 + w) + dx * s, w < 0 ? "T" : "U"); }); ctx.drawImage(image, px - (image.width >> 1), py - (image.height >> 1)); };
+
+// AUS DEM BODEN: Erst blubbert oder zittert es, dann kommt jemand
+let stirs = [];
+function riseHere(type, x, y, level) { const foe = spawnFoe(type, x, y, { level, hunt: true }); sound("rise", foe, 1.3); hint("fight", "Da kommt was aus dem Boden! Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); return foe; }
+function stirUp(type, x, y, level, time = 90) { if (stirs.some(one => Math.hypot(one.x - x, one.y - y) < 20)) return; stirs.push({ type, x, y, level, t: 0, time }); }
+function updateStirs() {
+  for (const one of stirs) { one.t++;
+    if (one.type === "moorleiche") { if (one.t % 7 === 0) { burst(one.x, one.y, 1, ["#8c8658", "#5c5638", "#1f1b14"], 3, 0.6); if (one.t % 21 === 0) sound("bubble", one, 0.7); } } else if (one.t % 4 === 0) { burst(one.x, one.y, 2, ["#60524a", "#393132", "#463c3b"], 3, 0.8); if (one.t % 24 === 0) sound("scratch", one, 0.7); }
+    if (one.t >= one.time) riseHere(one.type, one.x, one.y, one.level);
+  }
+  if (stirs.length) stirs = stirs.filter(one => one.t < one.time);
+}
+const crowd = (...types) => foes.filter(foe => !foe.gone && !foe.phantom && types.includes(foe.type)).length;
+let nextLandFoe = 0, nextToll = 0;
+function updateLandFoes() { // wer sich in der Gegend zeigt
+  if (!landHere || vitals.dead || clock < nextLandFoe || siege || clock < MINUTE * 3) return; const { kind, level } = landHere, [hx, hy] = feet(), more = level > 1 ? 1 : 0;
+  if (kind === "moor") {
+    nextLandFoe = clock + 60 * (8 + Math.random() * 9); if (landFor < 420 || crowd("moorleiche") + stirs.length > 1 + more) return;
+    for (let n = 0; n < 24; n++) { const a = Math.random() * 6.28, r = 34 + Math.random() * 60, x = Math.floor((hx + Math.cos(a) * r) / TILE), y = Math.floor((hy + Math.sin(a) * r) / TILE); if (!softAt(x, y) || noWay(x, y)) continue; stirUp("moorleiche", x * TILE + 8, y * TILE + 9, level); return; }
+  } else if (kind === "asche") {
+    nextLandFoe = clock + 60 * (9 + Math.random() * 8); const spot = landSpot(hx, hy, 150, 270); if (!spot) return;
+    if (!crowd("koehler") && landFor > 500 && Math.random() < 0.6) spawnFoe("koehler", ...spot, { level, state: "idle", hunt: Math.random() < 0.5 });
+    else if (crowd("aschling") < 4 + more) for (let n = 0; n < 2 + more; n++) spawnFoe("aschling", spot[0] + (n - 1) * 17, spot[1] + (n % 2) * 13, { level, state: "still" });
+  } else if (kind === "friedhof") {
+    nextLandFoe = clock + 60 * 14; if (crowd("marmorwitwe") > more) return; const spot = landSpot(hx, hy, 130, 250); if (spot) spawnFoe("marmorwitwe", ...spot, { level, state: "idle" });
+  } else { nextLandFoe = clock + 40; updateVillage(); }
+}
+function landSpot(x, y, from, to) { for (let n = 0; n < 6; n++) { const spot = freeSpot(x, y, from, to, 14); if (spot && landAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)) === landHere && !tileAt(Math.floor(spot[0] / TILE), Math.floor(spot[1] / TILE)).vent) return spot; } return null; }
+function updateBell() { // läutet die Glocke, stehen sie auf
+  if (landHere?.kind !== "friedhof" || vitals.dead) return; if (landFor < 3) nextToll = Math.max(nextToll, clock + 60 * 26); if (clock < nextToll) return;
+  nextToll = clock + 60 * (95 + Math.random() * 70); for (let i = 0; i < 3; i++) cue(1 + i * 80, () => { sound("toll"); shakeScreen(2); }); cue(30, () => announce("Die Glocke läutet. Am Strang zieht keiner.", 2600, { now: true })); cue(210, openGraves);
+}
+function openGraves() {
+  if (landHere?.kind !== "friedhof") return; const [hx, hy] = feet(), cx = Math.floor(hx / TILE), cy = Math.floor(hy / TILE), list = [];
+  for (let y = cy - 8; y <= cy + 8; y++) for (let x = cx - 7; x <= cx + 7; x++) if (tileAt(x, y).mound && Math.hypot(x * TILE + 8 - hx, y * TILE + 8 - hy) > 26) list.push([x, y]);
+  const most = Math.min(list.length, 2 + Math.min(2, landHere.level)); for (let n = 0; n < most; n++) { const [x, y] = list.splice(Math.floor(Math.random() * list.length), 1)[0]; stirUp("wiedergaenger", x * TILE + 8, y * TILE + 10, landHere.level, 50 + n * 34); }
+}
+
+// MARMORWITWE UND ASCHLING
+SPECIALS.push((foe, far) => {
+  if (!foe.kind.statue) return false;
+  const watched = !vitals.dead && blackout < clock && !offScreen(foe.x, foe.y - 14, -4) && facing(foe, 0.3) && ["chase", "idle"].includes(foe.state); foe.stone = watched; if (watched) { foe.vx = foe.vy = 0; foe.moved = 0; return true; }
+  if (foe.state === "idle") { if (far < foe.kind.sight) { setFoe(foe, "chase"); foe.hunt = true; } return true; } // wartet, bis keiner guckt
+  if (foe.state === "chase" && (foe.moved = (foe.moved ?? 0) + 1) % 26 === 4) { sound("stone", foe, 1.2); hint("statue1", "Hinter dir kratzt Stein über Stein. Dreh dich mal um.", 3400); }
+  return false;
+});
+SHIELDS.push((foe, damage, dx, dy, info) => {
+  if (!foe.kind.statue || !foe.stone) return false; const heavy = !!SWINGS[info.type]?.heavy || info.blast || info.type === "heavy"; burst(foe.x, foe.y, 18, ["#d4d8dc", "#a8aeb6", "#7c828e"], heavy ? 12 : 4, 1); sound("wallhit", foe, heavy ? 1.3 : 0.8);
+  if (heavy) { foe.stone = false; return false; } hint("statue2", "Solange du sie ansiehst, ist sie aus Stein. Ein Hammer hilft. Oder dreh dich weg und schlag zu, wenn sie dich angreift.", 5600, { now: true }); return true;
+});
+DEATHS.push(foe => { // fällt in sich zusammen und steht nach vier Sekunden wieder auf
+  if (!foe.kind.heaps || foe.heap !== undefined || foe.burn > 0) return false;
+  foe.heap = clock + 240; foe.hp = 0.1; foe.vx = foe.vy = 0; foe.move = null; foe.z = 0; setFoe(foe, "still"); burst(foe.x, foe.y, 8, ["#b4aeb4", "#8a848c", "#ff8a30"], 16, 1.1); sound("fall", foe, 0.5); hint("heap", "Nur ein Haufen Asche, aber es glimmt noch. Hau lieber noch mal drauf.", 3800, { now: true }); return true;
+});
+SPECIALS.push(foe => {
+  if (!foe.kind.heaps || !foe.heap || foe.state !== "still") return false; if (foe.t % 9 === 0) particles.push({ x: foe.x + (Math.random() - 0.5) * 8, y: foe.y, z: 6, vx: 0, vy: 0, vz: 0.4, fall: 0, life: 22, color: "#ff8a30", size: 1, glow: true });
+  if (clock > foe.heap) { foe.heap = undefined; foe.hp = foe.max * 0.6; foe.hunt = true; setFoe(foe, "wake"); sound("fizz", foe, 1); burst(foe.x, foe.y, 10, ["#b4aeb4", "#8a848c", "#ff8a30"], 10, 0.8); } return true;
+});
+
+// DAS DORF: Alle gehen ihren Sachen nach und gucken weg. Bei Alarm gucken alle her
+let alarm = { until: 0, land: null, warned: 0 }, lostFolk = new Map(), lastRacket = 0; // läuft gerade Alarm? / Gegend → [wie viele fehlen, seit wann]
+const alarmed = () => alarm.until > clock;
+const GREETS = ["„Das Essen ist fertig“, sagt sie. Seit wann, sagt sie nicht.", "„Schön, dass du wieder da bist“, sagt er zur Wand.", "Er fegt den Schnee von links nach rechts und dann wieder zurück.", "„Nicht umdrehen, der Junge ist wieder da“, flüstert jemand.", "Sie nickt dir zu. Ein Gesicht hat sie dabei nicht.", "„Hast du schon unterschrieben?“, fragt er und geht weiter.",
+  "Er zählt seine Finger. Er kommt auf elf.", "„Wir sind hier alle verwandt“, sagt sie. Es klingt wie eine Warnung.", "„Bald ist Fest“, murmelt er. „Du bringst das Fleisch mit.“"];
+function raiseAlarm(land, foe) {
+  if (alarmed()) { alarm.until = Math.max(alarm.until, clock + 60 * 30); return; } alarm = { until: clock + 60 * 50, land: land?.id ?? null, warned: 0 };
+  sound("toll"); sound("scream", foe, 0.7); shakeScreen(6); announce("ALARM! Alle Gesichter gehen auf.", 2400, { now: true }); shockMind(8); hint("alarm", "Das ganze Dorf ist hinter dir her. Lauf raus oder versteck dich, nach einer Weile vergessen sie dich.", 5200);
+  if (!inside && land) { const [hx, hy] = feet(), doors = land.blocks.filter(({ home, door }) => home !== undefined && Math.hypot(door[0] * TILE - hx, door[1] * TILE - hy) < 260).slice(0, 2 + Math.min(1, land.level)); for (const { door } of doors) cue(40 + Math.random() * 60, () => { if (!alarmed() || inside) return; const one = addFolk(land, door[0] * TILE + 8, (door[1] + 1) * TILE + 8); one.hunt = true; sound("door", one, 1.2); }); }
+}
+function addFolk(land, x, y, watch = false) { const look = Math.floor(Math.random() * 3), foe = spawnFoe(watch ? "nachtwaechter" : "nachbar", x, y, { level: land.level, state: "idle" }); Object.assign(foe, { look: watch ? "nachtwaechter" : "nachbar" + look, calm: true, village: land, wait: 30 + Math.random() * 200, ax: 1, ay: 0, notice: 0, step: Math.floor(Math.random() * 6) }); return foe; }
+const folkOf = land => foes.filter(foe => !foe.gone && foe.kind.folk && foe.village === land);
+function updateVillage() {
+  const land = landHere, here = folkOf(land), lost = lostFolk.get(land.id); if (lost && clock - lost[1] > MINUTE * 9) lostFolk.delete(land.id); const missing = lostFolk.get(land.id)?.[0] ?? 0; if (alarmed()) return;
+  const [hx, hy] = feet(), watch = here.some(foe => foe.type === "nachtwaechter"), folk = here.length - (watch ? 1 : 0); if (folk >= 5 - missing && watch) return;
+  for (let n = 0; n < 12; n++) { const row = Math.random() < 0.5 ? 0 : 10, u = -20 + Math.floor(Math.random() * 40), x = (land.x + u) * TILE + 8, y = (land.y + row) * TILE + 9, far = Math.hypot(x - hx, y - hy); if (!offScreen(x, y, 14) || far > 400 || isSolid(land.x + u, land.y + row)) continue; addFolk(land, x, y, !watch && !(lost && lost[2]) && n < 6); return; }
+}
+const ROUND = [[-21, 0], [-8, 0], [8, 0], [21, 0], [0, 0], [0, 5], [0, 10], [15, 10], [0, 10], [-17, 10], [0, 10], [0, 4], [0, 0]]; // Runde des Nachtwächters
+function goThere(foe, tx, ty, speed) { const dx = tx - foe.x, dy = ty - foe.y, far = Math.hypot(dx, dy); if (far < 5) return true; foe.ax = dx / far; foe.ay = dy / far; const before = [foe.x, foe.y]; walkFoe(foe, foe.ax * speed, foe.ay * speed); foe.jam = Math.hypot(foe.x - before[0], foe.y - before[1]) < 0.1 ? (foe.jam ?? 0) + 1 : 0; return foe.jam > 60; }
+function chore(foe, far) { // ein ganz normaler Tag
+  const land = foe.village, [hx, hy] = feet(), watch = foe.type === "nachtwaechter"; foe.alpha = 1;
+  if (far < 27 && !vitals.dead && !watch && !foe.stand) { turnTo(foe, hx); foe.back = false; if (!(foe.greeted > clock)) { foe.greeted = clock + 60 * 45; sound("mumble", foe, 0.9); toast(pickOne(GREETS), 3000); } return; }
+  if (foe.look2 > clock) { turnTo(foe, hx); foe.back = false; return; } if (foe.stand) { foe.back = true; return; } // steht mit dem Gesicht zur Wand
+  if (foe.wait > 0) { foe.wait--; if (foe.turnedAway) foe.back = true; if (!watch) return; }
+  if (watch) {
+    if (foe.wait > 4) { const base = foe.base ??= Math.atan2(foe.ay, foe.ax), a = base + Math.sin(foe.wait / 22) * 1.2; foe.ax = Math.cos(a); foe.ay = Math.sin(a); if (Math.abs(foe.ax) > 0.3) foe.dir = Math.sign(foe.ax); foe.back = foe.ay < -0.6; } // sieht sich um
+    else { foe.base = undefined; const [u, v] = ROUND[foe.step % ROUND.length]; if (goThere(foe, (land.x + u) * TILE + 8, (land.y + v) * TILE + 12, foe.kind.speed)) { foe.step++; foe.jam = 0; foe.wait = u === 0 ? 4 : 90; } }
+    const dx = hx - foe.x, dy = hy - foe.y, ahead = (dx * foe.ax + dy * foe.ay) / (far || 1), sees = !vitals.dead && !inside && far < WATCH_FAR * unseen() && (ahead > 0.78 || far < 20) && clearLine(foe);
+    const before = foe.notice; foe.notice = Math.max(0, Math.min(1, foe.notice + (sees ? 1 / 46 : -1 / 100))); if (before <= 0.12 && foe.notice > 0.12) { sound("tock", foe, 1); hint("watch", "Der Nachtwächter! Bleib aus seinem Licht, sonst schlägt er Alarm.", 4200, { now: true }); } if (foe.notice >= 1) { foe.alert = clock; sound("signal", foe, 1.3); raiseAlarm(land, foe); } return;
+  }
+  if (!foe.goal) { const row = foe.y > (land.y + 5) * TILE ? 10 : 0; foe.goal = [(land.x - 20 + Math.random() * 40) * TILE, (land.y + row + Math.random() * 1.2) * TILE + 9]; }
+  if (goThere(foe, ...foe.goal, foe.kind.speed * 0.42)) { foe.goal = null; foe.jam = 0; foe.wait = 120 + Math.random() * 420; foe.turnedAway = Math.random() < 0.5; }
+}
+const WATCH_FAR = 96;
+SPECIALS.push((foe, far) => {
+  if (!foe.kind.folk || !foe.village) return false;
+  if (alarmed()) { if (foe.calm) { foe.calm = false; foe.hunt = true; foe.back = false; foe.notice = 0; foe.stand = false; setFoe(foe, "chase"); foe.alert = clock; } return false; }
+  if (!foe.calm) { foe.calm = true; foe.hunt = false; foe.move = null; foe.goal = null; foe.wait = 60; foe.z = 0; setFoe(foe, "idle"); }
+  chore(foe, far); return true;
+});
+SHIELDS.push(foe => { if (foe.kind.folk && foe.calm && foe.village) { foe.calm = false; raiseAlarm(foe.village, foe); } return false; });
+DEATHS.push(foe => { if (foe.kind.folk && foe.village) { const [n, , watch] = lostFolk.get(foe.village.id) ?? [0, 0, false]; lostFolk.set(foe.village.id, [n + (foe.type === "nachbar" ? 1 : 0), clock, watch || foe.type === "nachtwaechter"]); } return false; });
+function villageTheft(x, y) { // hat das einer gesehen?
+  if (landHere?.kind !== "dorf" || alarmed()) return; const near = folkOf(landHere).filter(foe => heroFrom(foe) < 120 && clearLine(foe) && !offScreen(foe.x, foe.y)); if (!near.length) return;
+  for (const foe of near) { foe.look2 = clock + 120; foe.wait = 0; } alarm.warned++; if (alarm.warned > 1 || Math.random() < 0.4) raiseAlarm(landHere, near[0]); else announce("Einer hat dich gesehen und sagt nichts. Noch einmal, und er sagt was.", 3200, { now: true });
+}
+function updateAlarm() {
+  if (alarm.until && alarm.until <= clock) { alarm.until = 0; alarm.warned = 0; announce("Im Dorf wird es wieder ruhig. Alle gucken woandershin.", 2800); sound("quiet", null, 0.5); }
+  if (alarmed() && !inside && landHere?.kind !== "dorf" && clock % 60 === 0) alarm.until = Math.min(alarm.until, clock + 60 * 8); // draußen vergessen sie dich schneller
+  if (racket > lastRacket + 4 && landHere?.kind === "dorf" && !alarmed()) { const near = folkOf(landHere).filter(foe => heroFrom(foe) < 170); if (near.length) { for (const foe of near) foe.look2 = clock + 100; if ((alarm.warned += 0.34) > 1.2) raiseAlarm(landHere, near[0]); else if (alarm.warned < 0.5) announce("Es wird still. Alle horchen in deine Richtung.", 2600, { now: true }); } } lastRacket = racket;
+}
+const eyeOf = foe => [foe.x + foe.ax * 5, foe.y - 6 + foe.ay * 3];
+GROUND_PAINTERS.push(() => { for (const foe of foes) { // Lichtkegel der Laterne
+  if (foe.type !== "nachtwaechter" || !foe.calm || foe.gone) continue; const [x, y] = eyeOf(foe), a = Math.atan2(foe.ay, foe.ax), far = WATCH_FAR * unseen(); ctx.fillStyle = `rgba(255, ${Math.round(216 - foe.notice * 150)}, 102, 0.13)`; ctx.beginPath(); ctx.moveTo(x - camera.x, y - camera.y); for (let i = -4; i <= 4; i++) ctx.lineTo(Math.round(x + Math.cos(a + i * 0.165) * far - camera.x), Math.round(y + Math.sin(a + i * 0.165) * far - camera.y)); ctx.fill(); addLight("lantern", x + foe.ax * 26, y + foe.ay * 26); addLight("candle", foe.x - 8 * foe.dir, foe.y - 18); } });
+OVER_PAINTERS.push(() => { for (const foe of foes) if (foe.notice > 0.08 && foe.calm && !foe.gone) writeText("?", foe.x - camera.x, foe.y - foe.kind.tall - 14 - camera.y, foe.notice > 0.6 ? "#ff9840" : "#ffd866"); });
+STEPS.push(() => { updateLandFoes(); updateBell(); updateStirs(); updateAlarm(); });
+remember("bewohner", () => ({ lost: [...lostFolk], nextToll }), data => { lostFolk = new Map(data?.lost); nextToll = data?.nextToll ?? 0; alarm = { until: 0, land: null, warned: 0 }; stirs = []; nextLandFoe = 0; lastRacket = 0; });
+
+// ===== 11Y-STUBEN =====
+// STUBEN IM DORF: Acht Häuser stehen in jedem Dorf, die meisten sind offen. Drinnen steht jemand mit dem Gesicht zur Wand.
+// Solange man nichts anfasst, bleibt das so. Die Zimmer liegen wie alle anderen weit draußen, siehe 10g.
+const lookIn = (list, x, y) => { if (!taken.has(x + "," + y)) return false; toast(talkOf(list, x, y, 951), 2000); return true; };
+function takeJars(x, y) {
+  const key = x + "," + y, left = 2 - (thingSaid.get("glas" + key) ?? 0); if (lookIn(["Die übrigen Gläser gucken zurück. Lass die mal stehen.", "Nur noch das Glas mit dem Auge. Nein danke."], x, y)) return;
+  thingSaid.set("glas" + key, 3 - left); if (left <= 1) taken.add(key); dropItem("eingemachtes", 1, x * TILE + 8, y * TILE + 20, { vy: 0.4 }); sound("klick"); toast(left > 1 ? "Kirschen. Hoffentlich." : "Das letzte ohne Auge drin.", 2000); stubeTheft(x, y); save();
+}
+function openCloset(x, y) {
+  const key = x + "," + y; if (lookIn(["Nur noch Mäntel. Die Füße sind weg.", "Leer. Es riecht nach Mottenkugeln und nach jemandem."], x, y)) return; taken.add(key); sound("creak"); save();
+  if (random(x, y, 952) < 0.4) { toast("Vier Mäntel. Einer hat Füße.", 1700); cue(80, () => { if (!inside?.stube) return; if (alarmed()) return; const land = inside.stube.land, foe = addFolk(land, x * TILE + 8, y * TILE + 26); foe.alert = clock; sound("scream", foe, 1.1); shakeScreen(6); shockMind(9); raiseAlarm(land, foe); announce("Der Mantel macht einen Schritt nach vorn.", 2200, { now: true }); }); }
+  else { toast("Zwischen den Mänteln hängt noch was Brauchbares.", 2200); for (const [id, count] of [["fetzen", 2], ...rollLoot("chest", inside?.stube?.level ?? 1).slice(0, 2)]) dropItem(id, count, x * TILE + 8, y * TILE + 22, { vy: 0.4 }); stubeTheft(x, y); }
+}
+Object.assign(RUIN_PARTS, {
+  essplatz: piece("essplatz", { wide: 2, flames: [[31, 1]], use: ["Gedeckt für fünf. Auf dem fünften Teller liegt ein Zettel mit deinem Namen.", "Die Suppe ist kalt und hat Haut. Richtige Haut.", "Jeder Löffel ist an derselben Stelle abgekaut."] }),
+  einmachregal: piece("einmachregal", { pick: (x, y) => taken.has(x + "," + y) ? 1 : 0, act: takeJars, icon: "hand" }), wiege: piece("wiege", { frames: 4, pace: 26, use: ["Sie schaukelt. Drin liegt ein Kürbis mit Häubchen, und er ist zugedeckt.", "Am Rand steht ein Name, sauber eingebrannt: Nachwuchs.", "Du hältst sie an. Hinter dir sagt jemand sehr leise: „Er schläft doch gerade.“"] }),
+  schrank: piece("schrank", { pick: (x, y) => taken.has(x + "," + y) ? 1 : 0, act: openCloset, icon: "hand" }), hobelbank: piece("hobelbank", { wide: 2, use: ["Ein Sarg für jemand sehr Kleinen. Oder für einen Teil von jemandem.", "Maße mit Bleistift: 1,71 lang, Schultern breit. Das kommt ungefähr hin bei dir.", "Der Hobel ist noch warm."] }),
+  kochherd: piece("kochherd", { frames: 4, pace: 14, light: "hearth", use: ["Im Topf dreht sich ein Auge um und guckt weg. Es ist ihm wohl peinlich.", "Riecht gar nicht schlecht. Das ist ja das Schlimme."] }),
+  ahnenbild: piece("ahnenbild", { lift: 5, wide: 2, variants: 2, use: ["Vater, Mutter, zwei Kinder. Gesichter hat der Maler weggelassen, oder es gab keine.", "Unten steht: Weihnachten, wir alle. Da hängt noch ein leerer Haken für den nächsten Rahmen."] }), gemaelde: piece("gemaelde", { lift: 6, variants: 3, use: ["Das Gesicht ist ausgekratzt. Sehr gründlich.", "Der Baum auf dem Bild hat heute einen Ast weniger als gestern."] }),
+  stubenofen: piece("kamin", { frames: 4, pace: 12, wide: 2, light: "hearth", use: ["Das Feuer brennt ohne Holz. Praktisch.", "Auf dem Sims steht ein Gebiss im Wasserglas und klappert vor Kälte."] }),
+});
+const STUBEN = [ // n = wer drin steht: [Spalte, Zeile]
+  { id: "kueche", name: "Küche", kind: 9, wall: "tapete", ground: "boards", dark: 0.72, folk: [[2, 3]], rows: ["#########", "#^^F^F^^#", "#E....h<#", "#.......#", "#...e<..#", "#..c..c.#", "#.......#", "#o.....Q#", "####@####"], parts: { F: "fenster", E: "einmachregal", h: "kochherd", e: "essplatz" }, rugs: [{ x: 50, y: 60, w: 58, h: 34, tones: ["#1d2c26", "#2a4038", "#8c7c64"] }] },
+  { id: "kammer", name: "Schlafkammer", kind: 8, wall: "tapete", ground: "boards", dark: 0.84, folk: [[4, 3]], rows: ["########", "#^F^^G^#", "#b...S.#", "#.....y#", "#......#", "#b....s#", "#......#", "###@####"], parts: { F: "fenster", G: "gemaelde", S: "schrank" }, rugs: [{ x: 40, y: 58, w: 46, h: 32, tones: ["#3a1c34", "#5a2c4a", "#8c7c64"] }] },
+  { id: "werkstatt", name: "Schreinerei", kind: 10, wall: "bretter", ground: "boards", dark: 0.86, folk: [[6, 3]], rows: ["##########", "#^^s^^^^^#", "#K..o<..k#", "#........#", "#K......y#", "#...K....#", "#k......k#", "####@#####"], parts: { s: "sense", o: "hobelbank" }, stains: [["blood1", 70, 62]] },
+  { id: "stube", name: "Gute Stube", kind: 9, wall: "holz", ground: "boards", dark: 0.7, folk: [[2, 3], [5, 3]], rows: ["##########", "#^A<^^F^^#", "#....O<.U#", "#........#", "#c.e<.c..#", "#........#", "#s......C#", "#........#", "####@#####"], parts: { A: "ahnenbild", F: "fenster", O: "stubenofen", U: "standuhr", e: "essplatz" }, rugs: [{ x: 34, y: 56, w: 78, h: 38, tones: ["#581426", "#7c1f2e", "#a87020"] }] },
+  { id: "kinder", name: "Kinderzimmer", kind: 8, wall: "tapete", ground: "boards", dark: 0.9, folk: [[5, 3]], rows: ["########", "#^G^F^^#", "#S....b#", "#..d...#", "#w....d#", "#...d..#", "#k....b#", "###@####"], parts: { F: "fenster", G: "gemaelde", S: "schrank", w: "wiege" }, rugs: [{ x: 38, y: 54, w: 46, h: 36, tones: ["#22344a", "#34506c", "#8c7c64"] }] },
+];
+for (const def of STUBEN) for (const row of def.rows) if (row.length !== def.rows[0].length) throw new Error("Schiefes Zimmer: " + def.id);
+const stubes = new Map(), stubeSpot = (land, home) => [(land.fx + 900) * 8 + home, land.fy + 5001];
+function stubeAt(cx, cy) { // Haus Nummer home im Dorf auf dem Feld (fx, fy)
+  if (cx < 0 || cx >= 14400) return null; const key = cx + "," + cy; if (stubes.has(key)) return stubes.get(key);
+  const home = cx % 8, land = landField((cx - home) / 8 - 900, cy - 5001), block = land?.kind === "dorf" ? land.blocks.find(one => one.home === home) : null; let hall = null;
+  if (block) { const def = STUBEN[(home + Math.floor(random(land.fx, land.fy, 953) * STUBEN.length)) % STUBEN.length]; hall = Object.assign(makeHall({ ...def, lit: true }, cx, cy), { id: "stube" + key, hall: 100 + home, level: land.level, out: [block.door[0], block.door[1] + 1], stube: { land, home, name: def.name + " in " + land.name } }); }
+  if (stubes.size > 60) stubes.clear(); stubes.set(key, hall); return hall;
+}
+ROOMS_FAR.push(stubeAt);
+WAYS.push((x, y) => { const land = landAt(x, y), block = land?.kind === "dorf" ? blockAt(land, x, y) : null; if (block?.home === undefined || x !== block.door[0] || y !== block.door[1]) return null; return { solid: true, dir: "up", sound: "door", to: () => { const { door } = stubeAt(...stubeSpot(land, block.home)); return [door[0], door[1] - 1, "up"]; } }; });
+
+// Wer gerade zu Hause ist
+let stubeNow = null, stubeWarned = 0;
+const STUBE_LINES = ["„Schuhe aus“, sagt jemand zur Wand.", "Es sitzt keiner am Tisch, aber die Stühle sind warm.", "„Du kommst spät“, sagt die Gestalt. Umdrehen tut sie sich nicht.", "Jemand steht mit dem Gesicht zur Tapete und summt.", "„Mach die Tür zu, es zieht“, sagt der Rücken."];
+function updateStube() {
+  const now = inside?.stube ? inside : null; if (now === stubeNow) return; stubeNow = now; stubeWarned = 0; if (!now) return;
+  const { land } = now.stube, gone = lostFolk.get(land.id)?.[0] ?? 0;
+  if (!foes.some(foe => foe.kind.folk && !foe.gone)) now.def.folk.forEach(([x, y], i) => { if (random(now.left + i, now.top, 954) < gone * 0.2) return; const foe = addFolk(land, (now.left + x) * TILE + 8, (now.top + y) * TILE + 4); foe.stand = true; foe.back = true; });
+  if (!alarmed() && foes.some(foe => foe.stand)) { cue(50, () => { if (inside === now && !alarmed()) toast(pickOne(STUBE_LINES), 2800); }); hint("stube", "Da steht einer mit dem Gesicht zur Wand. Solange du nichts anfasst, dreht er sich wohl nicht um.", 5200); }
+}
+function stubeTheft() { // Klauen, während jemand im Zimmer steht: Beim zweiten Mal dreht er sich um
+  if (!inside?.stube || alarmed()) return; const near = foes.filter(foe => foe.kind.folk && !foe.gone && foe.calm); if (!near.length) return; stubeWarned++;
+  if (stubeWarned === 1 && Math.random() < 0.8) { sound("mumble", near[0], 1.2); announce(pickOne(["„Das war für Sonntag“, sagt der Rücken.", "Die Gestalt an der Wand hört auf zu summen.", "„Stell das zurück“, sagt jemand. Der Kopf dreht sich ein Stück."]), 2800, { now: true }); return; }
+  cue(24, () => { if (inside?.stube && !alarmed()) raiseAlarm(inside.stube.land, near.find(foe => !foe.gone) ?? near[0]); });
+}
+SEARCHED.push((x, y) => stubeTheft(x, y));
+STEPS.push(updateStube);
+remember("stuben", () => null, () => { stubes.clear(); stubeNow = null; stubeWarned = 0; });
+
+HELP["Unterwegs"].splice(6, 0,
+  ["Moor", "Auf den Baumstämmen und im Gras stehst du fest, im Schlamm sinkst du ein. Weiterlaufen hilft. Wer Sonnentau isst, bleibt drei Minuten lang oben.", "Die Lichter überm Moor warten auf dich. Einem blauen kannst du trauen."],
+  ["Aschewald", "Fängt ein Loch im Boden an zu glühen, hast du eine Sekunde, um wegzugehen. Monster vertragen das Feuer übrigens auch nicht. Wer eine Feuerlilie gegessen hat, merkt nichts davon."],
+  ["Friedhof", "Alle paar Minuten läutet die Glocke, dann gehen in deiner Nähe Gräber auf. Such dir vorher einen freien Platz. Und wenn eine Marmorfrau herumsteht, lass sie nicht aus den Augen."],
+  ["Das Dorf", "Hier wohnen Leute, die dich nicht beachten. Klau nichts vor ihren Augen, mach keinen Krach und bleib aus dem Licht vom Nachtwächter. Läutet er Alarm, sind alle hinter dir her. Nach einer knappen Minute ist es vergessen.", "In die Häuser kannst du rein, außer sie sind zugenagelt."]);
 
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
@@ -11908,7 +12829,7 @@ function draw() {
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
     ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
-    drawHero(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
+    drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
     const x = Math.round(drop.x) - camX, y = Math.round(drop.y) - camY, bob = drop.z ? 0 : Math.floor((clock + drop.t) / 24) % 2;
@@ -11978,6 +12899,8 @@ function draw() {
         ctx.drawImage(fenceImage(tile, x, y), left, bottom - 23);
         if (!tile.lamp) continue;
       }
+      if (tile.object === "gitter") { ctx.drawImage(gitterImage(tile, x, y), left, bottom - 26); continue; }
+      if (tile.glow) addLight(tile.glow, x * TILE + 8, y * TILE + 8);
       if (tile.lamp || tile.object === "lantern") addLight("lantern", x * TILE + 8, y * TILE - 6);
       if (tile.root) { // großer Fels: hängt an der Kachel unten links
         if (tile.root[0] !== x || tile.root[1] !== y) continue;
@@ -11985,7 +12908,7 @@ function draw() {
         ctx.drawImage(image, left + wide * 8 - (image.width >> 1) + jolt, bottom - image.height + 2);
         continue;
       }
-      const isTree = tile.kind in TREES, isOre = tile.stage !== undefined;
+      const isTree = tile.kind in TREES || TALL.has(tile.kind), isOre = tile.stage !== undefined;
       const stage = isOre ? Math.max(tile.stage, Math.floor((hurt?.hurt ?? 0) / HARVEST[tile.kind].hits * 4)) : 0; // Schlag für Schlag fällt der Stein ab
       const bare = gathered.size && gathered.get(x + "," + y) > clock ? PROPS[tile.object + "x"] : null; // abgepflückte Beeren
       const image = bare ?? PROPS[tile.lamp ? "lantern" : isOre ? tile.kind + Math.min(3, stage) + tile.variant : tile.object];
@@ -12016,7 +12939,7 @@ function draw() {
   const wrap = v => ((v % FOG) + FOG) % FOG;
   if (heroRoom) ctx.globalAlpha = 0.25 + heroRoom.alpha * 0.75; // drinnen kaum Nebel
   if (!inside || inside.cave) for (let y = -wrap(camY + Math.floor(clock / 14)); y < viewH; y += FOG) for (let x = -wrap(camX - Math.floor(fogDrift)); x < viewW; x += FOG) ctx.drawImage(fog, x, y);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; for (const paint of SKY_PAINTERS) paint();
 
   // Dunkelheit, aus der jede Lichtquelle ein Stück herausnimmt
   shadeCtx.globalCompositeOperation = "copy";
@@ -12069,7 +12992,7 @@ function draw() {
   const boss = wakeful();
   document.body.classList.toggle("boss", !!boss); $("boss").hidden = !boss;
   if (boss) $("bossBar").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
-  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
+  const text = boss?.kind.name ?? placeName(places.find(p => Math.hypot(tx - p.doorX, ty - p.doorY) < 9)?.name ?? ruinAt(Math.round(tx), Math.round(ty), 1)?.plan.name ?? giantLabel(tx, ty) ?? nameHere(tx, ty) ?? ZONES[zoneAt(depth(tx, ty))].name);
   if ($("place").textContent !== text) $("place").textContent = text;
   refreshBag(); showAction(); showStatus();
   if (panel === "figure") drawFigure();

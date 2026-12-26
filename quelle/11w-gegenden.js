@@ -1,9 +1,9 @@
 // GEGENDEN ZUM ANFASSEN: was dort wächst und liegt, das Wetter, einsinken im Moor, Feuerlöcher und die Lichter überm Schlamm.
 // Wer dort lebt, steht in 11x, die Häuser zum Reingehen in 11y.
-newItem("sonnentau", { name: "Sonnentau", text: "Klebt wie Honig. Gegessen sinkst du 3 Minuten nicht im Moor ein.", eat: { hunger: 6, buff: "feet" }, art: icon16(p => { for (const [x, y] of [[3, 4], [8, 2], [13, 5], [5, 8], [11, 9]]) { p.line(8, 13, x, y, "l"); ball(p, x, y, 2, 1.8, ["7", "8", "9"], 0); p.put(x - 1, y - 2, "w"); p.put(x + 2, y - 1, "w"); } p.rect(6, 13, 5, 1, "d"); }) });
-newItem("feuerlilie", { name: "Feuerlilie", text: "Brennt auf der Zunge. Danach tut dir Feuer 3 Minuten nichts.", eat: { hunger: 6, buff: "fire" }, art: icon16(p => { p.line(8, 15, 8, 8, "l"); p.line(9, 12, 12, 10, "d"); for (const [x, y] of [[2, 3], [5, 1], [11, 1], [14, 3]]) { p.line(8, 9, x, y, "Z"); p.line(7, 8, x, y + 1, "8"); p.line(9, 8, x, y + 1, "Z"); } p.line(8, 8, 8, 3, "z"); p.put(7, 2, "z"); p.put(9, 2, "z"); }) });
-newItem("eibenbeere", { name: "Eibenbeere", text: "Rot, süß und giftig. Für Pfeile taugt sie besser als für dich.", eat: { hunger: 3, life: -3 }, art: icon16(p => { p.line(3, 3, 13, 5, "D"); for (let i = 0; i < 6; i++) p.line(3 + i * 2, 3 + i * 0.4, 4 + i * 2, 7 + i * 0.4, i % 2 ? "d" : "l"); for (const [x, y] of [[4, 11], [9, 12], [12, 9]]) { ball(p, x, y, 2.4, 2.4, ["7", "8", "9"], 0); p.rect(x, y, 2, 2, "k"); } }) });
-newItem("eingemachtes", { name: "Eingemachtes", text: "Von 1903. Beim Aufmachen hat es noch ordentlich geploppt.", eat: { hunger: 62, life: 2 }, art: icon16(p => { p.rect(4, 4, 9, 11, (x, y) => x === 0 ? "1" : x > 6 ? "9" : (x * 3 + y * 5) % 7 < 2 ? "7" : "8"); p.rect(3, 2, 11, 3, (x, y) => y === 0 ? "w" : (x + y) % 3 ? "8" : "w"); p.rect(5, 8, 7, 4, (x, y) => y % 2 && x > 0 && x < 6 ? "T" : "w"); }) });
+newItem("sonnentau", { name: "Sonnentau", text: "Klebt wie Honig. Gut für Moorfüße.", eat: { hunger: 6, buff: "feet" }, art: icon16(p => { for (const [x, y] of [[3, 4], [8, 2], [13, 5], [5, 8], [11, 9]]) { p.line(8, 13, x, y, "l"); ball(p, x, y, 2, 1.8, ["7", "8", "9"], 0); p.put(x - 1, y - 2, "w"); p.put(x + 2, y - 1, "w"); } p.rect(6, 13, 5, 1, "d"); }) });
+newItem("feuerlilie", { name: "Feuerlilie", text: "Brennt auf der Zunge und sonst nirgends.", eat: { hunger: 6, buff: "fire" }, art: icon16(p => { p.line(8, 15, 8, 8, "l"); p.line(9, 12, 12, 10, "d"); for (const [x, y] of [[2, 3], [5, 1], [11, 1], [14, 3]]) { p.line(8, 9, x, y, "Z"); p.line(7, 8, x, y + 1, "8"); p.line(9, 8, x, y + 1, "Z"); } p.line(8, 8, 8, 3, "z"); p.put(7, 2, "z"); p.put(9, 2, "z"); }) });
+newItem("eibenbeere", { name: "Eibenbeere", text: "Rot, süß, giftig. Nimm sie lieber für Pfeile.", eat: { hunger: 3, life: -3 }, art: icon16(p => { p.line(3, 3, 13, 5, "D"); for (let i = 0; i < 6; i++) p.line(3 + i * 2, 3 + i * 0.4, 4 + i * 2, 7 + i * 0.4, i % 2 ? "d" : "l"); for (const [x, y] of [[4, 11], [9, 12], [12, 9]]) { ball(p, x, y, 2.4, 2.4, ["7", "8", "9"], 0); p.rect(x, y, 2, 2, "k"); } }) });
+newItem("eingemachtes", { name: "Eingemachtes", text: "Von 1903. Der Deckel hat noch geploppt.", eat: { hunger: 62, life: 2 }, art: icon16(p => { p.rect(4, 4, 9, 11, (x, y) => x === 0 ? "1" : x > 6 ? "9" : (x * 3 + y * 5) % 7 < 2 ? "7" : "8"); p.rect(3, 2, 11, 3, (x, y) => y === 0 ? "w" : (x + y) % 3 ? "8" : "w"); p.rect(5, 8, 7, 4, (x, y) => y % 2 && x > 0 && x < 6 ? "T" : "w"); }) });
 Object.assign(ARROW_LOOKS, { eibenpfeil: { head: ["#c8f078", "#5c8c34"], wing: ["#4f8a44", "#2c5030"], shaft: ["#8a5c38", "#452a20"] } });
 ARROWS.eibenpfeil = { name: "Eibenpfeil", text: "In Eibensaft getunkt. Wen er trifft, dem geht es länger schlecht.", mult: 0.9, through: 1, poison: true };
 newItem("eibenpfeil", { ...ARROWS.eibenpfeil, arrow: true, art: arrowArt(ARROW_LOOKS.eibenpfeil) });
@@ -44,7 +44,7 @@ Object.assign(DEEDS, {
   waesche: { gone: true, act(x, y) { useOnce(x, y, "Steif gefroren und trotzdem noch feucht. Fünf gleiche Hemden.", [["fetzen", 2, 4]]); } },
   scheuche: { minor: true, act(x, y) { toast(nextOf(["Der Mantel ist gut. Der Kopf eher nicht.", "Sie hat sich doch eben noch andersrum gedreht.", "In der Tasche steckt ein Zettel: Bitte nicht füttern."], x, y), 2400); } },
   brunnen: { act(x, y) { wishWell(x, y); } },
-  eibe: { icon: "eibenbeere", minor: true, act(x, y) { gathered.set(x + "," + y, clock + 60 * 60 * 8); dropItem("eibenbeere", 1 + Math.floor(Math.random() * 3), x * TILE + 8, y * TILE + 14, { vy: 0.4 }); burst(x * TILE + 8, y * TILE + 4, 10, ["#223e3a", "#34584e"], 5, 0.7); sound("cut"); save(); } },
+  eibe: { icon: "eibenbeere", minor: true, ready: (x, y) => !(gathered.get(x + "," + y) > clock), act(x, y) { gathered.set(x + "," + y, clock + 60 * 60 * 8); dropItem("eibenbeere", 1 + Math.floor(Math.random() * 3), x * TILE + 8, y * TILE + 14, { vy: 0.4 }); burst(x * TILE + 8, y * TILE + 4, 10, ["#223e3a", "#34584e"], 5, 0.7); sound("cut"); save(); } },
 });
 let wellAt = 0; // wann der Brunnen wieder antwortet
 function wishWell(x, y) { // ein Zahn, ein Wunsch
@@ -151,7 +151,8 @@ function updateWisp() {
   }
 }
 OVER_PAINTERS.push(() => { if (!wisp || (vitals.dead)) return; const px = Math.round(wisp.x - camera.x), py = Math.round(wisp.y - camera.y - 12 - wisp.bob), [mid, out] = wisp.blue ? ["#a8d8ff", "90, 140, 230"] : ["#c8f078", "110, 190, 60"], r = 5 + Math.round(Math.sin(clock / 9)); ctx.fillStyle = `rgba(${out}, 0.22)`; ctx.fillRect(px - r - 3, py - r, r * 2 + 6, r * 2); ctx.fillRect(px - r, py - r - 3, r * 2, r * 2 + 6); ctx.fillStyle = `rgba(${out}, 0.6)`; ctx.fillRect(px - 3, py - 2, 6, 4); ctx.fillRect(px - 2, py - 3, 4, 6); ctx.fillStyle = mid; ctx.fillRect(px - 1, py - 2, 2, 4); ctx.fillRect(px - 2, py - 1, 4, 2); });
-ROW_PAINTERS.push(() => { if (wisp) addLight("candle", wisp.x, wisp.y - 12); });
+Object.assign(LIGHTS, { wispA: makeLight(34, [0, 0, 0], 0.8), wispAGlow: makeLight(34, [110, 160, 255], 0.17), wispB: makeLight(34, [0, 0, 0], 0.8), wispBGlow: makeLight(34, [150, 230, 80], 0.15) });
+ROW_PAINTERS.push(() => { if (wisp) addLight(wisp.blue ? "wispA" : "wispB", wisp.x, wisp.y - 12); });
 
 // WETTER: blendet langsam über, wenn man in eine Gegend kommt
 const moods = { moor: 0, asche: 0, friedhof: 0, dorf: 0 }; let prints = []; // wie sehr man gerade drin ist, Fußspuren im Schnee
