@@ -116,7 +116,7 @@
   /* Werkbank, Öfen, Altar, Feuerstelle */
   #craft { bottom: var(--bottom); height: min(calc(100% - var(--top) - var(--bottom)), calc(var(--u) * 268)); padding: calc(var(--u) * 7) calc(var(--u) * 9) calc(var(--u) * 8); display: grid; grid-template: auto auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: calc(var(--u) * 4); }
   #tabs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 calc(var(--u) * -1); } .tab { position: relative; height: var(--tap); border-image: var(--slat); } .tab.selected { border-image: var(--slaton); } .tab img { position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 16); height: calc(var(--u) * 16); margin: calc(var(--u) * -8); } .tab span { display: none; }
-  #recipes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 2); align-content: start; min-height: calc(var(--u) * 46); } #recipes .slot { width: auto; height: calc(var(--u) * 22); } #recipes .slot img { margin: calc(var(--u) * -8); }
+  #recipes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: calc(var(--u) * 2); align-content: start; min-height: calc(var(--u) * 46); } #recipes .slot { width: auto; height: calc(var(--u) * 22); } #recipes .slot img { margin: calc(var(--u) * -8); } #recipes .slot img.big { width: calc(var(--u) * 20); height: calc(var(--u) * 20); margin: calc(var(--u) * -10); } .shelf { grid-column: span 2; min-height: calc(var(--u) * 19); border-image: var(--slat); color: #ecd8a8; text-shadow: 0 calc(var(--u) * 1) #0e0704; } .shelf.selected { border-image: var(--slaton); color: #fff0c4; }
   #recipe { padding: calc(var(--u) * 6) calc(var(--u) * 9) calc(var(--u) * 4); line-height: calc(var(--u) * 12); } #recipe h3 { color: #ffe09a; text-shadow: 0 calc(var(--u) * 1) #0e0704; margin-bottom: calc(var(--u) * 2); } #recipe ul { list-style: none; padding: 0; margin: calc(var(--u) * 3) 0 calc(var(--u) * 1); } #recipe li { min-height: calc(var(--u) * 13); }
   .enough { color: #a8c878; } .lacking { color: #e8887c; } .note { color: #b09468; }
   #oven { display: grid; gap: calc(var(--u) * 2); color: #f0b868; line-height: calc(var(--u) * 12); } #oven div { height: calc(var(--u) * 5); padding: calc(var(--u) * 1); background: #0b0705; } #ovenBar { display: block; height: 100%; background: linear-gradient(#ffd866 calc(var(--u) * 1), #e87828 calc(var(--u) * 1)); }
@@ -3664,6 +3664,110 @@ function paintCat(pose, frame) { // 0 läuft, 1 sitzt, 2 kratzt an der Tür. Bli
 }
 ICONS.klinke = icon16(p => { p.rect(3, 2, 4, 12, (x, y) => y === 0 ? "#fff0b0" : x === 0 ? "z" : x === 3 ? "Z" : "z"); p.rect(4, 10, 2, 3, "k"); p.rect(6, 5, 8, 3, (x, y) => y === 0 ? "#fff0b0" : y === 2 ? "Z" : "z"); p.rect(12, 7, 2, 2, "Z"); p.put(4, 4, "k"); });
 
+// ===== 05Z-MOEBELBILDER =====
+// MÖBEL UND TROPHÄEN MALEN: Tisch, Stuhl, Sessel, Regal, Ofen und alles, was an der Wand hängt. Farben wie in den Zimmern (RUIN_TONES)
+const GILT = ["#ffe08c", "#d8a040", "#8c5c24"], STOVE = ["#74748c", "#4a4a60", "#2c2c3c"], PLUSH = ["#c49a6c", "#966a44", "#64422c"];
+const RUGS = { lindrel: ["#22361f", "#35523a", "#a0a860"], eldgrey: ["#1a2238", "#2a3858", "#8ca0c8"], greyred: ["#4c1020", "#7c1f2e", "#c8883c"], aurgrey: ["#3a2a12", "#6c4e1e", "#e8b848"] }; // Rand, Fläche, Muster
+const cutOut = (rows, x, w) => rows.map(row => row.slice(x, x + w)); // mittleres Stück, damit sich Nachbarn nahtlos verbinden
+
+const HOME_ART = {
+  tisch(mask) { // mask: 1 = links geht es weiter, 2 = rechts
+    const p = new Painter(24, 21, mask), a = mask & 1 ? 0 : 5, b = mask & 2 ? 24 : 19;
+    if (!(mask & 1)) p.rect(6, 13, 3, 7, x => x ? "C" : "c"); if (!(mask & 2)) p.rect(15, 13, 3, 7, x => x > 1 ? "p" : "C");
+    p.rect(a, 4, b - a, 9, (x, y) => y === 0 ? "M" : y === 8 ? "p" : mix(x + a >> 2, y >> 1, 3) < 0.24 ? "C" : "c"); p.rect(a, 13, b - a, 2, (x, y) => y ? "p" : "C"); return cutOut(p.outline().rows, 3, 18);
+  },
+  stuhl(back) { // back = man sieht ihn von hinten
+    const p = new Painter(15, 23, 5); if (back) { p.rect(3, 12, 9, 4, (x, y) => y ? "C" : "M"); p.rect(3, 16, 2, 5, "C"); p.rect(10, 16, 2, 5, "p"); p.rect(2, 4, 11, 12, (x, y) => x === 0 ? "M" : x === 10 ? "p" : y < 3 ? y ? "c" : "M" : y > 9 ? "C" : x % 3 === 1 ? "c" : "k"); }
+    else { p.rect(2, 2, 2, 12, x => x ? "c" : "M"); p.rect(11, 2, 2, 12, x => x ? "p" : "C"); p.rect(3, 3, 9, 3, (x, y) => y === 0 ? "M" : "c"); p.rect(4, 8, 7, 2, (x, y) => y ? "C" : "c"); p.rect(2, 12, 11, 4, (x, y) => y === 0 ? "M" : y === 3 ? "p" : "c"); p.rect(2, 16, 2, 5, "C"); p.rect(11, 16, 2, 5, "p"); }
+    return p.outline().shadow(7, 21, 5, 1).rows;
+  },
+  sessel() { // Ohrensessel, vorne ein bisschen durchgesessen
+    const p = new Painter(20, 26, 6), cloth = (x, y) => y === 0 || x === 0 ? "#b04a44" : (x + y * 2) % 7 === 0 ? "#8c2c34" : "#7a2430";
+    p.rect(3, 2, 14, 14, cloth); p.rect(4, 1, 12, 1, "#b04a44"); p.rect(2, 4, 2, 7, "#8c2c34"); p.rect(16, 4, 2, 7, "#581626"); for (const [x, y] of [[7, 5], [12, 5], [9, 9]]) p.put(x, y, "#3c0e1a");
+    p.rect(4, 13, 12, 6, (x, y) => y === 0 ? "#c4605a" : y > 4 ? "#581626" : "#8c2c34"); p.rect(1, 11, 4, 11, (x, y) => y === 0 ? "#c4605a" : x === 3 ? "#581626" : "#8c2c34"); p.rect(15, 11, 4, 11, (x, y) => y === 0 ? "#b04a44" : x === 3 ? "#3c0e1a" : "#7a2430"); p.rect(5, 19, 10, 3, "#581626"); p.rect(2, 22, 2, 2, "p"); p.rect(16, 22, 2, 2, "p");
+    p.rect(4, 2, 12, 2, (x, y) => y && x % 3 === 2 ? "." : "e"); return p.outline().shadow(10, 24, 8, 1).rows;
+  },
+  regal(things) { // things = bis zu sechs Paare aus zwei Farben und einer Form
+    const p = new Painter(20, 33, 7); p.rect(1, 1, 18, 30, (x, y) => x < 2 || y < 2 ? x === 0 || y === 0 ? "M" : "c" : x > 15 ? "p" : "k"); for (const y of [11, 20, 29]) p.rect(3, y, 14, 2, (x, j) => j ? "p" : "M"); p.rect(1, 29, 18, 2, (x, y) => y ? "p" : "c");
+    things.forEach((thing, i) => { if (!thing) return; const [light, dark, form] = thing, x = 4 + i % 2 * 7, y = 10 + (i >> 1) * 9;
+      if (form === 0) { p.rect(x, y - 4, 5, 5, (a, b) => b === 0 ? light : a > 3 ? dark : a + b & 1 ? light : dark); p.rect(x + 1, y - 6, 3, 2, "e"); } // Glas mit Deckel
+      if (form === 1) for (const [dx, dy] of [[0, 0], [3, 0], [1, -3]]) p.rect(x + dx, y - 1 + dy, 3, 2, (a, b) => b ? dark : light); // Stapel
+      if (form === 2) { p.rect(x + 1, y - 5, 4, 6, (a, b) => a === 0 ? light : b === 5 ? "e" : dark); p.put(x + 3, y - 3, light); } // steht wie ein Buch
+      if (form === 3) { ball(p, x + 2.5, y - 1.5, 2.6, 2.4, [light, light, dark], 0.3); } }); return p.outline().rows;
+  },
+  buecher() { const p = new Painter(20, 34, 8), tones = [["#c8323f", "#8c1f34"], ["#4a6ca0", "#2c3c60"], ["#7fb458", "#4f8a44"], ["#d8a040", "#8c5c24"], ["#a884d8", "#64489a"], ["#e8dcc0", "#a8987c"]];
+    p.rect(1, 3, 18, 29, (x, y) => x < 2 || y < 2 ? x === 0 || y === 0 ? "M" : "c" : x > 15 ? "p" : "k"); for (const [row, y] of [[0, 13], [1, 22], [2, 30]]) { p.rect(3, y, 14, 2, (x, j) => j ? "p" : "M"); for (let x = 3; x < 16;) { const r = mix(x, row, 77), [a, b] = tones[Math.floor(r * 97) % 6], h = 5 + Math.floor(r * 31) % 3; if (r > 0.88) { p.line(x, y - 1, x + 3, y - h, b); p.line(x + 1, y - 1, x + 4, y - h, a); x += 5; continue; } p.rect(x, y - h, 2, h, i => i ? b : a); if (r < 0.3) p.put(x, y - h + 2, "z"); x += 2; } }
+    ball(p, 13, 2.4, 2.4, 2, ["w", "e", "E"], 0); p.put(12, 3, "k"); p.put(14, 3, "k"); return p.outline().rows; },
+  leuchter(frame) { const p = new Painter(18, 30, 9); p.rect(8, 10, 2, 16, x => x ? STOVE[2] : STOVE[0]); p.rect(5, 26, 8, 2, (x, y) => STOVE[y + 1]); p.rect(3, 13, 12, 2, (x, y) => STOVE[y]); for (const x of [3, 13]) p.rect(x, 10, 2, 3, STOVE[1]);
+    for (const [x, y] of [[3, 9], [8, 9], [13, 9]]) { wax(p, x, y + 1, 4 + (x === 8 ? 1 : 0)); const top = y - 4 - (x === 8 ? 1 : 0), lean = [0, 1, 0][(frame + x) % 3]; p.rect(x, top - 2, 2, 2, "z"); p.put(x + lean, top - 3, "Z"); p.put(x + 1 - lean, top, "w"); } return p.outline().shadow(9, 28, 6, 1).rows; },
+  blumentopf(kind, open) { // fünf Pflanzen, die es im Laden nicht gäbe
+    const p = new Painter(18, 28, 10 + kind); p.poly([[4, 18], [14, 18], [12.5, 26], [5.5, 26]], x => x < 7 ? "Z" : x > 11 ? "A" : "a"); p.rect(3, 17, 12, 2, (x, y) => y ? "A" : "Z"); p.rect(5, 17, 8, 1, "i");
+    if (kind === 0) { p.line(9, 17, 8, 10, "d"); p.line(10, 17, 9, 10, "D"); ball(p, 5, 15, 2.4, 1.4, ["j", "l", "D"], 0); ball(p, 13, 14, 2.4, 1.4, ["l", "d", "D"], 0); if (open) { ball(p, 9, 4, 5, 3, ["#e8606c", "#c8323f", "#8c1f34"], 0); ball(p, 9, 9, 5, 2.4, ["#e8606c", "#c8323f", "#8c1f34"], 0); p.rect(5, 6, 9, 2, "k"); for (const x of [5, 8, 11]) { p.put(x, 6, "w"); p.put(x + 1, 7, "w"); } } else { ball(p, 9, 7, 5.4, 3.6, ["#a8d06c", "l", "d"], 0); p.rect(4, 7, 11, 1, "k"); for (const x of [5, 7, 9, 11, 13]) p.put(x, 8, "w"); } }
+    if (kind === 1) for (const [x, y, lean] of [[6, 7, -1], [9, 3, 0], [12, 6, 1]]) { p.line(9, 17, x, y + 6, "d"); bone(p, x, y + 7, x + lean, y + 2, 3, 2.6, ["#f4cca0", "#dca878", "#a87850"]); p.rect(x + lean - 1, y, 2, 2, "#ffe8e0"); }
+    if (kind === 2) for (const [x, y] of [[3, 7], [6, 3], [9, 1], [12, 3], [15, 7]]) { p.line(9, 17, x, y, "#6cc8c0"); for (let n = 0; n < 4; n++) { const px = 9 + (x - 9) * (n + 1) / 5, py = 17 + (y - 17) * (n + 1) / 5; p.put(px - 1, py, "#a8f0e0"); p.put(px + 1, py - 1, "#4898a0"); } }
+    if (kind === 3) { p.line(9, 17, 9, 9, "d"); ball(p, 12, 14, 2.6, 1.4, ["j", "l", "D"], 0); for (let a = 0; a < 6.2; a += 0.7) ball(p, 9 + Math.cos(a) * 4.4, 6 + Math.sin(a) * 4, 1.7, 1.6, ["#ffe08c", "#f0b838", "#b87820"], 0); ball(p, 9, 6, 2.6, 2.4, ["w", "w", "e"], 0); p.rect(8, 5, 2, 2, "k"); }
+    if (kind === 4) for (const [x, y] of [[4, 8], [14, 7], [9, 5]]) { p.line(9, 17, (x + 9) / 2, y - 2, "D"); p.line((x + 9) / 2, y - 2, x, y - 2, "D"); p.poly([[x - 1, y - 1], [x + 1, y - 1], [x + 2.4, y + 4], [x - 2.4, y + 4]], i => i < x ? "#8c6cc8" : "#54387c"); p.put(x, y + 5, "#e0c8ff"); }
+    return p.outline().shadow(9, 26, 6, 1).rows; },
+  grammofon(frame) { const p = new Painter(20, 30, 11); p.rect(3, 19, 14, 8, (x, y) => y === 0 ? "M" : x === 0 ? "c" : x === 13 || y === 7 ? "p" : "C"); p.rect(5, 22, 6, 2, (x, y) => y ? "p" : "k"); p.rect(5, 17, 9, 2, (x, y) => y ? "k" : (x + frame * 2) % 5 ? "#24222f" : "#54506a"); p.rect(17, 21 + frame % 2, 2, 2, GILT[1]);
+    bone(p, 13, 18, 12, 12, 2, 3, GILT); ball(p, 9, 7.6, 7.6, 6.4, GILT, 0); ball(p, 8.4, 7, 5.4, 4.6, [GILT[2], GILT[2], "#4c2c14"], 0); ball(p, 9.4, 8.2, 2, 1.8, ["k", "k", "k"], 0); for (const [x, y] of [[4, 4], [6, 2], [3, 8]]) p.put(x, y, "#fff4c8"); return p.outline().shadow(10, 28, 8, 1).rows; },
+  kuschel(pose) { // Herr Knopf. pose: 0 sitzt, 1 schaut zur Seite, 2 liegt auf dem Gesicht, 3 sitzt mit dem Kopf nach hinten
+    const p = new Painter(18, 20, 12); if (pose === 2) { ball(p, 6, 14, 4.4, 3.6, PLUSH, 0.2); ball(p, 12, 13, 5, 4, PLUSH, 0.2); ball(p, 4, 10, 1.6, 1.6, PLUSH, 0); bone(p, 15, 15, 17, 17, 2.4, 2, PLUSH); bone(p, 9, 16, 7, 18, 2.4, 2, PLUSH); p.line(10, 10, 13, 10, "k"); return p.outline().rows; }
+    ball(p, 9, 13, 4.6, 4.4, PLUSH, 0.2); ball(p, 9, 14, 2.6, 2.6, ["#e0c08c", "#c49a6c", "#966a44"], 0); bone(p, 5, 11, 3, 15, 2.6, 2, PLUSH); bone(p, 13, 11, 15, 15, 2.6, 2, PLUSH); ball(p, 5, 17, 2.4, 1.8, PLUSH, 0); ball(p, 13, 17, 2.4, 1.8, PLUSH, 0);
+    const lean = pose === 1 ? 2 : 0; ball(p, 5 + lean / 2, 2.6, 1.8, 1.8, PLUSH, 0); ball(p, 13 + lean / 2, 2.6, 1.8, 1.8, PLUSH, 0); ball(p, 9 + lean / 2, 6, 5, 4.4, PLUSH, 0.1); if (pose === 3) { p.line(9, 3, 9, 9, "k"); for (const y of [4, 6, 8]) p.line(8, y, 10, y, "k"); return p.outline().rows; }
+    p.rect(6 + lean, 5, 2, 2, "k"); p.put(6 + lean, 5, "w"); p.put(12 + lean, 5, "#c8323f"); p.put(11 + lean, 6, "#c8323f"); p.put(12 + lean, 7, "#c8323f"); p.put(13 + lean, 6, "#c8323f"); p.rect(9 + lean, 7, 2, 1, "k"); p.line(8 + lean, 9, 11 + lean, 9, "#4a2a1e"); return p.outline().rows; },
+  fischglas(fish, frame) { const p = new Painter(20, 28, 13); p.rect(4, 18, 12, 3, (x, y) => y === 0 ? "M" : y === 2 ? "p" : "c"); p.rect(5, 21, 2, 6, "C"); p.rect(13, 21, 2, 6, "p"); ball(p, 10, 11, 7, 6.6, ["#5c88b0", "#3c6088", "#28446a"], 0); p.rect(5, 4, 10, 2, (x, y) => y ? "#3c6088" : "#c8e4f4"); p.rect(6, 6, 8, 1, "#a8d0e8"); p.rect(5, 15, 10, 2, (x, y) => mix(x, y, 5) < 0.5 ? "f" : "F"); p.line(14, 15, 13, 11, "l"); p.line(13, 11, 14, 9, "l"); p.put(5, 9, "#e8f8ff"); p.put(5, 10, "#c8e4f4"); p.put(6, 8, "#c8e4f4");
+    if (fish) { const [light, dark] = fish, way = frame % 4, x = [8, 10, 11, 9][way], y = 10 + (way & 1), s = way < 2 ? 1 : -1; p.rect(x - 1, y, 3, 2, (i, j) => j ? dark : light); p.put(x - s * 2, y - 0, dark); p.put(x - s * 3 + (s < 0 ? 0 : 0), y - 1, dark); p.put(x - s * 3, y + 1, dark); p.put(x + s, y, "k"); } else p.put(9, 10, "#a8d0e8"); return p.outline().shadow(10, 26, 7, 1).rows; },
+  kanonenofen(frame) { const p = new Painter(20, 42, 14); p.rect(8, 0, 4, 17, x => STOVE[Math.min(2, x)]); p.rect(7, 9, 6, 2, (x, y) => STOVE[y + 1]); p.rect(3, 16, 14, 3, (x, y) => STOVE[y]); p.rect(4, 19, 12, 17, (x, y) => x === 0 ? STOVE[0] : x > 9 ? STOVE[2] : mix(x >> 1, y >> 1, 9) < 0.2 ? STOVE[2] : STOVE[1]); p.rect(6, 23, 8, 7, "k"); const lit = [["Z", "z", "8"], ["z", "Z", "Z"], ["8", "Z", "z"]][frame % 3]; p.rect(7, 24, 6, 5, (x, y) => x % 2 ? "k" : y < 2 - (x + frame) % 2 ? "9" : lit[(x + y) % 3]); p.rect(6, 32, 8, 2, (x, y) => y ? "k" : "8"); p.rect(4, 36, 2, 4, STOVE[2]); p.rect(14, 36, 2, 4, STOVE[2]); return p.outline().shadow(10, 40, 8, 1).rows; },
+  traumfaenger(full) { const p = new Painter(18, 26, 15); p.line(9, 0, 9, 3, "T"); for (let a = 0; a < 6.3; a += 0.09) p.put(9 + Math.cos(a) * 6, 9 + Math.sin(a) * 6, a > 2 && a < 4.6 ? "M" : "C"); for (let a = 0; a < 6.2; a += 1.05) { p.line(9 + Math.cos(a) * 5, 9 + Math.sin(a) * 5, 9 + Math.cos(a + 2.1) * 5, 9 + Math.sin(a + 2.1) * 5, "e"); } p.rect(8, 8, 2, 2, full ? "#c8323f" : "#a884d8");
+    for (const [x, y, tone] of [[4, 15, "#a8c0e4"], [9, 16, "#e8dcc0"], [14, 15, "#c8323f"]]) { p.line(x, y - 1, x, y + 2, "T"); p.poly([[x - 1, y + 2], [x + 1, y + 2], [x + 1.4, y + 6], [x, y + 8], [x - 1.4, y + 6]], i => i < x ? tone : "Q"); } if (full) { p.put(6, 6, "g"); p.put(12, 11, "g"); p.put(11, 6, "g"); } return p.outline().rows; },
+};
+
+// BILDER: acht Motive. Die Augen des Onkels kommen beim Zeichnen dazu
+const PICTURES = [
+  { name: "Hütte bei Nacht", paint: p => { p.rect(3, 3, 14, 10, (x, y) => y < 6 ? "#1c2a48" : "#26402c"); ball(p, 14, 5, 1.6, 1.6, ["w", "w", "e"], 0); p.rect(6, 7, 6, 4, "C"); p.poly([[5, 7], [9, 4], [13, 7]], "#8c1f34"); p.rect(7, 8, 2, 2, "z"); } },
+  { name: "Onkel Friedhelm", paint: p => { p.rect(3, 3, 14, 10, (x, y) => (x + y) % 5 ? "#3c1a24" : "#2c1018"); p.poly([[5, 13], [7, 9], [13, 9], [15, 13]], "#24222f"); ball(p, 10, 7, 3, 3.4, ["s", "s", "S"], 0); p.rect(7, 3, 6, 2, "k"); p.rect(8, 9, 4, 1, "#74748c"); } },
+  { name: "Mond überm See", paint: (p, red) => { p.rect(3, 3, 14, 10, (x, y) => y < 5 ? "#141c34" : "#1c3450"); ball(p, 10, 5, 2, 2, red ? ["#f07060", "#c8323f", "#8c1f34"] : ["w", "w", "e"], 0); for (const [x, y, w] of [[8, 9, 5], [9, 10, 2], [8, 12, 4], [10, 11, 3]]) p.rect(x, y, w, 1, red ? "#c8485c" : "#c8d8f0"); } },
+  { name: "Stillleben mit Suppe", paint: p => { p.rect(3, 3, 14, 10, (x, y) => y < 7 ? "#4c3828" : "#835a3a"); p.poly([[6, 8], [14, 8], [12, 12], [8, 12]], (x) => x < 9 ? "w" : "e"); p.rect(6, 7, 8, 1, "#d8944c"); p.put(9, 7, "#7fb458"); for (const x of [8, 11]) { p.put(x, 5, "e"); p.put(x + 1, 4, "e"); } } },
+  { name: "Neugieriger Hirsch", paint: p => { p.rect(3, 3, 14, 10, (x, y) => y < 7 ? "#4a5c44" : "#33442c"); p.rect(7, 8, 6, 3, "#835a3a"); p.rect(7, 11, 1, 2, "#62432c"); p.rect(12, 11, 1, 2, "#62432c"); p.rect(12, 5, 2, 4, "#a87a50"); for (const [x, y] of [[11, 4], [10, 3], [15, 4], [16, 3], [11, 3], [15, 3]]) p.put(x, y, "e"); p.put(13, 6, "k"); } },
+  { name: "Baum, beleidigt", paint: p => { p.rect(3, 3, 14, 10, "#2c2440"); p.rect(8, 6, 4, 7, x => x < 2 ? "#835a3a" : "#62432c"); ball(p, 10, 5, 5.4, 2.4, ["l", "d", "D"], 0.6); p.put(8, 9, "g"); p.put(11, 9, "g"); p.rect(8, 11, 4, 1, "k"); } },
+  { name: "Schiff, von weitem", paint: (p, far = 0) => { p.rect(3, 3, 14, 10, (x, y) => y < 6 ? "#40485c" : (x + y * 3) % 6 ? "#24344c" : "#54708c"); // jede Nacht ein Stück näher
+    if (far === 0) { p.rect(11, 8, 3, 1, "#62432c"); p.put(12, 7, "e"); } if (far === 1) { p.poly([[7, 8], [14, 8], [12, 11], [8, 11]], "#62432c"); p.rect(10, 4, 1, 4, "C"); p.poly([[11, 4], [14, 7], [11, 7]], "e"); }
+    if (far === 2) { p.poly([[3, 7], [17, 7], [16, 13], [4, 13]], (x, y) => y % 2 ? "#835a3a" : "#62432c"); p.rect(3, 6, 14, 1, "M"); p.rect(8, 3, 2, 3, "k"); p.rect(8, 3, 2, 1, "s"); p.rect(10, 3, 1, 2, "k"); p.put(11, 3, "s"); } } },
+  { name: "Leeres Zimmer", paint: (p, guest) => { p.rect(3, 3, 14, 10, (x, y) => y < 7 ? "#5c4438" : "#3a281f"); p.rect(9, 4, 4, 7, "k"); p.rect(8, 4, 1, 7, "M"); p.rect(13, 4, 1, 7, "M"); p.rect(4, 8, 3, 1, "c"); p.put(4, 9, "c"); p.put(6, 9, "c"); if (guest) { p.rect(10, 6, 2, 5, "#54506a"); p.rect(10, 5, 2, 2, "e"); } } },
+];
+const paintPicture = (n, more) => { const p = new Painter(20, 16, 330 + n), dark = n % 2; p.rect(1, 1, 18, 14, (x, y) => x === 0 || y === 0 ? dark ? "M" : GILT[0] : x === 17 || y === 13 ? dark ? "p" : GILT[2] : dark ? "c" : GILT[1]); PICTURES[n].paint(p, more); if (n === 4 && more) for (let y = 3; y < 13; y++) p.rows[y].splice(3, 14, ...p.rows[y].slice(3, 17).reverse()); return p.outline().rows; };
+
+// KÖPFE der Hüter und Hausherren, auf ein Brett genagelt. Alle ungefähr 14 Punkte breit
+const HEADS = {
+  wurzelvater(p) { p.poly([[5, 7], [15, 7], [16, 18], [4, 18]], (x, y) => (x + (y >> 2)) % 4 === 0 ? "#62432c" : x < 9 ? "#a87a50" : "#835a3a"); for (const [x, y, r] of [[4, 4, 3], [10, 3, 3.6], [16, 4, 3]]) ball(p, x, y, r, 2.4, ["l", "d", "D"], 0.6); for (const x of [6, 11]) { p.rect(x, 9, 3, 3, "k"); p.rect(x + 1, 10, 1, 1, "g"); p.put(x + 1, 10, "#ffe08c"); } p.rect(6, 14, 8, 2, x => x % 2 ? "e" : "k"); },
+  moosgraf(p) { p.rect(4, 5, 12, 13, (x, y) => x === 0 || y === 0 ? "#b4b4c6" : x > 8 ? "#64647a" : "#8c8c9c"); for (const x of [4, 8, 12]) p.rect(x, 2, 3, 3, "#8c8c9c"); p.rect(6, 9, 8, 2, "k"); p.put(7, 9, "#b8f060"); p.put(12, 9, "#b8f060"); p.rect(9, 11, 2, 5, "k"); for (const [x, y] of [[4, 6], [5, 5], [13, 5], [14, 13], [5, 15], [6, 16], [13, 14]]) p.put(x, y, "l"); },
+  schweigende(p) { ball(p, 10, 9, 7, 8.4, ["#24222f", "#15121c", "#0b0a12"], 0); p.rect(3, 10, 3, 8, "#15121c"); p.rect(14, 10, 3, 8, "#15121c"); ball(p, 10, 10, 4, 5.4, ["#f4f6fa", "#e0e6ee", "#a8b4c4"], 0); for (const x of [7, 11]) p.rect(x, 8, 2, 3, "k"); p.rect(7, 13, 6, 1, "#626c7c"); for (const x of [7, 9, 11, 12]) p.rect(x, 12, 1, 3, "k"); },
+  greyvogt(p) { ball(p, 10, 11, 6, 7, ["#c8d0d8", "#97a2b0", "#626c7c"], 0); ball(p, 10, 11, 3.6, 3.6, ["w", "w", "#c8d0d8"], 0); ball(p, 10, 11, 1.5, 1.6, ["k", "k", "k"], 0); for (const x of [4, 7, 10, 13, 15]) p.rect(x, 2 + (x % 2), 1, 4, "#e4e8f0"); p.rect(4, 5, 12, 2, (x, y) => y ? "#626c7c" : x % 3 ? "#c8d0d8" : "#d8a040"); p.line(13, 13, 15, 16, "#3c4452"); },
+  schlaechter(p) { p.poly([[3, 4], [7, 5], [5, 9]], "#d8946c"); p.poly([[17, 4], [13, 5], [15, 9]], "#a8684c"); ball(p, 10, 11, 6.4, 6.6, ["#f0e4cc", "#d8c8a8", "#a08c6c"], 0); for (const x of [6, 11]) { p.rect(x, 8, 3, 3, "k"); p.put(x + 1, 9, "#f05058"); } ball(p, 10, 14, 3, 2.2, ["#e0b49c", "#c48c74", "#8c5c4c"], 0); p.put(9, 14, "k"); p.put(11, 14, "k"); p.line(10, 5, 11, 7, "#6c5c44"); p.put(12, 6, "#8c1f34"); p.put(5, 13, "#8c1f34"); },
+  blutaebtissin(p) { ball(p, 10, 10, 7, 8.4, ["#3c3448", "#24202e", "#15121c"], 0); for (let a = 2.6; a < 6.9; a += 0.36) { p.put(10 + Math.cos(a) * 7.6, 9 + Math.sin(a) * 8, "#c8323f"); p.put(10 + Math.cos(a + 0.16) * 8.8, 9 + Math.sin(a + 0.16) * 8.8, "#8c1f34"); } p.rect(6, 6, 8, 2, "w"); p.rect(6, 8, 8, 7, (x, y) => x > 5 ? "#d0c4b8" : "#f0e8dc"); for (const x of [7, 11]) { p.rect(x, 9, 2, 1, "k"); p.rect(x, 10, 1, 4, "#c8323f"); } p.rect(9, 13, 2, 1, "#8c1f34"); },
+  pflanzer(p) { p.rect(5, 2, 10, 6, (x, y) => y > 4 ? "#d8a040" : x === 0 ? "#54506a" : "#332d3c"); p.rect(1, 8, 18, 2, (x, y) => y ? "#15121c" : "#332d3c"); ball(p, 10, 12, 4.6, 5, ["#24222f", "#1c1a26", "#15121c"], 0); p.rect(7, 11, 2, 1, "#ffe08c"); p.rect(11, 11, 2, 1, "#ffe08c"); p.line(3, 8, 2, 4, "T"); p.line(16, 8, 18, 5, "T"); for (const [x, y] of [[2, 3], [1, 5], [18, 4], [17, 6], [4, 6]]) p.rect(x, y, 2, 1, "l"); p.rect(7, 16, 6, 2, (x, y) => (x + y) % 2 ? "T" : "k"); },
+  letztesonne(p) { for (let a = 0; a < 6.2; a += 0.785) p.line(10 + Math.cos(a) * 5, 10 + Math.sin(a) * 5, 10 + Math.cos(a) * 9, 10 + Math.sin(a) * 8.6, "#ffe88c"); ball(p, 10, 10, 6, 6, ["#ffe88c", "#e0a834", "#a87020"], 0); p.rect(6, 9, 3, 1, "w"); p.rect(11, 9, 3, 1, "w"); p.rect(6, 10, 1, 3, "#8c1f34"); p.rect(13, 10, 1, 3, "#8c1f34"); p.rect(8, 13, 4, 1, "k"); },
+  schlick(p) { ball(p, 10, 12, 8, 6, ["#8a9a68", "#5c6c44", "#3c4a30"], 0.2); ball(p, 10, 6, 5.4, 3.6, ["#e0505c", "#c8323f", "#8c1f34"], 0); for (const [x, y] of [[7, 5], [10, 4], [12, 6], [9, 7]]) p.put(x, y, "w"); for (const x of [4, 12]) { p.rect(x, 9, 4, 3, (i, j) => j ? "#ffe08c" : "#5c6c44"); p.put(x + 1, 10, "k"); p.put(x + 2, 10, "k"); } p.rect(4, 14, 12, 1, "k"); },
+  hausherr(p) { p.rect(6, 0, 8, 7, (x, y) => y > 4 ? "#8c1f34" : x < 2 ? "#3a3850" : "#24222f"); p.rect(4, 7, 12, 2, (x, y) => y ? "#15121c" : "#3a3850"); ball(p, 13, 11, 1.8, 1.8, ["#a8d0e8", "#74a0c0", "#d8a040"], 0); p.line(14, 13, 15, 16, "#d8a040"); p.rect(6, 13, 8, 2, (x, y) => y && x > 1 && x < 6 ? "." : "w"); p.poly([[6, 16], [14, 19], [14, 16], [6, 19]], "#c8323f"); },
+  ofenkopf(p) { p.rect(11, 0, 3, 5, x => STOVE[Math.min(2, x)]); p.rect(3, 4, 14, 14, (x, y) => x === 0 || y === 0 ? STOVE[0] : x > 11 ? STOVE[2] : STOVE[1]); for (const x of [6, 13]) { ball(p, x, 8, 2, 2, ["k", "k", "k"], 0); p.rect(x - 1, 7, 2, 2, "#ffe08c"); } p.rect(5, 12, 10, 4, (x, y) => x % 3 === 2 ? "k" : y < 2 ? "#e07028" : "#ffb040"); },
+  gelaeut(p) { p.poly([[7, 2], [13, 2], [15, 10], [18, 15], [2, 15], [5, 10]], (x, y) => mix(x, y, 6) < 0.13 ? "#4f8a64" : x < 8 ? "#ffd070" : x > 13 ? "#a86820" : "#e09830"); p.rect(8, 0, 4, 2, "#a86820"); p.rect(2, 13, 16, 1, "#8c5c24"); for (const x of [7, 13]) { ball(p, x, 8, 1.9, 2, ["k", "k", "k"], 0); p.put(x, 8, "#f05058"); } p.rect(9, 15, 2, 2, "#c8323f"); ball(p, 10, 18, 1.8, 1.6, ["#8c8ca0", "#64647a", "#3a3850"], 0); },
+  heimweh(p) { p.poly([[4, 2], [16, 2], [19, 9], [1, 9]], (x, y) => y % 3 === 1 || (x + (y / 3 | 0) * 3) % 6 === 0 ? "#3c1420" : "#5c2030"); p.rect(13, 0, 3, 4, "#4c2430"); p.rect(3, 9, 14, 8, (x, y) => x > 10 ? "#6c5450" : "#8a6e68"); for (const x of [4, 13]) { p.rect(x, 10, 3, 3, "w"); p.put(x + 1, 11, "#c8323f"); } p.rect(8, 10, 4, 7, "k"); for (const y of [10, 16]) { p.put(8, y, "w"); p.put(10, y, "w"); } for (const [x, h] of [[4, 2], [7, 3], [13, 3], [15, 2]]) p.rect(x, 17, 1, h, "#6c2c38"); },
+};
+const paintHead = (id, post) => { // post = steht auf einem Pfahl statt an der Wand
+  const p = new Painter(22, post ? 34 : 22, 360); if (post) { p.rect(9, 17, 3, 14, x => "cCp"[x]); p.rect(6, 30, 9, 2, (x, y) => y ? "p" : "C"); } else p.poly([[2, 1], [19, 1], [19, 13], [10.5, 21], [2, 13]], (x, y) => x < 4 || y < 3 ? "M" : x > 17 ? "p" : (x + 1) % 6 === 0 ? "p" : "C"); const head = new Painter(20, 20, 361); HEADS[id](head); head.outline(); p.stamp({ rows: head.rows }, 1, post ? 0 : 0); p.outline(); if (post) p.shadow(10, 31, 6, 1); return p.rows;
+};
+
+// TEPPICH: jede Kachel kennt ihre acht Nachbarn, dann läuft der Rand außen herum. mask: N E S W NE SE SW NW
+function paintRug(tones, mask) {
+  const p = new Painter(16, 16, 380), has = bit => (mask & bit) !== 0, off = [[1, (i, j) => j], [2, i => 15 - i], [4, (i, j) => 15 - j], [8, i => i], [16, (i, j) => Math.max(15 - i, j)], [32, (i, j) => Math.max(15 - i, 15 - j)], [64, (i, j) => Math.max(i, 15 - j)], [128, (i, j) => Math.max(i, j)]].filter(([bit]) => !has(bit));
+  for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
+    const rim = off.reduce((all, [, far]) => Math.min(all, far(i, j)), 99), side = Math.min(has(8) ? 99 : i, has(2) ? 99 : 15 - i), flat = Math.min(has(1) ? 99 : j, has(4) ? 99 : 15 - j), dx = Math.abs(i - 7.5), dy = Math.abs(j - 7.5);
+    if (side < 2 && flat > 0) { p.put(i, j, j % 2 ? tones[2] : "."); continue; } if (rim < 1) { if (side > 1) p.put(i, j, tones[0]); continue; }
+    p.put(i, j, side === 2 || rim === 1 && side > 2 ? tones[0] : rim === 3 || side === 4 ? tones[2] : rim > 4 && (Math.round(dx + dy) === 5 || dx + dy < 2) ? tones[2] : mix(i >> 1, j, 381) < 0.26 ? tones[0] : tones[1]);
+  }
+  return p.rows;
+}
+
 // ===== BODEN =====
 // BODENSTRUKTUR
 // Jedes Material ist eine nahtlose Fläche von 64 x 64 Pixeln mit Helligkeitsstufen 0 bis 4.
@@ -5627,7 +5731,7 @@ const slotShown = []; // was jeder Platz gerade zeigt, damit nur Geändertes neu
 function showInventory() {
   slotButtons.forEach((button, i) => {
     const slot = slotAt(i), share = slot && fuelShare(slot, i), state = slot ? `${slot.id} ${slot.count} ${share === undefined ? "" : Math.round(share * 50)}` : "";
-    button.classList.toggle("selected", i === selected);
+    button.classList.toggle("selected", i === selected); if (chest && i >= SLOTS) button.hidden = i - SLOTS >= chest.items.length;
     button.classList.toggle("picked", i === picked);
     if (slotShown[i] === state) return;
     slotShown[i] = state;
@@ -5635,7 +5739,7 @@ function showInventory() {
     if (slot) fillSlot(button, slot.id, slot.count, share); else button.replaceChildren();
   });
   showNote(picked !== null && slots[picked] && ITEMS[slots[picked].id]);
-  $("bagTitle").textContent = chest ? "Kiste" : "Rucksack";
+  $("bagTitle").textContent = chest ? THINGS[chest.thing.id]?.name ?? "Kiste" : "Rucksack";
   showWorn();
 }
 const verbOf = item => item.verb ?? (item.wear ? item.wear === "head" ? "Aufsetzen" : "Anziehen" : item.eat ? item.eat.hunger ? "Essen" : "Verbinden" : "");
@@ -5854,7 +5958,7 @@ RECIPES.push({ id: "angel", at: [], needs: { stick: 4, fetzen: 1 }, home: true }
 const recipeKey = recipe => recipe.id + "@" + (recipe.at[0] ?? "");
 const buildables = Object.entries(THINGS).filter(([, thing]) => thing.needs).map(([id, thing]) => ({ id, at: [], needs: thing.needs, build: true, home: thing.home }));
 const TABS = [["bauen", "hammer"], ["zuhause", "kiste"], ...buildables.filter(({ id }) => THINGS[id].station).map(({ id }) => [id, id])], TAB_NAMES = { bauen: "Baumenü", zuhause: "Zuhause" };
-const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause")) : RECIPES.filter(r => r.at.includes(tab));
+const recipesOf = tab => tab in TAB_NAMES ? [...buildables, ...RECIPES.filter(r => !r.at.length)].filter(r => !!r.home === (tab === "zuhause") && (tab !== "zuhause" || shelfOf(r.id) === shelf) && (r.open?.() ?? true)) : RECIPES.filter(r => r.at.includes(tab)); // open = muss man sich erst verdienen
 const infoOf = id => ITEMS[id] ?? THINGS[id];
 const PLURAL = { verband: "", angel: "" }; // Mehrzahl, wenn sie nicht einfach mit n endet
 
@@ -5874,7 +5978,7 @@ function nearThing(test, reach = 52) { // nächstes aufgestelltes Ding in Reichw
 const stationFor = recipe => nearThing(thing => recipe.at.includes(thing.id));
 
 function checkNews() { // meldet Rezepte, sobald man zum ersten Mal alles dafür hat
-  const fresh = [...buildables, ...RECIPES].filter(r => !known.has(recipeKey(r)) && hasAll(r.needs));
+  const fresh = [...buildables, ...RECIPES].filter(r => !known.has(recipeKey(r)) && hasAll(r.needs) && (r.open?.() ?? true));
   if (!fresh.length) return;
   for (const r of fresh) known.add(recipeKey(r));
   $("build").classList.add("news");
@@ -5902,9 +6006,9 @@ function showCraft() {
     return button;
   }));
   const recipes = recipesOf(craftTab), recipe = recipes[craftPick];
-  $("recipes").replaceChildren(...recipes.map((r, i) => {
+  $("recipes").replaceChildren(...shelfBoards(), ...recipes.map((r, i) => {
     const button = element("button", undefined, "slot" + (i === craftPick ? " selected" : "") + (hasAll(r.needs) ? "" : " missing"));
-    fillSlot(button, r.id); button.setAttribute("aria-label", infoOf(r.id).name);
+    fillSlot(button, r.id); button.setAttribute("aria-label", infoOf(r.id).name); if (THINGS[r.id]?.group) button.firstChild.className = "big";
     button.addEventListener("click", () => { craftPick = i; showCraft(); });
     return button;
   }));
@@ -5985,9 +6089,9 @@ function placeSpot() { // Kachel vor der Figur
 function heroOn(x, y) { // steht die Figur (auch nur teilweise) auf dieser Kachel?
   return hero.x + BOX.x < (x + 1) * TILE && hero.x + BOX.x + BOX.w > x * TILE && hero.y + BOX.y < (y + 1) * TILE && hero.y + BOX.y + BOX.h > y * TILE;
 }
-const cooks = id => id === "lagerfeuer" || id === "kamin";
+const cooks = id => id === "lagerfeuer" || id === "kamin" || id === "kanonenofen";
 const mayPlace = (x, y) => { const cell = cellAt(x, y); return x < FAR || !!cell?.cave || (cell?.hall === 0 && !(cell.door[0] === x && cell.door[1] - y < 2)); }; // drinnen nur in der eigenen Hütte und nicht vor der Tür
-const canPlace = (x, y, id = placing) => mayPlace(x, y) && !wayAt(x, y) && !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
+const canPlace = (x, y, id = placing) => !!THINGS[id]?.hang && canHang(x, y) || THINGS[id]?.hang !== "nur" && mayPlace(x, y) && !wayAt(x, y) && !isSolid(x, y) && !tileAt(x, y).thing && !itemAt(x, y) && (!heroOn(x, y) || !!THINGS[id]?.walk);
 function setThing(x, y, thing) {
   const key = x + "," + y;
   placed.set(key, thing);
@@ -5996,14 +6100,14 @@ function setThing(x, y, thing) {
 }
 function placeThing([x, y] = placeSpot()) {
   const { needs, name } = THINGS[placing];
-  if (!canPlace(x, y)) { toast("Hier ist kein Platz."); return; }
+  if (!canPlace(x, y)) { toast(THINGS[placing].hang === "nur" ? "Dafür brauchst du eine Wand, vor der noch Platz ist." : "Hier ist kein Platz."); return; }
   const fits = THINGS[placing].fits?.(x, y) ?? true; if (fits !== true) { toast(fits, 1900); return; }
   if (!hasAll(needs)) { stopPlacing(); return; }
   takeAll(needs);
-  setThing(x, y, { id: placing });
+  const wall = !!THINGS[placing].hang && canHang(x, y); if (wall) hangUp(x, y, placing); else setThing(x, y, { ...(THINGS[placing].group && THINGS[placing].fresh?.()), id: placing });
   if (placing === "bett") bed = x + "," + y;
   burst(x * TILE + 8, y * TILE + 14, 2, ["#b8a888", "#7c6c5c"], 10);
-  toast(name + " aufgestellt"); sound("place");
+  toast(name + (wall ? " aufgehängt" : " aufgestellt")); sound("place");
   stopPlacing(); inventoryChanged();
 }
 function placeSelected([x, y] = placeSpot()) { // Fackel oder Laterne aus der Hand hinstellen
@@ -6216,7 +6320,7 @@ const BOOK_PAGES = {
 // ===== 10D-HAUS =====
 // HAUSBAU: Teile mit dem Finger auf den Boden malen oder mit einer Taste direkt vor die Figur stellen.
 // Jedes Teil kostet 1 Holz und gibt es beim Abreißen zurück. Geschlossene Räume bekommen von selbst ein Dach.
-const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", zaun: "Zaun", stachel: "Stachelwand", barrikade: "Barrikade", grube: "Fallgrube", abriss: "Abriss" };
+const PARTS = { wand: "Wand", tuer: "Tür", fenster: "Fenster", boden: "Boden", teppich: "Teppich", zaun: "Zaun", stachel: "Stachelwand", barrikade: "Barrikade", grube: "Fallgrube", abriss: "Abriss" };
 Object.assign(THINGS, { // joins = schließt einen Raum ab, strength = Haltbarkeit je Holzart
   wand: { name: "Wand", part: true, joins: true }, fenster: { name: "Fenster", part: true, joins: true }, tuer: { name: "Tür", part: true, joins: true, walk: true }, zaun: { name: "Zaun", part: true },
   stachel: { name: "Stachelwand", part: true, joins: true }, barrikade: { name: "Barrikade", part: true, walk: true, stops: true }, grube: { name: "Fallgrube", part: true, walk: true, pit: true }, // stops = hält nur Monster auf
@@ -6233,6 +6337,7 @@ const woodFor = () => countItem(woodPick + "holz") ? woodPick : WOODS.filter(woo
 const inBuildReach = (x, y) => Math.max(Math.abs(x * TILE + 8 - hero.x - 8), Math.abs(y * TILE + 8 - hero.y - 11)) < BUILD_REACH * TILE + 8;
 
 function buildPart(part, x, y) { // true, wenn etwas gebaut wurde
+  if (part === "teppich") return layRug(x, y); // siehe 11zk
   if (inside && !inside.cave) { if (clock - noWoodAt > 90) toast("Hier drinnen kannst du nichts bauen.", 1200); noWoodAt = clock; return false; }
   const tile = tileAt(x, y), key = x + "," + y, bush = tile.object?.startsWith("bush"), wood = woodFor();
   if (part === "boden") {
@@ -6254,9 +6359,10 @@ function removePart(x, y, onlyParts = false) {
   const key = x + "," + y, thing = placed.get(key);
   let wood = null;
   if (thing) {
-    if (!THINGS[thing.id].part) { if (!onlyParts && THINGS[thing.id].item) { pickThing(x, y); return true; } return false; }
+    if (!THINGS[thing.id].part) { if (!onlyParts && THINGS[thing.id].item) { pickThing(x, y); return true; } if (building === "abriss" && THINGS[thing.id].group && !thing.fixed) { dismantle({ x, y, key, thing }); return true; } return false; }
     wood = thing.wood; placed.delete(key); refreshTile(x, y); partChanged(x, y);
-  } else if (!onlyParts && floors.has(key)) {
+  } else if (building === "abriss" && liftRug(x, y)) return true;
+  else if (!onlyParts && floors.has(key)) {
     if (tileAt(x, y).ground === "water" && heroOn(x, y)) return false; // nicht den eigenen Steg wegreißen
     wood = floors.get(key); floors.delete(key); refreshTile(x, y);
   }
@@ -6269,7 +6375,7 @@ function removePart(x, y, onlyParts = false) {
 const AROUND = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 function partChanged(x, y) { // Anschlüsse der Nachbarn und Räume neu bestimmen
   for (const [dx, dy] of AROUND) delete tileAt(x + dx, y + dy).mask;
-  const shown = new Map(rooms.map(room => [room, room.alpha])), key = x + "," + y;
+  loosen(x, y); const shown = new Map(rooms.map(room => [room, room.alpha])), key = x + "," + y;
   rooms = rooms.filter(room => !room.walls.has(key) && !AROUND.some(([dx, dy]) => room.tiles.has(`${x + dx},${y + dy}`)));
   const open = new Set(); // was nach draußen führt, muss nur einmal gefüllt werden
   for (const [dx, dy] of AROUND) findRoom(x + dx, y + dy, open);
@@ -6349,7 +6455,7 @@ function stopBuilding() { building = null; brush = null; document.body.classList
 function toggleBuilding() { if (sailing) { toast("Im Boot baut man lieber nichts.", 1300); return; } building ? stopBuilding() : startBuilding(); }
 let partsShown = "";
 function showParts() {
-  const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), state = building + wood + count;
+  const wood = woodFor() ?? woodPick, count = countItem(wood + "holz"), cloth = countItem("fetzen"), state = building + wood + count + cloth + rugPick;
   $("wall").hidden = !hinted.has("wall");
   if (countItem("holz") && !hinted.has("wall")) { hint("wall", "Neue Taste: Wand. Sie steht sofort vor dir. Nochmal drücken nimmt sie weg.", 4600); $("wall").hidden = false; }
   if (state === partsShown) return;
@@ -6359,12 +6465,14 @@ function showParts() {
   if (!building) return;
   $("parts").replaceChildren(...Object.entries(PARTS).map(([part, name]) => {
     const button = element("button", undefined, "slot" + (part === building ? " selected" : ""));
-    setButton(button, part === "abriss" ? icons.cancel : partIcon(part, wood), part === building && part !== "abriss" ? count : 0); button.setAttribute("aria-label", name);
+    setButton(button, part === "abriss" ? icons.cancel : part === "teppich" ? rugIcon() : partIcon(part, wood), part === building && part !== "abriss" ? part === "teppich" ? cloth : count : 0); button.setAttribute("aria-label", name);
     button.addEventListener("click", () => {
-      if (building === part && part !== "abriss") { // noch einmal antippen wechselt die Holzart
+      if (building === part && part === "teppich") { rugPick = WOODS[(WOODS.indexOf(rugPick) + 1) % WOODS.length]; toast(RUG_NAMES[rugPick], 900); }
+      else if (building === part && part !== "abriss") { // noch einmal antippen wechselt die Holzart
         const owned = WOODS.filter(one => countItem(one + "holz"));
         if (owned.length > 1) { woodPick = owned[(owned.indexOf(wood) + 1) % owned.length]; toast(ITEMS[woodPick + "holz"].name, 900); }
       } else { building = part; toast(name, 700); }
+      if (part === "teppich") hint("teppich", "Teppich: Jede Kachel kostet einen Fetzen. Tippst du ihn hier noch mal an, wechselt die Farbe.", 4600);
       if (part === "stachel") hint("stachel", "Stachelwand: Wer daran rüttelt, sticht sich.", 3600);
       if (part === "barrikade") hint("barrikade", "Barrikade: Du kletterst langsam drüber. Monster müssen sie erst einreißen.", 4200);
       if (part === "grube") hint("grube", "Fallgrube: Du läufst einfach drüber. Monster fallen rein.", 4200);
@@ -6380,7 +6488,7 @@ function setButton(button, source, count = 0) {
 }
 // Pinsel: der erste Strich entscheidet, ob gebaut oder abgerissen wird
 function startBrush(e) {
-  const [x, y] = tileUnder(e), thing = placed.get(x + "," + y), same = building === "boden" ? floors.has(x + "," + y) && !thing : thing?.id === building;
+  const [x, y] = tileUnder(e), thing = placed.get(x + "," + y), same = building === "teppich" ? rugs.has(x + "," + y) : building === "boden" ? floors.has(x + "," + y) && !thing : thing?.id === building;
   brush = { id: e.pointerId, remove: building === "abriss" || same, x, y, last: "" };
   paintTile(x, y);
 }
@@ -6391,7 +6499,7 @@ function moveBrush(e) { // auch bei schnellen Bewegungen keine Kachel auslassen
 }
 function paintTile(x, y) {
   if (!inBuildReach(x, y)) { if (brush.last !== "far") toast("Das ist zu weit weg.", 700); brush.last = "far"; return; }
-  if (brush.remove) removePart(x, y, building !== "abriss" && building !== "boden"); else buildPart(building, x, y);
+  if (brush.remove && building === "teppich") liftRug(x, y); else if (brush.remove) removePart(x, y, building !== "abriss" && building !== "boden"); else buildPart(building, x, y);
 }
 
 // Zeichnen
@@ -6458,20 +6566,20 @@ function ask(title, lines, ...choices) { // Schild mit Text und Knöpfen: [Aufsc
 // Kiste: antippen schiebt einen Stapel hinüber, ziehen legt ihn an einen bestimmten Platz
 function openChest(x, y) {
   const thing = placed.get(x + "," + y);
-  thing.items ??= Array(CHEST).fill(null);
+  thing.items ??= Array(THINGS[thing.id].slots ?? CHEST).fill(null);
   closePanel(); openPanel("inventory", { thing, items: thing.items, x, y }); $("chestAway").hidden = !!thing.fixed; sound("chest");
 }
 function sendOver(i) { // aus dem Inventar in die Kiste oder zurück
   const slot = slotAt(i);
   if (!slot) return;
   const { id, count, ...extra } = slot, rest = addTo(i < SLOTS ? chest.items : slots, id, count, Object.keys(extra).length ? extra : undefined);
-  if (rest) { slot.count = rest; toast(i < SLOTS ? "Die Kiste ist voll" : "Rucksack ist voll", 1000); } else putSlot(i, null);
+  if (rest) { slot.count = rest; toast(i < SLOTS ? "Da passt nichts mehr rein" : "Rucksack ist voll", 1000); } else putSlot(i, null);
   sound("slot"); inventoryChanged();
 }
 $("sortIn").addEventListener("click", () => { // alles, wovon schon etwas in der Kiste liegt
   let moved = 0;
   for (let i = 0; i < SLOTS; i++) if (slots[i] && chest.items.some(slot => slot?.id === slots[i].id)) { sendOver(i); moved++; }
-  if (!moved) toast("Davon liegt noch nichts in der Kiste.", 1600);
+  if (!moved) toast("Davon liegt hier noch nichts drin.", 1600);
 });
 $("chestAway").addEventListener("click", () => { const { x, y, thing } = chest; closePanel(); dismantle({ x, y, key: x + "," + y, thing }); });
 
@@ -6482,7 +6590,7 @@ const DREAMS = ["Geschlafen wie ein Stein.", "Du hast von Linsensuppe geträumt.
   "Ausgeschlafen. Komisch, deine Schuhe sind nass.", "Im Traum hattest du Rinde statt Haut. Hat furchtbar gejuckt.", "Gut geschlafen. Wer hat dich eigentlich zugedeckt?", "Ausgeschlafen. Im Bett liegt lauter Laub."];
 function askBed(x, y) {
   const key = x + "," + y;
-  ask("Bett", bed === key ? "Stirbst du, wachst du hier wieder auf. Schlafen heilt dich, und draußen vergeht die Zeit schneller." : "Schläfst du hier einmal, wachst du nach dem Tod auch hier auf.",
+  ask("Bett", [bed === key ? "Stirbst du, wachst du hier wieder auf. Schlafen heilt dich, und draußen vergeht die Zeit schneller." : "Schläfst du hier einmal, wachst du nach dem Tod auch hier auf.", ...bedWords(key)],
     ["Schlafen", () => goToSleep(x, y)], !placed.get(key)?.fixed && ["Abbauen", () => dismantle({ x, y, key, thing: placed.get(key) })]);
 }
 function goToSleep(x, y) {
@@ -6498,7 +6606,7 @@ function updateSleep() {
     if (spot) spawnFoe(pickWeighted(WILD_FOES[level]), ...spot, { level, hunt: true });
     return;
   }
-  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14); vitals.heal = 0; calmMind(70); }
+  if (++sleeping.t === SLEEP_STEPS >> 1) { passTime(SLEEP_TIME); const spare = restUp(bed); vitals.life = maxLife(); vitals.stamina = 100; vitals.hunger = Math.max(5, vitals.hunger - 14 + spare); vitals.heal = 0; calmMind(70); }
   if (sleeping.t === SLEEP_STEPS - 46 && dreamComes()) return; // siehe 11zg
   if (sleeping.t < SLEEP_STEPS) return;
   sleeping = null; if (!nightmare()) announce(DREAMS[Math.floor(Math.random() * DREAMS.length)], 4200); writeSave();
@@ -6570,7 +6678,7 @@ function homeImage(thing, x, y) { // Bild für Kiste, Bett, Pflanze, Vogelscheuc
   return null;
 }
 function drawHomeExtra(thing, x, y) { // die Augenrübe sieht dir nach, der Kürbis leuchtet
-  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; }
+  if (KEEPERS[thing.id]) { drawKeeperGlow(thing, x, y); return; } if (THINGS[thing.id].extra) { THINGS[thing.id].extra(thing, x, y); return; }
   if (thing.id !== "pflanze" || plantStage(thing) < 4) return;
   const cx = x * TILE + 8, bottom = (y + 1) * TILE;
   if (thing.kind === "kuerbis") addLight("candle", cx, bottom - 6);
@@ -8863,7 +8971,7 @@ const freshVitals = () => ({ once: false, best: 0, tally: { trees: 0, stones: 0,
 let vitals = freshVitals(), roll = null;
 let ghosts = []; // "Dein altes Ich": { x, y, items, worn, sword, level }
 const guard = { held: false, at: -99, up: -99, flash: -99 };
-const maxLife = () => vitals.hearts * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
+const maxLife = () => (vitals.hearts + restHearts()) * 2, maxStamina = () => vitals.hunger < 20 ? 50 : 100;
 const armorShare = () => 1 - (1 - Object.values(vitals.worn).reduce((sum, id) => sum + (ITEMS[id]?.armor ?? 0), 0)) * (scarred("haut") ? 0.88 : 1);
 
 function healHero(amount) {
@@ -8942,7 +9050,7 @@ function updateLife() {
     if (Math.hypot(vitals.px, vitals.py) < 0.15) vitals.px = vitals.py = 0;
   }
   if (vitals.stun > 0) vitals.stun--;
-  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (scarred("atem") ? 1.5 : 1));
+  if (clock - vitals.tired > 34) vitals.stamina = Math.min(maxStamina(), vitals.stamina + (guarding() ? 0.18 : 0.62) * (buffed("breath") ? 1.5 : 1) * (buffed("rested") ? 1.3 : 1) * (scarred("atem") ? 1.5 : 1));
   vitals.hunger = Math.max(0, vitals.hunger - 100 / FULL_STOMACH);
   const calm = clock - vitals.hurtAt;
   if (vitals.heal > 0 && calm > 90 && clock % 22 === 0) { vitals.heal--; healHero(1); if (vitals.life >= maxLife()) vitals.heal = 0; }
@@ -8963,7 +9071,7 @@ function useSlot(i) { // true, wenn der Gegenstand etwas bewirkt
   const { hunger = 0, life = 0, heal = 0, buff, mind = 0, food = !heal } = item.eat;
   if (!food && vitals.life >= maxLife()) { toast("Dir fehlt doch gar nichts.", 900); return true; }
   if (food && vitals.hunger > 97 && !buff && !(heal && vitals.life < maxLife()) && !(mind && vitals.mind < 90)) { toast("Du bist pappsatt.", 900); return true; }
-  useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
+  const table = food && hunger > 0 && atTable(); useUp(i); vitals.hunger = Math.min(100, vitals.hunger + hunger * (table ? 1.25 : 1)); if (table) hint("tischessen", "Am Tisch gegessen wird man satter.", 2800); vitals.heal = Math.max(vitals.heal, heal); calmMind(mind);
   if (life > 0) healHero(life); else if (life < 0 && vitals.life > 1.5) { vitals.life = Math.max(1, vitals.life + life); $("pain").classList.remove("show"); void $("pain").offsetWidth; $("pain").classList.add("show"); }
   item.eat.then?.();
   if (buff) (vitals.buffs ??= {})[buff] = clock + BUFF_TIME;
@@ -9016,28 +9124,28 @@ $("wake").addEventListener("click", () => vitals.once ? freshStart(true) : respa
 // Anzeige oben links: Herzen, Hunger, Ausdauer. Wird nur neu gemalt, wenn sich etwas ändert.
 const HEART_ART = [".kk.kk.", "k77k88k", "k78888k", "k88888k", ".k888k.", "..k8k..", "...k..."], LAST_HEART = [".kk.kk.", "k77k88k", "k78888k", "k8k8k8k", ".k888k.", "..k8k..", "...k..."], NO_HEART = [".kk.kk.", "kWWkWWk", "kWWWWWk", "kWWWWWk", ".kWWWk.", "..kWk..", "...k..."];
 const MEAT_ART = ["...kkk.", "..kttTk", "..ktTTk", "..kkTk.", ".kek...", "kek....", ".k....."], EYE_ART = [".......", "..kkk..", ".kwwwk.", "kwuuuwk", "kwukuwk", ".kwwwk.", "..kkk.."], BOLT_ART = ["...kk..", "..kjk..", ".kjlk..", "kjjjjk.", ".kkjlk.", "..kjk..", "..kk..."];
-const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)]));
+const statusArt = Object.fromEntries(Object.entries({ heart: HEART_ART, last: LAST_HEART, none: NO_HEART, meat: MEAT_ART, bolt: BOLT_ART, eye: EYE_ART }).map(([id, rows]) => [id, toImage(rows)])); statusArt.spare = toImage(HEART_ART, { colors: { ...COLORS, 7: "#ffe8b8", 8: "#e8a040" } });
 const SHIELD_ART = ["kkkkkkk", "kJJkqqk", "kJJkqqk", "kkkkkkk", "kqqkQQk", ".kqkQk.", "..kkk.."], SAND_ART = [".kkkkk.", ".kwwwk.", "..k*k..", "...k...", "..k*k..", ".k***k.", ".kkkkk."]; // Sanduhr, der Sand hat die Farbe der Wirkung
 const statusIcons = new Map();
 function statusIcon(id) { if (!statusIcons.has(id)) statusIcons.set(id, (statusArt[id] ?? (id === "shield" ? toImage(SHIELD_ART) : toImage(SAND_ART, { colors: { ...COLORS, "*": BUFFS[id].color } }))).toDataURL()); return statusIcons.get(id); }
 let statusShown = "";
 function showStatus() {
-  const { life, hearts, hunger, stamina, mind } = vitals, low = clock - vitals.tired < 12 && stamina < ROLL_COST;
-  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9) : 0)].join();
+  const { life, hunger, stamina, mind } = vitals, hearts = vitals.hearts + restHearts(), low = clock - vitals.tired < 12 && stamina < ROLL_COST;
+  const found = cryptStatus(), key = [found?.keys, found?.big, vitals.once, Math.round(life * 3.5), hearts, Math.round(hunger / 3), Math.round(stamina / 3), Math.round(mind / 3), mind < 25 && clock % 40 < 20, low, camera.zoom, ...Object.keys(BUFFS).map(id => buffed(id) ? Math.min(9, Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9)) : 0)].join();
   if (key === statusShown) return;
   statusShown = key;
   const sheet = $("status"), rows = Math.ceil(hearts / 6), c = sheet.getContext("2d");
   sheet.width = 43; sheet.height = rows * 8 + 32 + (found ? 14 : 0); sheet.style.width = 43 * camera.zoom + "px"; sheet.style.height = sheet.height * camera.zoom + "px"; document.body.style.setProperty("--status", (sheet.height - 8) * camera.zoom + "px");
   for (let i = 0; i < hearts; i++) {
     const x = i % 6 * 7, y = (i / 6 | 0) * 8, share = Math.max(0, Math.min(1, life / 2 - i)), wide = share >= 1 ? 7 : share > 0 ? Math.max(2, Math.round(1 + share * 5)) : 0;
-    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7);
+    c.drawImage(statusArt.none, x, y); if (wide) c.drawImage(i >= vitals.hearts ? statusArt.spare : vitals.once ? statusArt.last : statusArt.heart, 0, 0, wide, 7, x, y, wide, 7); // geliehene Herzen sind heller
   }
   const bar = (y, art, share, color, back = "#2a2534") => { c.drawImage(statusArt[art], 1, y - 2); c.fillStyle = "#0b0a12"; c.fillRect(9, y - 1, 34, 5); c.fillStyle = back; c.fillRect(10, y, 32, 3); c.fillStyle = color; c.fillRect(10, y, Math.round(32 * share), 3); };
   bar(rows * 8 + 2, "meat", hunger / 100, hunger < 20 ? "#c8323f" : "#d8944c");
   bar(rows * 8 + 10, "bolt", stamina / 100, "#7fb458", low ? "#8c1f34" : "#2a2534");
   bar(rows * 8 + 18, "eye", mind / 100, "#a884d8", mind < 25 && clock % 40 < 20 ? "#5a2a6c" : "#2a2534");
   Object.entries(BUFFS).filter(([id]) => buffed(id)).forEach(([id, { color }], i) => { // was gerade noch wirkt
-    const share = Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9);
+    const share = Math.min(9, Math.ceil((vitals.buffs[id] - clock) / BUFF_TIME * 9));
     c.fillStyle = "#0b0a12"; c.fillRect(i * 14, rows * 8 + 25, 13, 5); c.fillStyle = color; c.fillRect(i * 14 + 1, rows * 8 + 26, 1 + share, 3);
   });
   if (found) { let x = 0; if (found.big) { c.drawImage(cryptIcon("kopf"), 0, rows * 8 + 30); x = 17; } if (found.keys) { c.drawImage(cryptIcon("klein"), x, rows * 8 + 30); for (let i = 1; i < found.keys; i++) c.drawImage(cryptIcon("klein"), x + i * 9, rows * 8 + 30); } } // Schlüssel gelten nur im Verlies
@@ -9433,7 +9541,7 @@ function updateWild() { // ab und zu streift etwas durch den Wald
   const [hx, hy] = feet(), x = hx / TILE, y = hy / TILE;
   if (siege || heroRoom || landHere || foes.filter(foe => !foe.gone).length > 2 || Math.hypot(x - places[0].doorX, y - places[0].doorY) < 13) return;
   const spot = freeSpot(hx, hy, 190, 300), level = zoneAt(depth(x, y));
-  if (spot) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
+  if (spot && !scaredOff(...spot)) { const type = pickWeighted(WILD_FOES[level]); spawnFoe(type, ...spot, { level, state: FOES[type].still ? "still" : "idle", hunt: !FOES[type].still }); hint("fight", "Da läuft was im Wald herum. Rechts sind jetzt Tasten zum Schlagen und Blocken.", 5200, { now: true }); }
 }
 
 // Wände halten nur eine Weile. Stachelwände wehren sich.
@@ -12401,7 +12509,7 @@ function updateHold() {
   hero.moving = false; foe.x += (hx - foe.dir * 13 - foe.x) * 0.3; foe.y += (hy + 1 - foe.y) * 0.3;
   if (grabbed.t % 56 === 40 && clock >= vitals.safe) { vitals.life -= foe.power * 0.5 * (1 - armorShare()); vitals.hurtAt = clock; vitals.cause = foe.kind.name; sound("gulp"); shakeScreen(2); burst(hx, hy, 4, ["#c8323f", "#8c1f34"], 5, 0.7); if (vitals.life <= 0.01) die(); }
 }
-const heldFast = () => !!grabbed;
+const heldFast = () => !!grabbed || !!seat;
 
 Object.assign(MOVES, {
   shot(foe, move, t) { // ein Pfeil, genau dahin, wo die rote Linie war
@@ -12859,7 +12967,7 @@ function updateSinking() {
   if (!vitals.dead && back) { [hero.x, hero.y] = back; vitals.stun = 30; announce("Im letzten Moment ziehst du dich raus. Ein Schuh voll Moor kommt mit.", 3000); }
 }
 function drawSunk(x, y) { // steckt die Figur im Schlamm, sieht man nur, was noch rausguckt
-  if (sailing) { drawSailor(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
+  if (sailing) { drawSailor(x, y); return; } if (seat) { drawSeated(x, y); return; } y -= hopLift(); const deep = hopping?.swim ? 8 : Math.round(sunk * 10); if (!deep || roll || vitals.dead) { drawHero(x, y); return; }
   ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 34, 72, 49); ctx.clip(); drawHero(x, y + deep); ctx.restore(); if (hopping) return;
   ctx.fillStyle = "#645c3c"; ctx.fillRect(x + 2, y + 15, 12, 1); ctx.fillStyle = "#15120e"; ctx.fillRect(x + 1, y + 14, 2, 1); ctx.fillRect(x + 13, y + 14, 2, 1);
 }
@@ -14376,7 +14484,8 @@ const dreamPx = (i, j) => [(dream.hall.left + i) * TILE + 8, (dream.hall.top + j
 const shuffled = list => { const all = [...list]; for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } return all; };
 
 function dreamComes() { // wird kurz vor dem Aufwachen gefragt
-  if (dream || inside?.dream || horror.dolls.some(one => one.inside) || dreams.rest-- > 0) return false; dreams.rest = 2 + Math.floor(Math.random() * 2);
+  if (dream || inside?.dream || horror.dolls.some(one => one.inside)) return false; const wish = dreamWish(); if (wish === "keine") return false; if (NIGHTMARES[wish]) { startDream(wish); return true; } if (!wish && dreams.rest-- > 0) return false; // der Traumfänger bestimmt mit
+  dreams.rest = 2 + Math.floor(Math.random() * 2);
   const ids = Object.keys(NIGHTMARES), fresh = ids.filter(id => !dreams.won[id] && id !== dreams.last), others = ids.filter(id => id !== dreams.last); startDream(pickOne(fresh.length ? fresh : others)); return true;
 }
 function startDream(id) {
@@ -14757,7 +14866,7 @@ function dangerNow() { // 0 = ruhig, 1 = da ist was, 2 = Kampf
 function pieceNow() {
   if (vitals.dead || telling || tuned || sleeping || tune.length || clock < hushUntil) return null; if (dream) return "traum"; if (wakeful()) return "boss"; if (siege) return "sturm";
   const [state] = dangerNow(), zone = zoneHere(), red = moonUp(); if (state === 2) music.last = clock; if (state === 2 || (clock - music.last < 240 && music.id?.startsWith("kampf"))) return inside?.falsch ? "falsch" : red ? "kampf2" : inside || kehrHere() ? "kampf3" : "kampf" + zone;
-  if (red && !inside) return "mond"; if (inside?.falsch) return "falsch"; if (kehrHere()) return "kehr"; if (state === 1 && !inside) return "lauer";
+  if (red && !inside) return "mond"; if (inside?.falsch) return "falsch"; if (kehrHere()) return "kehr"; if (state === 1 && !inside) return "lauer"; const disc = discNow(); if (disc) return disc;
   if (inside) return inside.hall === 1 ? "taverne" : inside.hall === 0 ? "zuhause" : inside.crypt ? "verlies" : inside.stube ? "dorf" : inside.bunker ? null : "hoehle"; if (heroRoom || (bedSpot() && Math.hypot(hero.x - bedSpot()[0], hero.y - bedSpot()[1]) < 140)) return "zuhause"; return landHere && PIECES[landHere.kind] ? landHere.kind : "wald" + zone;
 }
 const droneRoot = zone => { let root = PIECES[music.id]?.root ?? ROOTS[zone]; while (root > 62) root /= 2; return root; };
@@ -14774,7 +14883,7 @@ function playMusic() {
   for (let n = 0; n < 8 && music.at < now + 0.26; n++) {
     for (const [voice, f, time, gain] of notesAt(piece, music.step, music.heat, music.skip)) { if (piece.gaps && Math.random() < piece.gaps) continue; const late = NOISES.includes(voice) ? 0 : Math.random() * 0.014; playLayers(audio, ORCHESTRA[voice](f * (1 + (Math.random() - 0.5) * 2 * (piece.wobble ?? 0)), time, gain * piece.loud * (0.88 + Math.random() * 0.2)), music.bus, music.at + late); }
     music.at += piece.beat; if (++music.step % pieceLength(piece) === 0) { // einmal durch
-      if (piece.once) { startPiece(null); return; } if (!FIERCE.test(music.id)) { music.at += 14 + Math.random() * 24; music.skip = pickOne(["", "", "1", "2"]); } // danach hört man wieder dem Wald zu
+      if (piece.once) { startPiece(null); return; } if (!FIERCE.test(music.id)) { music.at += discNow() ? 2 : 14 + Math.random() * 24; music.skip = pickOne(["", "", "1", "2"]); } // danach hört man wieder dem Wald zu
     }
   }
 }
@@ -14868,6 +14977,293 @@ function digHeap(heap) {
 STATIC.push("$wetter"); const staticLine = line => line === "$wetter" ? sky.kind ? "Das Wetter: Er sagt, du sollst einfach mal rausgucken." : FORECAST[sky.plan] ?? STATIC[0] : line;
 HELP["Unterwegs"].push(["Wetter", "Im Regen hört man dich schlechter, und alles wächst schneller. Im Nebel sieht man dich kaum. Nach einem Blättersturm liegen Laubhaufen herum, in denen oft etwas steckt."]);
 remember("himmel", () => ({ ...sky, wetness }), data => { const { wetness: wet = 0, ...rest } = data ?? {}; sky = Object.assign(freshSky(), rest); wetness = wet; heaps = []; parade = null; nextParade = 0; });
+
+// ===== 11ZK-MOEBEL =====
+// MÖBEL UND TROPHÄEN: Alles, was ein Zimmer gemütlich macht. Aufgestellt wird aus dem Baumenü (Zuhause hat drei Fächer), Teppich legt man im Hausbau.
+// Je gemütlicher das Zimmer ist, in dem dein Bett steht, desto besser schläfst du.
+const SHELVES = { alltag: "Alltag", moebel: "Möbel", wand: "Wand" }; let shelf = "alltag";
+const shelfOf = id => THINGS[id]?.group ?? "alltag";
+function shelfBoards() { // die drei Brettchen über den Rezepten
+  if (craftTab !== "zuhause") return [];
+  return Object.entries(SHELVES).map(([id, name]) => { const board = element("button", name, "shelf" + (id === shelf ? " selected" : "")); board.addEventListener("click", () => { shelf = id; craftPick = 0; showCraft(); }); return board; });
+}
+const homeArts = new Map(); // Bilder erst malen, wenn man sie braucht
+function homeArt(key, make) { let image = homeArts.get(key); if (!image) homeArts.set(key, image = toImage(make(), { colors: RUIN_TONES })); return image; }
+const closeUp = (image, top = 0) => { const icon = newCanvas(20, 20); icon.getContext("2d").drawImage(image, 10 - Math.ceil(image.width / 2), image.height - top < 20 ? 10 - ((image.height - top) >> 1) - top : -top); return icon.toDataURL(); }; // Ausschnitt für die Knöpfe
+
+const FISH_TONES = { blindling: ["#e8e0f0", "#8c7c9c"], greyhecht: ["#a8b4c4", "#5c6878"], blutaal: ["#e8606c", "#8c1f34"], goldauge: ["#ffe08c", "#c88828"] };
+const away = (x, y) => ["Abbauen", () => { const thing = placed.get(x + "," + y); if (thing) dismantle({ x, y, key: x + "," + y, thing }); }];
+const rested = (thing, minutes) => { if (clock < (thing.next ?? 0)) return false; thing.next = clock + MINUTE * minutes; return true; }; // manches wirkt nur ab und zu
+
+Object.assign(THINGS, {
+  tisch: { name: "Tisch", text: "Leg etwas drauf, das du in der Hand hast. Wer am Tisch sitzt, wird vom Essen satter.", needs: { holz: 4 }, cozy: 2, touch: (x, y) => useTable(x, y),
+    picture: (thing, x, y) => { const mask = (placed.get(`${x - 1},${y}`)?.id === "tisch" ? 1 : 0) + (placed.get(`${x + 1},${y}`)?.id === "tisch" ? 2 : 0); return homeArt("tisch" + mask, () => HOME_ART.tisch(mask)); },
+    extra(thing, x, y) { const on = thing.items?.[0]; if (!on) return; ctx.drawImage(images[on.id], x * TILE - camera.x, y * TILE - 8 - camera.y); const light = THINGS[ITEMS[on.id].place]?.light; if (light && !roofHides(x, y)) addLight(flares(light, x, y), x * TILE + 8, y * TILE); } },
+  stuhl: { name: "Stuhl", text: "Setz dich hin, dann bist du schneller wieder bei Kräften.", needs: { holz: 2 }, cozy: 1, touch: (x, y) => sitDown(x, y), picture: (thing, x, y) => { const back = facesTable(x, y) ? 1 : 0; return homeArt("stuhl" + back, () => HOME_ART.stuhl(back)); } },
+  sessel: { name: "Ohrensessel", text: "Nirgends kommst du so schnell wieder zu dir. Außer im Bett.", needs: { holz: 3, fetzen: 4 }, cozy: 3, touch: (x, y) => sitDown(x, y), art: () => HOME_ART.sessel() },
+  regal: { name: "Regal", text: "Hat sechs Fächer, und man sieht, was drinsteht.", needs: { holz: 6 }, cozy: 2, slots: 6, touch: (x, y) => openChest(x, y),
+    picture: thing => { const ids = (thing.items ?? []).map(slot => slot?.id ?? ""); return homeArt("regal" + ids, () => HOME_ART.regal(ids.map(id => id && shelfLook(id)))); } },
+  buecher: { name: "Bücherregal", text: "Lesen beruhigt. Meistens jedenfalls.", needs: { holz: 6, fetzen: 3 }, cozy: 3, touch: (x, y) => readBook(x, y), art: () => HOME_ART.buecher() },
+  leuchter: { name: "Kerzenleuchter", text: "Drei Kerzen aus Talg. Von wem, steht nicht dabei.", needs: { mooskupferbarren: 1, knochen: 2 }, cozy: 2, light: "lantern", up: 22, touch: (x, y) => ask("Kerzenleuchter", "Das Wachs läuft einem immer genau auf den Daumen.", ["Brennen lassen"], away(x, y)), picture: (thing, x, y) => { const n = clock + x * 7 >> 4 & 1; return homeArt("leuchter" + n, () => HOME_ART.leuchter(n)); } },
+  blumentopf: { name: "Blumentopf", text: "Was da rauswächst, siehst du erst, wenn er steht.", needs: { pebble: 3, samen: 1 }, cozy: 1.5, fresh: () => ({ look: Math.floor(Math.random() * 5) }), touch: (x, y) => usePot(x, y),
+    picture: (thing, x, y) => { const look = thing.look ?? 0, open = look === 0 && Math.hypot(x * TILE - hero.x, y * TILE - hero.y) < 30 && (clock >> 4) % 3 > 0 ? 1 : 0; return homeArt("topf" + look + open, () => HOME_ART.blumentopf(look, open)); },
+    extra(thing, x, y) { if (thing.look === 2) addLight("mushroom", x * TILE + 8, y * TILE - 2); if (thing.look === 3) { ctx.fillStyle = COLORS.k; ctx.fillRect(x * TILE + 7 + Math.round(Math.max(-1, Math.min(1, (hero.x - x * TILE) / 20))) - camera.x, y * TILE - 5 + Math.round(Math.max(-1, Math.min(1, (hero.y - y * TILE) / 20))) - camera.y, 2, 2); } } },
+  wandspiegel: { name: "Spiegel", text: "Davor kannst du dich umziehen und dir die Haare machen.", needs: { holz: 3, greyeisenbarren: 1 }, cozy: 2, touch: (x, y) => RUIN_PARTS.spiegel.act(x, y), picture: () => { const n = mirrorView(); return homeArt("spiegel" + n, () => RUIN_ART.spiegel(n)); } },
+  pendeluhr: { name: "Standuhr", text: "Sie läuft rückwärts, und zwar auf den nächsten Blutmond zu.", needs: { holz: 5, mooskupferbarren: 1 }, cozy: 2, touch: (x, y) => ask("Standuhr", clockWords(), ["Aha"], away(x, y)), picture: () => { const n = Math.floor(clock / 30) & 3; return homeArt("uhr" + n, () => RUIN_ART.standuhr(n)); } },
+  fischglas: { name: "Fischglas", text: "Setz einen Fisch rein, den du geangelt hast.", needs: { holz: 2, pebble: 4, kohle: 1 }, cozy: 2, touch: (x, y) => useBowl(x, y), picture: (thing, x, y) => { const id = thing.items?.[0]?.id, n = id ? Math.floor((clock + x * 31) / 34) & 3 : 0; return homeArt("glas" + (id ?? "") + n, () => HOME_ART.fischglas(FISH_TONES[id], n)); } },
+  grammofon: { name: "Grammofon", text: "Spielt jede Musik, die du schon einmal gehört hast.", needs: { holz: 4, mooskupferbarren: 2, greyeisenbarren: 1 }, cozy: 3, touch: (x, y) => useDisc(x, y), picture: thing => { const n = thing.on ? clock >> 3 & 1 : 0; return homeArt("grammofon" + n, () => HOME_ART.grammofon(n)); } },
+  kanonenofen: { name: "Kanonenofen", text: "Macht warm, und kochen kannst du auch darauf.", needs: { pebble: 6, greyeisenbarren: 2 }, cozy: 3, station: true, oven: 1.5, light: "hearth", up: 12, picture: () => { const n = Math.floor(clock / 7) % 3; return homeArt("ofen" + n, () => HOME_ART.kanonenofen(n)); } },
+  knopf: { name: "Herr Knopf", text: "Ein Stofftier. Das rote Auge hast du angenäht, das andere war schon dran.", needs: { fetzen: 4, samen: 2 }, cozy: 2, touch: (x, y) => hugBear(x, y), picture: thing => { bearSeen.set(thing, clock); const n = siege ? 2 : vitals.mind < 35 ? 3 : thing.look ?? 0; return homeArt("knopf" + n, () => HOME_ART.kuschel(n)); } },
+});
+for (const id of ["tisch", "stuhl", "sessel", "regal", "buecher", "leuchter", "blumentopf", "wandspiegel", "pendeluhr", "fischglas", "grammofon", "kanonenofen"]) THINGS[id].group = "moebel"; THINGS.knopf.group = "alltag";
+for (const recipe of RECIPES) if (recipe.at.includes("kamin")) recipe.at.push("kanonenofen");
+STATION_SKINS.kanonenofen = "feuerstelle";
+
+// AN DER WAND: Bilder, Traumfänger und Köpfe hängen nicht auf einer Kachel, sondern an der Wand darüber
+let wallArt = new Map(), rugs = new Map(), heard = new Set(), cozyBest = {}; // "x,y" der Wand → was da hängt, "x,y" → Teppich, gehörte Musik, wie gemütlich es in welchem Zimmer schon war
+const HEAD_NAMES = { wurzelvater: "Wurzelvaters Kopf", moosgraf: "Kopf vom Moosgrafen", schweigende: "Kopf der Schweigenden", greyvogt: "Kopf vom Greyvogt", schlaechter: "Kopf vom Schlächter", blutaebtissin: "Kopf der Blutäbtissin", pflanzer: "Kopf vom Pflanzer", letztesonne: "Die letzte Sonne, klein", schlick: "Kopf von Mutter Schlick", hausherr: "Kopf vom Hausherrn", ofenkopf: "Der Ofenkopf selbst", gelaeut: "Das Geläut, klein", heimweh: "Dein Zuhause, klein" };
+const HEAD_WORDS = {
+  wurzelvater: "Aus dem linken Ohr wächst schon wieder ein Zweig. Den musst du jeden Sonntag schneiden.", moosgraf: "Bei Regenwetter wird er grün. Auf der Rückseite klebt noch das Preisschild vom Helm.", schweigende: "Sie sagt immer noch nichts. Eigentlich ganz angenehmer Besuch.",
+  greyvogt: "Das Auge ist aus Stein und guckt trotzdem, ob du die Schuhe ausziehst.", schlaechter: "An warmen Tagen riecht es hier nach Räucherkammer.", blutaebtissin: "Zum Abstauben brauchst du Handschuhe, wegen der Dornen.",
+  pflanzer: "Im Hutband stecken noch Samen. Du hast sie gezählt, gestern waren es weniger.", letztesonne: "Ein bisschen warm ist sie noch. Man kann gut Socken darüber trocknen.", schlick: "Tropft. Deshalb steht der Eimer drunter.",
+  hausherr: "Er hängt schief. Du könntest schwören, dass ihn das ärgert.", ofenkopf: "Hinter der Klappe liegt ein verkohlter Fäustling, Größe neun.", gelaeut: "Wenn die Tür zufällt, macht er ganz leise ding.", heimweh: "Ein Haus an der Wand von deinem Haus. Im kleinen Fenster brennt manchmal Licht.",
+};
+const headOf = id => id.startsWith("kopf_") ? id.slice(5) : null;
+function headWon(id) { // welche Hüter und Hausherren sind schon besiegt? Zählt auch, was vor den Trophäen war
+  if (id === "heimweh") return kehr.beaten; const kind = BOSSES.findIndex(one => one.id === id); if (kind >= 0) return defeated.has(kind);
+  for (const [key, log] of cryptLog) if (log.boss) { const land = landField(...key.replace("verlies", "").split(",").map(Number)); if (land && CRYPTS[land.kind]?.boss === id) return true; } return false;
+}
+Object.assign(THINGS, {
+  bild: { name: "Bild", text: "Kommt an eine Wand. Es gibt acht Motive, und jedes hat einen kleinen Haken.", needs: { holz: 2, fetzen: 1 }, hang: "nur" },
+  traumfaenger: { name: "Traumfänger", text: "Häng ihn neben dein Bett. Dann bestimmst du, was du träumst.", needs: { stick: 3, fetzen: 2, zahn: 1 }, hang: "nur", cozy: 1.5 },
+});
+for (const id of Object.keys(HEADS)) THINGS["kopf_" + id] = { name: HEAD_NAMES[id], text: "Für die Wand. Auf einem Pfahl im Freien hält er wilde Monster ab.", needs: { holz: 2, knochen: 1 }, hang: "auch", cozy: 2, open: () => headWon(id), touch: (x, y) => ask(HEAD_NAMES[id], HEAD_WORDS[id], ["Stehen lassen"], away(x, y)),
+  fits: () => [...wallArt.values(), ...placed.values()].some(one => one.id === "kopf_" + id) ? "Den hast du schon. Zwei davon glaubt dir keiner." : true, picture: () => homeArt("pfahl_" + id, () => paintHead(id, true)), extra: id === "letztesonne" ? (thing, x, y) => addLight("gleam", x * TILE + 8, y * TILE - 6) : null };
+for (const id of ["bild", "traumfaenger", ...Object.keys(HEADS).map(id => "kopf_" + id)]) THINGS[id].group = "wand";
+const PICTURE_WORDS = ["Die Hütte sieht aus wie deine. Nur die Tür ist auf der anderen Seite.", "Öl auf Leinwand. Einen Onkel Friedhelm hattest du nie.", "Wenn der Mond auf dem Bild rot wird, dauert es draußen auch nicht mehr lange.", "Linsensuppe mit Würstchen. Der Maler hatte offenbar Hunger.", "Er dreht den Kopf dahin, wo du gerade stehst. So sind Hirsche eben.", "Unten rechts steht der Titel: Montag.", null, "Ein Zimmer mit offener Tür. Mehr ist da nicht drauf."];
+const SHIP_WORDS = ["Ein Schiff, so weit weg, dass man die Segel kaum sieht.", "Das Schiff ist größer als gestern. Vielleicht liegt es am Licht.", "An der Reling steht einer und winkt.", "Nur noch Wasser. Der Rahmen ist unten ganz nass."];
+function pictureLook(entry) { // was auf dem Bild gerade anders ist
+  const { look, far = 0 } = entry; return look === 2 ? moon.up || moon.next - clock < MINUTE * 4 && moon.next > 0 ? 1 : 0 : look === 4 ? hero.x < entry.x * TILE ? 1 : 0 : look === 6 ? far : look === 7 ? entry.guest ? 1 : 0 : 0;
+}
+function artImage(entry) {
+  if (entry.id === "traumfaenger") { const full = entry.full ? 1 : 0; return homeArt("faenger" + full, () => HOME_ART.traumfaenger(full)); }
+  const head = headOf(entry.id); if (head) return homeArt("kopf_" + head, () => paintHead(head)); const more = pictureLook(entry); return homeArt("bild" + entry.look + more, () => paintPicture(entry.look, more));
+}
+const hangWall = (x, y) => { // hat diese Wand vorne Platz?
+  if (x >= FAR) { const cell = cellAt(x, y), front = tileAt(x, y + 1); return cell?.hall === 0 && y === cell.top + 1 && !tileAt(x, y).part && !front.part && !front.thing?.fixed && front.object !== "wall" && front.ground !== "void" && !!roomAt(x, y + 1); }
+  return placed.get(x + "," + y)?.id === "wand" && !joinsAt(x, y + 1);
+};
+const canHang = (x, y) => hangWall(x, y) && !wallArt.has(x + "," + y), hangLift = x => x >= FAR ? 8 : 0;
+function hangUp(x, y, id) {
+  const used = [...wallArt.values()].filter(one => one.id === "bild").map(one => one.look), free = PICTURES.map((_, i) => i).filter(i => !used.includes(i));
+  wallArt.set(x + "," + y, { id, x, y, ...(id === "bild" && { look: free.length ? pickOne(free) : Math.floor(Math.random() * PICTURES.length) }), ...(id === "traumfaenger" && { mode: "keine" }) });
+  if (id === "traumfaenger") hint("faenger", "Tipp ihn an, dann kannst du einstellen, was er durchlässt.", 4600, { now: true });
+}
+function takeDown(x, y, fell = false) { // abnehmen, oder die Wand ist weg
+  const key = x + "," + y, entry = wallArt.get(key); if (!entry) return; wallArt.delete(key);
+  for (const [id, count] of Object.entries(THINGS[entry.id].needs)) dropItem(GROUPS[id]?.[0] ?? id, count, x * TILE + 8, (y + 1) * TILE + 9); sound(fell ? "break" : "unbuild", { x: x * TILE + 8, y: y * TILE + 8 }); inventoryChanged();
+}
+function loosen(x, y) { if (wallArt.size) for (const [i, j] of [[x, y], [x, y - 1]]) if (wallArt.has(i + "," + j) && !hangWall(i, j)) takeDown(i, j, true); } // Wand abgerissen oder zugebaut
+function placeView(x, y) { // Vorschau beim Aufstellen
+  const id = placing, { hang, art, picture } = THINGS[id]; if (!hang) return { image: PROPS[id] ?? (art ? homeArt(id, art) : picture?.({}, x, y)), lift: 0 };
+  const wall = hang === "nur" || canHang(x, y); return { image: wall ? artImage({ id, look: 0 }) : picture({}, x, y), lift: wall && canHang(x, y) ? hangLift(x) : 0 };
+}
+ROW_PAINTERS.push(() => {
+  for (const entry of wallArt.values()) {
+    const { x, y } = entry, left = x * TILE - camera.x, bottom = (y + 1) * TILE - camera.y; if (left < -30 || left > viewW + 20 || bottom < -10 || bottom > viewH + 40) { entry.unseen = true; continue; }
+    if (entry.unseen) { entry.unseen = false; if (entry.look === 7) entry.guest = Math.random() < 0.22; } const image = artImage(entry);
+    overRow(y, () => {
+      const at = Math.round(left + 8 - image.width / 2), top = bottom - image.height - hangLift(x) + (entry.id === "bild" ? -1 : 1); ctx.drawImage(image, at, top);
+      if (entry.id === "bild" && entry.look === 1) { const see = Math.max(-1, Math.min(1, Math.round((hero.x - x * TILE) / 26))); ctx.fillStyle = "#f0ece0"; ctx.fillRect(at + 7, top + 6, 3, 1); ctx.fillRect(at + 11, top + 6, 3, 1); ctx.fillStyle = COLORS.k; ctx.fillRect(at + 8 + see, top + 6, 1, 1); ctx.fillRect(at + 12 + see, top + 6, 1, 1); }
+      if (entry.id === "kopf_letztesonne") addLight("gleam", x * TILE + 8, y * TILE + 4);
+    });
+  }
+});
+NEARBY.push((x, y) => {
+  if (!wallArt.size || x === undefined && hero.dir !== "up") return null; const [fx, fy] = frontTile();
+  for (const [i, j] of x === undefined ? [[fx, fy]] : [[x, y], [x, y + 1]]) if (wallArt.has(i + "," + j) && Math.hypot(i * TILE - hero.x, (j + 1) * TILE - hero.y) < 46) return { x: i, y: j, left: i, top: j, wide: 1, high: 1, use: () => touchArt(i, j), icon: "hand", minor: true };
+  return null;
+});
+function touchArt(x, y) {
+  const entry = wallArt.get(x + "," + y), head = headOf(entry.id), down = ["Abnehmen", () => takeDown(x, y)];
+  if (head) { ask(HEAD_NAMES[head], HEAD_WORDS[head], ["Hängen lassen"], down); return; } if (entry.id === "traumfaenger") { askCatcher(entry, down); return; }
+  const { look, far = 0 } = entry; ask(PICTURES[look].name, look === 6 ? SHIP_WORDS[far] : look === 7 && entry.guest ? "In der Tür auf dem Bild steht jemand. Der war vorhin nicht da." : PICTURE_WORDS[look], ["Hängen lassen"], ["Anderes Motiv", () => { entry.look = (look + 1) % PICTURES.length; delete entry.far; entry.guest = false; sound("page"); save(); touchArt(x, y); }], down);
+}
+// Traumfänger: keine Albträume, jede Nacht einer, oder ein bestimmter, wenn man alle kennt
+const catcherNear = () => { if (!bed) return null; const [bx, by] = bed.split(",").map(Number); return [...wallArt.values()].find(one => one.id === "traumfaenger" && Math.abs(one.x - bx) < 5 && Math.abs(one.y - by) < 5) ?? null; };
+function askCatcher(entry, down) {
+  const all = Object.keys(NIGHTMARES), know = all.every(id => dreams.won[id]), set = mode => () => { entry.mode = mode; entry.full = false; sound("chime", null, 0.5); toast(mode === "keine" ? "Heute Nacht bleibt er zu." : mode === "alle" ? "Die Federn stehen auf einmal ganz still." : `Heute Nacht: ${NIGHTMARES[mode].name}.`, 2400); save(); };
+  ask("Traumfänger", [entry.full ? "Im Netz hängt etwas und zappelt noch. Lass es lieber drin." : "In den Fäden hängen drei Haare. Deine sind es nicht.", entry.mode === "keine" ? "Zurzeit lässt er keinen Albtraum durch." : entry.mode === "alle" ? "Zurzeit lässt er jede Nacht einen durch." : `Heute Nacht kommt: ${NIGHTMARES[entry.mode].name}.`],
+    ["Keine Albträume", set("keine")], ["Jede Nacht einer", set("alle")], know && ["Aussuchen", () => ask("Welcher Traum?", "Du kennst sie ja inzwischen alle.", ...all.map(id => [NIGHTMARES[id].name, set(id)]))], down);
+}
+function dreamWish() { const one = catcherNear(); if (!one) return null; if (one.mode === "keine") one.full = true; return one.mode; } // wird kurz vor dem Aufwachen gefragt
+
+// TEPPICH: 1 Fetzen je Kachel, liegt unter den Möbeln
+let rugPick = "lindrel"; const RUG_NAMES = { lindrel: "Moosgrün", eldgrey: "Graublau", greyred: "Rot", aurgrey: "Gold" };
+const RUG_SIDES = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]];
+const freeRugs = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const near = rugs.get(`${x + i},${y + j}`); if (near) near.mask = undefined; } };
+const rugFits = (x, y) => { const { thing, ground, floor } = tileAt(x, y); return mayPlace(x, y) && !wayAt(x, y) && !rugs.has(x + "," + y) && !(ground === "water" && !floor) && (thing ? !THINGS[thing.id].part || THINGS[thing.id].walk && thing.id !== "grube" : !isSolid(x, y)); };
+function layRug(x, y) {
+  if (!rugFits(x, y)) return false; if (!countItem("fetzen")) { if (clock - noWoodAt > 90) toast("Dir fehlen Fetzen.", 1000); noWoodAt = clock; return false; }
+  takeItems("fetzen", 1); rugs.set(x + "," + y, { wood: rugPick }); freeRugs(x, y); burst(x * TILE + 8, y * TILE + 12, 1, [RUGS[rugPick][1], RUGS[rugPick][2]], 4, 0.6); sound("build", null, 0.6); inventoryChanged(); return true;
+}
+function liftRug(x, y) {
+  const key = x + "," + y, rug = rugs.get(key); if (!rug) return false; rugs.delete(key); freeRugs(x, y); if (addItem("fetzen")) dropItem("fetzen", 1, x * TILE + 8, y * TILE + 10);
+  burst(x * TILE + 8, y * TILE + 10, 2, RUGS[rug.wood], 5, 0.8); sound("unbuild", null, 0.7); inventoryChanged(); return true;
+}
+function drawRugs(x0, y0, x1, y1) {
+  if (rugs.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const rug = rugs.get(x + "," + y); if (!rug) continue; const mask = rug.mask ??= RUG_SIDES.reduce((sum, [dx, dy], bit) => sum + (rugs.get(`${x + dx},${y + dy}`)?.wood === rug.wood ? 1 << bit : 0), 0);
+    ctx.drawImage(homeArt("teppich" + rug.wood + mask, () => paintRug(RUGS[rug.wood], mask)), x * TILE - camera.x, y * TILE - camera.y);
+  }
+}
+const rugIcon = () => { const icon = newCanvas(20, 20); icon.getContext("2d").drawImage(homeArt("teppich" + rugPick + 0, () => paintRug(RUGS[rugPick], 0)), 2, 2); return icon.toDataURL(); };
+
+// SITZEN
+let seat = null; // { x, y, up, t, back }
+const facesTable = (x, y) => placed.get(`${x},${y - 1}`)?.id === "tisch";
+const atTable = () => !!seat && [[0, -1], [1, 0], [0, 1], [-1, 0]].some(([dx, dy]) => placed.get(`${seat.x + dx},${seat.y + dy}`)?.id === "tisch");
+const SEAT_WORDS = ["Der Stuhl knarzt. Kurz, lang, kurz. Zufall, oder?", "Eigentlich wolltest du noch Holz holen.", "Du merkst erst jetzt, wie weh dir die Füße tun.", "Unterm Sitz klebt ein alter Kaugummi. Von dir ist der nicht.", "Von hier aus sieht man, dass die Wand schief ist."];
+function sitDown(x, y) {
+  if (seat || vitals.dead || roll) return; if (fighting()) { toast("Zum Hinsetzen ist gerade ein schlechter Moment.", 1800); return; } const up = facesTable(x, y), soft = placed.get(x + "," + y)?.id === "sessel";
+  seat = { x, y, up, soft, t: 0, back: [hero.x, hero.y] }; swing = null; action.held = false; Object.assign(hero, { x: x * TILE, y: y * TILE + (up ? -3 : 2), dir: up ? "up" : "down", moving: false, walk: 0 }); sound(soft ? "heave" : "creak", null, 0.5);
+  hint("sitzen", "Zum Aufstehen lauf einfach los. Möbel räumst du im Hausbau mit Abriss wieder weg.", 4600, { now: true });
+}
+function standUp() {
+  if (!seat) return; const { x, y, back } = seat; seat = null; const [bx, by] = blocked(...back) ? (([px, py]) => [px - 8, py - 11])(openTile(x, y + 1)) : back; Object.assign(hero, { x: bx, y: by });
+}
+STEPS.push(() => {
+  if (!seat) return; const input = readInput(), { x, y } = seat, id = placed.get(x + "," + y)?.id;
+  if (input.x || input.y || roll || swing || vitals.dead || travel || sleeping || building || placing || clock - vitals.hurtAt < 4 || !["stuhl", "sessel"].includes(id)) { standUp(); return; }
+  seat.t++; if (seat.t % 3 === 0) vitals.stamina = Math.min(maxStamina(), vitals.stamina + 1); if (seat.t % (seat.soft ? 14 : 26) === 0) calmMind(1);
+  if (seat.t === 60 * 9 && !panel && Math.random() < 0.6) toast(pickOne(SEAT_WORDS), 3200); if (seat.soft && seat.t > 60 * 24 && seat.t % 110 === 0) floatText("z", hero.x + 12, hero.y - 4, "#a8c0e4"); // eingenickt
+});
+function drawSeated(x, y) { const lift = seat.up ? 10 : seat.soft ? 6 : 4; ctx.save(); ctx.beginPath(); ctx.rect(x - 28, y - 44, 72, 58 - lift); ctx.clip(); drawHero(x, y - lift); ctx.restore(); }
+
+// TISCH, REGAL, FISCHGLAS, TOPF
+function useTable(x, y) {
+  const thing = placed.get(x + "," + y), on = thing.items?.[0], slot = slots[selected];
+  if (on) { const { id, count, ...extra } = on; if (addItem(id, count, Object.keys(extra).length ? extra : undefined)) { toast("Rucksack ist voll"); return; } thing.items = null; toastGain(id, count); sound("pick"); inventoryChanged(); return; }
+  if (!slot) { ask("Tisch", "Nichts drauf außer ein paar Krümeln. Nimm etwas in die Hand und tipp den Tisch an, dann legst du es hin.", ["Stehen lassen"], away(x, y)); return; }
+  const { id, count, ...extra } = slot; thing.items = [{ id, count: 1, ...extra }]; useUp(selected); sound("place", null, 0.6); inventoryChanged();
+}
+const itemTones = new Map(); // die zwei häufigsten Farben eines Gegenstands
+function shelfLook(id) {
+  if (!itemTones.has(id)) {
+    const image = images[id], data = image.getContext("2d").getImageData(0, 0, image.width, image.height).data, count = new Map();
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 200 && data[i] + data[i + 1] + data[i + 2] > 120) { const key = "#" + [0, 1, 2].map(n => data[i + n].toString(16).padStart(2, "0")).join(""); count.set(key, (count.get(key) ?? 0) + 1); }
+    const [a = "#a8987c", b = a] = [...count].sort((p, q) => q[1] - p[1]).map(([key]) => key), sum = hex => [1, 3, 5].reduce((all, at) => all + parseInt(hex.slice(at, at + 2), 16), 0), { eat, tool, gear, wear: worn } = ITEMS[id], form = eat ? 0 : tool || gear ? 2 : worn ? 3 : /holz|barren|erz|stick/.test(id) ? 1 : 3;
+    itemTones.set(id, sum(a) > sum(b) ? [a, b, form] : [b, a, form]);
+  } return itemTones.get(id);
+}
+const FISH_WORDS = { blindling: "Er schwimmt immer rechtsherum und stößt trotzdem jedes Mal an.", greyhecht: "Er guckt dich an, als hättest du Schulden bei ihm.", blutaal: "Das Wasser musst du öfter wechseln, es wird immer so rosa.", goldauge: "Nachts leuchtet das eine Auge. Das andere spart er sich." };
+function useBowl(x, y) {
+  const thing = placed.get(x + "," + y), fish = thing.items?.[0]?.id;
+  if (fish) { ask("Fischglas", FISH_WORDS[fish], ["Zugucken", () => { if (rested(thing, 2)) { calmMind(10); toast("Er dreht ein paar Runden. Das tut dir gut.", 2200); } else toast("Er schläft gerade. Mit offenen Augen.", 2000); sound("bubble", null, 0.6); }], ["Rausholen", () => { if (addItem(fish)) { toast("Rucksack ist voll"); return; } thing.items = null; toastGain(fish, 1); sound("splash", null, 0.5); inventoryChanged(); }], away(x, y)); return; }
+  const own = Object.keys(FISH_TONES).filter(id => countItem(id));
+  ask("Fischglas", own.length ? "Wer soll einziehen?" : "Nur Wasser drin. Ein Fisch würde sich gut machen.", ...own.map(id => [ITEMS[id].name, () => { takeItems(id, 1); thing.items = [{ id, count: 1 }]; sound("splash", null, 0.6); toast(`${ITEMS[id].name} ist eingezogen.`, 2000); inventoryChanged(); }]), !own.length && ["Später mal"], away(x, y));
+}
+const POTS = ["Schnapper", "Fingerling", "Nixenhaar", "Guckblume", "Klingelkraut"];
+function usePot(x, y) {
+  const thing = placed.get(x + "," + y), look = thing.look ?? 0, keep = ["Stehen lassen"];
+  if (look === 0 && countItem("fleisch") && clock >= (thing.next ?? 0)) { ask(POTS[0], "Sie schnappt nach deinem Ärmel. Fleisch wäre ihr lieber.", keep, ["Füttern", () => { if (!countItem("fleisch")) return; takeItems("fleisch", 1); thing.next = clock + MINUTE * 5; sound("bite"); const [id, n] = pickOne([["zahn", 2], ["samen", 2], ["knochen", 2], ["mooskupfererz", 1]]); cue(40, () => { dropItem(id, n, x * TILE + 8, y * TILE + 6, { vy: 0.8 }); sound("pop"); toast("Sie spuckt etwas aus.", 1800); }); inventoryChanged(); }], away(x, y)); return; }
+  const [ghost] = ghosts, spot = ghost ?? (bed ? { x: +bed.split(",")[0] * TILE, y: +bed.split(",")[1] * TILE } : null);
+  ask(POTS[look], [clock < (thing.next ?? 0) ? "Sie kaut noch." : "Sie schnappt nach deinem Ärmel. Fleisch wäre ihr lieber.", ghost ? `Die Finger zeigen nach ${directionOf(spot.x - hero.x, spot.y - hero.y)}. Da liegen deine Sachen.` : "Die Finger trommeln auf den Topfrand. Ihnen ist langweilig.", "Es leuchtet von selbst. Am besten steht es da, wo sonst keine Kerze hinkommt.", "Sie guckt, wo du hingehst. Beim Umziehen drehst du den Topf lieber zur Wand.", "Schleicht draußen etwas herum, bimmelt es. Meistens früher als der Hund."][look], keep, away(x, y));
+}
+STEPS.push(() => { // das Klingelkraut hört Schritte, die Standuhr tickt
+  if (clock % 60 || panel || vitals.dead) return; if (clock % 120 === 0) { const watch = nearThing(thing => thing.id === "pendeluhr", 90); if (watch) sound(clock % 240 ? "tick" : "tock", { x: watch.x * TILE + 8, y: watch.y * TILE }, 0.35); }
+  const herb = nearThing(thing => thing.id === "blumentopf" && thing.look === 4, 150); if (!herb || clock < (herb.thing.rang ?? 0)) return; if (herb.thing.rang > clock + MINUTE) herb.thing.rang = 0;
+  if (foes.some(foe => !foe.gone && !foe.phantom && foe.state !== "sleep" && heroFrom(foe) < 330 && offScreen(foe.x, foe.y, 0))) { herb.thing.rang = clock + 60 * 25; sound("schelle", { x: herb.x * TILE + 8, y: herb.y * TILE }, 0.8); hint("klingelkraut", "Das Klingelkraut bimmelt. Da draußen ist jemand.", 3600, { now: true }); }
+});
+
+// BÜCHER
+const BOOKS = [
+  ["Das große Buch der Knoten", "Kapitel vier ist herausgerissen. Dafür liegt eine Quittung vom Bäcker drin: zwei Brote, ein Rosinenzopf."], ["Kochen für eine Person", "Auf Seite zwölf hat jemand mit Bleistift „für zwei“ danebengeschrieben und es später wieder ausradiert."],
+  ["Vögel unserer Wälder", "Bei fast jedem Vogel steht „früher häufig“. Neben den Eichelhäher hat ein Kind ein Fragezeichen gemalt."], ["Was knackt denn da?", "Vierzig Seiten über Holz, das sich bei Kälte zusammenzieht. Das beruhigt tatsächlich ein bisschen."],
+  ["Morsen in zehn Tagen", "Die Seiten für Tag eins bis neun sind ganz abgegriffen. Tag zehn klebt noch zusammen."], ["Die Försterstochter von Grauenfels", "Auf den ersten zweihundert Seiten regnet es. Dann kommt endlich ein Graf vor, aber der hat auch schlechte Laune."],
+  ["Handbuch für Äxte", "Merke: Erst gucken, wer hinter dir steht, dann ausholen. Die Zeichnung dazu ist sehr genau."], ["Mein erstes Pilzbuch", "Alle Bilder sind bunt ausgemalt. Den giftigen hat das Kind Hüte aufgesetzt."],
+  ["Winterfahrplan", "Abfahrt 7:12 Uhr, Ankunft siehe Rückseite. Auf der Rückseite ist Werbung für Hosenträger."], ["Hunde verstehen", "Wenn er bellt, ist jemand da. Hört er mitten im Bellen auf, soll man Kapitel neun lesen. Es hat acht Kapitel."],
+  ["Fischsuppe, 99 Rezepte", "Das erste heißt Fischsuppe, das zweite Fischsuppe mit Zwiebel. Ab Nummer sechzig wird die Zwiebel wieder weggelassen."], ["Briefmarken 1890 bis 1914", "Das Album ist leer. Nur auf der letzten Seite klebt ein Stück Rinde, sauber beschriftet mit Datum."],
+  ["Gutes Benehmen im Walde", "Man grüßt immer den Älteren zuerst. Wie man bei Bäumen das Alter feststellt, ohne unhöflich zu sein, steht nicht drin."], ["Bauernkalender", "Für heute steht da: Holz machen, Dach flicken, früh ins Bett. Für morgen auch."],
+  ["Lexikon, Band M bis N", "Mond, Moor, Mops, Mörtel. Beim Mops hat sich jemand richtig Mühe gegeben."], ["Rechnen für die dritte Klasse", "Wenn drei Männer in den Wald gehen und zwei zurückkommen, wie viele Jacken hängen dann im Flur?"],
+];
+let bookAt = -1;
+function readBook(x, y) {
+  const thing = placed.get(x + "," + y); if (!thing) return; bookAt = bookAt < 0 ? Math.floor(Math.random() * BOOKS.length) : (bookAt + 1) % BOOKS.length; sound("page"); if (rested(thing, 2)) calmMind(8);
+  ask("Bücherregal", [`„${BOOKS[bookAt][0]}“`, BOOKS[bookAt][1]], ["Zurückstellen"], ["Nächstes Buch", () => readBook(x, y)], away(x, y));
+}
+function clockWords() { return [`Du bist jetzt seit ${inWords(clock)} hier.`, moon.up ? "Die Zeiger stehen gerade still." : kehrHere() || !(moon.next > clock) || moon.next > clock + MINUTE * 60 ? "Der kleine Zeiger ist unterwegs verloren gegangen." : `Bis zum nächsten Blutmond sind es ungefähr ${inWords(moon.next - clock)}.`]; }
+
+// GRAMMOFON
+const DISCS = { wald0: "Lindrel im Regen", wald1: "Grauer Vormittag", wald2: "Rote Blätter", wald3: "Unter den Goldenen", zuhause: "Bratkartoffeln", taverne: "Brams Walzer", moor: "Nasse Socken", friedhof: "Blumen für Hedwig", asche: "Der Köhler hat Schicht", dorf: "Spieluhr, leicht kaputt", see: "Kein Grund", verlies: "Treppab", hoehle: "Tropfsteinpolka", kehr: "Bratkartoffeln rückwärts", falsch: "Zimmer frei", traum: "Kissen zu warm", mond: "Rot überm Dach", lauer: "Wer läuft da", kampf0: "Ärger am Waldrand", kampf1: "Ärger mit Zähnen", kampf2: "Ärger mit Schürze", kampf3: "Ärger im Keller", boss: "Hier wohnt schon einer", sturm: "Alle gegen die Tür", sieg: "Immer noch da" };
+let discAt = 0, discSpot = null;
+function discNow() { if (clock >= discAt || discAt > clock + 60) { discAt = clock + 24; discSpot = nearThing(thing => thing.id === "grammofon" && thing.on, 180); } return discSpot?.thing.on ? discSpot.thing.disc ?? "zuhause" : null; } // welche Platte man gerade hört, siehe 11zi
+function useDisc(x, y) {
+  const thing = placed.get(x + "," + y), list = Object.keys(DISCS).filter(id => heard.has(id)); if (!list.includes("zuhause")) list.unshift("zuhause"); thing.disc ??= "zuhause"; const at = Math.max(0, list.indexOf(thing.disc)), turn = n => () => { thing.disc = list[loop(at + n, list.length)]; thing.on = true; discAt = 0; sound("scratch", null, 0.25); save(); useDisc(x, y); };
+  ask("Grammofon", [`${thing.on ? "Es läuft" : "Auf dem Teller liegt"}: ${DISCS[thing.disc]}.`, settings.musik === "aus" ? "Zu hören ist nichts. In den Optionen ist die Musik aus." : `${list.length} von ${Object.keys(DISCS).length} Platten hast du schon. Neue bekommst du, indem du irgendwo Musik hörst.`],
+    [thing.on ? "Ausmachen" : "Auflegen", () => { thing.on = !thing.on; discAt = 0; sound("lever", null, 0.5); save(); }], ["Nächste", turn(1)], ["Vorige", turn(-1)], away(x, y));
+}
+STEPS.push(() => { if (clock % 40 === 0 && music.id && DISCS[music.id] && !heard.has(music.id)) { heard.add(music.id); save(); } });
+
+// HERR KNOPF: Solange man hinsieht, sitzt er brav da
+const bearSeen = new WeakMap(), BEAR_WORDS = ["Er riecht nach Heu und ein bisschen nach dir.", "Sein linker Arm ist frisch genäht. Du warst das nicht.", "Er war doch vorhin auf der anderen Seite.", "Unter ihm liegt ein Krümel von deinem Abendbrot.", "Er guckt zur Tür. Du guckst jetzt auch zur Tür."];
+function hugBear(x, y) {
+  const thing = placed.get(x + "," + y); thing.told = ((thing.told ?? -1) + 1) % BEAR_WORDS.length;
+  ask("Herr Knopf", vitals.mind < 35 ? "Er sitzt verkehrt herum. Du drehst ihn um, und er sitzt wieder verkehrt herum." : BEAR_WORDS[thing.told], ["Drücken", () => { sound("heartbeat", null, 0.7); if (rested(thing, 3)) { calmMind(16); toast("Er drückt zurück. Bestimmt nur die Füllung.", 2600); } else toast("Er hat für heute genug.", 1800); }], ["Sitzen lassen"], away(x, y));
+}
+function stirBears() { // wenn keiner guckt, rutscht er ein Stück
+  for (const [key, thing] of [...placed]) if (thing.id === "knopf" && bearSeen.has(thing) && clock - bearSeen.get(thing) > 100) {
+    bearSeen.delete(thing); thing.look = Math.random() < 0.5 ? 1 : 0; if (Math.random() > 0.45) continue; const [x, y] = key.split(",").map(Number), room = roomAt(x, y);
+    const free = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([i, j]) => canPlace(i, j, "knopf") && roomAt(i, j) === room && !AROUND.some(([dx, dy]) => placed.get(`${i + dx},${j + dy}`)?.id === "tuer")); if (!free.length) continue;
+    const [i, j] = pickOne(free); placed.delete(key); refreshTile(x, y); placed.set(i + "," + j, thing); refreshTile(i, j); save();
+  }
+}
+STEPS.push(() => { if (clock % 60 === 0) stirBears(); });
+
+// KÖPFE AUF PFÄHLEN halten wilde Monster fern
+const scaredOff = (px, py) => { for (const [key, thing] of placed) if (thing.id.startsWith("kopf_")) { const [x, y] = key.split(",").map(Number); if (Math.hypot(x * TILE + 8 - px, y * TILE + 8 - py) < 20 * TILE) return true; } return false; };
+
+// GEMÜTLICHKEIT: Jedes Möbel zählt, das zweite der gleichen Sorte nur noch halb, das dritte ein Viertel
+const COZY_LEVELS = [{ name: "kahl wie ein Stall", from: 0, minutes: 0, hearts: 0, save: 0 }, { name: "ganz ordentlich", from: 6, minutes: 3, hearts: 0, save: 3 }, { name: "wohnlich", from: 12, minutes: 5, hearts: 1, save: 6 }, { name: "gemütlich", from: 19, minutes: 7, hearts: 2, save: 9 }, { name: "richtig schön", from: 27, minutes: 10, hearts: 3, save: 12 }];
+const COZY = { bett: 2, kiste: 1, lagerfeuer: 1, laterne: 1, fackel: 0.5, grinser: 1, funkgeraet: 1, kamin: 0 }, HUT_COZY = 6; // Kamin, Uhr, Spiegel und Teppich in der Hütte
+function cozyRoom(room) { // { points, level, wish }
+  if (!room) return { points: 0, level: 0, wish: "Ein Dach über dem Kopf wäre schon mal ein Anfang." }; const count = {}, hut = room.hall?.hall === 0; let points = hut ? HUT_COZY : 0, floor = 0, rug = 0, light = hut, warm = hut;
+  for (const key of room.tiles) { const thing = placed.get(key), kind = thing && THINGS[thing.id]; if (floors.has(key)) floor++; if (rugs.has(key)) rug++; if (!kind || kind.part) continue; count[thing.id] = (count[thing.id] ?? 0) + 1; if (kind.light) light = true; if (["kanonenofen", "lagerfeuer"].includes(thing.id)) warm = true; points += (kind.cozy ?? COZY[thing.id] ?? 0) * [1, 0.5, 0.25][Math.min(2, count[thing.id] - 1)] * (count[thing.id] > 4 ? 0 : 1); }
+  let panes = 0, hung = 0; for (const key of room.walls) { if (placed.get(key)?.id === "fenster") panes++; const entry = wallArt.get(key); if (entry && room.tiles.has(`${entry.x},${entry.y + 1}`)) hung += entry.id === "bild" ? 1.5 : THINGS[entry.id].cozy; }
+  const share = hut ? 1 : floor / room.tiles.size, has = (...ids) => ids.some(id => count[id]); points += (hut ? 0 : share * 3 + Math.min(2, panes)) + Math.min(3, rug / 3) + (light && !hut ? 1.5 : 0) + Math.min(9, hung);
+  const wish = share < 0.8 ? "Dielen auf dem Boden wären schön. Barfuß auf Erde schläft niemand gern ein." : !light ? "Es fehlt ein Licht." : !has("stuhl", "sessel") ? "Zum Sitzen gibt es noch nichts." : !has("tisch") ? "Ein Tisch würde gut passen." : rug < 6 && !hut ? "Ein Teppich in der Mitte, das wäre was." : !hung ? "Die Wände sind noch ganz leer." : !warm ? "Mit einem Ofen wäre es wärmer." : !has("buecher", "regal") ? "Ein Regal fehlt noch." : !has("blumentopf", "fischglas") ? "Etwas Lebendiges wäre nett. Eine Pflanze zum Beispiel." : !has("grammofon") ? "Fehlt nur noch Musik." : hung < 6 ? "Ein paar Trophäen an der Wand könnten nicht schaden." : "";
+  return { points, level: COZY_LEVELS.findLastIndex(({ from }) => points >= from), wish };
+}
+const bedRoom = key => { if (!key) return null; const [x, y] = key.split(",").map(Number); return roomAt(x, y); };
+const restHearts = () => buffed("rested") ? COZY_LEVELS[vitals.rest ?? 0].hearts : 0;
+function bedWords(key) { // was im Fenster vom Bett steht
+  const { level, wish } = cozyRoom(bedRoom(key)), { name, minutes, hearts } = COZY_LEVELS[level], more = !level ? "" : ` Nach dem Schlafen bist du ${minutes} Minuten lang ausgeruht${hearts ? ` und hast ${hearts === 1 ? "ein Herz" : hearts + " Herzen"} mehr` : ""}.`;
+  return bedRoom(key) ? [`Dein Zimmer ist ${name}.${more}`, wish] : [wish];
+}
+function restUp(key) { // mitten in der Nacht. Gibt zurück, wie viel Hunger man sich spart
+  const { level } = cozyRoom(bedRoom(key)), { minutes, save: spare } = COZY_LEVELS[level]; vitals.rest = level; if (minutes) (vitals.buffs ??= {}).rested = clock + MINUTE * minutes;
+  for (const entry of wallArt.values()) if (entry.look === 6 && entry.id === "bild") { entry.far = Math.min(3, (entry.far ?? 0) + 1); if (entry.far === 3 && !entry.paid) { entry.paid = true; dropItem("perle", 1, entry.x * TILE + 8, (entry.y + 1) * TILE + 9); } } return spare; // das Schiff kommt jede Nacht näher
+}
+BUFFS.rested = { name: "ausgeruht", color: "#f0a0b0", words: "Du bist richtig ausgeschlafen." };
+const cozySpot = room => room.hall?.hall === 0 ? "huette" : room.left + "," + room.top;
+STEPS.push(() => {
+  if (vitals.rest && !buffed("rested") && !vitals.dead) { vitals.rest = 0; vitals.life = Math.min(vitals.life, maxLife()); } // die geliehenen Herzen sind wieder weg
+  if (clock % 90 !== 45 || !heroRoom || inside && inside.hall !== 0 || vitals.dead || ![...heroRoom.tiles].some(key => placed.get(key)?.id === "bett")) return;
+  const { level } = cozyRoom(heroRoom), key = cozySpot(heroRoom), before = cozyBest[key] ?? (key === "huette" ? 1 : 0); if (level <= before) return; cozyBest[key] = level; sound("chime", null, 0.6);
+  announce(`${key === "huette" ? "Deine Hütte" : "Dein Zimmer"} ist jetzt ${COZY_LEVELS[level].name}. ${level === 4 ? "Hier schläfst du wie ein König." : "Da schläfst du gleich besser."}`, 4600); save();
+});
+
+for (const [id, thing] of Object.entries(THINGS)) if (thing.group) {
+  if (thing.art) { later(PROPS, id, () => homeArt(id, thing.art)); thing.picture = () => homeArt(id, thing.art); } buildables.push({ id, at: [], needs: thing.needs, build: true, home: true, open: thing.open });
+  later(icons, id, () => closeUp(thing.hang ? artImage({ id, look: 0 }) : thing.picture({ look: 0 }, 0, 0), { regal: 1, buecher: 1, pendeluhr: 1, kanonenofen: 14, wandspiegel: 2 }[id] ?? 0));
+}
+HELP["Bauen und Zuhause"].push(
+  ["Möbel", "Im Baumenü unter Zuhause gibt es drei Fächer: Alltag, Möbel und Wand. Bilder und Köpfe brauchen eine Wand, vor der noch Platz ist. Teppich legst du im Hausbau, eine Kachel kostet einen Fetzen.", "Wegräumen kannst du alles mit Abriss im Hausbau. Dabei bekommst du zurück, was es gekostet hat."],
+  ["Gemütlichkeit", "Je schöner das Zimmer ist, in dem dein Bett steht, desto besser schläfst du. Dann hast du morgens weniger Hunger und eine Weile sogar mehr Herzen. Von jeder Sorte zählt das erste Stück am meisten. Was noch fehlt, steht im Fenster, wenn du das Bett antippst."],
+  ["Trophäen", "Von jedem Hüter und jedem Hausherrn, den du besiegt hast, gibt es im Baumenü den Kopf. An der Wand macht er was her. Draußen auf einem Pfahl traut sich kein wildes Monster mehr in die Nähe."]);
+remember("moebel", () => ({ art: [...wallArt].map(([key, { unseen, ...entry }]) => [key, entry]), rugs: [...rugs].map(([key, { wood }]) => [key, wood]), heard: [...heard], best: cozyBest, rugPick }), data => {
+  wallArt = new Map((data?.art ?? []).filter(([, entry]) => THINGS[entry.id])); rugs = new Map((data?.rugs ?? []).map(([key, wood]) => [key, { wood }])); heard = new Set(data?.heard); cozyBest = data?.best ?? {}; rugPick = RUGS[data?.rugPick] ? data.rugPick : "lindrel"; seat = null; discAt = 0; discSpot = null; shelf = "alltag";
+});
 
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
@@ -15330,7 +15726,7 @@ function draw() {
     if (room.alpha > 0.02 && left < viewW && top < viewH && left + room.image.width > 0 && top + room.image.height > 0) overRow(room.bottom, () => { ctx.globalAlpha = room.alpha; ctx.drawImage(room.image, left, top); ctx.globalAlpha = 1; });
   }
   if (!sleeping) inRow(heroY + BOX.y + BOX.h - 1, () => {
-    ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2);
+    if (!seat) { ctx.fillStyle = COLORS._; ctx.fillRect(heroX - camX + 3, heroY - camY + 14, 10, 2); }
     drawSunk(heroX - camX, heroY - camY); drawWeb(heroX - camX, heroY - camY);
   });
   for (const drop of drops) inRow(drop.y, () => {
@@ -15362,7 +15758,7 @@ function draw() {
     ctx.drawImage(partImage("boden", floor, (x * 7 + y * 3) & 3), x * TILE - camX, y * TILE - camY);
     if (ground === "water" && !tileAt(x, y + 1).floor) { ctx.fillStyle = "rgba(8, 6, 16, 0.6)"; ctx.fillRect(x * TILE - camX, (y + 1) * TILE - camY, 16, 2); } // Steg
   }
-  if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
+  drawRugs(x0, y0, x1, y1); if (placed.size) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const { thing } = tileAt(x, y); if (thing?.id === "grube") ctx.drawImage(partImage("grube", thing.wood, 0, thing.full > clock ? "open" : ""), x * TILE - camX, y * TILE - camY); }
   drawScorches(); drawMarks(); for (const paint of GROUND_PAINTERS) paint();
   for (let y = y0; y <= y1; y++) {
     const row = rows.get(y);
@@ -15481,9 +15877,9 @@ function draw() {
   // Hinweise über der Dunkelheit: Ziel, Fortschritt, Platz zum Aufstellen
   if (building) drawBuildGrid(camX, camY);
   if (placing) {
-    const [x, y] = placeSpot(), image = PROPS[placing], free = canPlace(x, y);
+    const [x, y] = placeSpot(), { image, lift } = placeView(x, y), free = canPlace(x, y);
     ctx.globalAlpha = 0.55 + Math.sin(clock / 9) * 0.15;
-    ctx.drawImage(image, x * TILE + 8 - (image.width >> 1) - camX, (y + 1) * TILE - image.height + 2 - camY);
+    ctx.drawImage(image, x * TILE + 8 - (image.width >> 1) - camX, (y + 1) * TILE - image.height + 2 - lift - camY);
     ctx.globalAlpha = 1;
     drawBrackets({ left: x, top: y, wide: 1, high: 1, weak: !free }, "#7fb458");
   } else if (target && !panel) {

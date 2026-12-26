@@ -69,7 +69,7 @@ function artImage(entry) {
   const head = headOf(entry.id); if (head) return homeArt("kopf_" + head, () => paintHead(head)); const more = pictureLook(entry); return homeArt("bild" + entry.look + more, () => paintPicture(entry.look, more));
 }
 const hangWall = (x, y) => { // hat diese Wand vorne Platz?
-  if (x >= FAR) { const cell = cellAt(x, y); return cell?.hall === 0 && y === cell.top + 1 && tileAt(x, y).object === "wall" && !tileAt(x, y).part && !tileAt(x, y + 1).part; }
+  if (x >= FAR) { const cell = cellAt(x, y), front = tileAt(x, y + 1); return cell?.hall === 0 && y === cell.top + 1 && !tileAt(x, y).part && !front.part && !front.thing?.fixed && front.object !== "wall" && front.ground !== "void" && !!roomAt(x, y + 1); }
   return placed.get(x + "," + y)?.id === "wand" && !joinsAt(x, y + 1);
 };
 const canHang = (x, y) => hangWall(x, y) && !wallArt.has(x + "," + y), hangLift = x => x >= FAR ? 8 : 0;
@@ -266,7 +266,7 @@ function restUp(key) { // mitten in der Nacht. Gibt zurück, wie viel Hunger man
 BUFFS.rested = { name: "ausgeruht", color: "#f0a0b0", words: "Du bist richtig ausgeschlafen." };
 const cozySpot = room => room.hall?.hall === 0 ? "huette" : room.left + "," + room.top;
 STEPS.push(() => {
-  if (clock % 90 === 0 && vitals.life > maxLife() && !vitals.dead) vitals.life = maxLife(); // die geliehenen Herzen sind wieder weg
+  if (vitals.rest && !buffed("rested") && !vitals.dead) { vitals.rest = 0; vitals.life = Math.min(vitals.life, maxLife()); } // die geliehenen Herzen sind wieder weg
   if (clock % 90 !== 45 || !heroRoom || inside && inside.hall !== 0 || vitals.dead || ![...heroRoom.tiles].some(key => placed.get(key)?.id === "bett")) return;
   const { level } = cozyRoom(heroRoom), key = cozySpot(heroRoom), before = cozyBest[key] ?? (key === "huette" ? 1 : 0); if (level <= before) return; cozyBest[key] = level; sound("chime", null, 0.6);
   announce(`${key === "huette" ? "Deine Hütte" : "Dein Zimmer"} ist jetzt ${COZY_LEVELS[level].name}. ${level === 4 ? "Hier schläfst du wie ein König." : "Da schläfst du gleich besser."}`, 4600); save();

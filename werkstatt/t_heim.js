@@ -10,8 +10,8 @@ const L = require("./lib");
   // Bauen aus dem Reiter "Zuhause"
   await p.evaluate(() => { bot.give({ lindrelholz: 9, eldgreyholz: 9, fetzen: 6, pebble: 9, stick: 12 }); hero.dir = "right"; });
   await p.tap("#build"); await p.tap('#tabs [aria-label="Zuhause"]');
-  const names = await p.$$eval("#recipes button", list => list.map(e => e.getAttribute("aria-label")));
-  L.ok("Reiter Zuhause zeigt alles", names.join() === "Kiste,Bett,Lagerfeuer,Vogelscheuche,Wurzeltor,Funkgerät,Angel" && await p.textContent("#craftTitle") === "Zuhause", names);
+  const names = await p.$$eval("#recipes .slot", list => list.map(e => e.getAttribute("aria-label")));
+  L.ok("Reiter Zuhause zeigt alles", names.join() === "Kiste,Bett,Lagerfeuer,Vogelscheuche,Wurzeltor,Funkgerät,Herr Knopf,Angel" && await p.textContent("#craftTitle") === "Zuhause", names);
   await p.tap('#recipes [aria-label="Kiste"]'); await p.tap("#craftButtons button"); await tapTile(x + 2, y);
   const built = await p.evaluate(([x, y]) => ({ thing: placed.get(`${x + 2},${y}`)?.id, wood: countItem("holz") }), spot);
   L.ok("Kiste aufstellen kostet 8 Holz, egal welches", built.thing === "kiste" && built.wood === 10, built);

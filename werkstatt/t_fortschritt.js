@@ -14,7 +14,7 @@ const L = require("./lib");
       for (const [kind, { tool, level: need, gives }] of Object.entries(HARVEST)) if (level(tool) >= need) {
         if (gives) step(gives, kind); else if (kind in TREES) { step(kind + "holz", kind); step("kohle", kind); step("stick", kind); } else if (ITEMS[kind + "erz"]) step(kind + "erz", kind); else step("pebble", kind);
       }
-      for (const r of [...buildables, ...RECIPES]) if (Object.keys(r.needs).every(got) && (!r.at.length || r.at.some(id => built.has(id) || THINGS[id].fixed))) { if (r.build) { if (!built.has(r.id)) { built.add(r.id); more = true; order.push("[" + r.id + "]"); } } else step(r.id, "Rezept"); }
+      for (const r of [...buildables, ...RECIPES]) if ((!r.open || order.includes("[wurzeltor]")) && Object.keys(r.needs).every(got) && (!r.at.length || r.at.some(id => built.has(id) || THINGS[id].fixed))) { if (r.build) { if (!built.has(r.id)) { built.add(r.id); more = true; order.push("[" + r.id + "]"); } } else step(r.id, "Rezept"); }
       for (const { crop } of Object.values(PLANTS)) if (have.has("samen")) step(crop, "Feld");
       for (let zone = 0; zone < 4; zone++) for (const [type] of [...WILD_FOES[zone], ...RUIN_KINDS.map((k, n) => k.zone === zone ? RUIN_FOES[n] ?? [] : []).flat()]) for (const [id] of FOES[type].loot ?? []) step(HERE[id]?.[zone] ?? id, "Monster " + type);
       if (have.has("samen")) step("ei", "Huhn"); if (have.has("angel")) for (const id of Object.keys(FISH)) step(id, "Angel");
