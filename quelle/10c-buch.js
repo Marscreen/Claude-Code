@@ -17,9 +17,15 @@ function showBook() {
   $("bookText").scrollTop = 0;
 }
 function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
-  const row = element("div", undefined, names.length > 3 ? "choice four" : "choice");
+  const row = element("div", undefined, "choice");
   for (const [value, name] of names) { const button = element("button", name, settings[key] === value ? "selected" : ""); button.type = "button"; button.addEventListener("click", () => { changeSetting(key, value); const at = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = at; if (key === "ton") sound("knock", null, 0.6); }); row.append(button); }
   return row;
+}
+const LEVELS = [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]];
+function dial(key, name) { // Lautstärke in einer Zeile: weniger und mehr
+  const row = element("div", undefined, "choice dial"), at = LEVELS.findIndex(([value]) => value === settings[key]);
+  const turn = (sign, by, label) => { const button = element("button", sign); button.disabled = !LEVELS[at + by]; button.setAttribute("aria-label", `${name} ${label}`); button.addEventListener("click", () => { changeSetting(key, LEVELS[at + by][0]); const top = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = top; if (key === "ton") sound("knock", null, 0.6); }); return button; };
+  row.append(element("h3", name), turn("–", -1, "leiser"), element("output", LEVELS[at][1]), turn("+", 1, "lauter")); return row;
 }
 const openChapter = { hilfe: "Erste Schritte" }; // aufgeklapptes Kapitel je Seite
 function chapter(name, note, content) { // Kapitel zum Aufklappen
@@ -114,8 +120,7 @@ const BOOK_PAGES = {
   hilfe: () => Object.entries(HELP).flatMap(([name, themes]) => chapter(name, "", () => themes.flatMap(theme => page(...theme)))),
   optionen: () => {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
-    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
-    add(element("h3", "Musik"), choice("musik", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Sie spielt nur ab und zu und wird schneller, sobald es gefährlich wird."));
+    add(dial("ton", "Ton"), dial("musik", "Musik"), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
     add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich auftauchen, kein Kreischen und schwächere Blitze."));
     const move = element("div", undefined, "choice"); for (const [id, name, run] of [["saveCopy", "Kopieren", copySave], ["savePaste", "Einfügen", pasteSave]]) { const button = element("button", name); button.id = id; button.type = "button"; button.addEventListener("click", run); move.append(button); }
     add(element("h3", "Spielstand"), move, element("p", "Zum Umziehen auf ein neues Symbol oder ein anderes Handy: hier kopieren, drüben einfügen."));

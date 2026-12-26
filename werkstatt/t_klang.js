@@ -43,11 +43,11 @@ const L = require("./lib"), fs = require("fs"), path = require("path");
   L.ok("Weit weg hört man nichts", !far.away && far.near, far);
 
   // Einstellungen im Buch
-  await p.tap("#journal"); await p.tap('#bookTabs [aria-label="Optionen"]'); await p.tap('.choice button:has-text("Leise")');
-  const quiet = await p.evaluate(() => ({ ton: settings.ton, marked: document.querySelector(".choice .selected").textContent, saved: JSON.parse(localStorage.getItem(SETTINGS_KEY)).ton }));
+  await p.tap("#journal"); await p.tap('#bookTabs [aria-label="Optionen"]'); await p.tap('[aria-label="Ton leiser"]');
+  const quiet = await p.evaluate(() => ({ ton: settings.ton, marked: document.querySelector(".dial output").textContent, saved: JSON.parse(localStorage.getItem(SETTINGS_KEY)).ton }));
   L.ok("Lautstärke umstellen", quiet.ton === "leise" && quiet.marked === "Leise" && quiet.saved === "leise", quiet);
-  await p.tap('.choice >> nth=1 >> button:has-text("Aus")'); await p.tap('.choice >> nth=2 >> button:has-text("Aus")'); // Musik, Schreckmomente
-  await p.tap('.choice >> nth=0 >> button:has-text("Aus")');
+  await p.tap('[aria-label="Musik leiser"]'); await p.tap('[aria-label="Musik leiser"]'); await p.tap('.choice >> nth=2 >> button:has-text("Aus")'); // Musik, Schreckmomente
+  await p.tap('[aria-label="Ton leiser"]');
   await p.reload(); await p.waitForTimeout(400);
   const kept = await p.evaluate(() => { spoken.clear(); sound("chop"); showFace("frau"); draw(); return { settings: JSON.stringify(settings), mute: spoken.size, face: !$("face").hidden }; });
   L.ok("Einstellungen bleiben, ohne Schreckmomente kein Gesicht", kept.settings === '{"ton":"aus","musik":"aus","schreck":false}' && kept.mute === 0 && !kept.face, kept);

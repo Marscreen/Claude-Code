@@ -94,7 +94,7 @@ Sind alle Punkte fertig und es ist noch Volumen da: selbst weitere Ideen ausdenk
 23. [x] Das falsche Haus: steht manchmal im Wald, drinnen sind die Zimmer nach jeder Tür anders
 
 **Zuhause**
-24. [ ] Musik und Wetter: leise düstere Musik, die sich mit der Gefahr verändert, Regen, Nebel, treibende Blätter
+24. [x] Musik und Wetter: leise düstere Musik, die sich mit der Gefahr verändert, Regen, Nebel, treibende Blätter
 25. [ ] Möbel und Trophäen: je gemütlicher das Haus, desto besser der Schlaf
 26. [ ] Klapper, das knochige Pferd: zähmen und viel schneller durch den Wald kommen
 27. [ ] Bewohner: gerettete Leute ziehen in selbst gebaute Zimmer ein, arbeiten, erzählen und helfen bei Angriffen

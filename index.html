@@ -150,7 +150,7 @@
   .chapter { display: flex; align-items: center; gap: calc(var(--u) * 5); width: 100%; min-height: calc(var(--u) * 22); padding: calc(var(--u) * 3) calc(var(--u) * 8); margin: 0 0 calc(var(--u) * 3); text-align: left; border-image: var(--patch); touch-action: pan-y; } .chapter span { flex: 1; } .chapter small { color: #b09468; } .chapter::after { content: "+"; width: calc(var(--u) * 7); text-align: center; color: #b09468; } .chapter.open { position: sticky; top: calc(var(--u) * -1); z-index: 1; color: #fff0c4; border-image: var(--patchon); } .chapter.open::after { content: "–"; } #bookText .chapter + h3 { margin-top: calc(var(--u) * 3); } #bookText p + .chapter { margin-top: calc(var(--u) * 6); }
   .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--u) * 40), 1fr)); grid-auto-flow: dense; gap: calc(var(--u) * 2); margin: 0 0 calc(var(--u) * 6); } .plans .plan { display: grid; justify-items: center; align-content: center; gap: calc(var(--u) * 3); min-height: calc(var(--u) * 52); padding: calc(var(--u) * 4) calc(var(--u) * 2); border-image: var(--patch); line-height: calc(var(--u) * 11); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; touch-action: pan-y; } .plan canvas { position: static; display: block; } .plan.unknown { color: #7c6448; } .plan.selected { border-image: var(--patchon); } .plans .about { grid-column: 1 / -1; margin: 0; }
   .beast { display: grid; grid-template-columns: calc(var(--u) * 30) 1fr; gap: calc(var(--u) * 4); align-items: center; margin: calc(var(--u) * 4) 0; } .beast img { image-rendering: pixelated; justify-self: center; max-width: none; } .beast h3 { margin-top: 0; } .beast small { opacity: 0.7; }
-  .choice { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); margin: calc(var(--u) * 3) 0 calc(var(--u) * 2); } .choice button { flex: 1 0 auto; padding: calc(var(--u) * 3) calc(var(--u) * 2); } .choice.four { display: grid; grid-template-columns: 1fr 1fr; } .options { display: grid; gap: calc(var(--u) * 8); } .options p { color: #b8a080; } #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 5); }
+  .choice { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); margin: calc(var(--u) * 3) 0 calc(var(--u) * 2); } .choice button { flex: 1 0 auto; padding: calc(var(--u) * 3) calc(var(--u) * 2); } .dial { flex-wrap: nowrap; align-items: center; margin: calc(var(--u) * 1) 0; } .dial h3 { flex: 1; margin: 0; } .dial button { flex: none; width: var(--tap); padding: calc(var(--u) * 3) 0; } .dial output { width: calc(var(--u) * 46); text-align: center; color: #fff0c4; } .options { display: grid; gap: calc(var(--u) * 8); } .options p { color: #b8a080; } #bookText .rhythm { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 5); }
   /* Karte */
   #map { bottom: var(--bottom); height: calc(100% - var(--top) - var(--bottom)); max-width: calc(var(--u) * 320); padding: calc(var(--u) * 6) calc(var(--u) * 14) calc(var(--u) * 7); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: calc(var(--u) * 9); } #mapView { position: static; width: 100%; height: 100%; min-width: 0; min-height: 0; } #map header { margin: 0 calc(var(--u) * -7); } #map header span { display: flex; gap: calc(var(--u) * 2); }
   #mapOut, #mapIn { width: var(--tap); height: var(--tap); background: var(--minus); } #mapIn { background: var(--plus); } #map footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: calc(var(--u) * 3); margin: 0 calc(var(--u) * -6); min-height: calc(var(--u) * 25); } #mapText { flex: 1 1 100%; min-width: 0; line-height: calc(var(--u) * 12); text-shadow: 0 calc(var(--u) * 1) #0e0704; }
@@ -6101,9 +6101,15 @@ function showBook() {
   $("bookText").scrollTop = 0;
 }
 function choice(key, names) { // Reihe von Knöpfen für eine Einstellung
-  const row = element("div", undefined, names.length > 3 ? "choice four" : "choice");
+  const row = element("div", undefined, "choice");
   for (const [value, name] of names) { const button = element("button", name, settings[key] === value ? "selected" : ""); button.type = "button"; button.addEventListener("click", () => { changeSetting(key, value); const at = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = at; if (key === "ton") sound("knock", null, 0.6); }); row.append(button); }
   return row;
+}
+const LEVELS = [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]];
+function dial(key, name) { // Lautstärke in einer Zeile: weniger und mehr
+  const row = element("div", undefined, "choice dial"), at = LEVELS.findIndex(([value]) => value === settings[key]);
+  const turn = (sign, by, label) => { const button = element("button", sign); button.disabled = !LEVELS[at + by]; button.setAttribute("aria-label", `${name} ${label}`); button.addEventListener("click", () => { changeSetting(key, LEVELS[at + by][0]); const top = $("bookText").scrollTop; showBook(); $("bookText").scrollTop = top; if (key === "ton") sound("knock", null, 0.6); }); return button; };
+  row.append(element("h3", name), turn("–", -1, "leiser"), element("output", LEVELS[at][1]), turn("+", 1, "lauter")); return row;
 }
 const openChapter = { hilfe: "Erste Schritte" }; // aufgeklapptes Kapitel je Seite
 function chapter(name, note, content) { // Kapitel zum Aufklappen
@@ -6198,7 +6204,7 @@ const BOOK_PAGES = {
   hilfe: () => Object.entries(HELP).flatMap(([name, themes]) => chapter(name, "", () => themes.flatMap(theme => page(...theme)))),
   optionen: () => {
     const all = element("div", undefined, "options"), add = (...parts) => { const box = element("div"); box.append(...parts); all.append(box); };
-    add(element("h3", "Ton"), choice("ton", [["aus", "Aus"], ["leise", "Leise"], ["normal", "Normal"], ["laut", "Laut"]]), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
+    add(dial("ton", "Ton"), dial("musik", "Musik"), element("p", "Kein Ton? Schau nach dem Stummschalter an der Seite vom iPhone. Mit Kopfhörern klingt es am besten."));
     add(element("h3", "Schreckmomente"), choice("schreck", [[true, "An"], [false, "Aus"]]), element("p", "Aus heißt: keine Gesichter, die plötzlich auftauchen, kein Kreischen und schwächere Blitze."));
     const move = element("div", undefined, "choice"); for (const [id, name, run] of [["saveCopy", "Kopieren", copySave], ["savePaste", "Einfügen", pasteSave]]) { const button = element("button", name); button.id = id; button.type = "button"; button.addEventListener("click", run); move.append(button); }
     add(element("h3", "Spielstand"), move, element("p", "Zum Umziehen auf ein neues Symbol oder ein anderes Handy: hier kopieren, drüben einfügen."));
@@ -10116,11 +10122,12 @@ FOES.ertrunkener = { name: "Ertrunkener", hp: 13, power: 2.1, speed: 0.55, r: 7,
 // ===== 11J-KLANG =====
 // KLANG: Alle Geräusche werden beim Spielen berechnet, es gibt keine Tondateien
 const LOUDNESS = { aus: 0, leise: 0.35, normal: 0.8, laut: 1.4 }, SETTINGS_KEY = "sandbox-einstellungen";
-let settings = { ton: "normal", schreck: true };
+let settings = { ton: "normal", musik: "normal", schreck: true };
 try { settings = { ...settings, ...JSON.parse(localStorage.getItem(SETTINGS_KEY)) }; } catch { /* Speicher gesperrt */ }
 function changeSetting(key, value) {
   settings[key] = value;
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gilt dann nur bis zum Schließen */ }
+  if (key === "musik" && music.bus) music.bus.gain.setTargetAtTime(MUSIC_GAIN * MUSIC_LOUD[value], audio.currentTime, 0.1);
   if (key === "ton") { wakeAudio(); if (mixer) mixer.master.gain.setTargetAtTime(LOUDNESS[value] ?? 0.8, audio.currentTime, 0.05); }
 }
 
@@ -10278,10 +10285,10 @@ function playLayers(context, layers, goal, start, pitch = 1) { // baut die Baust
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   }
   const glide = (param, a, b, t, time) => { param.setValueAtTime(a, t); if (a !== b) param.exponentialRampToValueAtTime(b, t + time); };
-  for (const { wave, from, to, time, gain, at = 0, attack = 0.004, q = 1, filter = "bandpass", cut, vib, trem } of layers) {
+  for (const { wave, from, to, time, gain, at = 0, attack = 0.004, hold = 0, q = 1, filter = "bandpass", cut, vib, trem } of layers) { // hold = Anteil, bis zu dem der Ton stehen bleibt
     const t = start + at, end = t + time, volume = context.createGain(), source = wave ? context.createOscillator() : context.createBufferSource(), chain = [source];
     const shake = ([rate, depth], param) => { const wobble = context.createOscillator(), size = context.createGain(); wobble.frequency.value = rate; size.gain.value = depth; wobble.connect(size); size.connect(param); wobble.start(t); wobble.stop(end + 0.03); };
-    volume.gain.setValueAtTime(0.0001, t); volume.gain.linearRampToValueAtTime(gain, t + Math.min(attack, time * 0.8)); volume.gain.exponentialRampToValueAtTime(0.0001, end);
+    volume.gain.setValueAtTime(0.0001, t); volume.gain.linearRampToValueAtTime(gain, t + Math.min(attack, time * 0.8)); if (hold) volume.gain.setValueAtTime(gain, t + time * Math.max(hold, 0.02 + Math.min(attack / time, 0.8))); volume.gain.exponentialRampToValueAtTime(0.0001, end);
     if (wave) { source.type = wave; glide(source.frequency, from * pitch, to * pitch, t, time); if (vib) shake(vib, source.frequency); } else { source.buffer = tape; source.loop = true; }
     if (!wave || cut) { const f = context.createBiquadFilter(); f.type = wave ? "lowpass" : filter; f.Q.value = wave ? 0.7 : q; if (wave) f.frequency.value = cut; else glide(f.frequency, from * pitch, to * pitch, t, time); chain.push(f); }
     if (trem) { const pulse = context.createGain(); pulse.gain.value = 1 - trem[1] / 2; shake([trem[0], trem[1] / 2], pulse.gain); chain.push(pulse); }
@@ -10301,7 +10308,7 @@ function sound(name, from = null, strength = 1) { // from = { x, y } in der Welt
     loud *= Math.max(0, 1 - far / 330) ** 1.3; side = Math.max(-0.85, Math.min(0.85, dx / 110));
     if (loud < 0.012) return;
   }
-  spoken.set(name, now);
+  spoken.set(name, now); if (name === "musicbox" || name === "quiet") hushMusic(name === "quiet" ? 300 : 540);
   const bus = audio.createGain(); let end = bus; bus.gain.value = loud;
   if (side && audio.createStereoPanner) { end = audio.createStereoPanner(); end.pan.value = side; bus.connect(end); }
   end.connect(mixer.dry);
@@ -10342,31 +10349,26 @@ const VOICES = { wurzling: ["root", 1.5], moosling: ["thud", 0.8], verlorener: [
 const foeVoice = (foe, strength = 1) => { const [name, loud] = VOICES[foe.type] ?? ["growl", 1]; sound(name, foe, loud * strength); };
 
 // Stimmung: Dauerklänge folgen Wind, Regen und Angst. Dazwischen ruft etwas im Wald oder es klingen ein paar Töne.
-const ROOTS = [55, 49, 46.2, 41.2], MOLL = [0, 3, 5, 7, 8, 12, 15];
-let nextCall = 900, nextTune = 600, nextVoice = 0, tune = [];
+const ROOTS = [55, 49, 46.2, 41.2];
+let nextCall = 900, nextVoice = 0, tune = []; // tune = was gerade auf dem Klavier gespielt wird
 function stepSound(x, y) {
   const { floor, ground, land } = tileAt(x, y);
   return floor || ground === "boards" || ground === "logs" || ground === "logs2" ? "stepWood" : land?.look.step && !["path", "gravel", "ice"].includes(ground) && !(land.kind === "moor" && ground !== "mire") ? land.look.step : ground === "flags" ? "stepStone" : ground === "gravel" ? "stepGravel" : ground === "grass" ? "stepGrass" : "stepPath";
 }
 function updateKlang() {
-  if (!mixer || audio.state !== "running") return;
+  if (!mixer || audio.state !== "running") return; playMusic();
   if (hero.moving && hero.walk % 16 === 8 && !vitals.dead) { const [x, y] = feet(); sound(stepSound(Math.floor(x / TILE), Math.floor(y / TILE)), null, 0.85 + Math.random() * 0.3); }
   if (clock % 5 === 0 && Math.random() < 0.3) { const fire = lights.find(([kind, x, y]) => /^(torch|fire|heldTorch)/.test(kind) && heroFrom({ x, y }) < 110); if (fire) sound("crackle", { x: fire[1], y: fire[2] }, 0.6 + Math.random()); }
   if (tune.length && clock >= tune[0][0]) { const [, from, loud] = tune.shift(), bus = audio.createGain(); bus.gain.value = loud; bus.connect(mixer.hall); playLayers(audio, bell(from, 2.6, 0.5), bus, audio.currentTime + 0.01); }
   if (clock % 20) return;
   const now = audio.currentTime, zone = zoneAt(depth(hero.x / TILE, hero.y / TILE)), wind = gustAt(hero.x), deep = !!heroRoom?.cave, inside = deep ? 0.22 : heroRoom ? 0.4 : 1, fear = dread(), rain = deep ? 0 : rainNow(), set = (param, value, time = 0.7) => param.setTargetAtTime(value, now, time);
   set(mixer.drone, 0.075 + fear * 0.05); set(mixer.fear, fear * fear * 0.1); set(mixer.wind, (0.05 + wind * 0.3 + rain * 0.08) * inside); set(mixer.breeze.frequency, 330 + wind * 420 + Math.sin(clock / 400) * 60); set(mixer.rain, rain * (heroRoom ? 0.02 : 0.085)); set(mixer.roof, heroRoom ? rain * 0.22 : 0);
-  mixer.deep.forEach((one, i) => set(one.frequency, ROOTS[zone] * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, ROOTS[zone] * [2.12, 2.245, 3.18][i], 2));
+  const root = droneRoot(zone); mixer.deep.forEach((one, i) => set(one.frequency, root * (i ? 1.0065 : 1), 2)); mixer.sour.forEach((one, i) => set(one.frequency, root * [2.12, 2.245, 3.18][i], 2));
   if (clock >= nextVoice) { nextVoice = clock + 60 * (3 + Math.random() * 6); const near = foes.filter(foe => !foe.gone && !["still", "sleep", "rise"].includes(foe.state) && heroFrom(foe) < 240); if (near.length) foeVoice(near[Math.floor(Math.random() * near.length)], 0.9); }
   if (clock >= nextCall) { // Tiere und Geräusche irgendwo da draußen
     nextCall = clock + 60 * (deep ? 2 + Math.random() * 7 : 9 + Math.random() * 24);
     const angle = Math.random() * 6.28, far = 90 + Math.random() * 130, name = pickWeighted(deep ? [["drip", 9], ["creak", 0.5], ["crack", 0.7], ["rumble", 0.5], ["knock", 0.35], ["whisper", fear > 0.3 ? 2 : 0.3]] : [["owl", 3], ["crow", 2.4], ["twig", 3], ["creak", 1.6], ["rumble", rain ? 1 : 0.2], ["howl", 0.35], ["whisper", fear > 0.3 ? 2.4 : 0.2]]);
     if (!vitals.dead) sound(name, { x: hero.x + Math.cos(angle) * far, y: hero.y + Math.sin(angle) * far }, name === "howl" ? 0.8 : name === "knock" ? 0.7 : 1.3);
-  }
-  if (clock >= nextTune && !wakeful() && !siege) { // drei bis sechs einsame Töne
-    nextTune = clock + 60 * (16 + Math.random() * 26);
-    let step = Math.floor(Math.random() * 4), at = clock;
-    tune = series(3 + Math.floor(Math.random() * 4), () => { step = Math.max(0, Math.min(MOLL.length - 1, step + Math.floor(Math.random() * 5) - 2)); at += 26 + Math.floor(Math.random() * 40); return [[at, ROOTS[zone] * 8 * 2 ** (MOLL[step] / 12), 0.11]]; });
   }
 }
 
@@ -10467,7 +10469,7 @@ const placeName = text => vitals.mind < 25 && !vitals.dead && mix(clock >> 8, se
 const LOUD = 240;
 function makeNoise(amount) {
   if (vitals.dead || buffed("still")) return; if (scarred("sohlen")) amount /= 2;
-  racket += amount * (rainNow() > 0.4 ? 0.6 : 1); // Regen übertönt vieles
+  racket += amount * (rainNow() > 0.4 || leafNow() > 0.4 ? 0.6 : 1); // Regen und Wind übertönen vieles
   const share = racket / LOUD;
   if (share > 0.45) { const [x, y] = feet(); rings.push({ x, y, t: 0, size: 14 + Math.min(1.3, share) * 34, life: 34, slow: true, noise: true, tint: share > 0.8 ? "200, 80, 63" : "216, 168, 96" }); }
   if (share > 0.55) hint("noise", "Das ist ganz schön laut. Die Kreise zeigen, wie weit man dich hört. Mach Pausen, sonst kommt jemand gucken.", 6000);
@@ -10487,7 +10489,7 @@ function updateNoise() {
 }
 
 // GEWITTER: Regen, Wind, Blitze. Im Blitz sieht man kurz, wer noch da draußen steht.
-const rainNow = () => storm && !kehrHere() ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0;
+const rainNow = () => kehrHere() ? 0 : Math.max(drizzle(), storm ? Math.max(0, Math.min(1, (clock - storm.at) / 420, (storm.end - clock) / 420)) : 0);
 const FLASH = [1, 1, 0.9, 0.35, 0.2, 0.75, 1, 0.8, 0.6, 0.45, 0.32, 0.22, 0.14, 0.08];
 const flashNow = () => storm ? FLASH[clock - storm.flash] ?? 0 : 0;
 const inRain = () => rainNow() > 0.3 && !heroRoom;
@@ -10666,10 +10668,11 @@ function drawHorrorRows() { // steht zwischen den Bäumen und wird von ihnen ver
 function drawRain() {
   const rain = rainNow(); if (!rain) return;
   const lean = 0.18 + (gust ? gustAt(hero.x) * gust.dir * 0.5 : 0), count = Math.round(viewW * viewH / 640 * rain), roof = heroRoom && [heroRoom.left * TILE - camera.x, (heroRoom.top - 1) * TILE - camera.y, (heroRoom.right + 1) * TILE - camera.x, (heroRoom.bottom + 1) * TILE - camera.y];
+  const tint = zoneHere() === 2 && !inside ? ["rgba(188, 116, 112, 0.36)", "rgba(226, 158, 146, 0.5)"] : ["rgba(150, 172, 204, 0.34)", "rgba(190, 208, 232, 0.5)"]; // im roten Wald regnet es rostig
   for (let i = 0; i < count; i++) {
     const speed = 7 + i % 4, span = viewH + 40, fall = clock * speed + i * 83, round = Math.floor(fall / span), y = fall % span - 20, x = loop(Math.floor(mix(i, round, 71) * (viewW + 60) + y * lean) - camera.x, viewW + 20) - 10;
     if (roof && x > roof[0] && x < roof[2] && y > roof[1] && y < roof[3]) continue;
-    ctx.fillStyle = i % 3 ? "rgba(150, 172, 204, 0.34)" : "rgba(190, 208, 232, 0.5)"; for (let n = 0; n < 3; n++) ctx.fillRect(Math.round(x + n * lean * 3), Math.round(y) + n * 3, 1, 3);
+    ctx.fillStyle = tint[i % 3 ? 0 : 1]; for (let n = 0; n < 3; n++) ctx.fillRect(Math.round(x + n * lean * 3), Math.round(y) + n * 3, 1, 3);
     if (i % 3 === 0) { const sx = Math.floor(mix(i, clock >> 3, 72) * viewW), sy = Math.floor(mix(i, clock >> 3, 73) * viewH); if (!roof || sx < roof[0] || sx > roof[2] || sy < roof[1] || sy > roof[3]) { ctx.fillStyle = "rgba(190, 208, 232, 0.4)"; ctx.fillRect(sx - 1, sy, 1, 1); ctx.fillRect(sx + 1, sy, 1, 1); ctx.fillRect(sx, sy - 1 - (clock >> 1) % 2, 1, 1); } }
   }
 }
@@ -11189,7 +11192,7 @@ Object.assign(LIGHTS, { stand: makeLight(88, [0, 0, 0], 0.95), standGlow: makeLi
 Object.assign(LOOT, { schatz: { rolls: 5, items: [["barren", 3, 6, 5], ["kristall", 2, 3, 4], ["zahn", 5, 9, 4], ["verband", 2, 4, 2], ["stillkerze", 1, 1, 2]] } });
 LOOT.chest.items.push(["kartenstueck", 1, 1, 1.4]); LOOT.hort.items.push(["kartenstueck", 1, 1, 2]); LOOT.siegel.items.push(["kartenstueck", 1, 1, 2.5]);
 Object.assign(BUFFS, { still: { name: "wirst kaum bemerkt", color: "#a878ff", words: "Auf einmal ist es ganz still um dich." } });
-const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1) * (scarred("sohlen") ? 0.75 : 1); // Anteil der Sichtweite, auf die dich Monster bemerken
+const unseen = () => (vitals.worn.head === "maske" ? 0.6 : 1) * (buffed("still") ? 0.35 : 1) * (scarred("sohlen") ? 0.75 : 1) * (1 - fogNow() * 0.45); // Anteil der Sichtweite, auf die dich Monster bemerken
 
 // Wo er steht
 const stallCovers = (x, y) => { const here = trader?.here; return !!here && x >= here.x && x < here.x + 4 && (y === here.y || y === here.y - 1); };
@@ -14199,7 +14202,7 @@ function updateRadio() {
 const STATIC = ["Es rauscht. Ganz hinten redet jemand über Kartoffeln.", "Nur Rauschen. Wenn du den Kopf schief hältst, klingt es wie eine Zugansage.", "Ein Lied, rückwärts. Du kennst den Text trotzdem.", "Jemand atmet. Du sagst Hallo, da legt er auf.", "Der Wetterbericht: dunkel, später dunkel."];
 function useRadio(x, y) {
   if (tuned) { if (tuned.mode === "senden") hearCall(); return; }
-  if (!radio.call) { sound("funkrauschen"); const wait = radio.next - clock; ask("Funkgerät", [pickOne(STATIC), wait > 0 && wait < MINUTE * 2 ? "Der Zeiger zittert schon. Da kommt gleich was." : null], ["Weghören"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]); return; }
+  if (!radio.call) { sound("funkrauschen"); const wait = radio.next - clock; ask("Funkgerät", [staticLine(pickOne(STATIC)), wait > 0 && wait < MINUTE * 2 ? "Der Zeiger zittert schon. Da kommt gleich was." : null], ["Weghören"], ["Abbauen", () => dismantle({ x, y, key: x + "," + y, thing: placed.get(x + "," + y) })]); return; }
   if (nearFoe(110)) { toast("Erst das Viech, dann der Funk.", 1600); return; }
   tuned = { x, y, typed: "", wrong: 0, shake: 0, good: 0 }; hero.dir = "up"; sword.since = 0; sword.queue = []; sound("klick"); hearCall(); showSword();
   if (radio.call.kind === "falle") cue(70, () => toast("Der Ton ist tiefer als sonst.", 2200));
@@ -14675,6 +14678,197 @@ Object.assign(SOUNDS, {
 HELP["Im dunklen Wald"].push(["Das falsche Haus", "Manchmal steht mitten im Wald eine Hütte, die aussieht wie deine. Drinnen ist hinter jeder Tür ein anderes Zimmer.", "Such in jedem Zimmer das eine Ding, das nicht normal ist. Es zeigt auf die richtige Tür. Nach fünf richtigen kommst du zum Ausgang, und da liegt auch etwas für dich."]);
 remember("falschhaus", () => ({ ...falseHouse, in: !!maze }), data => { falseHouse = Object.assign(freshHouse(), data); const was = falseHouse.in; delete falseHouse.in; maze = null; knobDoor = null; if (was && falseHouse.at) { hero.x = falseHouse.at.x * TILE; hero.y = falseHouse.at.y * TILE; } });
 
+// ===== 11ZI-MUSIK =====
+// MUSIK: Das Lied der Spieluhr steckt fast überall drin, mal als Harfe, mal als Walzer, mal rückwärts. Wird es gefährlich, kommen Trommeln dazu.
+// Ein Stück besteht aus Takten. Zahlen sind Halbtöne über dem Grundton, "." hält den Ton, "-" ist still.
+const MUSIC_LOUD = { aus: 0, leise: 0.5, normal: 1, laut: 1.7 }, MUSIC_GAIN = 0.34;
+const pair = (wave, f, off, time, gain, more) => [sing(wave, f * (1 - off), f * (1 - off), time, gain, more), sing(wave, f * (1 + off), f * (1 + off), time, gain, more)];
+const ORCHESTRA = { // Tonhöhe, Dauer in Sekunden, Stärke
+  harfe: (f, t, g) => [sing("triangle", f, f, 1.9, g), sing("sine", f * 2, f * 2, 0.9, g * 0.35), rush(f * 5, f * 4, 0.03, g * 0.4)],
+  spieluhr: (f, t, g) => bell(f * 2, 1.5, g * 0.8),
+  glocke: (f, t, g) => bell(f, 4.2, g),
+  cello: (f, t, g) => pair("sawtooth", f, 0.0022, t * 1.45, g * 0.5, { attack: Math.min(0.5, t * 0.35), hold: 0.6, cut: Math.min(900, f * 3.2), vib: [5.1, f * 0.005] }),
+  glas: (f, t, g) => [sing("sine", f * 2, f * 2, t + 1.6, g * 0.8, { attack: 0.09, trem: [2.7, 0.35] }), sing("sine", f * 5.02, f * 5, t * 0.6 + 0.5, g * 0.12, { attack: 0.02 })],
+  chor: (f, t, g) => [...pair("sawtooth", f, 0.006, t * 1.5, g * 0.3, { attack: Math.min(0.9, t * 0.4), hold: 0.55, cut: 760, vib: [4.6, f * 0.008] }), sing("sawtooth", f, f, t * 1.5, g * 0.3, { attack: Math.min(0.9, t * 0.4), hold: 0.55, cut: 640, vib: [5.3, f * 0.007] }), rush(f * 3, f * 3, t, g * 0.14, { attack: Math.min(0.5, t * 0.4), q: 6 })],
+  orgel: (f, t, g) => [sing("triangle", f, f, t * 1.05, g * 0.6, { attack: 0.06, hold: 0.88 }), sing("sine", f * 2, f * 2, t * 1.05, g * 0.3, { attack: 0.06, hold: 0.88 }), sing("square", f * 0.5, f * 0.5, t * 1.05, g * 0.12, { attack: 0.08, hold: 0.88, cut: 420 })],
+  quetsche: (f, t, g) => [sing("square", f, f, t, g * 0.2, { attack: 0.04, hold: 0.75, cut: 1500, trem: [6.5, 0.25] }), sing("sawtooth", f * 1.009, f * 1.009, t, g * 0.24, { attack: 0.04, hold: 0.75, cut: 1800 })],
+  bass: (f, t, g) => [sing("triangle", f, f, Math.min(t + 0.2, 1.4), g, { cut: 420 }), sing("sine", f, f * 0.996, 0.9, g * 0.5), rush(700, 300, 0.03, g * 0.3)],
+  streich: (f, t, g) => pair("sawtooth", f, 0.0035, 0.17, g * 0.55, { attack: 0.012, cut: 1250 }),
+  blech: (f, t, g) => [...pair("sawtooth", f, 0.0035, t, g * 0.4, { attack: 0.06, hold: 0.7, cut: 1050 }), sing("square", f / 2, f / 2, t, g * 0.22, { attack: 0.07, hold: 0.7, cut: 460 })],
+  zittern: (f, t, g) => pair("sawtooth", f, 0.004, t * 1.4, g * 0.4, { attack: t * 0.4, hold: 0.6, cut: 1500, trem: [11, 0.75] }),
+  verkehrt: (f, t, g) => [sing("triangle", f, f, t * 1.3, g, { attack: t * 1.04 }), sing("sine", f * 2, f * 2, t * 1.3, g * 0.35, { attack: t * 1.04 })], // schwillt an und bricht ab
+  trommel: (f, t, g) => [thump(98, 40, 0.42, g), rush(240, 90, 0.12, g * 0.6, low)],
+  fell: (f, t, g) => [thump(176, 112, 0.13, g * 0.5), rush(950, 500, 0.08, g * 0.5, { q: 0.8 })],
+  holz: (f, t, g) => [rush(2300, 1700, 0.035, g, { q: 3 })],
+  herz: (f, t, g) => [thump(62, 38, 0.18, g), thump(56, 36, 0.2, g * 0.7, 0.24)],
+  eisen: (f, t, g) => metal(310, 0.5, g * 0.5),
+};
+const NOISES = ["trommel", "fell", "holz", "herz", "eisen"];
+const THEME = ["0 . 3 . 7 .", "5 . 3 . 2 .", "0 . . . . .", "0 . 3 . 8 .", "7 . 5 . . .", "3 . 2 . 0 .", "- . . . . .", "- . . . . ."], THEME_B = ["12 . 10 . . .", "8 . 7 . . .", "5 . . . 8 .", "7 . . . . .", "8 . 7 . 5 .", "2 . 5 . 3 .", "2 . . . 5 .", "0 . . . . ."];
+const UNDER = ["0 3 7", "5 8 12", "0 3 7", "8 12 15", "7 11 14", "0 3 7", "8 12 15", "7 11 14"], UNDER_B = ["0 3 10", "8 12 15", "5 8 12", "0 3 7", "8 12 15", "10 14 17", "7 11 14", "0 3 7"];
+// loud = damit alle Stücke gleich laut wirken, beat = Sekunden je Schritt, bar = Schritte je Takt, root = Grundton in Hertz. parts: [Instrument, Oktave, Stärke, Noten, ab welcher Hitze]
+// Noten: Liste von Takten = Melodie, "akkord" = ganzer Akkord je Takt, sonst ein Muster: Ziffer = Ton des Akkords, * = ganzer Akkord, x und X = Schlag
+const PIECES = {
+  wald0: { loud: 0.6, beat: 0.43, bar: 6, root: 110, chords: [...UNDER, ...UNDER_B], parts: [["harfe", 1, 0.5, [...THEME, ...THEME_B]], ["harfe", 0, 0.2, "0 . 1 . 2 ."], ["cello", 0, 0.17, "akkord"]] },
+  wald1: { loud: 0.72, beat: 0.54, bar: 8, root: 98, chords: ["0 3 7", "0 3 7", "1 5 8", "0 3 7", "5 8 12", "0 3 7", "1 5 8", "0 7 12"], parts: [["glas", 1, 0.34, ["7 . . . 8 . 7 .", "3 . . . . . . .", "5 . . . 8 . 5 .", "1 . . . 0 . . .", "0 . 3 . 5 . 8 .", "7 . . . . . 3 .", "5 . 3 . 1 . . .", "0 . . . . . . ."]], ["cello", 0, 0.17, "akkord"], ["bass", 0, 0.2, "0 . . . . . . ."]] },
+  wald2: { loud: 0.95, beat: 0.38, bar: 6, root: 92.5, chords: ["0 3 7", "0 3 7", "7 11 14", "7 11 14", "8 12 15", "5 8 12", "7 11 14", "0 3 7"], parts: [["cello", 1, 0.32, ["0 . 2 3 . 2", "3 . 5 7 . .", "8 . 7 5 . 3", "2 . . -1 . .", "0 . 3 8 . 7", "5 . 8 12 . 11", "11 . 8 7 . 5", "3 . 2 0 . ."]], ["harfe", 0, 0.2, "0 . 1 . 2 ."], ["herz", 0, 0.24, "X . . . . ."]] },
+  wald3: { loud: 1, beat: 0.64, bar: 8, root: 82.4, chords: ["0 3 7", "0 6 9", "8 12 15", "8 11 14", "5 8 12", "5 8 11", "7 11 14", "0 7 12"], parts: [["glas", 2, 0.24, ["- . 7 . . . 3 .", "- . 6 . . . . .", "- . 8 . . . 3 .", "- . 2 . . . . .", "- . 5 . . . 8 .", "- . 11 . . . . .", "- . 7 . 5 . 3 .", "0 . . . . . . ."]], ["chor", 0, 0.21, "akkord"]] },
+  zuhause: { loud: 0.72, beat: 0.4, bar: 6, root: 130.8, chords: ["0 4 7", "5 9 12", "0 4 7", "9 12 16", "7 11 14", "5 9 12", "5 8 12", "0 4 7"], parts: [["harfe", 1, 0.42, ["0 . 4 . 7 .", "9 . 7 . 5 .", "4 . . . . .", "4 . 9 . 12 .", "11 . 7 . . .", "9 . 7 . 5 .", "5 . 8 . 7 .", "4 . . . . ."]], ["harfe", 0, 0.2, "0 . 1 . 2 ."], ["cello", 0, 0.1, "akkord"]] },
+  taverne: { loud: 0.8, beat: 0.235, bar: 6, root: 110, wobble: 0.02, chords: ["0 3 7", "0 3 7", "7 11 14", "7 11 14", "5 8 12", "0 3 7", "7 11 14", "0 3 7"], parts: [["quetsche", 1, 0.5, ["0 . 3 . 7 .", "12 . 11 . 12 .", "8 . 7 . 5 .", "2 . 5 . 11 .", "8 . 5 . 8 .", "7 . 3 . 0 .", "2 . 3 . 2 .", "0 . . . . ."]], ["bass", 0, 0.42, "0 . . . . ."], ["quetsche", 0, 0.13, "- . * . * ."]] },
+  moor: { loud: 0.8, beat: 0.36, bar: 7, root: 87.3, chords: ["0 7", "0 7", "1 8", "0 7"], parts: [["cello", 0, 0.36, ["0 . . 1 . 0 .", "- . . . . 6 .", "5 . . 3 . 1 .", "0 . . . . . ."]], ["glas", 2, 0.12, ["- . . . . . .", "7 . . . . . .", "- . . . . . .", "- . . 8 . . ."]], ["bass", 0, 0.24, "0 . . . . . ."]] },
+  friedhof: { loud: 0.55, beat: 0.5, bar: 8, root: 98, chords: ["0 3 7", "10 14 17", "8 12 15", "7 11 14", "0 3 7", "5 8 12", "7 11 14", "0 3 7"], parts: [["orgel", 1, 0.26, ["7 . . . 12 . . .", "10 . . . 5 . . .", "8 . . . 3 . . .", "7 . . . 11 . . .", "12 . . . 15 . . .", "12 . . . 8 . . .", "7 . . . 5 . 2 .", "0 . . . . . . ."]], ["orgel", 0, 0.13, "akkord"], ["glocke", 1, 0.12, ["0 . . . . . . .", "- . . . . . . .", "- . . . . . . .", "- . . . . . . ."]]] },
+  asche: { loud: 1.1, beat: 0.48, bar: 8, root: 61.7, chords: ["0 7", "0 7", "1 8", "0 7"], parts: [["cello", 1, 0.3, ["0 . . . . . . .", "- . . . 1 . 0 .", "- . . . . . . .", "3 . 1 . 0 . . ."]], ["trommel", 0, 0.3, "X . . . . . x ."], ["zittern", 2, 0.07, "0 . . . . . . ."]] },
+  dorf: { loud: 1.3, beat: 0.46, bar: 6, root: 110, wobble: 0.014, gaps: 0.16, chords: [...UNDER, ...UNDER_B], parts: [["spieluhr", 1, 0.3, [...THEME, ...THEME_B]], ["glas", 0, 0.1, "0 . . . . ."]] },
+  see: { loud: 0.8, beat: 0.31, bar: 12, root: 73.4, chords: ["0 7 12 15", "8 15 20 24", "5 12 17 20", "7 14 19 23"], parts: [["harfe", 0, 0.28, "0 . 1 . 2 . 3 . 2 . 1 ."], ["glas", 2, 0.2, ["- . . . . . 7 . . . . .", "8 . . . . . 3 . . . . .", "- . . . . . 5 . . . 8 .", "7 . . . . . . . . . . ."]], ["cello", 0, 0.12, "akkord"]] },
+  verlies: { loud: 0.6, beat: 0.58, bar: 8, root: 65.4, chords: ["0 7 12", "-1 6 11", "0 7 12", "6 10 13", "3 8 12", "0 7 12", "1 5 8", "-1 2 8"], parts: [["orgel", 1, 0.15, "akkord"], ["glas", 2, 0.3, ["0 . . . 1 . . .", "-1 . . . . . . .", "0 . . . 6 . . .", "5 . . . . . . .", "3 . . . 1 . . .", "0 . . . . . . .", "- . . . . . . .", "-1 . . . . . . ."]], ["eisen", 0, 0.12, ["- . . . . . . .", "- . . . x . . .", "- . . . . . . .", "- . . . . . . ."]]] },
+  hoehle: { loud: 0.9, beat: 0.7, bar: 8, root: 58.3, chords: ["0 7", "1 6", "0 7", "-1 5"], parts: [["cello", 1, 0.16, "akkord"], ["glas", 2, 0.24, ["7 . . . . . . .", "- . . . 6 . . .", "- . . . . . . .", "5 . 1 . . . . ."]]] },
+  kehr: { loud: 0.65, beat: 0.52, bar: 6, root: 103.8, chords: [...UNDER].reverse(), parts: [["verkehrt", 1, 0.5, [...THEME].reverse().map(bar => bar.match(/\S+ \S+/g).reverse().join(" "))], ["zittern", 0, 0.12, "akkord"], ["herz", 0, 0.3, "X . . . . ."]] },
+  falsch: { loud: 0.85, beat: 0.39, bar: 6, root: 116.5, sour: 5, chords: [...UNDER, ...UNDER_B], parts: [["harfe", 1, 0.44, [...THEME, ...THEME_B]], ["spieluhr", 1, 0.12, [...THEME, ...THEME_B]], ["holz", 0, 0.16, "x . x . x ."], ["cello", 0, 0.1, "akkord"]] },
+  traum: { loud: 1.2, beat: 0.6, bar: 6, root: 98, wobble: 0.02, chords: [...UNDER, ...UNDER_B], parts: [["spieluhr", 1, 0.3, [...THEME, ...THEME_B]], ["chor", 0, 0.12, "akkord"]] },
+  mond: { loud: 1.1, beat: 0.42, bar: 8, root: 110, chords: ["0 3 7", "0 3 6", "0 2 6", "0 1 6"], parts: [["cello", 1, 0.26, ["12 . 11 . 10 . 9 .", "8 . . . . . . .", "7 . 8 . 6 . . .", "5 . 3 . 1 . 0 ."]], ["zittern", 1, 0.13, "akkord"], ["trommel", 0, 0.42, "X . . . x . . ."]] },
+  lauer: { loud: 1.3, beat: 0.42, bar: 8, root: 77.8, chords: ["0 1", "0 1", "0 6", "0 1"], parts: [["herz", 0, 0.5, "X . . . . . . ."], ["zittern", 2, 0.1, "akkord"], ["cello", 0, 0.16, "0 . . . . . . ."]] },
+  kampf0: { loud: 0.85, beat: 0.2, bar: 8, root: 110, chords: ["0 3 7", "0 3 7", "5 8 12", "7 11 14", "0 3 7", "8 12 15", "5 8 12", "7 11 14"], parts: [["trommel", 0, 0.62, "X . . x X . x ."], ["streich", 0, 0.32, "0 0 2 0 1 0 2 0"], ["bass", -1, 0.4, "0 . . . 0 . . ."], ["fell", 0, 0.4, "- . x . - . x x", 0.35], ["blech", 0, 0.34, ["0 . . . 3 . . .", "7 . . . . . . .", "5 . . . 3 . . .", "2 . . . . . . .", "0 . . . 3 . . .", "8 . . . . . . .", "7 . . . 5 . 3 .", "2 . . . -1 . . ."], 0.35]] },
+  kampf1: { loud: 0.85, beat: 0.205, bar: 8, root: 98, chords: ["0 3 7", "0 3 7", "1 5 8", "0 3 7"], parts: [["trommel", 0, 0.62, "X . x . - x X ."], ["streich", 0, 0.32, "0 - 0 1 0 - 2 1"], ["bass", -1, 0.4, "0 . . 0 . . 0 ."], ["fell", 0, 0.4, "- . x . x . x .", 0.35], ["blech", 0, 0.34, ["0 . . 1 . . 0 .", "- . . . . . . .", "5 . . 3 . . 1 .", "0 . . . . . . ."], 0.35]] },
+  kampf2: { loud: 0.85, beat: 0.2, bar: 7, root: 92.5, chords: ["0 3 7", "8 12 15", "5 8 12", "7 11 14"], parts: [["trommel", 0, 0.62, "X . x X . x ."], ["streich", 0, 0.32, "0 1 2 0 1 2 1"], ["bass", -1, 0.4, "0 . . 0 . . ."], ["fell", 0, 0.4, "- . x . . x x", 0.35], ["blech", 0, 0.34, ["0 . . 3 . . .", "8 . . 7 . . .", "5 . . 8 . . .", "11 . . 7 . . ."], 0.35]] },
+  kampf3: { loud: 0.85, beat: 0.19, bar: 8, root: 82.4, chords: ["0 3 7", "0 3 6", "8 12 15", "7 11 14"], parts: [["trommel", 0, 0.62, "X X . x - X . x"], ["streich", 0, 0.32, "0 2 1 2 0 2 1 2"], ["bass", -1, 0.4, "0 . . 0 . 0 . ."], ["chor", 1, 0.2, "akkord", 0.35], ["fell", 0, 0.4, "x . x x x . x .", 0.35]] },
+  boss: { loud: 0.78, beat: 0.18, bar: 8, root: 73.4, chords: ["0 3 7", "0 3 7", "0 3 7", "6 9 12", "8 12 15", "5 8 12", "1 5 8", "0 3 7"], parts: [["trommel", 0, 0.7, "X . x X . x X x"], ["fell", 0, 0.4, "x x . x x . x ."], ["streich", 1, 0.26, "0 2 1 2 0 2 1 2"], ["bass", 0, 0.42, "0 . . 0 . . 0 ."], ["chor", 1, 0.2, "akkord"], ["blech", 1, 0.32, ["0 . . . . . 1 .", "0 . . . -1 . . .", "0 . . . 3 . . .", "6 . . . 5 . . .", "8 . . . 7 . . .", "5 . . . 3 . . .", "1 . . . . . . .", "0 . . . . . . ."]]] },
+  sturm: { loud: 0.9, beat: 0.22, bar: 8, root: 82.4, chords: ["0 3 7", "8 12 15", "5 8 12", "7 11 14"], parts: [["trommel", 0, 0.7, "X . x . X . x x"], ["fell", 0, 0.34, "- x - x - x x x", 0.2], ["bass", 0, 0.4, "0 . . . 0 . . ."], ["blech", 1, 0.32, ["0 . 0 0 7 . . .", "0 . 0 0 8 . 7 .", "5 . 5 5 12 . . .", "11 . . . 7 . . ."]]] },
+  sieg: { loud: 0.8, once: true, beat: 0.36, bar: 6, root: 110, chords: ["0 3 7", "8 12 15", "3 7 10", "0 4 7"], parts: [["harfe", 1, 0.5, ["0 . 3 . 7 .", "8 . 7 . 5 .", "7 . . . 10 .", "12 . . . . ."]], ["cello", 0, 0.22, "akkord"], ["trommel", 0, 0.4, ["X . . . . .", "X . . . . .", "X . . . . .", "X . . . . ."]]] },
+};
+const readBars = bars => { const tokens = bars.join(" ").split(" "), out = []; tokens.forEach((one, i) => { if (one === "." || one === "-") return; let n = 1; while (tokens[i + n] === ".") n++; out[i] = [one, n]; }); return { out, length: tokens.length }; };
+const chordAt = (piece, step) => piece.chords[Math.floor(step / piece.bar) % piece.chords.length].split(" ").map(Number);
+const pieceLength = piece => piece.bar * Math.max(piece.chords.length, ...piece.parts.map(([, , , notes]) => Array.isArray(notes) ? notes.length : 1));
+function notesAt(piece, step, heat = 1, skip = "") { // was in diesem Schritt erklingt: [Instrument, Frequenz, Dauer, Stärke]
+  const list = []; piece.parts.forEach(([voice, octave, loud, notes, from = 0], n) => {
+    if (heat < from || skip.includes(n)) return; const add = (tone, length, share = 1) => list.push([voice, piece.root * 2 ** (octave + tone / 12), length * piece.beat, loud * share]);
+    if (notes === "akkord") { if (step % piece.bar === 0) for (const tone of chordAt(piece, step)) add(tone, piece.bar); return; }
+    const { out, length } = (piece.read ??= {})[n] ??= readBars([].concat(notes)), note = out[step % length]; if (!note) return; const [sign, long] = note;
+    if (sign === "x" || sign === "X") add(0, long, sign === "X" ? 1 : 0.55); else if (sign === "*") for (const tone of chordAt(piece, step)) add(tone, long); else if (Array.isArray(notes)) { const count = piece.sour && Math.floor(step / 2) % piece.sour === piece.sour - 1; add(+sign + (count ? 1 : 0), long, step % piece.bar ? 0.85 : 1); } else { const chord = chordAt(piece, step); add(chord[+sign % chord.length] + (+sign >= chord.length ? 12 : 0), long, step % piece.bar ? 0.8 : 1); }
+  }); return list;
+}
+
+// WAS GERADE PASST
+let music = { id: null, step: 0, at: 0, still: 0, bus: null, heat: 0, last: -1e9, skip: "", foe: null }, hushUntil = 0;
+const ANGRY = ["wind", "hit", "rest", "chase", "tear", "hold", "roar"], FIERCE = /^(kampf|boss|sturm|lauer|mond)/;
+function dangerNow() { // 0 = ruhig, 1 = da ist was, 2 = Kampf
+  let near = 0, state = stalker ? 1 : 0; for (const foe of foes) { if (foe.gone || foe.phantom || ["still", "sleep", "rise"].includes(foe.state)) continue; const far = heroFrom(foe); if (far < 150 && ANGRY.includes(foe.state)) { near += foe.chief ? 2 : 1; state = 2; } else if (far < 105) state = Math.max(state, 1); }
+  return [state, near];
+}
+function pieceNow() {
+  if (vitals.dead || telling || tuned || sleeping || tune.length || clock < hushUntil) return null; if (dream) return "traum"; if (wakeful()) return "boss"; if (siege) return "sturm";
+  const [state] = dangerNow(), zone = zoneHere(), red = moonUp(); if (state === 2) music.last = clock; if (state === 2 || (clock - music.last < 240 && music.id?.startsWith("kampf"))) return inside?.falsch ? "falsch" : red ? "kampf2" : inside || kehrHere() ? "kampf3" : "kampf" + zone;
+  if (red && !inside) return "mond"; if (inside?.falsch) return "falsch"; if (kehrHere()) return "kehr"; if (state === 1 && !inside) return "lauer";
+  if (inside) return inside.hall === 1 ? "taverne" : inside.hall === 0 ? "zuhause" : inside.crypt ? "verlies" : inside.stube ? "dorf" : inside.bunker ? null : "hoehle"; if (heroRoom || (bedSpot() && Math.hypot(hero.x - bedSpot()[0], hero.y - bedSpot()[1]) < 140)) return "zuhause"; return landHere && PIECES[landHere.kind] ? landHere.kind : "wald" + zone;
+}
+const droneRoot = zone => { let root = PIECES[music.id]?.root ?? ROOTS[zone]; while (root > 62) root /= 2; return root; };
+function startPiece(id) {
+  const now = audio.currentTime, old = music.bus; if (old) { old.gain.cancelScheduledValues(now); old.gain.setTargetAtTime(0, now, FIERCE.test(id ?? "") ? 0.12 : 0.9); setTimeout(() => old.disconnect(), 6000); }
+  const wild = FIERCE.test(id ?? ""), was = FIERCE.test(music.id ?? ""); Object.assign(music, { id, step: 0, bus: null, skip: "", at: now + (wild ? 0.05 : was ? 5 : 2.5), still: 0 }); if (!id) return;
+  const bus = music.bus = audio.createGain(), send = audio.createGain(); bus.gain.value = MUSIC_GAIN * MUSIC_LOUD[settings.musik]; send.gain.value = wild ? 0.3 : 0.7; bus.connect(mixer.dry); bus.connect(send); send.connect(mixer.hall);
+}
+function hushMusic(ticks) { hushUntil = Math.max(hushUntil, clock + ticks); } // Stille macht mehr Angst als jede Trommel
+function playMusic() {
+  if (!mixer || audio.state !== "running") return; const off = !MUSIC_LOUD[settings.musik] || !LOUDNESS[settings.ton]; if (off) { if (music.id) startPiece(null); return; }
+  if (clock % 12 === 0) { const foe = wakeful(); if (music.foe && !foe && music.foe.hp <= 0 && !vitals.dead) startPiece("sieg"); music.foe = foe; const id = pieceNow(); if (id !== music.id && !(music.id === "sieg" && !FIERCE.test(id ?? ""))) startPiece(id); const [, near] = dangerNow(), goal = Math.min(1, Math.max(0, near - 1) * 0.35 + (1 - vitals.life / maxLife()) * 0.7); music.heat += (goal - music.heat) * 0.3; }
+  const piece = PIECES[music.id]; if (!piece) return; const now = audio.currentTime; if (music.at < now - 0.3) music.at = now + 0.06; if (music.at > now + 60) music.at = now + 1;
+  for (let n = 0; n < 8 && music.at < now + 0.26; n++) {
+    for (const [voice, f, time, gain] of notesAt(piece, music.step, music.heat, music.skip)) { if (piece.gaps && Math.random() < piece.gaps) continue; const late = NOISES.includes(voice) ? 0 : Math.random() * 0.014; playLayers(audio, ORCHESTRA[voice](f * (1 + (Math.random() - 0.5) * 2 * (piece.wobble ?? 0)), time, gain * piece.loud * (0.88 + Math.random() * 0.2)), music.bus, music.at + late); }
+    music.at += piece.beat; if (++music.step % pieceLength(piece) === 0) { // einmal durch
+      if (piece.once) { startPiece(null); return; } if (!FIERCE.test(music.id)) { music.at += 14 + Math.random() * 24; music.skip = pickOne(["", "", "1", "2"]); } // danach hört man wieder dem Wald zu
+    }
+  }
+}
+HELP["Im dunklen Wald"].push(["Musik", "Solange dir nichts passiert, spielt sie nur ab und zu. Hörst du ein Herz klopfen, ist etwas in der Nähe, das dich noch nicht gesehen hat. Bei Trommeln schon.", "Unter Optionen kannst du sie leiser stellen oder ganz ausmachen."]);
+
+// ===== 11ZJ-WETTER =====
+// WETTER: Regen, Nebel und Blättersturm. Kommt alle paar Minuten, bleibt eine Weile und ändert, wie gut man dich hört und sieht.
+const SKY_PLAN = { regen: [2, 2.2, 3.4], niesel: [2.6, 2, 3.6], nebel: [3, 2.4, 3.6], laub: [2.8, 1.3, 2.1] }; // wie oft, kürzeste und längste Dauer in Minuten
+const freshSky = () => ({ kind: null, plan: null, at: 0, end: 0, next: 0, dir: 1, n: 0 }); let sky = freshSky(), wetness = 0, heaps = [], parade = null, nextParade = 0, leafWay = 0;
+const skyShare = kind => sky.kind !== kind || kehrHere() ? 0 : Math.max(0, Math.min(1, (clock - sky.at) / 400, (sky.end - clock) / 400)) * (1 - Math.max(moods.moor, moods.asche, moods.friedhof, moods.dorf)); // manche Gegenden haben ihr eigenes Wetter
+const fogNow = () => inside ? 0 : skyShare("nebel"), leafNow = () => inside ? 0 : skyShare("laub"), drizzle = () => Math.max(skyShare("regen") * 0.75, skyShare("niesel") * 0.26);
+const SKY_HINT = { regen: "Es regnet. Fackeln gehen aus, Laternen nicht. Dafür hört man dich schlechter.", niesel: "Ein bisschen Niesel. Davon geht noch keine Fackel aus.", nebel: "Nebel. Monster sehen dich erst, wenn du fast vor ihnen stehst. Du sie leider auch.", laub: "Ein Blättersturm! Gegen den Wind kommst du schlecht voran. Hinterher lohnt es sich, in die Laubhaufen zu gucken." };
+const FORECAST = { regen: "Das Wetter: Es kommt Regen. Holt die Wäsche rein, sagt er.", niesel: "Das Wetter: etwas Niesel, nichts für Angeber.", nebel: "Das Wetter: Nebel. Zählt vorher durch, sagt er, und danach noch mal.", laub: "Das Wetter: Wind mit Laub. Mützen festhalten." };
+const planSky = () => pickWeighted(Object.entries(SKY_PLAN).filter(([kind]) => kind !== sky.kind).map(([kind, [weight]]) => [kind, weight]));
+function startSky(kind, time) { const [, from, to] = SKY_PLAN[kind]; Object.assign(sky, { kind, at: clock, end: clock + (time ?? MINUTE * (from + Math.random() * (to - from))), dir: Math.random() < 0.5 ? 1 : -1, n: sky.n + 1 }); nextParade = clock + MINUTE * 0.6; if (kind === "laub") sound("wind"); hint("wetter_" + kind, SKY_HINT[kind], 5200); save(); }
+function endSky() { if (sky.kind === "laub") dropHeaps(); const plan = planSky(); Object.assign(sky, { kind: null, plan, next: clock + MINUTE * (3 + Math.random() * 4.5) }); save(); }
+function updateSky() {
+  const rain = rainNow(); wetness = Math.max(0, Math.min(1, wetness + (rain ? rain / 1300 : -1 / 5400)));
+  if (sky.kind) {
+    if (storm || moonUp()) sky.end = Math.min(sky.end, clock + 200); if (clock > sky.end) { endSky(); return; } if (!storm && rain && clock % 60 === 0) growPlants(30 * rain); if (leafNow() > 0.1) blowLeaves(leafNow()); stepParade();
+  } else if (clock % 30 === 0) {
+    sky.next ||= clock + MINUTE * (clock > MINUTE * 30 ? 2 : 9); sky.plan ??= planSky(); if (clock > sky.next && !storm && !moonUp() && !siege && !wakeful() && !dream && !maze && clock + MINUTE < horror.nextStorm) startSky(sky.plan);
+  }
+  if (heaps.length && clock > heaps[0].until) heaps.shift(); if (hero.moving && hero.walk % 16 === 8 && wetness > 0.15 && !inside) { const [x, y] = heroTile(); if (puddleAt(x, y)) { sound("splash", null, 0.2); splash(hero.x + 8, hero.y + 13, 5); } }
+}
+STEPS.push(() => updateSky());
+
+// REGEN: Pfützen, die langsam größer werden und nachher wieder trocknen
+const PUDDLE_GROUND = ["grass", "path", "gravel"], puddleAt = (x, y) => { if (mix(x, y, 88) > 0.1) return 0; const size = wetness * 1.5 - 0.2 - mix(x, y, 89) * 0.6; if (size <= 0) return 0; const tile = tileAt(x, y); return PUDDLE_GROUND.includes(tile.ground) && !tile.object && !tile.floor && !tile.thing && !tile.land ? Math.min(3, 1 + Math.floor(size * 3)) : 0; };
+const paintPuddle = (size, look, red) => { // zwei bis drei Mulden, die ineinanderlaufen. Oben ein dunkler Rand, unten spiegelt sich der Himmel
+  const p = new Painter(20, 12, 240 + look), [edge, deep, mid, shine] = red ? ["#241014", "#4c2228", "#6c343a", "#b88482"] : ["#121a28", "#28384e", "#3e546e", "#90a8c0"], pits = [[9, 6, 1], [6 + look, 7, 0.62], [13 - look, 5 + look % 2, 0.7]].map(([x, y, share]) => [x, y, (2.2 + size * 1.7) * share, (1.3 + size * 0.85) * share]);
+  const wet = (i, j) => pits.some(([x, y, rx, ry]) => Math.hypot((i - x) / rx, (j - y) / ry) <= 1); for (let j = 0; j < 12; j++) for (let i = 0; i < 20; i++) if (wet(i, j)) p.put(i, j, !wet(i, j - 1) ? edge : !wet(i, j + 1) ? mid : (i + j * 3 + look) % 11 < 3 && j > 4 ? mid : deep); if (size > 1) { p.rect(7 + look, 6, 4, 1, shine); p.rect(9 + look, 7, 2, 1, shine); } return p.rows;
+};
+GROUND_PAINTERS.push(() => {
+  if (inside || wetness < 0.15) return; const left = Math.floor(camera.x / TILE) - 1, top = Math.floor(camera.y / TILE) - 1, rain = rainNow(); for (let y = top; y <= top + viewH / TILE + 2; y++) for (let x = left; x <= left + viewW / TILE + 2; x++) {
+    const size = puddleAt(x, y); if (!size) continue; const look = Math.floor(mix(x, y, 90) * 3), red = zoneAt(depth(x, y)) === 2, px = x * TILE - 2 - camera.x, py = y * TILE + 3 - camera.y; ctx.globalAlpha = 0.85; ctx.drawImage(artOf("pfuetze" + size + look + red, () => paintPuddle(size, look, red)), px, py); ctx.globalAlpha = 1;
+    if (rain) { const t = loop(clock + Math.floor(mix(x, y, 91) * 90), Math.round(50 - rain * 26)); if (t < 14) { const r = Math.round(t / 4), cx = px + 7 + Math.floor(mix(x, y + (clock >> 6), 92) * 6), cy = py + 6; ctx.fillStyle = `rgba(200, 216, 236, ${0.6 - t * 0.04})`; ctx.fillRect(cx - r, cy, 1, 1); ctx.fillRect(cx + r, cy, 1, 1); if (r) { ctx.fillRect(cx - r + 1, cy - 1, r * 2 - 1, 1); ctx.fillRect(cx - r + 1, cy + 1, r * 2 - 1, 1); } } }
+  }
+});
+
+// NEBEL: Nur rund um dich und um Lichter ist er dünner
+const mist = newCanvas(8, 8), mistCtx = mist.getContext("2d"), mistHole = makeLight(66, [0, 0, 0], 1);
+SKY_PAINTERS.push(() => {
+  const thick = fogNow(); if (thick < 0.02) return; if (mist.width !== viewW || mist.height !== viewH) { mist.width = viewW; mist.height = viewH; }
+  mistCtx.globalCompositeOperation = "copy"; mistCtx.fillStyle = `rgba(128, 142, 160, ${0.86 * thick})`; mistCtx.fillRect(0, 0, viewW, viewH); mistCtx.globalCompositeOperation = "destination-out"; const breath = Math.sin(clock / 90) * 3, hole = (image, x, y) => mistCtx.drawImage(image, Math.round(x - camera.x - image.width / 2), Math.round(y - camera.y - image.height / 2));
+  hole(mistHole, hero.x + 8 + breath, hero.y + 6); mistCtx.globalAlpha = 0.55; for (const [kind, x, y] of lights) if (kind !== "hero") hole(LIGHTS[kind], x, y); mistCtx.globalAlpha = 1; ctx.drawImage(mist, 0, 0); fogLayer(thick, clock / 8, clock / 34); fogLayer(thick, 60 - clock / 15, 40 - clock / 27); fogLayer(thick * 0.8, 20 + clock / 5, 90); drawParade(thick);
+});
+
+// EINE REIHE LEUTE: gehen im Nebel vorbei, alle an der Hand. In der Reihe ist ein Platz frei.
+const LINK = 17, paradeAt = i => [parade.x - parade.dir * i * LINK, parade.y + Math.sin(i * 1.9 + clock / 40) * 1.2];
+function startParade() { const [x, y] = feet(), dir = Math.random() < 0.5 ? 1 : -1, up = Math.random() < 0.6 ? -1 : 1; parade = { x: x - dir * (viewW / 2 + 16), y: y + up * (44 + Math.random() * 12) + 6, dir, free: 2 + Math.floor(Math.random() * 2), gone: 0, look: false, kinds: Array.from({ length: 6 }, () => Math.floor(Math.random() * SHADES)) }; sound("whisper", { x: parade.x, y: parade.y }, 1.4); hint("parade", "Da gehen welche, alle an der Hand. In der Reihe ist ein Platz frei.", 4600); }
+function stepParade() {
+  if (!parade) { if (fogNow() > 0.8 && clock > nextParade && !fighting() && !vitals.dead && !heroRoom) { nextParade = clock + MINUTE * (1.1 + Math.random() * 1.2); startParade(); } return; }
+  const walk = parade; if (walk.gone) { if (++walk.gone > 34) parade = null; return; } walk.x += walk.dir * 0.42; if (clock % 26 === 0) sound("stepGrass", { x: walk.x, y: walk.y }, 1.3); const [hx, hy] = feet(); if (fogNow() < 0.2 || vitals.dead) { walk.gone = 1; return; }
+  const [fx, fy] = paradeAt(walk.free); if (Math.abs(fx - hx) < 9 && Math.abs(fy - hy) < 9) { joinParade(); return; } if (walk.kinds.some((kind, i) => { const [x, y] = paradeAt(i); return i !== walk.free && Math.hypot(x - hx, y - hy) < 17; })) { walk.look = true; walk.gone = 1; sound("gasp"); shockMind(7); toast("Sie gucken dich alle an. Dann ist da nur noch Nebel.", 2600); }
+  if ((walk.x - walk.dir * 6 * LINK - hx) * walk.dir > viewW / 2 + 20) parade = null;
+}
+function paradeGoal() { // sie gehen gern dahin, wo du noch nie warst
+  const [x, y] = heroTile(); let best = null, near = 190; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const land = landField(Math.floor(x / LAND_FIELD) + i, Math.floor(y / LAND_FIELD) + j); if (!land || seenLands.has(land.id)) continue; const far = Math.hypot(land.x - x, land.y - y) - land.reach; if (far > 24 && far < near) { near = far; const a = Math.atan2(y - land.y, x - land.x); best = [land.x + Math.cos(a) * (land.reach + 7), land.y + Math.sin(a) * (land.reach + 7)]; } }
+  if (!best) { const a = Math.random() * 6.28; best = [x + Math.cos(a) * 70, y + Math.sin(a) * 70]; } const [px, py] = openTile(Math.round(best[0]), Math.round(best[1])); return [Math.floor(px / TILE), Math.floor(py / TILE)];
+}
+function joinParade() { const goal = paradeGoal(); parade = null; nextParade = Infinity; takeWay({ free: true, sound: "breath", to: () => [...goal, hero.dir], then: () => { give("zahn", 5); announce("Links eine kalte Hand, rechts eine warme. Als sie loslassen, bist du ganz woanders und hast fünf Zähne in der Tasche.", 6000, { now: true }); save(); } }); }
+function drawParade(thick) {
+  if (!parade) return; const show = thick * (parade.gone ? 1 - parade.gone / 34 : 1); parade.kinds.forEach((kind, i) => {
+    const [x, y] = paradeAt(i); if (i < 5) { const [nx, ny] = paradeAt(i + 1), broken = i === parade.free || i + 1 === parade.free; ctx.globalAlpha = show * 0.62; ctx.fillStyle = "#16131f"; for (let n = 3; n < LINK - 3; n++) { if (broken && (i === parade.free ? n < 9 : n > LINK - 9)) continue; const px = x + (nx - x) * n / LINK, py = y + (ny - y) * n / LINK - 17 + Math.sin(n / LINK * Math.PI) * 4; ctx.fillRect(Math.round(px - camera.x), Math.round(py - camera.y), 1, 2); } }
+    if (i === parade.free) return; const { image, eyes } = shadeImage(kind, parade.dir < 0), bob = Math.abs(Math.sin(clock / 13 + i)) * 1.6, left = Math.round(x - camera.x) - (image.width >> 1), top = Math.round(y - bob - camera.y) + 2 - image.height; ctx.globalAlpha = show * 0.6; ctx.drawImage(image, left, top); if (parade.look) { ctx.globalAlpha = show; ctx.fillStyle = "#fff4d8"; for (const [ex, ey] of eyes) ctx.fillRect(left + ex, top + ey, 1, 1); }
+  }); ctx.globalAlpha = 1;
+}
+
+// BLÄTTERSTURM: der Wind bläst die ganze Zeit in eine Richtung
+const WILTED = [["#b8a840", "#8c9c3c", "#c07830", "#6c7c30"], ["#c4c8d4", "#989eb0", "#e4e8f0", "#7c8296"], ["#d84450", "#a02834", "#f07868", "#701c28"], ["#f0c850", "#c09030", "#fff0a0", "#8c6420"]], leafTones = () => WILTED[zoneHere()]; // welkes Laub je Holzart
+function blowLeaves(share) {
+  if (!gust || clock - gust.at > gust.hold) { startGust(4.5 + Math.random() * 3); gust.dir = sky.dir; } if (Math.random() > share * 0.85) return; const tones = leafTones(), sway = sky.dir * (1.5 + Math.random() * 2.1);
+  particles.push({ x: hero.x + 8 - sky.dir * (viewW / 2 + 14) + (Math.random() < 0.6 ? 0 : sky.dir * Math.random() * viewW), y: hero.y + (Math.random() - 0.5) * (viewH + 40) + 16, z: 4 + Math.random() * 30, vx: sway, vy: (Math.random() - 0.5) * 0.5, vz: 0, fall: 0, float: 1 + Math.random() * 6, life: 90 + Math.random() * 80, color: tones[Math.floor(Math.random() * 3)], size: Math.random() < 0.65 ? 2 : 1 });
+}
+OVER_PAINTERS.push(() => { // Blätter trudeln quer durchs Bild und zeigen dabei mal die Fläche, mal nur die Kante
+  const share = leafNow(); if (share < 0.02) return; const tones = leafTones(), wind = 0.55 + gustAt(hero.x) * 0.6, count = Math.round(viewW * viewH / 620 * share); leafWay += wind * sky.dir; ctx.globalAlpha = 0.8;
+  for (let i = 0; i < count; i++) { const speed = 1.6 + mix(i, 3, 260) * 1.6, run = leafWay * speed + mix(i, 1, 260) * 900, span = viewW + 24, round = Math.floor(run / span), x = Math.round(loop(run - camera.x, span)) - 12, y = Math.round(loop(mix(i, round, 261) * viewH + Math.sin(clock / 19 + i) * 7 + clock * 0.22 - camera.y, viewH + 12)) - 6, turn = (clock + i * 7 >> 3) % 4; ctx.fillStyle = tones[i % 3]; if (turn === 0) { ctx.fillRect(x, y, 3, 1); ctx.fillRect(x + 1, y + 1, 3, 1); } else if (turn === 2) { ctx.fillRect(x + 1, y - 1, 1, 3); ctx.fillRect(x + 2, y, 1, 2); } else { ctx.fillRect(x, y, 2, 2); if (i % 2) ctx.fillRect(x + 2, y + 1, 1, 1); } }
+  ctx.globalAlpha = 1;
+});
+PACES.push(() => { const wind = leafNow() && gustAt(hero.x) * leafNow(); return !wind || !["left", "right"].includes(hero.dir) ? 1 : (hero.dir === "right") === sky.dir > 0 ? 1 + wind * 0.1 : 1 - wind * 0.2; });
+function dropHeaps() { const zone = zoneHere(); if (inside) return; for (let i = 0; i < 3 + Math.floor(Math.random() * 3); i++) { const spot = closeSpot(26, 120); if (!spot || heaps.some(one => Math.hypot(one.x - spot[0], one.y - spot[1]) < 30)) continue; heaps.push({ x: spot[0], y: spot[1], zone, look: i % 3, until: clock + MINUTE * 7 }); } if (heaps.length) toast("Der Wind hat das Laub zusammengekehrt.", 2400); }
+const paintHeap = (zone, look) => { const p = new Painter(22, 13, 250 + look), tones = WILTED[zone]; for (let j = 0; j < 12; j++) for (let i = 0; i < 22; i++) { const top = 11 - Math.sin(i / 21 * Math.PI) * (8 + look) - (mix(i, look, 251) - 0.5) * 3; if (j < top) continue; const n = mix(i >> 1, j, 252 + look); p.put(i, j, j - top < 1.5 && n < 0.6 ? tones[2] : n < 0.24 ? tones[3] : n < 0.6 ? tones[1] : n < 0.9 ? tones[0] : tones[2]); } return p.outline().rows; };
+ROW_PAINTERS.push(() => { if (inside) return; for (const heap of heaps) { if (offScreen(heap.x, heap.y, 20)) continue; const image = artOf("laub" + heap.zone + heap.look, () => paintHeap(heap.zone, heap.look)); inRow(heap.y + 3, () => ctx.drawImage(image, Math.round(heap.x - camera.x) - (image.width >> 1), Math.round(heap.y - camera.y) + 4 - image.height)); } });
+NEARBY.push((x, y) => { if (inside || !heaps.length) return null; const heap = heaps.find(one => x === undefined ? heroFrom(one) < 22 && facing(one, -0.2) : heroFrom(one) < 40 && Math.abs(one.x - x * TILE - 8) < 13 && Math.abs(one.y - y * TILE - 8) < 13); return heap ? { x: Math.floor(heap.x / TILE), y: Math.floor(heap.y / TILE), left: heap.x / TILE - 0.65, top: heap.y / TILE - 0.6, wide: 1.3, high: 0.9, use: () => digHeap(heap), icon: "hand" } : null; });
+const IN_HEAP = [["stick", 4, 2, 4], ["mushroom", 4, 1, 3], ["samen", 3, 1, 3], ["zahn", 4, 2, 5], ["beere", 3, 1, 3], ["knochen", 2, 1, 2], ["kohle", 2, 1, 3], ["verband", 1.4, 1, 1], ["ei", 1, 1, 2], ["wer", 2.4], ["hand", 1.6]];
+function digHeap(heap) {
+  heaps = heaps.filter(one => one !== heap); const tones = WILTED[heap.zone]; sound("harvest"); burst(heap.x, heap.y, 5, tones, 26, 1.7); swing = null; const what = pickWeighted(IN_HEAP.map(([id, weight]) => [id, weight])), [, , from, to] = IN_HEAP.find(([id]) => id === what);
+  if (what === "wer") { spawnFoe(pickWeighted(WILD_FOES[heap.zone].filter(([type]) => !FOES[type].still)), heap.x, heap.y, { level: heap.zone, state: "rise", hunt: true }); sound("growl", heap); toast("Da hat jemand geschlafen.", 2200); } else if (what === "hand") { horror.hand = { x: Math.floor(heap.x / TILE), y: Math.floor(heap.y / TILE), at: clock }; sound("gasp"); shockMind(6); toast("Eine Hand. Sie nimmt sich einen Stock und geht wieder.", 2800); } else dropItem(what, dice([from, to]), heap.x, heap.y);
+}
+STATIC.push("$wetter"); const staticLine = line => line === "$wetter" ? sky.kind ? "Das Wetter: Er sagt, du sollst einfach mal rausgucken." : FORECAST[sky.plan] ?? STATIC[0] : line;
+HELP["Unterwegs"].push(["Wetter", "Im Regen hört man dich schlechter, und alles wächst schneller. Im Nebel sieht man dich kaum. Nach einem Blättersturm liegen Laubhaufen herum, in denen oft etwas steckt."]);
+remember("himmel", () => ({ ...sky, wetness }), data => { const { wetness: wet = 0, ...rest } = data ?? {}; sky = Object.assign(freshSky(), rest); wetness = wet; heaps = []; parade = null; nextParade = 0; });
+
 // ===== SPEICHERN =====
 // Spielstand. Gespeichert wird nur, was sich gegenüber der erzeugten Welt geändert hat.
 const SAVE_KEY = "sandbox-save-1";
@@ -14932,7 +15126,7 @@ const BOX = { x: 3, y: 7, w: 10, h: 8 };  // Nur die Füße stoßen an, der Kopf
 const hero = { x: 0, y: 0, dir: "down", moving: false, diagonal: false, walk: 0 };
 let clock = 0, freeze = 0;
 function setClock(ticks) { // die Uhr springt (neue Welt, geladener Stand): Was sich eine Uhrzeit gemerkt hat, fängt neu an
-  clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; nextTune = ticks + 600; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
+  clock = ticks; freeze = 0; gust = omen = null; nextGust = ticks + 540; music.last = -1e9; hushUntil = 0; nextCall = ticks + 900; nextVoice = nextMurmur = nextShade = nextPhantom = nextBeat = ticks; tune = [];
   fullAt = noWoodAt = jobSpots.at = flow.at = dummy.at = -999; flow.ready = false; peeking = 0; nextShot = ticks; sword.lastCall = -99999; Object.assign(guard, { held: false, at: -99, up: -99, flash: -99 });
 }
 
